@@ -1,0 +1,35 @@
+# Valado Go style and guides
+
+These rules are specific to Valado. Use ordinary Go style for everything they do not cover.
+
+## Errors and context
+
+- Domain and application failures MUST be classified explicitly. The composition or CLI adapter maps them to a policy state or invocation exit; inner packages MUST NOT call `os.Exit`, print user output, or decide a process status.
+- Errors MUST be wrapped once with `%w` and context that names the failed operation. Callers that branch MUST use `errors.Is` or `errors.As`.
+- User-facing error text MUST remain safe for text and JSON output: no absolute local paths, environment values, raw parser dumps, or accepted-edge traces.
+- Functions that perform I/O, process execution, or analysis MUST accept `context.Context` as their first parameter and propagate cancellation and deadlines. They MUST NOT detach from the caller's context or launch unbounded work.
+
+## Globals and initialization
+
+- Production packages MUST NOT use mutable package-level state for configuration, clients, caches, counters, or test seams. State MUST be owned by a constructed value and passed explicitly.
+- Package-level constants and immutable lookup tables MAY be used.
+- `init` MUST NOT perform I/O, construct clients, read the environment, register global state, or set policy defaults. Prefer an explicit constructor invoked by `cmd/di`.
+
+## Interfaces
+
+- An interface belongs to the package that consumes it. Application packages own their ports; adapter packages own their concrete implementations.
+- Interfaces MUST stay small and contain only methods the consumer calls.
+- Do NOT define an interface for a single implementation, to mirror a third-party API, or as a test-only seam. Test through the public boundary or a real local fixture instead.
+
+## Evidence and tests
+
+- For every behavior change, first make the smallest public-boundary test or fixture fail for the intended reason, then implement to green, then refactor while it remains green. Commit the behavior and its evidence together.
+- Each functional slice MUST record a compact contract/evidence matrix: observable boundary, invariant or use case, credible mutation, evidence layer, and red case.
+- Prefer evidence at the observable boundary: CLI JSON/text result and exit status, policy fixture acceptance or rejection, verified analysis stream, and emitted analysis records. Formatting, config parsing, and schema-byte shape are static gates, not behavioral proof.
+- Tests MUST be deterministic and hermetic. Go analysis evidence MUST use contained local modules and MUST NOT require network resolution or undeclared host state.
+- Do NOT add mocks, ports, wrappers, build tags, or exported hooks solely to test an implementation detail. Test-only abstractions MUST NOT ship.
+- A test MUST be changed only when its contract changes or is retired, and only after replacement evidence proves the new contract. Do not update goldens blindly or keep obsolete assertions green.
+
+## Required checks
+
+Once Go code exists, a functional slice MUST pass its focused package tests, a zero-output `gofmt -l` over tracked Go files, `go vet ./...`, and `go test ./...`. Concurrency, cancellation, and bounded-queue changes MUST also pass `go test -race ./...`. These checks complement behavioral evidence; they do not replace it.
