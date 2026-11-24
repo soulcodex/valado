@@ -71,6 +71,72 @@ func TestClassifyPackageIdentity(t *testing.T) {
 			id:   "example.com/external/pkg",
 		},
 		{
+			name: "contained vendor symlink remains external",
+			identity: packageIdentity{
+				path:             "example.com/external/pkg",
+				lexicalDirectory: root + "/vendor/example.com/external/pkg",
+				directory:        root + "/real/external/pkg",
+				modulePath:       "example.com/external",
+			},
+			kind: domainanalysis.DependencyExternal,
+			id:   "example.com/external/pkg",
+		},
+		{
+			name: "vendor symlink to main module remains external",
+			identity: packageIdentity{
+				path:             "example.com/repository/internal/app",
+				lexicalDirectory: root + "/vendor/app",
+				directory:        root + "/internal/app",
+				modulePath:       "example.com/repository",
+				moduleMain:       true,
+				moduleDir:        root,
+			},
+			kind: domainanalysis.DependencyExternal,
+			id:   "example.com/repository/internal/app",
+		},
+		{
+			name: "canonical vendor path from non-vendor lexical path remains external",
+			identity: packageIdentity{
+				path:             "example.com/external/pkg",
+				lexicalDirectory: root + "/linked/external/pkg",
+				directory:        root + "/vendor/example.com/external/pkg",
+				modulePath:       "example.com/external",
+			},
+			kind: domainanalysis.DependencyExternal,
+			id:   "example.com/external/pkg",
+		},
+		{
+			name: "vendor symlink escaping to module cache",
+			identity: packageIdentity{
+				path:             "example.com/external/pkg",
+				lexicalDirectory: root + "/vendor/example.com/external/pkg",
+				directory:        "/module-cache/example.com/external@v1.0.0/pkg",
+				modulePath:       "example.com/external",
+			},
+			wantErr: true,
+		},
+		{
+			name: "vendor symlink escaping to toolchain",
+			identity: packageIdentity{
+				path:             "fmt",
+				lexicalDirectory: root + "/vendor/fmt",
+				directory:        gorootSrc + "/fmt",
+			},
+			wantErr: true,
+		},
+		{
+			name: "vendor symlink escaping with local replacement",
+			identity: packageIdentity{
+				path:             "example.com/dependency/pkg",
+				lexicalDirectory: root + "/vendor/dependency/pkg",
+				directory:        "/outside/dependency/pkg",
+				modulePath:       "example.com/dependency",
+				replaceLocal:     true,
+				replaceDir:       root + "/vendor/dependency",
+			},
+			wantErr: true,
+		},
+		{
 			name:     "module metadata missing outside toolchain",
 			identity: packageIdentity{path: "example.com/external/pkg", directory: "/module-cache/example.com/external@v1.0.0/pkg"},
 			wantErr:  true,

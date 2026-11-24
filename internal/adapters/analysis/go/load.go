@@ -142,6 +142,7 @@ func loadPackages(
 func resolveIdentity(pkg *packages.Package) (packageIdentity, error) {
 	identity := packageIdentity{path: pkg.PkgPath}
 	if pkg.Dir != "" {
+		identity.lexicalDirectory = filepath.Clean(pkg.Dir)
 		directory, err := canonicalPath(pkg.Dir)
 		if err != nil {
 			return packageIdentity{}, err

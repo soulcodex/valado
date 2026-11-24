@@ -8,18 +8,20 @@ import (
 )
 
 // packageIdentity is the adapter's normalized view of go/packages metadata.
-// Directories are canonical so classification never relies on import-path
-// prefixes or unresolved build-driver identifiers.
+// The canonical directory drives containment; the lexical directory preserves
+// vendor provenance so a symlinked vendor package cannot be reclassified after
+// its target escapes the repository root.
 type packageIdentity struct {
-	path         string
-	directory    string
-	modulePath   string
-	moduleMain   bool
-	moduleDir    string
-	replaceLocal bool
-	replaceDir   string
-	moduleErr    bool
-	replaceErr   bool
+	path             string
+	lexicalDirectory string
+	directory        string
+	modulePath       string
+	moduleMain       bool
+	moduleDir        string
+	replaceLocal     bool
+	replaceDir       string
+	moduleErr        bool
+	replaceErr       bool
 }
 
 func classifyIdentity(
@@ -37,7 +39,14 @@ func classifyIdentity(
 		return domainanalysis.Dependency{}, fmt.Errorf("package directory is missing")
 	}
 
-	if within(filepath.Join(root, "vendor"), identity.directory) {
+	vendorRoot := filepath.Join(root, "vendor")
+	if identity.lexicalDirectory != "" && within(vendorRoot, identity.lexicalDirectory) {
+		if !within(root, identity.directory) {
+			return domainanalysis.Dependency{}, fmt.Errorf("vendored package resolves outside the repository root")
+		}
+		return newDependency(identity.path, domainanalysis.DependencyExternal)
+	}
+	if within(vendorRoot, identity.directory) {
 		return newDependency(identity.path, domainanalysis.DependencyExternal)
 	}
 

@@ -339,6 +339,33 @@ func TestAnalyzeEscapingSourceSymlinkIsIncomplete(t *testing.T) {
 	requireLogicalEvidence(t, result)
 }
 
+func TestAnalyzeVendorSymlinkEscapeIsIncomplete(t *testing.T) {
+	root := copyFixture(t, "vendor-symlink")
+	outside := t.TempDir()
+	escapeDirectory := filepath.Join(outside, "escape")
+	if err := os.MkdirAll(escapeDirectory, 0o755); err != nil {
+		t.Fatalf("create outside package: %v", err)
+	}
+	content := []byte("package escape\n\nimport \"fmt\"\n\nfunc Value() string { return fmt.Sprint(\"escape\") }\n")
+	if err := os.WriteFile(filepath.Join(escapeDirectory, "escape.go"), content, 0o644); err != nil {
+		t.Fatalf("write outside source: %v", err)
+	}
+	if err := os.Symlink(escapeDirectory, filepath.Join(root, "vendor", "dep", "escape")); err != nil {
+		t.Fatalf("create vendor symlink: %v", err)
+	}
+
+	result := analyze(t, root)
+	requireDiagnosticCode(t, result, "import-unresolved")
+	requireDiagnosticCode(t, result, "source-unit-outside-root")
+	requireNoEdge(t, result, "example.com/dep/escape")
+	requireNoEdge(t, result, "fmt")
+	requireExactStrings(t, "units", result.units(), []string{"app"})
+	if len(result.edges()) != 0 {
+		t.Fatalf("escaping vendor package produced edges: %v", edgeSubjects(result))
+	}
+	requireLogicalEvidence(t, result)
+}
+
 func TestAnalyzeOutsideWorkspaceUseIsIncomplete(t *testing.T) {
 	base := t.TempDir()
 	repository := copyFixtureTo(t, "workspace-outside", filepath.Join(base, "repository"))
