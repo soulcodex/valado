@@ -95,6 +95,29 @@ key order, quoting that decodes identically, source locations, and an omitted ve
 `standard` kind do not change the hash. Reasons, owners, references, expiry, contexts, kinds, and
 finding limits do.
 
+## Config-check result contract
+
+`valado config check` publishes `ConfigCheckResult` with `apiVersion`
+`valado.soulcodex.link/v1alpha1`, `kind` `ConfigCheckResult`, and `result` limited to `pass`,
+`incomplete`, or `invalid-policy`. It never evaluates ordinary allowed or denied dependency edges,
+so it never reports `violation`. `policyHash` appears only after successful compilation. `config` is
+the repository-relative logical provenance when a target produced one, and both fields are omitted
+when unavailable. `summary` carries exact safe counts, including `truncated`, and `findings` is
+always an array.
+
+A baseline finding carries only its safe `state`, lower-kebab `code`, fixed safe `message`, and
+optional logical `location` with a positive line and a column only when known. It deliberately has
+no `id`: a failure before semantic compilation has no policy hash from which a stable finding
+identity could be derived. Findings sort by code, location, then message.
+
+JSON is the machine contract: the typed envelope is marshaled, transformed with RFC 8785 canonical
+JSON, and written with one trailing newline. Text renders the same typed result for people, and help
+directs scripts and CI to JSON. Neither output contains an accepted dependency edge, absolute path,
+environment value, raw parser or tool text, raw cause, or other user-controlled literal that can
+carry a host path. Target and manifest adapters translate private failures into safe stable codes
+and logical provenance; the application selects fixed messages from its own catalog and does not
+render adapter messages or unwrapped causes.
+
 ## Ports
 
 Ports are owned by the application and sized to the consumer. Define an interface only when
