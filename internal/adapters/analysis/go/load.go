@@ -33,6 +33,7 @@ type parsedSource struct {
 type edgeEvidence struct {
 	sourceUnit policy.LogicalPath
 	dependency domainanalysis.Dependency
+	targetUnit policy.LogicalPath
 	location   policy.LogicalPath
 	line       int
 }
@@ -272,6 +273,7 @@ func (c *collector) addUnit(unit policy.LogicalPath) {
 func (c *collector) addEdge(
 	sourceUnit policy.LogicalPath,
 	dependency domainanalysis.Dependency,
+	targetUnit policy.LogicalPath,
 	location policy.LogicalPath,
 	line int,
 ) {
@@ -283,6 +285,7 @@ func (c *collector) addEdge(
 	candidate := edgeEvidence{
 		sourceUnit: sourceUnit,
 		dependency: dependency,
+		targetUnit: targetUnit,
 		location:   location,
 		line:       line,
 	}
@@ -465,7 +468,15 @@ func (c *collector) addImport(pkg *packages.Package, unit policy.LogicalPath, im
 		c.addIssue(codeImportUnresolved, messageImportUnresolved, &location)
 		return
 	}
-	c.addEdge(unit, dependency, imported.location, imported.line)
+	var targetUnit policy.LogicalPath
+	if dependency.Kind() == domainanalysis.DependencyProject {
+		targetUnit, err = relativeLogicalPath(c.root, identity.directory)
+		if err != nil {
+			c.addIssue(codeDependencyTargetUnrepresentable, messageDependencyTargetUnrepresentable, &location)
+			return
+		}
+	}
+	c.addEdge(unit, dependency, targetUnit, imported.location, imported.line)
 }
 
 func syntheticTestBinary(pkg *packages.Package) bool {

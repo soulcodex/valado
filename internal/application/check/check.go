@@ -1,0 +1,479 @@
+package check
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	appanalysis "github.com/soulcodex/valado/internal/application/analysis"
+	"github.com/soulcodex/valado/internal/application/port"
+	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
+	"github.com/soulcodex/valado/internal/domain/policy"
+)
+
+const verifierQueueLimit = 4096
+
+// Dependencies are the application-owned ports consumed by a dependency check.
+type Dependencies struct {
+	Targets   port.TargetResolver
+	Manifests port.ManifestCompiler
+	Adapter   port.Adapter
+}
+
+// Check evaluates verified direct dependency evidence against one policy plan.
+type Check struct {
+	targets   port.TargetResolver
+	manifests port.ManifestCompiler
+	adapter   port.Adapter
+}
+
+// New constructs the dependency-check use case.
+func New(dependencies Dependencies) (*Check, error) {
+	if dependencies.Targets == nil {
+		return nil, fmt.Errorf("check target resolver must be set")
+	}
+	if dependencies.Manifests == nil {
+		return nil, fmt.Errorf("check manifest compiler must be set")
+	}
+	if dependencies.Adapter == nil {
+		return nil, fmt.Errorf("check analysis adapter must be set")
+	}
+	return &Check{
+		targets:   dependencies.Targets,
+		manifests: dependencies.Manifests,
+		adapter:   dependencies.Adapter,
+	}, nil
+}
+
+// Check completes one read-only dependency policy evaluation.
+func (c *Check) Check(ctx context.Context, request port.Request) (Result, error) {
+	target, failure := c.targets.ResolveRead(ctx, request)
+	if failure != nil {
+		return baselineForFailure(*failure)
+	}
+
+	plan, failure := c.manifests.Compile(ctx, target)
+	if failure != nil {
+		return baselineForFailure(*failure)
+	}
+
+	capabilities, err := c.adapter.Describe(ctx)
+	if err != nil {
+		return c.descriptionIncomplete(target)
+	}
+	identity := capabilities.Identity()
+
+	if err := ctx.Err(); err != nil {
+		return c.analysisIncomplete(target, plan, identity)
+	}
+	if len(plan.Capabilities()) > 0 {
+		// Capability package/object evaluation is deferred to commit 10. Declared
+		// capabilities retain the established pre-analysis adapter gap result.
+		return c.capabilityUnavailable(target, plan, identity)
+	}
+
+	analysisRequest, err := domainanalysis.NewAnalysisRequest(target, plan.Hash(), nil)
+	if err != nil {
+		return c.analysisIncomplete(target, plan, identity)
+	}
+	evaluator := domainanalysis.NewEvaluator(plan, time.Now())
+	evaluation := newEvaluation(plan, identity)
+	verifier, err := appanalysis.NewVerifier(
+		appanalysis.Options{QueueLimit: verifierQueueLimit},
+		evaluation.consume(evaluator),
+	)
+	if err != nil {
+		return c.analysisIncomplete(target, plan, identity)
+	}
+	summary, err := verifier.Verify(ctx, c.adapter, analysisRequest)
+	if err != nil {
+		return c.analysisIncomplete(target, plan, identity)
+	}
+	return evaluation.finish(target, plan, summary)
+}
+
+func baselineForFailure(failure port.Failure) (Result, error) {
+	class := failure.Class()
+	switch class {
+	case port.FailureInvalidInvocation:
+		return Result{}, fmt.Errorf("resolve check target: %w", port.ErrInvalidInvocation)
+	case port.FailureIncomplete, port.FailureInvalidPolicy:
+	default:
+		class = port.FailureIncomplete
+	}
+
+	state := domainanalysis.StateIncomplete
+	counts := domainanalysis.ResultCounts{Incomplete: 1}
+	if class == port.FailureInvalidPolicy {
+		state = domainanalysis.StateInvalidPolicy
+		counts = domainanalysis.ResultCounts{InvalidPolicy: 1}
+	}
+	var location *Location
+	configPath := failure.ConfigPath()
+	if !configPath.IsZero() && failure.Line() > 0 {
+		column := failure.Column()
+		if column < 0 {
+			column = 0
+		}
+		value, err := NewLocation(configPath, failure.Line(), column)
+		if err != nil {
+			return Result{}, err
+		}
+		location = &value
+	}
+	finding, err := baselineFinding(state, failure.Code().String(), port.FailureMessage(failure), location)
+	if err != nil {
+		return Result{}, err
+	}
+	summary, err := domainanalysis.NewResultSummary(counts, false)
+	if err != nil {
+		return Result{}, err
+	}
+	return NewBaselineResult(ResultInput{
+		State:    state,
+		Config:   configPath,
+		Summary:  summary,
+		Findings: []Finding{finding},
+	})
+}
+
+func (c *Check) descriptionIncomplete(target policy.RepositoryTarget) (Result, error) {
+	finding, err := baselineFinding(
+		domainanalysis.StateIncomplete,
+		codeAnalysisIncomplete,
+		messageAnalysisIncomplete,
+		nil,
+	)
+	if err != nil {
+		return Result{}, err
+	}
+	summary, err := domainanalysis.NewResultSummary(
+		domainanalysis.ResultCounts{Incomplete: 1},
+		false,
+	)
+	if err != nil {
+		return Result{}, err
+	}
+	return NewBaselineResult(ResultInput{
+		State:    domainanalysis.StateIncomplete,
+		Config:   target.ConfigProvenance(),
+		Summary:  summary,
+		Findings: []Finding{finding},
+	})
+}
+
+func (c *Check) analysisIncomplete(
+	target policy.RepositoryTarget,
+	plan policy.PolicyPlan,
+	identity domainanalysis.AdapterIdentity,
+) (Result, error) {
+	finding, err := semanticFinding(
+		identity,
+		plan.Hash(),
+		domainanalysis.StateIncomplete,
+		codeAnalysisIncomplete,
+		messageAnalysisIncomplete,
+		domainanalysis.Subject{},
+		nil,
+	)
+	if err != nil {
+		return Result{}, err
+	}
+	summary, err := domainanalysis.NewResultSummary(
+		domainanalysis.ResultCounts{Incomplete: 1},
+		false,
+	)
+	if err != nil {
+		return Result{}, err
+	}
+	return NewResult(ResultInput{
+		State:      domainanalysis.StateIncomplete,
+		PolicyHash: plan.Hash(),
+		Config:     target.ConfigProvenance(),
+		Summary:    summary,
+		Findings:   []Finding{finding},
+	})
+}
+
+func (c *Check) capabilityUnavailable(
+	target policy.RepositoryTarget,
+	plan policy.PolicyPlan,
+	identity domainanalysis.AdapterIdentity,
+) (Result, error) {
+	finding, err := semanticFinding(
+		identity,
+		plan.Hash(),
+		domainanalysis.StateInvalidPolicy,
+		codeAdapterCapabilityUnavailable,
+		messageAdapterCapabilityUnavailable,
+		domainanalysis.Subject{},
+		nil,
+	)
+	if err != nil {
+		return Result{}, err
+	}
+	summary, err := domainanalysis.NewResultSummary(
+		domainanalysis.ResultCounts{InvalidPolicy: 1},
+		false,
+	)
+	if err != nil {
+		return Result{}, err
+	}
+	return NewResult(ResultInput{
+		State:      domainanalysis.StateInvalidPolicy,
+		PolicyHash: plan.Hash(),
+		Config:     target.ConfigProvenance(),
+		Summary:    summary,
+		Findings:   []Finding{finding},
+	})
+}
+
+type evaluation struct {
+	plan      policy.PolicyPlan
+	identity  domainanalysis.AdapterIdentity
+	decisions map[string]domainanalysis.SourceDecision
+	retained  *retainedFindings
+	counts    domainanalysis.ResultCounts
+}
+
+func newEvaluation(plan policy.PolicyPlan, identity domainanalysis.AdapterIdentity) *evaluation {
+	return &evaluation{
+		plan:      plan,
+		identity:  identity,
+		decisions: make(map[string]domainanalysis.SourceDecision),
+		retained:  newRetainedFindings(plan.Limits().MaxFindings()),
+	}
+}
+
+func (e *evaluation) consume(evaluator *domainanalysis.Evaluator) appanalysis.RecordConsumer {
+	return func(ctx context.Context, record domainanalysis.AnalysisRecord) error {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		switch record.Kind() {
+		case domainanalysis.RecordUnit:
+			unit, ok := record.Unit()
+			if !ok {
+				return fmt.Errorf("unit record payload is missing")
+			}
+			_, err := e.sourceDecision(evaluator, unit.LogicalPath())
+			return err
+		case domainanalysis.RecordDependencyEdge:
+			edge, ok := record.DependencyEdge()
+			if !ok {
+				return fmt.Errorf("dependency edge record payload is missing")
+			}
+			return e.evaluateEdge(evaluator, edge)
+		case domainanalysis.RecordDiagnostic:
+			diagnostic, ok := record.Diagnostic()
+			if !ok {
+				return fmt.Errorf("diagnostic record payload is missing")
+			}
+			return e.evaluateDiagnostic(diagnostic)
+		default:
+			return nil
+		}
+	}
+}
+
+func (e *evaluation) sourceDecision(
+	evaluator *domainanalysis.Evaluator,
+	unit policy.LogicalPath,
+) (domainanalysis.SourceDecision, error) {
+	key := unit.String()
+	if decision, ok := e.decisions[key]; ok {
+		return decision, nil
+	}
+	decision := evaluator.SelectSource(unit)
+	e.decisions[key] = decision
+	if decision.Tied() {
+		sourceUnit := unit
+		finding, err := e.semantic(
+			domainanalysis.StateInvalidPolicy,
+			codePriorityTie,
+			messagePriorityTie,
+			domainanalysis.NewSubject(domainanalysis.SubjectInput{SourceUnit: &sourceUnit}),
+			nil,
+		)
+		if err != nil {
+			return domainanalysis.SourceDecision{}, err
+		}
+		e.counts.InvalidPolicy++
+		e.retained.add(finding)
+		return decision, nil
+	}
+	if _, ok := decision.Rule(); !ok {
+		sourceUnit := unit
+		finding, err := e.violation(
+			codeUnclassifiedFirstPartyUnit,
+			messageUnclassifiedFirstPartyUnit,
+			domainanalysis.NewSubject(domainanalysis.SubjectInput{SourceUnit: &sourceUnit}),
+			nil,
+		)
+		if err != nil {
+			return domainanalysis.SourceDecision{}, err
+		}
+		e.counts.Violations++
+		e.retained.add(finding)
+	}
+	return decision, nil
+}
+
+func (e *evaluation) evaluateEdge(
+	evaluator *domainanalysis.Evaluator,
+	edge domainanalysis.DependencyEdge,
+) error {
+	source, err := e.sourceDecision(evaluator, edge.SourceUnit())
+	if err != nil {
+		return err
+	}
+	rule, ok := source.Rule()
+	if !ok {
+		return nil
+	}
+	location, err := locationForEdge(edge)
+	if err != nil {
+		return err
+	}
+	sourceUnit := edge.SourceUnit()
+	sourceComponent := rule.From()
+	dependency := edge.Dependency()
+	ruleID := rule.ID()
+	subject := domainanalysis.NewSubject(domainanalysis.SubjectInput{
+		SourceUnit:      &sourceUnit,
+		SourceComponent: &sourceComponent,
+		Dependency:      &dependency,
+		Rule:            &ruleID,
+	})
+
+	switch evaluator.Evaluate(source, edge) {
+	case domainanalysis.EdgeAllowed:
+		return nil
+	case domainanalysis.EdgeUnclassifiedTarget:
+		finding, err := e.violation(
+			codeUnclassifiedFirstPartyTarget,
+			messageUnclassifiedFirstPartyTarget,
+			subject,
+			location,
+		)
+		if err != nil {
+			return err
+		}
+		e.counts.Violations++
+		e.retained.add(finding)
+		return nil
+	default:
+		finding, err := e.violation(
+			codeDependencyNotAllowed,
+			messageDependencyNotAllowed,
+			subject,
+			location,
+		)
+		if err != nil {
+			return err
+		}
+		e.counts.Violations++
+		e.retained.add(finding)
+		return nil
+	}
+}
+
+func (e *evaluation) evaluateDiagnostic(diagnostic domainanalysis.Diagnostic) error {
+	location, err := locationForDiagnostic(diagnostic)
+	if err != nil {
+		return err
+	}
+	finding, err := e.semantic(
+		domainanalysis.StateIncomplete,
+		diagnostic.Code().String(),
+		diagnostic.Message().String(),
+		domainanalysis.Subject{},
+		location,
+	)
+	if err != nil {
+		return err
+	}
+	e.counts.Incomplete++
+	e.retained.add(finding)
+	return nil
+}
+
+func (e *evaluation) semantic(
+	state domainanalysis.ResultState,
+	code, message string,
+	subject domainanalysis.Subject,
+	location *Location,
+) (domainanalysis.Finding, error) {
+	codeValue, err := domainanalysis.NewCode(code)
+	if err != nil {
+		return domainanalysis.Finding{}, err
+	}
+	messageValue, err := domainanalysis.NewMessage(message)
+	if err != nil {
+		return domainanalysis.Finding{}, err
+	}
+	var domainLocation *domainanalysis.Location
+	if location != nil {
+		value, err := domainanalysis.NewLocation(location.Path(), location.Line())
+		if err != nil {
+			return domainanalysis.Finding{}, err
+		}
+		domainLocation = &value
+	}
+	return domainanalysis.NewFinding(domainanalysis.FindingInput{
+		Adapter:    e.identity,
+		PolicyHash: e.plan.Hash(),
+		State:      state,
+		Code:       codeValue,
+		Subject:    subject,
+		Location:   domainLocation,
+		Message:    &messageValue,
+	})
+}
+
+func (e *evaluation) violation(
+	code, message string,
+	subject domainanalysis.Subject,
+	location *Location,
+) (domainanalysis.Finding, error) {
+	return e.semantic(domainanalysis.StateViolation, code, message, subject, location)
+}
+
+func (e *evaluation) finish(
+	target policy.RepositoryTarget,
+	plan policy.PolicyPlan,
+	summary domainanalysis.AnalysisSummary,
+) (Result, error) {
+	counts := e.counts
+	counts.Units = summary.Counts().Units()
+	counts.Edges = summary.Counts().DependencyEdges()
+	findings, truncated := e.retained.final()
+	state := stateFor(counts)
+	resultSummary, err := domainanalysis.NewResultSummary(counts, truncated)
+	if err != nil {
+		return Result{}, err
+	}
+	if state == domainanalysis.StatePass {
+		findings = []Finding{}
+	}
+	return NewResult(ResultInput{
+		State:      state,
+		PolicyHash: plan.Hash(),
+		Config:     target.ConfigProvenance(),
+		Summary:    resultSummary,
+		Findings:   findings,
+	})
+}
+
+func stateFor(counts domainanalysis.ResultCounts) domainanalysis.ResultState {
+	switch {
+	case counts.InvalidPolicy > 0:
+		return domainanalysis.StateInvalidPolicy
+	case counts.Incomplete > 0:
+		return domainanalysis.StateIncomplete
+	case counts.Violations > 0:
+		return domainanalysis.StateViolation
+	default:
+		return domainanalysis.StatePass
+	}
+}

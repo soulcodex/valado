@@ -5,27 +5,27 @@ import (
 	"errors"
 	"time"
 
-	"github.com/soulcodex/valado/internal/application/configcheck"
+	"github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
 	"github.com/soulcodex/valado/internal/domain/policy"
 )
 
-// ConfigCompiler adapts strict manifest compilation to the configuration-check
+// ConfigCompiler adapts strict manifest compilation to the shared read
 // application port.
 type ConfigCompiler struct{}
 
 func (ConfigCompiler) Compile(
 	ctx context.Context,
 	target policy.RepositoryTarget,
-) (policy.PolicyPlan, *configcheck.Failure) {
+) (policy.PolicyPlan, *port.Failure) {
 	plan, err := Compile(ctx, target, time.Now())
 	if err == nil {
 		return plan, nil
 	}
 	var failure *Failure
 	if !errors.As(err, &failure) {
-		value := configcheck.NewFailure(
-			configcheck.FailureIncomplete,
+		value := port.NewFailure(
+			port.FailureIncomplete,
 			safeManifestCode("manifest-unavailable", "manifest-unavailable"),
 			target.ConfigProvenance(),
 			0,
@@ -34,12 +34,12 @@ func (ConfigCompiler) Compile(
 		return policy.PolicyPlan{}, &value
 	}
 	diagnostic := failure.Diagnostic()
-	class := configcheck.FailureInvalidPolicy
+	class := port.FailureInvalidPolicy
 	switch diagnostic.Code {
 	case "cancelled", "schema-unavailable":
-		class = configcheck.FailureIncomplete
+		class = port.FailureIncomplete
 	}
-	value := configcheck.NewFailure(
+	value := port.NewFailure(
 		class,
 		safeManifestCode(diagnostic.Code, "manifest-unavailable"),
 		diagnostic.Provenance,

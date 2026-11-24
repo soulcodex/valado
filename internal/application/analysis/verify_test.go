@@ -24,8 +24,12 @@ type adapterFunc func(
 	port.AnalysisRecordSink,
 ) (domainanalysis.AnalysisSummary, error)
 
-func (f adapterFunc) Describe(context.Context) domainanalysis.AdapterCapabilities {
-	return domainanalysis.NewAdapterCapabilities(true)
+func (f adapterFunc) Describe(context.Context) (domainanalysis.AdapterCapabilities, error) {
+	identity, err := domainanalysis.NewAdapterIdentity("test", "v1")
+	if err != nil {
+		return domainanalysis.AdapterCapabilities{}, err
+	}
+	return domainanalysis.NewAdapterCapabilities(identity, true)
 }
 
 func (f adapterFunc) Analyze(
@@ -122,7 +126,12 @@ func mustDependencyEdgeRecord(t *testing.T, sequence uint64, source, dependencyI
 	if err != nil {
 		t.Fatalf("NewLocation: %v", err)
 	}
-	edge, err := domainanalysis.NewDependencyEdge(mustLogicalPath(t, source), dependency, location)
+	edge, err := domainanalysis.NewDependencyEdge(
+		mustLogicalPath(t, source),
+		dependency,
+		mustLogicalPath(t, "internal/app"),
+		location,
+	)
 	if err != nil {
 		t.Fatalf("NewDependencyEdge: %v", err)
 	}
@@ -620,5 +629,76 @@ func TestQueueBackPressureIsBounded(t *testing.T) {
 	}
 	if accepted > queueLimit {
 		t.Fatalf("accepted %d records while the consumer was blocked, want at most %d", accepted, queueLimit)
+	}
+}
+
+func mustEdgeRecord(
+	t *testing.T,
+	sequence uint64,
+	source, dependencyID string,
+	kind domainanalysis.DependencyKind,
+	target string,
+) domainanalysis.AnalysisRecord {
+	t.Helper()
+	id, err := domainanalysis.NewDependencyID(dependencyID)
+	if err != nil {
+		t.Fatalf("NewDependencyID: %v", err)
+	}
+	dependency, err := domainanalysis.NewDependency(id, kind)
+	if err != nil {
+		t.Fatalf("NewDependency: %v", err)
+	}
+	location, err := domainanalysis.NewLocation(mustLogicalPath(t, "internal/app/service.go"), 12)
+	if err != nil {
+		t.Fatalf("NewLocation: %v", err)
+	}
+	targetUnit := policy.LogicalPath{}
+	if target != "" {
+		targetUnit = mustLogicalPath(t, target)
+	}
+	edge, err := domainanalysis.NewDependencyEdge(
+		mustLogicalPath(t, source),
+		dependency,
+		targetUnit,
+		location,
+	)
+	if err != nil {
+		t.Fatalf("NewDependencyEdge: %v", err)
+	}
+	record, err := domainanalysis.NewDependencyEdgeRecord(domainanalysis.RecordSequence(sequence), edge)
+	if err != nil {
+		t.Fatalf("NewDependencyEdgeRecord: %v", err)
+	}
+	return record
+}
+
+func TestCanonicalFrameIncludesProjectTargetUnit(t *testing.T) {
+	first := mustEdgeRecord(t, 1, "internal/app", "example.com/module/internal/beta",
+		domainanalysis.DependencyProject, "internal/beta")
+	second := mustEdgeRecord(t, 1, "internal/app", "example.com/module/internal/beta",
+		domainanalysis.DependencyProject, "internal/gamma")
+	external := mustEdgeRecord(t, 1, "internal/app", "example.com/library",
+		domainanalysis.DependencyExternal, "")
+
+	firstFrame, err := appanalysis.CanonicalFrame(first)
+	if err != nil {
+		t.Fatalf("CanonicalFrame(first): %v", err)
+	}
+	secondFrame, err := appanalysis.CanonicalFrame(second)
+	if err != nil {
+		t.Fatalf("CanonicalFrame(second): %v", err)
+	}
+	if string(firstFrame) == string(secondFrame) {
+		t.Fatal("project target unit did not affect the canonical frame")
+	}
+	if !strings.Contains(string(firstFrame), `"targetUnit":"internal/beta"`) {
+		t.Fatalf("project frame does not carry its target unit: %s", firstFrame)
+	}
+	externalFrame, err := appanalysis.CanonicalFrame(external)
+	if err != nil {
+		t.Fatalf("CanonicalFrame(external): %v", err)
+	}
+	if strings.Contains(string(externalFrame), "targetUnit") {
+		t.Fatalf("external frame carries a target unit: %s", externalFrame)
 	}
 }

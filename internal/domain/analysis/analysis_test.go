@@ -17,6 +17,8 @@ func mustLogicalPath(t *testing.T, value string) policy.LogicalPath {
 	return path
 }
 
+func zeroLogicalPath() policy.LogicalPath { return policy.LogicalPath{} }
+
 func mustComponentName(t *testing.T, value string) policy.ComponentName {
 	t.Helper()
 	name, err := policy.NewComponentName(value)
@@ -406,5 +408,40 @@ func TestResultRejectsPassWithFindings(t *testing.T) {
 		Provenance: provenance,
 	}); err == nil {
 		t.Fatal("pass result with findings succeeded")
+	}
+}
+
+func TestDependencyEdgeTargetUnitIsProjectOnly(t *testing.T) {
+	location := mustLocation(t, "internal/app/service.go", 12)
+	source := mustLogicalPath(t, "internal/app")
+	target := mustLogicalPath(t, "internal/domain")
+	project := mustDependency(t, "example.com/module/internal/domain", analysis.DependencyProject)
+	external := mustDependency(t, "example.com/library", analysis.DependencyExternal)
+	standard := mustDependency(t, "fmt", analysis.DependencyStandardLibrary)
+
+	if _, err := analysis.NewDependencyEdge(source, project, zeroLogicalPath(), location); err == nil {
+		t.Fatal("project edge without target unit succeeded")
+	}
+	edge, err := analysis.NewDependencyEdge(source, project, target, location)
+	if err != nil {
+		t.Fatalf("NewDependencyEdge(project): %v", err)
+	}
+	if got, ok := edge.TargetUnit(); !ok || got != target {
+		t.Fatalf("TargetUnit() = %s, %v, want %s", got, ok, target)
+	}
+
+	for _, dependency := range []analysis.Dependency{external, standard} {
+		t.Run(dependency.Kind().String(), func(t *testing.T) {
+			if _, err := analysis.NewDependencyEdge(source, dependency, target, location); err == nil {
+				t.Fatalf("%s edge with target unit succeeded", dependency.Kind())
+			}
+			edge, err := analysis.NewDependencyEdge(source, dependency, zeroLogicalPath(), location)
+			if err != nil {
+				t.Fatalf("NewDependencyEdge(%s): %v", dependency.Kind(), err)
+			}
+			if got, ok := edge.TargetUnit(); ok {
+				t.Fatalf("%s TargetUnit() = %s, want absent", dependency.Kind(), got)
+			}
+		})
 	}
 }

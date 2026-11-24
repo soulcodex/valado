@@ -46,8 +46,12 @@ type adapterStub struct {
 	analyze              func(context.Context, domainanalysis.AnalysisRequest, port.AnalysisRecordSink) (domainanalysis.AnalysisSummary, error)
 }
 
-func (a *adapterStub) Describe(context.Context) domainanalysis.AdapterCapabilities {
-	return domainanalysis.NewAdapterCapabilities(a.capabilityResolution)
+func (a *adapterStub) Describe(context.Context) (domainanalysis.AdapterCapabilities, error) {
+	identity, err := domainanalysis.NewAdapterIdentity("go", "v1")
+	if err != nil {
+		return domainanalysis.AdapterCapabilities{}, err
+	}
+	return domainanalysis.NewAdapterCapabilities(identity, a.capabilityResolution)
 }
 
 func (a *adapterStub) Analyze(
@@ -341,7 +345,12 @@ func TestCheckPassUsesOnlyVerifiedSummary(t *testing.T) {
 		if err != nil {
 			return domainanalysis.AnalysisSummary{}, err
 		}
-		edge, err := domainanalysis.NewDependencyEdge(unit.LogicalPath(), dependency, location)
+		edge, err := domainanalysis.NewDependencyEdge(
+			unit.LogicalPath(),
+			dependency,
+			policy.LogicalPath{},
+			location,
+		)
 		if err != nil {
 			return domainanalysis.AnalysisSummary{}, err
 		}

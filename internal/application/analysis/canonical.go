@@ -30,6 +30,7 @@ type dependencyPayload struct {
 type dependencyEdgePayload struct {
 	SourceUnit string            `json:"sourceUnit"`
 	Dependency dependencyPayload `json:"dependency"`
+	TargetUnit string            `json:"targetUnit,omitempty"`
 	Location   locationPayload   `json:"location"`
 }
 
@@ -90,7 +91,7 @@ func payloadFor(record domainanalysis.AnalysisRecord) (any, error) {
 			return nil, fmt.Errorf("DependencyEdge payload is missing")
 		}
 		location := edge.Location()
-		return dependencyEdgePayload{
+		payload := dependencyEdgePayload{
 			SourceUnit: edge.SourceUnit().String(),
 			Dependency: dependencyPayload{
 				ID:   edge.Dependency().ID().String(),
@@ -100,7 +101,11 @@ func payloadFor(record domainanalysis.AnalysisRecord) (any, error) {
 				Path: location.Path().String(),
 				Line: location.Line(),
 			},
-		}, nil
+		}
+		if targetUnit, ok := edge.TargetUnit(); ok {
+			payload.TargetUnit = targetUnit.String()
+		}
+		return payload, nil
 	case domainanalysis.RecordDiagnostic:
 		diagnostic, ok := record.Diagnostic()
 		if !ok {

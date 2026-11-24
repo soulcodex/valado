@@ -2,7 +2,6 @@ package configcheck
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
 	appanalysis "github.com/soulcodex/valado/internal/application/analysis"
@@ -12,10 +11,6 @@ import (
 )
 
 const verifierQueueLimit = 4096
-
-// ErrInvalidInvocation reports a target invocation that cannot be represented
-// as a policy result.
-var ErrInvalidInvocation = errors.New("invalid invocation")
 
 // Dependencies are the application-owned ports consumed by a configuration
 // check.
@@ -71,7 +66,10 @@ func (c *ConfigCheck) Check(ctx context.Context, request Request) (Result, error
 	}
 
 	if len(plan.Capabilities()) > 0 {
-		capabilities := c.adapter.Describe(ctx)
+		capabilities, err := c.adapter.Describe(ctx)
+		if err != nil {
+			return c.analysisIncomplete(target, plan)
+		}
 		if !capabilities.CapabilityResolution() {
 			return c.capabilityUnavailable(target, plan)
 		}
@@ -101,33 +99,35 @@ func (c *ConfigCheck) Check(ctx context.Context, request Request) (Result, error
 }
 
 func (c *ConfigCheck) resultForFailure(failure Failure) (Result, error) {
-	switch failure.class {
+	class := failure.Class()
+	switch class {
 	case FailureInvalidInvocation:
 		return Result{}, fmt.Errorf("resolve configuration target: %w", ErrInvalidInvocation)
 	case FailureIncomplete, FailureInvalidPolicy:
 	default:
-		failure.class = FailureIncomplete
+		class = FailureIncomplete
 	}
 
 	state := domainanalysis.StateIncomplete
 	counts := domainanalysis.ResultCounts{Incomplete: 1}
-	if failure.class == FailureInvalidPolicy {
+	if class == FailureInvalidPolicy {
 		state = domainanalysis.StateInvalidPolicy
 		counts = domainanalysis.ResultCounts{InvalidPolicy: 1}
 	}
 	var location *Location
-	if !failure.configPath.IsZero() && failure.line > 0 {
-		column := failure.column
+	configPath := failure.ConfigPath()
+	if !configPath.IsZero() && failure.Line() > 0 {
+		column := failure.Column()
 		if column < 0 {
 			column = 0
 		}
-		value, err := NewLocation(failure.configPath, failure.line, column)
+		value, err := NewLocation(configPath, failure.Line(), column)
 		if err != nil {
 			return Result{}, err
 		}
 		location = &value
 	}
-	finding, err := safeFinding(state, failure.code.String(), failureMessage(failure), location)
+	finding, err := safeFinding(state, failure.Code().String(), port.FailureMessage(failure), location)
 	if err != nil {
 		return Result{}, err
 	}
@@ -137,7 +137,7 @@ func (c *ConfigCheck) resultForFailure(failure Failure) (Result, error) {
 	}
 	return NewResult(ResultInput{
 		State:    state,
-		Config:   failure.configPath,
+		Config:   failure.ConfigPath(),
 		Summary:  summary,
 		Findings: []Finding{finding},
 	})

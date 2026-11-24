@@ -83,6 +83,7 @@ func (w *streamWriter) writeEvidence(evidence streamEvidence) error {
 		dependencyEdge, err := domainanalysis.NewDependencyEdge(
 			edge.sourceUnit,
 			edge.dependency,
+			edge.targetUnit,
 			location,
 		)
 		if err != nil {

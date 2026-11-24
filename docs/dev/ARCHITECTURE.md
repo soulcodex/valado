@@ -51,6 +51,15 @@ Untrusted input MUST be validated at the boundary that owns the invariant:
 Inner code MUST trust the validated value instead of re-validating it defensively or silently
 substituting a weaker fallback.
 
+## Analysis evidence contract
+
+An adapter emits one ordered stream of typed `AnalysisRecord` values. A `project` dependency edge
+carries the resolved repository-relative logical target unit in addition to the canonical import
+identity; `external` and `standard-library` edges carry no target unit. The target unit participates
+in stream framing and the digest. An adapter that cannot resolve it emits safe incomplete evidence
+instead of guessing, and the Go adapter derives it only from the contained resolved package
+directory.
+
 ## Policy manifest contract
 
 Every manifest read performs the same pipeline:
@@ -117,6 +126,22 @@ environment value, raw parser or tool text, raw cause, or other user-controlled 
 carry a host path. Target and manifest adapters translate private failures into safe stable codes
 and logical provenance; the application selects fixed messages from its own catalog and does not
 render adapter messages or unwrapped causes.
+
+## Check result contract
+
+`valado check` publishes `CheckResult` with the same `apiVersion`, canonical JSON, and safe text
+discipline. Its `result` is one of `pass`, `violation`, `incomplete`, or `invalid-policy`, and state
+precedence is `invalid-policy`, then `incomplete`, then `violation`. `summary` carries exact unit,
+edge, and state counts plus `truncated`; retained findings are bounded by `limits.max_findings`,
+deduplicated by ID, and sorted by canonical finding ID.
+
+A compiled result carries `policyHash`, repository-relative config provenance, and structured
+findings with stable `f1_` IDs and only applicable safe subject fields (`source`, `dependency`,
+`rule`, capability, or context). A target or manifest failure before compilation has no policy hash
+or finding ID. An adapter-description failure also has no finding ID because no adapter identity is
+available, so it is rendered as the same safe baseline incomplete result. Baseline findings carry
+only fixed safe state, code, message, and logical location. A pass has no findings and no accepted
+edge trace.
 
 ## Ports
 

@@ -194,7 +194,7 @@ func edgeSubjects(result analysisResult) map[string]domainanalysis.Dependency {
 	return subjects
 }
 
-func requireEdge(t *testing.T, result analysisResult, source, dependency string, kind domainanalysis.DependencyKind, location string, line int) {
+func requireEdge(t *testing.T, result analysisResult, source, dependency string, kind domainanalysis.DependencyKind, targetUnit, location string, line int) {
 	t.Helper()
 	for _, edge := range result.edges() {
 		if edge.SourceUnit().String() != source || edge.Dependency().ID().String() != dependency {
@@ -202,6 +202,14 @@ func requireEdge(t *testing.T, result analysisResult, source, dependency string,
 		}
 		if edge.Dependency().Kind() != kind {
 			t.Fatalf("%s -> %s kind = %q, want %q", source, dependency, edge.Dependency().Kind(), kind)
+		}
+		gotTarget, hasTarget := edge.TargetUnit()
+		if targetUnit == "" {
+			if hasTarget {
+				t.Fatalf("%s -> %s unexpectedly carries target unit %s", source, dependency, gotTarget)
+			}
+		} else if !hasTarget || gotTarget.String() != targetUnit {
+			t.Fatalf("%s -> %s target unit = %s, want %s", source, dependency, gotTarget, targetUnit)
 		}
 		if got := edge.Location().Path().String(); got != location {
 			t.Fatalf("%s -> %s location = %s, want %s", source, dependency, got, location)
@@ -274,13 +282,13 @@ func assertModuleEvidence(t *testing.T, result analysisResult) {
 	if len(result.diagnostics()) != 0 {
 		t.Fatalf("diagnostics = %v", diagnosticCodes(result))
 	}
-	requireEdge(t, result, "cmd/app", "fmt", domainanalysis.DependencyStandardLibrary, "cmd/app/main.go", 3)
-	requireEdge(t, result, "internal/alpha", "fmt", domainanalysis.DependencyStandardLibrary, "internal/alpha/alpha.go", 4)
-	requireEdge(t, result, "internal/alpha", "example.com/module/internal/beta", domainanalysis.DependencyProject, "internal/alpha/alpha.go", 6)
-	requireEdge(t, result, "internal/alpha", "testing", domainanalysis.DependencyStandardLibrary, "internal/alpha/alpha_test.go", 4)
-	requireEdge(t, result, "internal/alpha", "example.com/module/internal/gamma", domainanalysis.DependencyProject, "internal/alpha/alpha_test.go", 6)
-	requireEdge(t, result, "internal/alpha", "strings", domainanalysis.DependencyStandardLibrary, "internal/alpha/external_test.go", 4)
-	requireEdge(t, result, "internal/alpha", "example.com/module/internal/alpha", domainanalysis.DependencyProject, "internal/alpha/external_test.go", 7)
+	requireEdge(t, result, "cmd/app", "fmt", domainanalysis.DependencyStandardLibrary, "", "cmd/app/main.go", 3)
+	requireEdge(t, result, "internal/alpha", "fmt", domainanalysis.DependencyStandardLibrary, "", "internal/alpha/alpha.go", 4)
+	requireEdge(t, result, "internal/alpha", "example.com/module/internal/beta", domainanalysis.DependencyProject, "internal/beta", "internal/alpha/alpha.go", 6)
+	requireEdge(t, result, "internal/alpha", "testing", domainanalysis.DependencyStandardLibrary, "", "internal/alpha/alpha_test.go", 4)
+	requireEdge(t, result, "internal/alpha", "example.com/module/internal/gamma", domainanalysis.DependencyProject, "internal/gamma", "internal/alpha/alpha_test.go", 6)
+	requireEdge(t, result, "internal/alpha", "strings", domainanalysis.DependencyStandardLibrary, "", "internal/alpha/external_test.go", 4)
+	requireEdge(t, result, "internal/alpha", "example.com/module/internal/alpha", domainanalysis.DependencyProject, "internal/alpha", "internal/alpha/external_test.go", 7)
 	if len(result.edges()) != 7 {
 		t.Fatalf("edges = %d, want 7: %v", len(result.edges()), edgeSubjects(result))
 	}
@@ -290,15 +298,35 @@ func assertModuleEvidence(t *testing.T, result analysisResult) {
 	requireLogicalEvidence(t, result)
 }
 
-func TestAdapterDescribeAdvertisesNoCapabilityResolution(t *testing.T) {
+func TestAdapterDescribeAdvertisesGoIdentityAndNoCapabilityResolution(t *testing.T) {
 	t.Helper()
-	if (goadapter.Adapter{}).Describe(context.Background()).CapabilityResolution() {
+	capabilities, err := (goadapter.Adapter{}).Describe(context.Background())
+	if err != nil {
+		t.Fatalf("Describe: %v", err)
+	}
+	identity := capabilities.Identity()
+	if identity.ID() != "go" || identity.Version() != "v1" {
+		t.Fatalf("adapter identity = %s/%s, want go/v1", identity.ID(), identity.Version())
+	}
+	if capabilities.CapabilityResolution() {
 		t.Fatal("adapter advertised capability resolution that is not implemented")
 	}
 }
 
 func TestAnalyzeEmitsEveryPackageVariant(t *testing.T) {
 	assertModuleEvidence(t, analyze(t, copyFixture(t, "module")))
+}
+
+func TestAnalyzeUnrepresentableProjectTargetIsIncomplete(t *testing.T) {
+	result := analyze(t, copyFixture(t, "root-package"))
+	requireDiagnosticCode(t, result, "source-unit-unrepresentable")
+	requireDiagnosticCode(t, result, "dependency-target-unrepresentable")
+	requireExactStrings(t, "units", result.units(), []string{"app"})
+	requireNoEdge(t, result, "example.com/rootpkg")
+	if len(result.edges()) != 0 {
+		t.Fatalf("unrepresentable target produced edges: %v", edgeSubjects(result))
+	}
+	requireLogicalEvidence(t, result)
 }
 
 func TestAnalyzeContainedWorkspaceAndLocalReplacement(t *testing.T) {
@@ -311,10 +339,10 @@ func TestAnalyzeContainedWorkspaceAndLocalReplacement(t *testing.T) {
 	if len(result.diagnostics()) != 0 {
 		t.Fatalf("diagnostics = %v", diagnosticCodes(result))
 	}
-	requireEdge(t, result, "app", "example.com/dep", domainanalysis.DependencyProject, "app/app.go", 4)
-	requireEdge(t, result, "app", "example.com/worksub/pkg", domainanalysis.DependencyProject, "app/app.go", 5)
-	requireEdge(t, result, "dep", "strings", domainanalysis.DependencyStandardLibrary, "dep/dep.go", 3)
-	requireEdge(t, result, "sub/pkg", "fmt", domainanalysis.DependencyStandardLibrary, "sub/pkg/pkg.go", 3)
+	requireEdge(t, result, "app", "example.com/dep", domainanalysis.DependencyProject, "dep", "app/app.go", 4)
+	requireEdge(t, result, "app", "example.com/worksub/pkg", domainanalysis.DependencyProject, "sub/pkg", "app/app.go", 5)
+	requireEdge(t, result, "dep", "strings", domainanalysis.DependencyStandardLibrary, "", "dep/dep.go", 3)
+	requireEdge(t, result, "sub/pkg", "fmt", domainanalysis.DependencyStandardLibrary, "", "sub/pkg/pkg.go", 3)
 	if len(result.edges()) != 4 {
 		t.Fatalf("edges = %d, want 4: %v", len(result.edges()), edgeSubjects(result))
 	}

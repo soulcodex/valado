@@ -1,67 +1,47 @@
 package configcheck
 
 import (
-	"context"
-
+	"github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
 	"github.com/soulcodex/valado/internal/domain/policy"
 )
 
 // Request identifies the optional repository root and config override for one
 // configuration check.
-type Request struct {
-	Root   string
-	Config string
-}
+type Request = port.Request
 
 // TargetRequest is the resolved read-target request accepted by TargetResolver.
-type TargetRequest = Request
+type TargetRequest = port.TargetRequest
 
 // FailureClass identifies how a safe adapter failure participates in a result
 // or invocation outcome.
-type FailureClass string
+type FailureClass = port.FailureClass
 
 const (
-	FailureIncomplete        FailureClass = "incomplete"
-	FailureInvalidPolicy     FailureClass = "invalid-policy"
-	FailureInvalidInvocation FailureClass = "invalid-invocation"
+	FailureIncomplete        = port.FailureIncomplete
+	FailureInvalidPolicy     = port.FailureInvalidPolicy
+	FailureInvalidInvocation = port.FailureInvalidInvocation
 )
 
 // Failure carries only safe stable failure data across an adapter boundary.
-// Adapter messages, causes, and raw external text never cross inward.
-type Failure struct {
-	class      FailureClass
-	code       domainanalysis.Code
-	configPath policy.LogicalPath
-	line       int
-	column     int
-}
+type Failure = port.Failure
 
-// NewFailure constructs a safe adapter failure from a validated code and
-// optional logical config provenance.
+// NewFailure constructs a safe adapter failure.
 func NewFailure(
 	class FailureClass,
 	code domainanalysis.Code,
 	configPath policy.LogicalPath,
 	line, column int,
 ) Failure {
-	return Failure{
-		class:      class,
-		code:       code,
-		configPath: configPath,
-		line:       line,
-		column:     column,
-	}
+	return port.NewFailure(class, code, configPath, line, column)
 }
 
-// TargetResolver resolves a contained read target without exposing target
-// adapter failures.
-type TargetResolver interface {
-	ResolveRead(context.Context, TargetRequest) (policy.RepositoryTarget, *Failure)
-}
+// TargetResolver resolves a contained read target.
+type TargetResolver = port.TargetResolver
 
-// ManifestCompiler compiles a resolved target without exposing manifest adapter
-// failures or messages.
-type ManifestCompiler interface {
-	Compile(context.Context, policy.RepositoryTarget) (policy.PolicyPlan, *Failure)
-}
+// ManifestCompiler compiles a resolved target.
+type ManifestCompiler = port.ManifestCompiler
+
+// ErrInvalidInvocation reports a target invocation that cannot be represented
+// as a policy result.
+var ErrInvalidInvocation = port.ErrInvalidInvocation

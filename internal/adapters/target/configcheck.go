@@ -4,27 +4,27 @@ import (
 	"context"
 	"errors"
 
-	"github.com/soulcodex/valado/internal/application/configcheck"
+	"github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
 	"github.com/soulcodex/valado/internal/domain/policy"
 )
 
-// ConfigResolver adapts read-target resolution to the configuration-check
-// application port.
+// ConfigResolver adapts read-target resolution to the shared read application
+// port.
 type ConfigResolver struct{}
 
 func (ConfigResolver) ResolveRead(
 	ctx context.Context,
-	request configcheck.TargetRequest,
-) (policy.RepositoryTarget, *configcheck.Failure) {
+	request port.TargetRequest,
+) (policy.RepositoryTarget, *port.Failure) {
 	target, err := ReadTarget(ctx, Request{Root: request.Root, Config: request.Config})
 	if err == nil {
 		return target, nil
 	}
 	var failure *Failure
 	if !errors.As(err, &failure) {
-		value := configcheck.NewFailure(
-			configcheck.FailureIncomplete,
+		value := port.NewFailure(
+			port.FailureIncomplete,
 			safeTargetCode("target-unavailable", "target-unavailable"),
 			policy.LogicalPath{},
 			0,
@@ -32,14 +32,14 @@ func (ConfigResolver) ResolveRead(
 		)
 		return policy.RepositoryTarget{}, &value
 	}
-	class := configcheck.FailureIncomplete
+	class := port.FailureIncomplete
 	switch failure.Class() {
 	case ClassInvalidPolicy:
-		class = configcheck.FailureInvalidPolicy
+		class = port.FailureInvalidPolicy
 	case ClassInvalidInvocation:
-		class = configcheck.FailureInvalidInvocation
+		class = port.FailureInvalidInvocation
 	}
-	value := configcheck.NewFailure(
+	value := port.NewFailure(
 		class,
 		safeTargetCode(failure.Code(), "target-unavailable"),
 		policy.LogicalPath{},

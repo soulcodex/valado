@@ -1,0 +1,767 @@
+package check_test
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"path/filepath"
+	"testing"
+
+	appanalysis "github.com/soulcodex/valado/internal/application/analysis"
+	"github.com/soulcodex/valado/internal/application/check"
+	"github.com/soulcodex/valado/internal/application/port"
+	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
+	"github.com/soulcodex/valado/internal/domain/policy"
+)
+
+type targetStub struct {
+	target  policy.RepositoryTarget
+	failure *port.Failure
+}
+
+func (s targetStub) ResolveRead(
+	context.Context,
+	port.TargetRequest,
+) (policy.RepositoryTarget, *port.Failure) {
+	return s.target, s.failure
+}
+
+type manifestStub struct {
+	plan    policy.PolicyPlan
+	failure *port.Failure
+}
+
+func (s manifestStub) Compile(
+	context.Context,
+	policy.RepositoryTarget,
+) (policy.PolicyPlan, *port.Failure) {
+	return s.plan, s.failure
+}
+
+type adapterStub struct {
+	capabilityResolution bool
+	describeErr          error
+	analyze              func(context.Context, domainanalysis.AnalysisRequest, port.AnalysisRecordSink) (domainanalysis.AnalysisSummary, error)
+}
+
+func (a *adapterStub) Describe(context.Context) (domainanalysis.AdapterCapabilities, error) {
+	if a.describeErr != nil {
+		return domainanalysis.AdapterCapabilities{}, a.describeErr
+	}
+	return domainanalysis.NewAdapterCapabilities(adapterIdentity(), a.capabilityResolution)
+}
+
+func (a *adapterStub) Analyze(
+	ctx context.Context,
+	request domainanalysis.AnalysisRequest,
+	sink port.AnalysisRecordSink,
+) (domainanalysis.AnalysisSummary, error) {
+	return a.analyze(ctx, request, sink)
+}
+
+func adapterIdentity() domainanalysis.AdapterIdentity {
+	identity, err := domainanalysis.NewAdapterIdentity("go", "v1")
+	if err != nil {
+		panic(err)
+	}
+	return identity
+}
+
+func mustCode(t *testing.T, value string) domainanalysis.Code {
+	t.Helper()
+	code, err := domainanalysis.NewCode(value)
+	if err != nil {
+		t.Fatalf("NewCode(%q): %v", value, err)
+	}
+	return code
+}
+
+func mustLogicalPath(t *testing.T, value string) policy.LogicalPath {
+	t.Helper()
+	path, err := policy.NewLogicalPath(value)
+	if err != nil {
+		t.Fatalf("NewLogicalPath(%q): %v", value, err)
+	}
+	return path
+}
+
+func mustComponentName(t *testing.T, value string) policy.ComponentName {
+	t.Helper()
+	name, err := policy.NewComponentName(value)
+	if err != nil {
+		t.Fatalf("NewComponentName(%q): %v", value, err)
+	}
+	return name
+}
+
+func mustRuleID(t *testing.T, value string) policy.RuleID {
+	t.Helper()
+	id, err := policy.NewRuleID(value)
+	if err != nil {
+		t.Fatalf("NewRuleID(%q): %v", value, err)
+	}
+	return id
+}
+
+func mustPathComponent(t *testing.T, name string, selectors ...string) policy.Component {
+	t.Helper()
+	parsed := make([]policy.Selector, 0, len(selectors))
+	for _, value := range selectors {
+		selector, err := policy.ParseSelector(value)
+		if err != nil {
+			t.Fatalf("ParseSelector(%q): %v", value, err)
+		}
+		parsed = append(parsed, selector)
+	}
+	component, err := policy.NewPathComponent(mustComponentName(t, name), parsed)
+	if err != nil {
+		t.Fatalf("NewPathComponent(%q): %v", name, err)
+	}
+	return component
+}
+
+func mustRule(
+	t *testing.T,
+	id, from string,
+	components []policy.TargetRef,
+	kinds []policy.AllowedKind,
+) policy.Rule {
+	t.Helper()
+	allow, err := policy.NewAllow(components, nil, kinds)
+	if err != nil {
+		t.Fatalf("NewAllow: %v", err)
+	}
+	rule, err := policy.NewRule(
+		mustRuleID(t, id),
+		mustComponentName(t, from),
+		0,
+		policy.RuleKindStandard,
+		allow,
+	)
+	if err != nil {
+		t.Fatalf("NewRule: %v", err)
+	}
+	return rule
+}
+
+func mustPlan(
+	t *testing.T,
+	maxFindings int,
+	components []policy.Component,
+	rules []policy.Rule,
+	capabilities []policy.Capability,
+) policy.PolicyPlan {
+	t.Helper()
+	limits, err := policy.NewLimits(maxFindings)
+	if err != nil {
+		t.Fatalf("NewLimits: %v", err)
+	}
+	plan, err := policy.NewPolicyPlan(policy.PolicyPlanInput{
+		Components:   components,
+		Rules:        rules,
+		Capabilities: capabilities,
+		Limits:       limits,
+	})
+	if err != nil {
+		t.Fatalf("NewPolicyPlan: %v", err)
+	}
+	return plan
+}
+
+func denyPlan(t *testing.T, maxFindings int) policy.PolicyPlan {
+	t.Helper()
+	return mustPlan(t, maxFindings,
+		[]policy.Component{
+			mustPathComponent(t, "app", "internal/app/**"),
+			mustPathComponent(t, "domain", "internal/domain/**"),
+		},
+		[]policy.Rule{
+			mustRule(t, "app-deps", "app", nil, nil),
+			mustRule(t, "domain-pure", "domain", nil, nil),
+		},
+		nil,
+	)
+}
+
+func allowPlan(t *testing.T, maxFindings int) policy.PolicyPlan {
+	t.Helper()
+	return mustPlan(t, maxFindings,
+		[]policy.Component{
+			mustPathComponent(t, "app", "internal/app/**"),
+			mustPathComponent(t, "domain", "internal/domain/**"),
+		},
+		[]policy.Rule{
+			mustRule(t, "app-deps", "app",
+				[]policy.TargetRef{policy.NewComponentTargetRef(mustComponentName(t, "domain"))},
+				[]policy.AllowedKind{policy.AllowedKindProject}),
+			mustRule(t, "domain-pure", "domain", nil, nil),
+		},
+		nil,
+	)
+}
+
+func repositoryTarget(t *testing.T) policy.RepositoryTarget {
+	t.Helper()
+	root := t.TempDir()
+	target, err := policy.NewRepositoryTarget(
+		root,
+		filepath.Join(root, "valado.yaml"),
+		"valado.yaml",
+	)
+	if err != nil {
+		t.Fatalf("NewRepositoryTarget: %v", err)
+	}
+	return target
+}
+
+func newCheck(t *testing.T, targets port.TargetResolver, manifests port.ManifestCompiler, adapter port.Adapter) *check.Check {
+	t.Helper()
+	checker, err := check.New(check.Dependencies{
+		Targets:   targets,
+		Manifests: manifests,
+		Adapter:   adapter,
+	})
+	if err != nil {
+		t.Fatalf("check.New: %v", err)
+	}
+	return checker
+}
+
+func failurePointer(failure port.Failure) *port.Failure { return &failure }
+
+func mustUnitRecord(t *testing.T, sequence domainanalysis.RecordSequence, path string) domainanalysis.AnalysisRecord {
+	t.Helper()
+	unit, err := domainanalysis.NewUnit(mustLogicalPath(t, path))
+	if err != nil {
+		t.Fatalf("NewUnit: %v", err)
+	}
+	record, err := domainanalysis.NewUnitRecord(sequence, unit)
+	if err != nil {
+		t.Fatalf("NewUnitRecord: %v", err)
+	}
+	return record
+}
+
+func mustDependency(t *testing.T, idValue string, kind domainanalysis.DependencyKind) domainanalysis.Dependency {
+	t.Helper()
+	id, err := domainanalysis.NewDependencyID(idValue)
+	if err != nil {
+		t.Fatalf("NewDependencyID(%q): %v", idValue, err)
+	}
+	dependency, err := domainanalysis.NewDependency(id, kind)
+	if err != nil {
+		t.Fatalf("NewDependency: %v", err)
+	}
+	return dependency
+}
+
+func edgeRecord(
+	t *testing.T,
+	sequence domainanalysis.RecordSequence,
+	source, dependencyID string,
+	kind domainanalysis.DependencyKind,
+	target string,
+) domainanalysis.AnalysisRecord {
+	t.Helper()
+	dependency := mustDependency(t, dependencyID, kind)
+	targetUnit := policy.LogicalPath{}
+	if target != "" {
+		targetUnit = mustLogicalPath(t, target)
+	}
+	location, err := domainanalysis.NewLocation(mustLogicalPath(t, "internal/app/service.go"), 7)
+	if err != nil {
+		t.Fatalf("NewLocation: %v", err)
+	}
+	edge, err := domainanalysis.NewDependencyEdge(
+		mustLogicalPath(t, source),
+		dependency,
+		targetUnit,
+		location,
+	)
+	if err != nil {
+		t.Fatalf("NewDependencyEdge: %v", err)
+	}
+	record, err := domainanalysis.NewDependencyEdgeRecord(sequence, edge)
+	if err != nil {
+		t.Fatalf("NewDependencyEdgeRecord: %v", err)
+	}
+	return record
+}
+
+func diagnosticRecord(
+	t *testing.T,
+	sequence domainanalysis.RecordSequence,
+	codeValue, messageValue string,
+) domainanalysis.AnalysisRecord {
+	t.Helper()
+	message, err := domainanalysis.NewMessage(messageValue)
+	if err != nil {
+		t.Fatalf("NewMessage(%q): %v", messageValue, err)
+	}
+	diagnostic, err := domainanalysis.NewDiagnostic(mustCode(t, codeValue), message, nil)
+	if err != nil {
+		t.Fatalf("NewDiagnostic: %v", err)
+	}
+	record, err := domainanalysis.NewDiagnosticRecord(sequence, diagnostic)
+	if err != nil {
+		t.Fatalf("NewDiagnosticRecord: %v", err)
+	}
+	return record
+}
+
+func writeVerifiedStream(
+	ctx context.Context,
+	sink port.AnalysisRecordSink,
+	body []domainanalysis.AnalysisRecord,
+) (domainanalysis.AnalysisSummary, error) {
+	hasher := sha256.New()
+	units, edges, diagnostics := 0, 0, 0
+	for _, record := range body {
+		frame, err := appanalysis.CanonicalFrame(record)
+		if err != nil {
+			return domainanalysis.AnalysisSummary{}, err
+		}
+		if _, err := hasher.Write(frame); err != nil {
+			return domainanalysis.AnalysisSummary{}, err
+		}
+		switch record.Kind() {
+		case domainanalysis.RecordUnit:
+			units++
+		case domainanalysis.RecordDependencyEdge:
+			edges++
+		case domainanalysis.RecordDiagnostic:
+			diagnostics++
+		default:
+		}
+		if err := sink.Write(ctx, record); err != nil {
+			return domainanalysis.AnalysisSummary{}, err
+		}
+	}
+	digest, err := domainanalysis.ParseRecordDigest(hex.EncodeToString(hasher.Sum(nil)))
+	if err != nil {
+		return domainanalysis.AnalysisSummary{}, err
+	}
+	counts, err := domainanalysis.NewRecordCounts(units, edges, diagnostics)
+	if err != nil {
+		return domainanalysis.AnalysisSummary{}, err
+	}
+	end, err := domainanalysis.NewAnalysisEnd(digest, counts)
+	if err != nil {
+		return domainanalysis.AnalysisSummary{}, err
+	}
+	endRecord, err := domainanalysis.NewAnalysisEndRecord(domainanalysis.RecordSequence(len(body)), end)
+	if err != nil {
+		return domainanalysis.AnalysisSummary{}, err
+	}
+	if err := sink.Write(ctx, endRecord); err != nil {
+		return domainanalysis.AnalysisSummary{}, err
+	}
+	return domainanalysis.NewAnalysisSummary(counts, digest)
+}
+
+func staticAdapter(body []domainanalysis.AnalysisRecord) *adapterStub {
+	return &adapterStub{analyze: func(ctx context.Context, _ domainanalysis.AnalysisRequest, sink port.AnalysisRecordSink) (domainanalysis.AnalysisSummary, error) {
+		return writeVerifiedStream(ctx, sink, body)
+	}}
+}
+
+func findingID(t *testing.T, finding check.Finding) domainanalysis.FindingID {
+	t.Helper()
+	id, ok := finding.ID()
+	if !ok {
+		t.Fatal("finding has no ID")
+	}
+	return id
+}
+
+func TestCheckTargetFailureIsSafeBaseline(t *testing.T) {
+	failure := port.NewFailure(
+		port.FailureIncomplete,
+		mustCode(t, "root-missing"),
+		policy.LogicalPath{},
+		0, 0,
+	)
+	checker := newCheck(t, targetStub{failure: failurePointer(failure)}, manifestStub{}, &adapterStub{})
+
+	result, err := checker.Check(t.Context(), port.Request{})
+	if err != nil {
+		t.Fatalf("Check: %v", err)
+	}
+	if result.State() != domainanalysis.StateIncomplete {
+		t.Fatalf("state = %q, want incomplete", result.State())
+	}
+	if _, ok := result.PolicyHash(); ok {
+		t.Fatal("target failure exposed a policy hash")
+	}
+	if _, ok := result.Config(); ok {
+		t.Fatal("target failure exposed config provenance")
+	}
+	counts := result.Summary().Counts()
+	if counts.Incomplete != 1 || counts.Units != 0 || counts.Edges != 0 {
+		t.Fatalf("counts = %+v", counts)
+	}
+	findings := result.Findings()
+	if len(findings) != 1 || findings[0].Code().String() != "root-missing" {
+		t.Fatalf("findings = %+v", findings)
+	}
+	if _, ok := findings[0].ID(); ok {
+		t.Fatal("pre-compilation finding carried an ID")
+	}
+}
+
+func TestCheckManifestFailureIsSafeBaseline(t *testing.T) {
+	target := repositoryTarget(t)
+	failure := port.NewFailure(
+		port.FailureInvalidPolicy,
+		mustCode(t, "invalid-selector"),
+		target.ConfigProvenance(),
+		4, 12,
+	)
+	checker := newCheck(t, targetStub{target: target}, manifestStub{failure: failurePointer(failure)}, &adapterStub{})
+
+	result, err := checker.Check(t.Context(), port.Request{})
+	if err != nil {
+		t.Fatalf("Check: %v", err)
+	}
+	if result.State() != domainanalysis.StateInvalidPolicy {
+		t.Fatalf("state = %q", result.State())
+	}
+	if _, ok := result.PolicyHash(); ok {
+		t.Fatal("manifest failure exposed a policy hash")
+	}
+	config, ok := result.Config()
+	if !ok || config.String() != "valado.yaml" {
+		t.Fatalf("config = %v, %v", config, ok)
+	}
+	findings := result.Findings()
+	if len(findings) != 1 {
+		t.Fatalf("findings = %+v", findings)
+	}
+	location, ok := findings[0].Location()
+	if !ok || location.Line() != 4 || location.Column() != 12 {
+		t.Fatalf("location = %+v, %v", location, ok)
+	}
+	if _, ok := findings[0].ID(); ok {
+		t.Fatal("manifest failure finding carried an ID")
+	}
+}
+
+func TestCheckDescriptionFailureIsSafeIncomplete(t *testing.T) {
+	target := repositoryTarget(t)
+	plan := denyPlan(t, 10)
+	adapter := &adapterStub{describeErr: errors.New("adapter unavailable")}
+	checker := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, adapter)
+
+	result, err := checker.Check(t.Context(), port.Request{})
+	if err != nil {
+		t.Fatalf("Check: %v", err)
+	}
+	if result.State() != domainanalysis.StateIncomplete {
+		t.Fatalf("state = %q", result.State())
+	}
+	if _, ok := result.PolicyHash(); ok {
+		t.Fatal("description failure exposed a policy hash without an adapter identity")
+	}
+	config, ok := result.Config()
+	if !ok || config.String() != "valado.yaml" {
+		t.Fatalf("config = %v, %v", config, ok)
+	}
+	findings := result.Findings()
+	if len(findings) != 1 || findings[0].Code().String() != "analysis-incomplete" {
+		t.Fatalf("findings = %+v", findings)
+	}
+	if _, ok := findings[0].ID(); ok {
+		t.Fatal("description failure finding carried an ID without adapter identity")
+	}
+}
+
+func TestCheckCapabilityDeclarationsFailClosedWithID(t *testing.T) {
+	target := repositoryTarget(t)
+	capabilityName, err := policy.NewCapabilityName("run-entrypoint")
+	if err != nil {
+		t.Fatalf("NewCapabilityName: %v", err)
+	}
+	packagePath, err := policy.NewDependencyRef("example.com/app/internal/app")
+	if err != nil {
+		t.Fatalf("NewDependencyRef: %v", err)
+	}
+	capability, err := policy.NewCapability(
+		capabilityName,
+		mustComponentName(t, "app"),
+		packagePath,
+		[]string{"Run"},
+		"Invoke the entrypoint.",
+		"platform-team",
+		"ARCH-9",
+	)
+	if err != nil {
+		t.Fatalf("NewCapability: %v", err)
+	}
+	plan := mustPlan(t, 10,
+		[]policy.Component{mustPathComponent(t, "app", "internal/app/**")},
+		nil,
+		[]policy.Capability{capability},
+	)
+	checker := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, &adapterStub{})
+
+	result, err := checker.Check(t.Context(), port.Request{})
+	if err != nil {
+		t.Fatalf("Check: %v", err)
+	}
+	if result.State() != domainanalysis.StateInvalidPolicy {
+		t.Fatalf("state = %q", result.State())
+	}
+	if counts := result.Summary().Counts(); counts.InvalidPolicy != 1 {
+		t.Fatalf("counts = %+v", counts)
+	}
+	findings := result.Findings()
+	if len(findings) != 1 || findings[0].Code().String() != "adapter-capability-unavailable" {
+		t.Fatalf("findings = %+v", findings)
+	}
+	if _, ok := findings[0].ID(); !ok {
+		t.Fatal("compiled capability gap finding has no ID")
+	}
+}
+
+func TestCheckPassUsesVerifiedCountsAndNoFindings(t *testing.T) {
+	target := repositoryTarget(t)
+	plan := allowPlan(t, 10)
+	body := []domainanalysis.AnalysisRecord{
+		domainanalysis.NewAnalysisStartRecord(0),
+		mustUnitRecord(t, 1, "internal/app"),
+		mustUnitRecord(t, 2, "internal/domain"),
+		edgeRecord(t, 3, "internal/app", "example.com/module/internal/domain",
+			domainanalysis.DependencyProject, "internal/domain"),
+	}
+	checker := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, staticAdapter(body))
+
+	result, err := checker.Check(t.Context(), port.Request{})
+	if err != nil {
+		t.Fatalf("Check: %v", err)
+	}
+	if result.State() != domainanalysis.StatePass {
+		t.Fatalf("state = %q (%+v)", result.State(), result.Findings())
+	}
+	counts := result.Summary().Counts()
+	if counts.Units != 2 || counts.Edges != 1 || counts.Violations != 0 ||
+		counts.Incomplete != 0 || counts.InvalidPolicy != 0 {
+		t.Fatalf("counts = %+v", counts)
+	}
+	if findings := result.Findings(); len(findings) != 0 {
+		t.Fatalf("pass findings = %+v", findings)
+	}
+}
+
+func TestCheckDiagnosticsAndViolationsUseStatePrecedence(t *testing.T) {
+	target := repositoryTarget(t)
+	plan := denyPlan(t, 10)
+	body := []domainanalysis.AnalysisRecord{
+		domainanalysis.NewAnalysisStartRecord(0),
+		mustUnitRecord(t, 1, "internal/app"),
+		mustUnitRecord(t, 2, "internal/domain"),
+		edgeRecord(t, 3, "internal/app", "example.com/module/internal/domain",
+			domainanalysis.DependencyProject, "internal/domain"),
+		diagnosticRecord(t, 4, "source-parse-failed", "a Go source file could not be parsed"),
+	}
+	checker := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, staticAdapter(body))
+
+	result, err := checker.Check(t.Context(), port.Request{})
+	if err != nil {
+		t.Fatalf("Check: %v", err)
+	}
+	if result.State() != domainanalysis.StateIncomplete {
+		t.Fatalf("state = %q, want incomplete", result.State())
+	}
+	counts := result.Summary().Counts()
+	if counts.Violations != 1 || counts.Incomplete != 1 || counts.Units != 2 || counts.Edges != 1 {
+		t.Fatalf("counts = %+v", counts)
+	}
+	findings := result.Findings()
+	if len(findings) != 2 {
+		t.Fatalf("findings = %+v", findings)
+	}
+	if findingID(t, findings[0]).String() >= findingID(t, findings[1]).String() {
+		t.Fatalf("findings are not sorted by ID: %s, %s", findingID(t, findings[0]), findingID(t, findings[1]))
+	}
+}
+
+func TestCheckVerifierFailureDiscardsPartialEvaluation(t *testing.T) {
+	target := repositoryTarget(t)
+	plan := denyPlan(t, 10)
+	adapter := &adapterStub{analyze: func(ctx context.Context, _ domainanalysis.AnalysisRequest, sink port.AnalysisRecordSink) (domainanalysis.AnalysisSummary, error) {
+		if err := sink.Write(ctx, domainanalysis.NewAnalysisStartRecord(0)); err != nil {
+			return domainanalysis.AnalysisSummary{}, err
+		}
+		if err := sink.Write(ctx, mustUnitRecord(t, 1, "internal/app")); err != nil {
+			return domainanalysis.AnalysisSummary{}, err
+		}
+		return domainanalysis.AnalysisSummary{}, errors.New("adapter stopped")
+	}}
+	checker := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, adapter)
+
+	result, err := checker.Check(t.Context(), port.Request{})
+	if err != nil {
+		t.Fatalf("Check: %v", err)
+	}
+	if result.State() != domainanalysis.StateIncomplete {
+		t.Fatalf("state = %q", result.State())
+	}
+	counts := result.Summary().Counts()
+	if counts.Units != 0 || counts.Edges != 0 || counts.Violations != 0 || counts.Incomplete != 1 {
+		t.Fatalf("partial evaluation leaked into counts: %+v", counts)
+	}
+	findings := result.Findings()
+	if len(findings) != 1 || findings[0].Code().String() != "analysis-incomplete" {
+		t.Fatalf("findings = %+v", findings)
+	}
+	if _, ok := findings[0].ID(); !ok {
+		t.Fatal("analysis-incomplete finding has no ID")
+	}
+}
+
+func TestCheckRetainsBoundedSmallestIDsAndExactCounts(t *testing.T) {
+	target := repositoryTarget(t)
+	plan := denyPlan(t, 1)
+	build := func(order []int) []domainanalysis.AnalysisRecord {
+		t.Helper()
+		body := make([]domainanalysis.AnalysisRecord, 0, len(order)+1)
+		body = append(body, domainanalysis.NewAnalysisStartRecord(0))
+		sequence := domainanalysis.RecordSequence(1)
+		for _, item := range order {
+			var record domainanalysis.AnalysisRecord
+			switch item {
+			case 0:
+				record = mustUnitRecord(t, sequence, "internal/app")
+			case 1:
+				record = mustUnitRecord(t, sequence, "internal/domain")
+			case 2:
+				record = edgeRecord(t, sequence, "internal/app", "example.com/module/internal/domain",
+					domainanalysis.DependencyProject, "internal/domain")
+			case 3:
+				record = edgeRecord(t, sequence, "internal/app", "example.com/module/internal/other",
+					domainanalysis.DependencyProject, "internal/domain")
+			case 4:
+				record = edgeRecord(t, sequence, "internal/app", "example.com/module/internal/third",
+					domainanalysis.DependencyProject, "internal/domain")
+			}
+			body = append(body, record)
+			sequence++
+		}
+		return body
+	}
+	run := func(order []int) check.Result {
+		t.Helper()
+		checker := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, staticAdapter(build(order)))
+		result, err := checker.Check(t.Context(), port.Request{})
+		if err != nil {
+			t.Fatalf("Check: %v", err)
+		}
+		return result
+	}
+
+	first := run([]int{0, 1, 2, 3, 4})
+	if first.State() != domainanalysis.StateViolation {
+		t.Fatalf("state = %q", first.State())
+	}
+	counts := first.Summary().Counts()
+	if counts.Violations != 3 {
+		t.Fatalf("violations = %d, want 3 exact", counts.Violations)
+	}
+	if !first.Summary().Truncated() {
+		t.Fatal("truncated = false, want true")
+	}
+	findings := first.Findings()
+	if len(findings) != 1 {
+		t.Fatalf("retained findings = %d, want 1", len(findings))
+	}
+
+	second := run([]int{4, 2, 3, 0, 1})
+	if !second.Summary().Truncated() {
+		t.Fatal("permuted result lost truncation")
+	}
+	secondFindings := second.Findings()
+	if len(secondFindings) != 1 {
+		t.Fatalf("permuted result retained %d findings", len(secondFindings))
+	}
+	if findingID(t, secondFindings[0]) != findingID(t, findings[0]) {
+		t.Fatalf("retention depends on evidence order: %s != %s", findingID(t, secondFindings[0]), findingID(t, findings[0]))
+	}
+}
+
+func TestCheckUnclassifiedSourceSuppressesEdgeDecisions(t *testing.T) {
+	target := repositoryTarget(t)
+	plan := mustPlan(t, 10,
+		[]policy.Component{
+			mustPathComponent(t, "app", "internal/app/**"),
+			mustPathComponent(t, "domain", "internal/domain/**"),
+		},
+		nil,
+		nil,
+	)
+	body := []domainanalysis.AnalysisRecord{
+		domainanalysis.NewAnalysisStartRecord(0),
+		mustUnitRecord(t, 1, "internal/app"),
+		edgeRecord(t, 2, "internal/app", "example.com/module/internal/domain",
+			domainanalysis.DependencyProject, "internal/domain"),
+	}
+	checker := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, staticAdapter(body))
+
+	result, err := checker.Check(t.Context(), port.Request{})
+	if err != nil {
+		t.Fatalf("Check: %v", err)
+	}
+	if result.State() != domainanalysis.StateViolation {
+		t.Fatalf("state = %q", result.State())
+	}
+	counts := result.Summary().Counts()
+	if counts.Violations != 1 {
+		t.Fatalf("violations = %d, want one unclassified-unit finding only", counts.Violations)
+	}
+	findings := result.Findings()
+	if len(findings) != 1 || findings[0].Code().String() != "unclassified-first-party-unit" {
+		t.Fatalf("findings = %+v", findings)
+	}
+}
+
+func TestCheckPriorityTiePrecedesOtherStates(t *testing.T) {
+	target := repositoryTarget(t)
+	plan := mustPlan(t, 10,
+		[]policy.Component{
+			mustPathComponent(t, "app", "internal/**"),
+			mustPathComponent(t, "infra", "internal/app/**"),
+		},
+		[]policy.Rule{
+			mustRule(t, "app-deps", "app", nil, nil),
+			mustRule(t, "infra-deps", "infra", nil, nil),
+		},
+		nil,
+	)
+	body := []domainanalysis.AnalysisRecord{
+		domainanalysis.NewAnalysisStartRecord(0),
+		mustUnitRecord(t, 1, "internal/app"),
+		diagnosticRecord(t, 2, "source-parse-failed", "a Go source file could not be parsed"),
+	}
+	checker := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, staticAdapter(body))
+
+	result, err := checker.Check(t.Context(), port.Request{})
+	if err != nil {
+		t.Fatalf("Check: %v", err)
+	}
+	if result.State() != domainanalysis.StateInvalidPolicy {
+		t.Fatalf("state = %q, want invalid-policy", result.State())
+	}
+	counts := result.Summary().Counts()
+	if counts.InvalidPolicy != 1 || counts.Incomplete != 1 {
+		t.Fatalf("counts = %+v", counts)
+	}
+	foundTie := false
+	for _, finding := range result.Findings() {
+		if finding.Code().String() == "priority-tie" {
+			foundTie = true
+		}
+	}
+	if !foundTie {
+		t.Fatalf("findings = %+v, want priority-tie", result.Findings())
+	}
+}

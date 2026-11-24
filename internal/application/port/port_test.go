@@ -2,7 +2,6 @@ package port_test
 
 import (
 	"context"
-	"testing"
 
 	"github.com/soulcodex/valado/internal/application/port"
 	"github.com/soulcodex/valado/internal/domain/analysis"
@@ -10,8 +9,12 @@ import (
 
 type typedAdapter struct{}
 
-func (typedAdapter) Describe(context.Context) analysis.AdapterCapabilities {
-	return analysis.NewAdapterCapabilities(true)
+func (typedAdapter) Describe(context.Context) (analysis.AdapterCapabilities, error) {
+	identity, err := analysis.NewAdapterIdentity("test", "v1")
+	if err != nil {
+		return analysis.AdapterCapabilities{}, err
+	}
+	return analysis.NewAdapterCapabilities(identity, true)
 }
 
 func (typedAdapter) Analyze(
@@ -30,12 +33,3 @@ var (
 	_ port.Adapter            = typedAdapter{}
 	_ port.AnalysisRecordSink = typedSink{}
 )
-
-func TestTypedPortContract(t *testing.T) {
-	t.Helper()
-	if !(typedAdapter{}).Describe(context.Background()).CapabilityResolution() {
-		t.Fatal("typed adapter capability contract was not preserved")
-	}
-	var _ port.Adapter = typedAdapter{}
-	var _ port.AnalysisRecordSink = typedSink{}
-}

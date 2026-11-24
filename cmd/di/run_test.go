@@ -62,9 +62,19 @@ type checkResult struct {
 		Truncated     bool `json:"truncated"`
 	} `json:"summary"`
 	Findings []struct {
-		State    string `json:"state"`
-		Code     string `json:"code"`
-		Message  string `json:"message"`
+		ID      string `json:"id"`
+		State   string `json:"state"`
+		Code    string `json:"code"`
+		Message string `json:"message"`
+		Source  *struct {
+			Unit      string `json:"unit"`
+			Component string `json:"component"`
+		} `json:"source"`
+		Dependency *struct {
+			ID   string `json:"id"`
+			Kind string `json:"kind"`
+		} `json:"dependency"`
+		Rule     string `json:"rule"`
 		Location *struct {
 			Path   string `json:"path"`
 			Line   int    `json:"line"`
@@ -337,5 +347,350 @@ func TestConfigCheckOutputWriteFailureIsSafeStatusTwo(t *testing.T) {
 	}
 	if strings.Contains(stderr.String(), root) {
 		t.Fatalf("stderr exposed the absolute repository root: %s", stderr.String())
+	}
+}
+
+const checkPassManifest = `apiVersion: valado.soulcodex.link/v1alpha1
+components:
+  app:
+    paths: ["internal/app/**"]
+  domain:
+    paths: ["internal/domain/**"]
+rules:
+  - id: app-deps
+    from: app
+    allow:
+      components: [domain]
+      kinds: [project, standard-library]
+  - id: domain-pure
+    from: domain
+    allow:
+      kinds: [standard-library]
+limits: {max_findings: 10}
+`
+
+const checkViolationManifest = `apiVersion: valado.soulcodex.link/v1alpha1
+components:
+  app:
+    paths: ["internal/app/**"]
+  domain:
+    paths: ["internal/domain/**"]
+rules:
+  - id: app-deps
+    from: app
+    allow:
+      kinds: [standard-library]
+  - id: domain-pure
+    from: domain
+    allow:
+      kinds: [standard-library]
+limits: {max_findings: 10}
+`
+
+const checkCapabilityManifest = `apiVersion: valado.soulcodex.link/v1alpha1
+components:
+  app:
+    paths: ["internal/app/**"]
+capabilities:
+  run-entrypoint:
+    target: app
+    go:
+      package: example.com/app/internal/app
+      functions: [Run]
+    reason: Invoke the contained entrypoint.
+    owner: platform-team
+    reference: ARCH-123
+rules: []
+limits: {max_findings: 10}
+`
+
+const checkExternalManifest = `apiVersion: valado.soulcodex.link/v1alpha1
+components:
+  app:
+    paths: ["internal/app/**"]
+  criteria:
+    imports:
+      exact: example.com/criteria
+rules:
+  - id: app-external
+    from: app
+    allow:
+      components: [criteria]
+      kinds: [external]
+limits: {max_findings: 10}
+`
+
+const checkExceptionManifest = `apiVersion: valado.soulcodex.link/v1alpha1
+components:
+  app:
+    paths: ["internal/app/**"]
+  domain:
+    paths: ["internal/domain/**"]
+rules:
+  - id: app-deps
+    from: app
+    allow:
+      kinds: [standard-library]
+  - id: domain-pure
+    from: domain
+    allow:
+      kinds: [standard-library]
+exceptions:
+  - id: legacy-domain
+    source: app
+    dependency: example.com/app/internal/domain
+    reason: Remove the temporary dependency.
+    owner: platform-team
+    reference: ARCH-123
+    expires_on: "2099-12-31"
+limits: {max_findings: 10}
+`
+
+func externalCheckRepository(t *testing.T, manifest string) string {
+	t.Helper()
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, "go.mod"), `module example.com/app
+
+go 1.27.4
+
+require example.com/criteria v0.0.0
+
+replace example.com/criteria => ./vendor/criteria
+`)
+	writeFile(t, filepath.Join(root, "internal", "app", "app.go"), `package app
+
+import (
+	"example.com/criteria"
+	"example.com/criteria/sql"
+)
+
+func Run() string { return criteria.Value() + sql.Value() }
+`)
+	writeFile(t, filepath.Join(root, "vendor", "criteria", "go.mod"),
+		"module example.com/criteria\n\ngo 1.27.4\n")
+	writeFile(t, filepath.Join(root, "vendor", "criteria", "criteria.go"),
+		"package criteria\n\nfunc Value() string { return \"criteria\" }\n")
+	writeFile(t, filepath.Join(root, "vendor", "criteria", "sql", "sql.go"),
+		"package sql\n\nfunc Value() string { return \"sql\" }\n")
+	writeFile(t, filepath.Join(root, "valado.yaml"), manifest)
+	return root
+}
+
+func checkRepository(t *testing.T, manifest string) string {
+	t.Helper()
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, "go.mod"), "module example.com/app\n\ngo 1.27.4\n")
+	writeFile(t, filepath.Join(root, "internal", "app", "app.go"), `package app
+
+import (
+	"fmt"
+
+	"example.com/app/internal/domain"
+)
+
+func Run() string { return fmt.Sprint(domain.Value()) }
+`)
+	writeFile(t, filepath.Join(root, "internal", "domain", "domain.go"), `package domain
+
+func Value() string { return "domain" }
+`)
+	writeFile(t, filepath.Join(root, "valado.yaml"), manifest)
+	return root
+}
+
+func TestCheckPassJSONUsesCanonicalCheckResult(t *testing.T) {
+	root := checkRepository(t, checkPassManifest)
+	status, stdout, stderr := run(t, "check", root, "--format", "json")
+	if status != 0 {
+		t.Fatalf("status = %d, want 0; stderr=%s stdout=%s", status, stderr, stdout)
+	}
+	if stderr != "" {
+		t.Fatalf("stderr = %q, want empty", stderr)
+	}
+	result := decodeResult(t, stdout)
+	if result.APIVersion != "valado.soulcodex.link/v1alpha1" ||
+		result.Kind != "CheckResult" || result.Result != "pass" {
+		t.Fatalf("result envelope = %+v", result)
+	}
+	if len(result.PolicyHash) != 64 {
+		t.Fatalf("policyHash = %q", result.PolicyHash)
+	}
+	if result.Config == nil || result.Config.Path != "valado.yaml" {
+		t.Fatalf("config = %+v", result.Config)
+	}
+	if result.Summary.Units != 2 || result.Summary.Edges != 2 ||
+		result.Summary.Violations != 0 || result.Summary.Incomplete != 0 ||
+		result.Summary.InvalidPolicy != 0 || result.Summary.Truncated {
+		t.Fatalf("summary = %+v", result.Summary)
+	}
+	if result.Findings == nil || len(result.Findings) != 0 {
+		t.Fatalf("findings = %+v, want empty array", result.Findings)
+	}
+	if !strings.Contains(stdout, `"findings":[]`) {
+		t.Fatalf("pass JSON lacks an empty findings array: %s", stdout)
+	}
+	if strings.Contains(stdout, root) {
+		t.Fatalf("JSON exposed the absolute root: %s", stdout)
+	}
+
+	secondStatus, secondOutput, secondStderr := run(t, "check", root, "--format", "json")
+	if secondStatus != 0 || secondStderr != "" {
+		t.Fatalf("second run status = %d, stderr = %q", secondStatus, secondStderr)
+	}
+	if secondOutput != stdout {
+		t.Fatalf("check JSON is not deterministic:\n%s\n%s", stdout, secondOutput)
+	}
+}
+
+func TestCheckViolationJSONCarriesStructuredID(t *testing.T) {
+	root := checkRepository(t, checkViolationManifest)
+	status, stdout, stderr := run(t, "check", root, "--format", "json")
+	if status != 1 {
+		t.Fatalf("status = %d, want 1; stderr=%s stdout=%s", status, stderr, stdout)
+	}
+	if stderr != "" {
+		t.Fatalf("stderr = %q, want empty", stderr)
+	}
+	result := decodeResult(t, stdout)
+	if result.Result != "violation" || result.Summary.Violations != 1 ||
+		result.Summary.Units != 2 || result.Summary.Edges != 2 {
+		t.Fatalf("result = %+v", result)
+	}
+	if result.PolicyHash == "" || result.Config == nil {
+		t.Fatalf("compiled result missing hash or config: %+v", result)
+	}
+	if len(result.Findings) != 1 {
+		t.Fatalf("findings = %+v", result.Findings)
+	}
+	finding := result.Findings[0]
+	if !strings.HasPrefix(finding.ID, "f1_") || finding.State != "violation" ||
+		finding.Code != "dependency-not-allowed" {
+		t.Fatalf("finding = %+v", finding)
+	}
+	if finding.Source == nil || finding.Source.Unit != "internal/app" ||
+		finding.Source.Component != "app" ||
+		finding.Dependency == nil ||
+		finding.Dependency.ID != "example.com/app/internal/domain" ||
+		finding.Dependency.Kind != "project" ||
+		finding.Rule != "app-deps" {
+		t.Fatalf("finding subject = %+v", finding)
+	}
+	if finding.Location == nil || finding.Location.Path != "internal/app/app.go" ||
+		finding.Location.Line < 1 {
+		t.Fatalf("finding location = %+v", finding.Location)
+	}
+	if strings.Contains(stdout, root) || strings.Contains(stdout, "accepted") {
+		t.Fatalf("JSON exposed unsafe evidence: %s", stdout)
+	}
+}
+
+func TestCheckTextRendersTheSameResult(t *testing.T) {
+	root := checkRepository(t, checkViolationManifest)
+	status, stdout, stderr := run(t, "check", root, "--format", "text")
+	if status != 1 {
+		t.Fatalf("status = %d, want 1; stderr=%s stdout=%s", status, stderr, stdout)
+	}
+	if stderr != "" {
+		t.Fatalf("stderr = %q, want empty", stderr)
+	}
+	if !strings.HasPrefix(stdout, "check: violation\n") ||
+		!strings.Contains(stdout, "summary: units=2 edges=2 violations=1") ||
+		!strings.Contains(stdout, "- violation dependency-not-allowed: the dependency is not allowed\n") ||
+		!strings.Contains(stdout, "  source: internal/app (app)\n") ||
+		!strings.Contains(stdout, "  dependency: example.com/app/internal/domain (project)\n") ||
+		!strings.Contains(stdout, "  rule: app-deps\n") {
+		t.Fatalf("text output = %s", stdout)
+	}
+	if strings.Contains(stdout, root) || strings.Contains(stdout, "accepted") {
+		t.Fatalf("text exposed unsafe evidence: %s", stdout)
+	}
+}
+
+func TestCheckExactExternalImportDoesNotApproveSibling(t *testing.T) {
+	root := externalCheckRepository(t, checkExternalManifest)
+	status, stdout, stderr := run(t, "check", root, "--format", "json")
+	if status != 1 {
+		t.Fatalf("status = %d, want 1; stderr=%s stdout=%s", status, stderr, stdout)
+	}
+	if stderr != "" {
+		t.Fatalf("stderr = %q, want empty", stderr)
+	}
+	result := decodeResult(t, stdout)
+	if result.Result != "violation" || result.Summary.Units != 1 ||
+		result.Summary.Edges != 2 || result.Summary.Violations != 1 {
+		t.Fatalf("result = %+v", result)
+	}
+	if len(result.Findings) != 1 {
+		t.Fatalf("findings = %+v", result.Findings)
+	}
+	finding := result.Findings[0]
+	if finding.Code != "dependency-not-allowed" || finding.Dependency == nil ||
+		finding.Dependency.ID != "example.com/criteria/sql" ||
+		finding.Dependency.Kind != "external" {
+		t.Fatalf("finding = %+v", finding)
+	}
+}
+
+func TestCheckActiveExceptionOverridesExactDenial(t *testing.T) {
+	root := checkRepository(t, checkExceptionManifest)
+	status, stdout, stderr := run(t, "check", root, "--format", "json")
+	if status != 0 {
+		t.Fatalf("status = %d, want 0; stderr=%s stdout=%s", status, stderr, stdout)
+	}
+	if stderr != "" {
+		t.Fatalf("stderr = %q, want empty", stderr)
+	}
+	result := decodeResult(t, stdout)
+	if result.Result != "pass" || result.Summary.Violations != 0 ||
+		result.Summary.Units != 2 || result.Summary.Edges != 2 {
+		t.Fatalf("result = %+v", result)
+	}
+	if len(result.Findings) != 0 {
+		t.Fatalf("findings = %+v", result.Findings)
+	}
+}
+
+func TestCheckCapabilityDeclarationsAreADeferredInvalidPolicy(t *testing.T) {
+	root := checkRepository(t, checkCapabilityManifest)
+	status, stdout, stderr := run(t, "check", root, "--format", "json")
+	if status != 1 {
+		t.Fatalf("status = %d, want 1; stderr=%s stdout=%s", status, stderr, stdout)
+	}
+	if stderr != "" {
+		t.Fatalf("stderr = %q, want empty", stderr)
+	}
+	result := decodeResult(t, stdout)
+	if result.Result != "invalid-policy" || result.Summary.InvalidPolicy != 1 ||
+		result.Summary.Units != 0 || result.Summary.Edges != 0 {
+		t.Fatalf("result = %+v", result)
+	}
+	if len(result.Findings) != 1 || result.Findings[0].Code != "adapter-capability-unavailable" {
+		t.Fatalf("findings = %+v", result.Findings)
+	}
+	if !strings.HasPrefix(result.Findings[0].ID, "f1_") {
+		t.Fatalf("compiled capability finding has no ID: %+v", result.Findings[0])
+	}
+}
+
+func TestCheckInvalidInvocationIsSafeStatusTwo(t *testing.T) {
+	root := checkRepository(t, checkPassManifest)
+	for _, args := range [][]string{
+		{"check", root, "--format", "/Users/example/secret"},
+		{"check", root, "/Users/example/other", "--format", "json"},
+		{"check", root, "--unknown=/Users/example/secret"},
+	} {
+		status, stdout, stderr := run(t, args...)
+		if status != 2 {
+			t.Fatalf("%v status = %d, want 2; stdout=%s stderr=%s", args, status, stdout, stderr)
+		}
+		if stdout != "" {
+			t.Fatalf("%v stdout = %q, want empty", args, stdout)
+		}
+		if stderr != "valado: invalid invocation\n" {
+			t.Fatalf("%v stderr = %q", args, stderr)
+		}
+		if strings.Contains(stderr, "/Users/example") {
+			t.Fatalf("%v stderr echoed user input: %q", args, stderr)
+		}
 	}
 }

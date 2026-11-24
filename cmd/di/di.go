@@ -10,6 +10,7 @@ import (
 	jsonoutput "github.com/soulcodex/valado/internal/adapters/output/json"
 	textoutput "github.com/soulcodex/valado/internal/adapters/output/text"
 	"github.com/soulcodex/valado/internal/adapters/target"
+	checkapp "github.com/soulcodex/valado/internal/application/check"
 	"github.com/soulcodex/valado/internal/application/configcheck"
 )
 
@@ -24,8 +25,20 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		writeCompositionFailure(stderr)
 		return 2
 	}
+	dependencyCheck, err := checkapp.New(checkapp.Dependencies{
+		Targets:   target.ConfigResolver{},
+		Manifests: manifest.ConfigCompiler{},
+		Adapter:   goadapter.Adapter{},
+	})
+	if err != nil {
+		writeCompositionFailure(stderr)
+		return 2
+	}
 	command := cobracli.New(
 		checker,
+		dependencyCheck,
+		textoutput.Renderer{},
+		jsonoutput.Renderer{},
 		textoutput.Renderer{},
 		jsonoutput.Renderer{},
 	)

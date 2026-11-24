@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"io"
 
+	checkapp "github.com/soulcodex/valado/internal/application/check"
 	"github.com/soulcodex/valado/internal/application/configcheck"
+	"github.com/soulcodex/valado/internal/application/port"
 	"github.com/spf13/cobra"
 )
 
@@ -25,23 +27,43 @@ var (
 	errExecution         = errors.New("execution failed")
 )
 
-// Renderer renders one completed configuration-check result.
-type Renderer interface {
+// ConfigCheckRenderer renders one completed configuration-check result.
+type ConfigCheckRenderer interface {
 	Render(io.Writer, configcheck.Result) error
 }
 
-// Command adapts configuration-check requests and rendering to the CLI.
-type Command struct {
-	checker  *configcheck.ConfigCheck
-	text     Renderer
-	json     Renderer
-	exitCode int
+// CheckRenderer renders one completed dependency-check result.
+type CheckRenderer interface {
+	RenderCheck(io.Writer, checkapp.Result) error
 }
 
-// New constructs the CLI adapter from the composed use case and output
+// Command adapts application use cases and rendering to the CLI.
+type Command struct {
+	configCheck *configcheck.ConfigCheck
+	check       *checkapp.Check
+	configText  ConfigCheckRenderer
+	configJSON  ConfigCheckRenderer
+	checkText   CheckRenderer
+	checkJSON   CheckRenderer
+	exitCode    int
+}
+
+// New constructs the CLI adapter from the composed use cases and output
 // renderers.
-func New(checker *configcheck.ConfigCheck, text, json Renderer) *Command {
-	return &Command{checker: checker, text: text, json: json}
+func New(
+	configChecker *configcheck.ConfigCheck,
+	checker *checkapp.Check,
+	configText, configJSON ConfigCheckRenderer,
+	checkText, checkJSON CheckRenderer,
+) *Command {
+	return &Command{
+		configCheck: configChecker,
+		check:       checker,
+		configText:  configText,
+		configJSON:  configJSON,
+		checkText:   checkText,
+		checkJSON:   checkJSON,
+	}
 }
 
 // Execute parses one command invocation and returns the process status.
@@ -76,42 +98,47 @@ func (c *Command) rootCommand() *cobra.Command {
 		Args:  noArguments,
 		RunE:  helpRunE,
 	}
-	check := &cobra.Command{
+	configCheck := &cobra.Command{
 		Use:   "check [root]",
 		Short: "Check a policy manifest and adapter compatibility",
 		Long: "Check that the policy manifest compiles and is compatible with the configured " +
 			"analysis adapter without evaluating ordinary dependency permissions.\n\n" +
 			"For scripts and CI, use --format json. Text output is for people.",
 		Args: checkArguments,
+		RunE: c.runConfigCheck,
+	}
+	configCheck.Flags().String("config", "", "policy file relative to the repository root")
+	configCheck.Flags().String("format", "text", "output format: text or json")
+	config.AddCommand(configCheck)
+
+	dependencyCheck := &cobra.Command{
+		Use:   "check [root]",
+		Short: "Check direct dependency permissions",
+		Long: "Check verified direct dependencies against the compiled dependency policy.\n\n" +
+			"For scripts and CI, use --format json. Text output is for people.",
+		Args: checkArguments,
 		RunE: c.runCheck,
 	}
-	check.Flags().String("config", "", "policy file relative to the repository root")
-	check.Flags().String("format", "text", "output format: text or json")
-	config.AddCommand(check)
+	dependencyCheck.Flags().String("config", "", "policy file relative to the repository root")
+	dependencyCheck.Flags().String("format", "text", "output format: text or json")
+
 	root.AddCommand(config)
+	root.AddCommand(dependencyCheck)
 	return root
 }
 
-func (c *Command) runCheck(command *cobra.Command, args []string) error {
-	format, err := command.Flags().GetString("format")
-	if err != nil || (format != "text" && format != "json") {
-		return errInvalidInvocation
-	}
-	configFile, err := command.Flags().GetString("config")
+func (c *Command) runConfigCheck(command *cobra.Command, args []string) error {
+	format, request, err := commandRequest(command, args)
 	if err != nil {
-		return errInvalidInvocation
+		return err
 	}
-	renderer := c.text
+	renderer := c.configText
 	if format == "json" {
-		renderer = c.json
+		renderer = c.configJSON
 	}
-	request := configcheck.Request{Config: configFile}
-	if len(args) == 1 {
-		request.Root = args[0]
-	}
-	result, err := c.checker.Check(command.Context(), request)
+	result, err := c.configCheck.Check(command.Context(), request)
 	if err != nil {
-		if errors.Is(err, configcheck.ErrInvalidInvocation) {
+		if errors.Is(err, port.ErrInvalidInvocation) {
 			return errInvalidInvocation
 		}
 		return fmt.Errorf("%w: check configuration", errExecution)
@@ -125,13 +152,54 @@ func (c *Command) runCheck(command *cobra.Command, args []string) error {
 	return nil
 }
 
+func (c *Command) runCheck(command *cobra.Command, args []string) error {
+	format, request, err := commandRequest(command, args)
+	if err != nil {
+		return err
+	}
+	renderer := c.checkText
+	if format == "json" {
+		renderer = c.checkJSON
+	}
+	result, err := c.check.Check(command.Context(), request)
+	if err != nil {
+		if errors.Is(err, port.ErrInvalidInvocation) {
+			return errInvalidInvocation
+		}
+		return fmt.Errorf("%w: check dependencies", errExecution)
+	}
+	if err := renderer.RenderCheck(command.OutOrStdout(), result); err != nil {
+		return fmt.Errorf("%w: render check result", errOutput)
+	}
+	if result.State().IsNonPass() {
+		c.exitCode = exitNonPass
+	}
+	return nil
+}
+
+func commandRequest(command *cobra.Command, args []string) (string, port.Request, error) {
+	format, err := command.Flags().GetString("format")
+	if err != nil || (format != "text" && format != "json") {
+		return "", port.Request{}, errInvalidInvocation
+	}
+	configFile, err := command.Flags().GetString("config")
+	if err != nil {
+		return "", port.Request{}, errInvalidInvocation
+	}
+	request := port.Request{Config: configFile}
+	if len(args) == 1 {
+		request.Root = args[0]
+	}
+	return format, request, nil
+}
+
 func (c *Command) reportError(stderr io.Writer, err error) int {
 	switch {
 	case errors.Is(err, errOutput):
 		writeSafe(stderr, outputFailureOutput)
 	case errors.Is(err, errExecution):
 		writeSafe(stderr, executionFailureOutput)
-	case errors.Is(err, errInvalidInvocation), errors.Is(err, configcheck.ErrInvalidInvocation):
+	case errors.Is(err, errInvalidInvocation), errors.Is(err, port.ErrInvalidInvocation):
 		writeSafe(stderr, invalidInvocationOutput)
 	default:
 		writeSafe(stderr, invalidInvocationOutput)

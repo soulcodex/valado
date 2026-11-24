@@ -13,8 +13,12 @@ type Adapter struct{}
 
 var _ port.Adapter = Adapter{}
 
-func (Adapter) Describe(context.Context) domainanalysis.AdapterCapabilities {
-	return domainanalysis.NewAdapterCapabilities(false)
+func (Adapter) Describe(context.Context) (domainanalysis.AdapterCapabilities, error) {
+	identity, err := domainanalysis.NewAdapterIdentity("go", "v1")
+	if err != nil {
+		return domainanalysis.AdapterCapabilities{}, err
+	}
+	return domainanalysis.NewAdapterCapabilities(identity, false)
 }
 
 func (Adapter) Analyze(
