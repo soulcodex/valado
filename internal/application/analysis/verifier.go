@@ -148,9 +148,9 @@ func (v *Verifier) Verify(
 			if err := v.consumer(workerCtx, record); err != nil {
 				v.mu.Lock()
 				if workerCtx.Err() != nil {
-					v.failLocked(ReasonCancelled, workerCtx.Err(), "evidence consumer stopped")
+					v.recordFailureLocked(ReasonCancelled, workerCtx.Err(), "evidence consumer stopped")
 				} else {
-					v.failLocked(ReasonConsumerFailure, err, "evidence consumer rejected a record")
+					v.recordFailureLocked(ReasonConsumerFailure, err, "evidence consumer rejected a record")
 				}
 				v.mu.Unlock()
 				cancel()
@@ -278,8 +278,12 @@ func (v *Verifier) enqueueLocked(ctx context.Context, record domainanalysis.Anal
 }
 
 func (v *Verifier) failLocked(reason IncompleteReason, cause error, format string, args ...any) error {
+	v.recordFailureLocked(reason, cause, format, args...)
+	return v.failure
+}
+
+func (v *Verifier) recordFailureLocked(reason IncompleteReason, cause error, format string, args ...any) {
 	if v.failure == nil {
 		v.failure = newIncomplete(reason, cause, format, args...)
 	}
-	return v.failure
 }

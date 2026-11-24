@@ -81,7 +81,7 @@ func payloadFor(record domainanalysis.AnalysisRecord) (any, error) {
 	case domainanalysis.RecordUnit:
 		unit, ok := record.Unit()
 		if !ok {
-			return nil, fmt.Errorf("Unit payload is missing")
+			return nil, fmt.Errorf("unit payload is missing")
 		}
 		return unitPayload{LogicalPath: unit.LogicalPath().String()}, nil
 	case domainanalysis.RecordDependencyEdge:
@@ -104,7 +104,7 @@ func payloadFor(record domainanalysis.AnalysisRecord) (any, error) {
 	case domainanalysis.RecordDiagnostic:
 		diagnostic, ok := record.Diagnostic()
 		if !ok {
-			return nil, fmt.Errorf("Diagnostic payload is missing")
+			return nil, fmt.Errorf("diagnostic payload is missing")
 		}
 		payload := diagnosticPayload{
 			Code:    diagnostic.Code().String(),

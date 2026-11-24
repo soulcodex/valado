@@ -54,7 +54,7 @@ func New(dependencies Dependencies) (*ConfigCheck, error) {
 // Check completes one read-only baseline policy and adapter-compatibility
 // check. Ordinary dependency permissions are never evaluated.
 func (c *ConfigCheck) Check(ctx context.Context, request Request) (Result, error) {
-	target, failure := c.targets.ResolveRead(ctx, TargetRequest{
+	target, failure := c.targets.ResolveRead(ctx, Request{
 		Root:   request.Root,
 		Config: request.Config,
 	})

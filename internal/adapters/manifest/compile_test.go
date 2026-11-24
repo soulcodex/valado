@@ -91,7 +91,7 @@ func mustCompile(t *testing.T, contents string) policy.PolicyPlan {
 	return plan
 }
 
-func requireFailure(t *testing.T, err error, code string) *manifest.Failure {
+func requireFailure(t *testing.T, err error, code string) manifest.Diagnostic {
 	t.Helper()
 	if err == nil {
 		t.Fatal("Compile succeeded")
@@ -100,10 +100,11 @@ func requireFailure(t *testing.T, err error, code string) *manifest.Failure {
 	if !errors.As(err, &failure) {
 		t.Fatalf("error type = %T, want *manifest.Failure: %v", err, err)
 	}
-	if failure.Diagnostic().Code != code {
-		t.Fatalf("diagnostic code = %q, want %q (%v)", failure.Diagnostic().Code, code, err)
+	diagnostic := failure.Diagnostic()
+	if diagnostic.Code != code {
+		t.Fatalf("diagnostic code = %q, want %q (%v)", diagnostic.Code, code, err)
 	}
-	return failure
+	return diagnostic
 }
 
 func TestCompileProducesImmutablePlan(t *testing.T) {
@@ -681,9 +682,8 @@ limits: {max_findings: 10}
 	}
 
 	_, err = manifest.Compile(t.Context(), target, evaluationTime)
-	failure := requireFailure(t, err, "invalid-selector")
+	diagnostic := requireFailure(t, err, "invalid-selector")
 
-	diagnostic := failure.Diagnostic()
 	if got := diagnostic.Provenance.String(); got != "valado.yaml" {
 		t.Fatalf("diagnostic provenance = %q, want valado.yaml", got)
 	}

@@ -66,10 +66,10 @@ func newIncomplete(reason IncompleteReason, cause error, format string, args ...
 }
 
 func cancellationIdentity(cause error) error {
-	switch cause {
-	case context.Canceled:
+	switch {
+	case errors.Is(cause, context.Canceled):
 		return context.Canceled
-	case context.DeadlineExceeded:
+	case errors.Is(cause, context.DeadlineExceeded):
 		return context.DeadlineExceeded
 	default:
 		return nil

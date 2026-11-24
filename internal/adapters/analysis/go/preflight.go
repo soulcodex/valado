@@ -74,10 +74,7 @@ const (
 	messageCgoImportNotSupported       = "a cgo import cannot be analyzed"
 )
 
-var (
-	errNotRegularFile = errors.New("path is not a regular file")
-	errNotDirectory   = errors.New("path is not a directory")
-)
+var errNotRegularFile = errors.New("path is not a regular file")
 
 type configuration struct {
 	gowork      string

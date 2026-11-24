@@ -359,7 +359,7 @@ func requireSafeTarget(t *testing.T, got policy.RepositoryTarget) {
 	}
 }
 
-func requireFailure(t *testing.T, err error, class target.FailureClass, code string) *target.Failure {
+func requireFailure(t *testing.T, err error, class target.FailureClass, code string) {
 	t.Helper()
 	if err == nil {
 		t.Fatalf("expected %s failure %q, got nil", class, code)
@@ -374,7 +374,6 @@ func requireFailure(t *testing.T, err error, class target.FailureClass, code str
 	if strings.ContainsRune(failure.Error(), filepath.Separator) {
 		t.Fatalf("failure message %q leaks a path separator", failure.Error())
 	}
-	return failure
 }
 
 func requireSamePath(t *testing.T, got, want string) {
