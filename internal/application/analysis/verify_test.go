@@ -209,6 +209,31 @@ func mustSummary(t *testing.T, digest string, units, edges, diagnostics int) dom
 
 func noopConsumer(context.Context, domainanalysis.AnalysisRecord) error { return nil }
 
+type unsafeCause struct {
+	text string
+	wrap error
+}
+
+func (e *unsafeCause) Error() string { return e.text }
+
+func (e *unsafeCause) Unwrap() error { return e.wrap }
+
+func requireSafeIncomplete(t *testing.T, err error, cause error, forbidden ...string) {
+	t.Helper()
+	var leaked *unsafeCause
+	if errors.As(err, &leaked) {
+		t.Fatalf("incomplete outcome exposed arbitrary cause type %T", leaked)
+	}
+	if errors.Is(err, cause) {
+		t.Fatalf("incomplete outcome exposed arbitrary cause identity: %v", cause)
+	}
+	for _, value := range forbidden {
+		if strings.Contains(err.Error(), value) {
+			t.Fatalf("incomplete error %q contains unsafe cause text %q", err, value)
+		}
+	}
+}
+
 func mustVerifier(t *testing.T, queueLimit int, consumer appanalysis.RecordConsumer) *appanalysis.Verifier {
 	t.Helper()
 	verifier, err := appanalysis.NewVerifier(appanalysis.Options{QueueLimit: queueLimit}, consumer)
@@ -485,7 +510,7 @@ func TestCancellationBecomesIncomplete(t *testing.T) {
 }
 
 func TestRejectsAdapterFailure(t *testing.T) {
-	cause := errors.New("package load failed")
+	cause := &unsafeCause{text: "open /Users/soulcodex/secret/go.mod: parser dump: GOPATH=/Users/soulcodex/secret"}
 	adapter := func(
 		context.Context,
 		domainanalysis.AnalysisRequest,
@@ -496,20 +521,50 @@ func TestRejectsAdapterFailure(t *testing.T) {
 
 	_, err := mustVerifier(t, 8, noopConsumer).Verify(context.Background(), adapterFunc(adapter), mustRequest(t))
 	requireIncomplete(t, err, appanalysis.ReasonAdapterFailure)
-	if !errors.Is(err, cause) {
-		t.Fatalf("error %v does not preserve adapter failure", err)
+	requireSafeIncomplete(t, err, cause, "/Users/soulcodex/secret", "parser dump", "GOPATH=")
+	if !strings.Contains(err.Error(), string(appanalysis.ReasonAdapterFailure)) {
+		t.Fatalf("incomplete error %q does not preserve the adapter-failure reason", err)
 	}
 }
 
 func TestRejectsConsumerFailure(t *testing.T) {
-	cause := errors.New("evidence consumer unavailable")
+	cause := &unsafeCause{text: "read /Users/soulcodex/secret: raw parser dump"}
 	consumer := func(context.Context, domainanalysis.AnalysisRecord) error { return cause }
 	adapter := adapterWriting(t, mustStartRecord(0), mustUnitRecord(t, 1, "internal/app"))
 
 	_, err := mustVerifier(t, 8, consumer).Verify(context.Background(), adapter, mustRequest(t))
 	requireIncomplete(t, err, appanalysis.ReasonConsumerFailure)
-	if !errors.Is(err, cause) {
-		t.Fatalf("error %v does not preserve consumer failure", err)
+	requireSafeIncomplete(t, err, cause, "/Users/soulcodex/secret", "raw parser dump")
+}
+
+func TestCancellationExposesOnlyStandardContextIdentity(t *testing.T) {
+	for _, test := range []struct {
+		name     string
+		sentinel error
+	}{
+		{name: "canceled", sentinel: context.Canceled},
+		{name: "deadline", sentinel: context.DeadlineExceeded},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			cause := &unsafeCause{
+				text: "load /Users/soulcodex/secret/go.mod: parser dump",
+				wrap: test.sentinel,
+			}
+			adapter := func(
+				context.Context,
+				domainanalysis.AnalysisRequest,
+				port.AnalysisRecordSink,
+			) (domainanalysis.AnalysisSummary, error) {
+				return domainanalysis.AnalysisSummary{}, cause
+			}
+
+			_, err := mustVerifier(t, 8, noopConsumer).Verify(context.Background(), adapterFunc(adapter), mustRequest(t))
+			requireIncomplete(t, err, appanalysis.ReasonCancelled)
+			requireSafeIncomplete(t, err, cause, "/Users/soulcodex/secret", "parser dump")
+			if !errors.Is(err, test.sentinel) {
+				t.Fatalf("error %v does not preserve standard cancellation identity %v", err, test.sentinel)
+			}
+		})
 	}
 }
 

@@ -199,9 +199,14 @@ func (v *Verifier) Verify(
 	}
 	if analyzeErr != nil {
 		if ctx.Err() != nil || errors.Is(analyzeErr, context.Canceled) || errors.Is(analyzeErr, context.DeadlineExceeded) {
-			cause := analyzeErr
-			if ctx.Err() != nil {
-				cause = ctx.Err()
+			cause := cancellationIdentity(ctx.Err())
+			if cause == nil {
+				switch {
+				case errors.Is(analyzeErr, context.DeadlineExceeded):
+					cause = context.DeadlineExceeded
+				case errors.Is(analyzeErr, context.Canceled):
+					cause = context.Canceled
+				}
 			}
 			return domainanalysis.AnalysisSummary{}, newIncomplete(ReasonCancelled, cause, "analysis cancelled")
 		}

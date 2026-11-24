@@ -1,6 +1,7 @@
 package analysis
 
 import (
+	"context"
 	"errors"
 	"fmt"
 )
@@ -40,26 +41,37 @@ func (e *IncompleteError) Error() string {
 	if e.detail != "" {
 		message += ": " + e.detail
 	}
-	if e.cause != nil {
-		message += ": " + e.cause.Error()
-	}
 	return message
 }
 
 func (e *IncompleteError) Unwrap() []error {
-	errs := []error{ErrIncomplete}
-	if e.cause != nil {
-		errs = append(errs, e.cause)
+	if e.cause == nil {
+		return []error{ErrIncomplete}
 	}
-	return errs
+	return []error{ErrIncomplete, e.cause}
 }
 
 func (e *IncompleteError) Reason() IncompleteReason { return e.reason }
 
 func newIncomplete(reason IncompleteReason, cause error, format string, args ...any) *IncompleteError {
+	var identity error
+	if reason == ReasonCancelled {
+		identity = cancellationIdentity(cause)
+	}
 	return &IncompleteError{
 		reason: reason,
 		detail: fmt.Sprintf(format, args...),
-		cause:  cause,
+		cause:  identity,
+	}
+}
+
+func cancellationIdentity(cause error) error {
+	switch cause {
+	case context.Canceled:
+		return context.Canceled
+	case context.DeadlineExceeded:
+		return context.DeadlineExceeded
+	default:
+		return nil
 	}
 }
