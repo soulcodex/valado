@@ -77,6 +77,7 @@ type targetRefKind uint8
 const (
 	componentTarget targetRefKind = iota + 1
 	sameTarget
+	allFirstPartyTarget
 )
 
 type TargetRef struct {
@@ -92,14 +93,53 @@ func NewSameTargetRef(component ComponentName) TargetRef {
 	return TargetRef{kind: sameTarget, component: component}
 }
 
+// NewAllFirstPartyTargetRef returns the wildcard target shared by composition
+// and technical rules. It expands to declared path components only.
+func NewAllFirstPartyTargetRef() TargetRef {
+	return TargetRef{kind: allFirstPartyTarget}
+}
+
 func (r TargetRef) Component() ComponentName { return r.component }
 
 func (r TargetRef) IsSame() bool { return r.kind == sameTarget }
 
-func (r TargetRef) IsZero() bool { return r.component.IsZero() }
+func (r TargetRef) IsAllFirstParty() bool { return r.kind == allFirstPartyTarget }
+
+func (r TargetRef) IsZero() bool {
+	switch r.kind {
+	case componentTarget, sameTarget:
+		return r.component.IsZero()
+	case allFirstPartyTarget:
+		return false
+	default:
+		return true
+	}
+}
 
 func (r TargetRef) canonicalKey() string {
-	return fmt.Sprintf("%d:%s", r.kind, r.component)
+	switch r.kind {
+	case componentTarget:
+		return "component:" + r.component.String()
+	case sameTarget:
+		return "same:" + r.component.String()
+	case allFirstPartyTarget:
+		return "all-first-party"
+	default:
+		return "zero"
+	}
+}
+
+func (r TargetRef) describe() string {
+	switch r.kind {
+	case componentTarget:
+		return r.component.String()
+	case sameTarget:
+		return "same(" + r.component.String() + ")"
+	case allFirstPartyTarget:
+		return "*"
+	default:
+		return "zero"
+	}
 }
 
 type Allow struct {
@@ -117,7 +157,7 @@ func NewAllow(components []TargetRef, capabilities []CapabilityName, kinds []All
 		}
 		key := ref.canonicalKey()
 		if _, duplicate := seenComponents[key]; duplicate {
-			return Allow{}, fmt.Errorf("duplicate allowed component %q", ref.Component())
+			return Allow{}, fmt.Errorf("duplicate allowed target %q", ref.describe())
 		}
 		seenComponents[key] = struct{}{}
 	}
@@ -240,14 +280,39 @@ func (c Component) hasContextCapture() bool {
 	return false
 }
 
+type RuleKind string
+
+const (
+	RuleKindStandard    RuleKind = "standard"
+	RuleKindComposition RuleKind = "composition"
+	RuleKindTechnical   RuleKind = "technical"
+)
+
+func ParseRuleKind(value string) (RuleKind, error) {
+	kind := RuleKind(value)
+	switch kind {
+	case RuleKindStandard, RuleKindComposition, RuleKindTechnical:
+		return kind, nil
+	default:
+		return "", fmt.Errorf("unsupported rule kind %q", value)
+	}
+}
+
+func (k RuleKind) String() string { return string(k) }
+
+func (k RuleKind) allowsWildcardTarget() bool {
+	return k == RuleKindComposition || k == RuleKindTechnical
+}
+
 type Rule struct {
 	id       RuleID
 	from     ComponentName
 	priority int
+	kind     RuleKind
 	allow    Allow
 }
 
-func NewRule(id RuleID, from ComponentName, priority int, allow Allow) (Rule, error) {
+func NewRule(id RuleID, from ComponentName, priority int, kind RuleKind, allow Allow) (Rule, error) {
 	if id.IsZero() {
 		return Rule{}, fmt.Errorf("rule id must not be zero")
 	}
@@ -257,7 +322,10 @@ func NewRule(id RuleID, from ComponentName, priority int, allow Allow) (Rule, er
 	if priority < 0 {
 		return Rule{}, fmt.Errorf("rule %q priority must not be negative", id)
 	}
-	return Rule{id: id, from: from, priority: priority, allow: allow}, nil
+	if _, err := ParseRuleKind(kind.String()); err != nil {
+		return Rule{}, fmt.Errorf("rule %q: %w", id, err)
+	}
+	return Rule{id: id, from: from, priority: priority, kind: kind, allow: allow}, nil
 }
 
 func (r Rule) ID() RuleID { return r.id }
@@ -265,6 +333,8 @@ func (r Rule) ID() RuleID { return r.id }
 func (r Rule) From() ComponentName { return r.from }
 
 func (r Rule) Priority() int { return r.priority }
+
+func (r Rule) Kind() RuleKind { return r.kind }
 
 func (r Rule) Allow() Allow { return r.allow }
 
@@ -561,6 +631,19 @@ func (p PolicyPlan) Limits() Limits { return p.limits }
 
 func (p PolicyPlan) Hash() PolicyHash { return p.hash }
 
+// FirstPartyComponents returns the declared path components that an
+// all-first-party target expands to. Exact external-import components are
+// target classifiers and are never first-party targets.
+func (p PolicyPlan) FirstPartyComponents() []ComponentName {
+	names := make([]ComponentName, 0, len(p.components))
+	for _, component := range p.components {
+		if !component.IsExactImport() {
+			names = append(names, component.Name())
+		}
+	}
+	return names
+}
+
 func (p *PolicyPlan) validateAndCanonicalize() error {
 	if p.limits.IsZero() {
 		return fmt.Errorf("policy limits must be set")
@@ -625,6 +708,12 @@ func (p *PolicyPlan) validateAndCanonicalize() error {
 			return fmt.Errorf("rule %q source %q must be a path component", rule.ID(), rule.From())
 		}
 		for _, ref := range rule.Allow().Components() {
+			if ref.IsAllFirstParty() {
+				if !rule.Kind().allowsWildcardTarget() {
+					return fmt.Errorf("rule %q wildcard target requires a composition or technical rule", rule.ID())
+				}
+				continue
+			}
 			resolved := ref.Component()
 			if ref.IsSame() {
 				if resolved != rule.From() {
@@ -640,6 +729,13 @@ func (p *PolicyPlan) validateAndCanonicalize() error {
 				return fmt.Errorf("rule %q references unknown capability %q", rule.ID(), name)
 			}
 			for _, ref := range rule.Allow().Components() {
+				if ref.IsAllFirstParty() {
+					target, exists := components[capability.Target().String()]
+					if exists && !target.IsExactImport() {
+						return fmt.Errorf("rule %q broadly allows capability %q target %q", rule.ID(), name, capability.Target())
+					}
+					continue
+				}
 				resolved := ref.Component()
 				if ref.IsSame() {
 					resolved = rule.From()

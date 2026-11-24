@@ -51,6 +51,50 @@ Untrusted input MUST be validated at the boundary that owns the invariant:
 Inner code MUST trust the validated value instead of re-validating it defensively or silently
 substituting a weaker fallback.
 
+## Policy manifest contract
+
+Every manifest read performs the same pipeline:
+
+```text
+validated RepositoryTarget -> strict YAML node gate -> bundled Draft 2020-12 schema
+-> semantic compilation -> immutable policy.PolicyPlan
+```
+
+The manifest adapter owns YAML, schema, and parser types; the plan and its values come from
+`internal/domain/policy`. The node gate rejects anchors, aliases, merge keys, duplicate mapping
+keys, non-string mapping keys, multiple documents, and unsupported scalar tags. It also rejects
+every explicit tag that the pinned `yaml/v3` parser exposes through `Node.TaggedStyle`. The one
+accepted exception is the non-specific bare `!` form, which that parser erases before exposing a
+node, gives ordinary implicit resolution, and cannot distinguish from an untagged value. No raw
+lexer or additional dependency is used to recover the erased form.
+
+The published `schemas/valado.schema.json` is embedded byte-for-byte and compiled into an
+in-memory Draft 2020-12 resource with the `$schema` declaration present. The compiler sets the
+Draft 2020 draft explicitly and installs a deny-all external loader, so a schema reference, file,
+or HTTP fetch cannot become a runtime resolution path. A drift test keeps the embedded and
+published bytes identical. The schema rejects unknown keys and expresses the public YAML shape.
+`apiVersion` is `valado.soulcodex.link/v1alpha1`; any other version is invalid policy. Cross-field
+and repository-dependent rules belong to semantic compilation.
+
+The semantic compiler validates selectors, identities, references, duplicate exact imports,
+priority ties, contexts, capability shadowing, exception expiry, and limits through the domain
+constructors and `NewPolicyPlan`. `limits.max_findings` is required and positive. An exception is
+evaluated at an explicit instant and is invalid from 00:00:00Z on the day after `expires_on`.
+Diagnostics carry only the repository-relative config provenance and logical one-based line and
+column; they never expose a host path or raw YAML or JSON-Schema error text.
+
+A rule kind is `standard`, `composition`, or `technical`; an omitted kind is `standard`. The
+`allow.components` spelling `"*"` is legal only in a composition or technical rule. It compiles to
+a typed all-first-party target that expands to declared path components only, never to
+`imports.exact` external target components. A standard rule using `"*"` is invalid policy, and a
+rule that names a capability must not broadly allow that capability's path-component target,
+including through `"*"`.
+
+`PolicyHash` covers typed rule kind and the all-first-party target representation. Comments, YAML
+key order, quoting that decodes identically, source locations, and an omitted versus explicit
+`standard` kind do not change the hash. Reasons, owners, references, expiry, contexts, kinds, and
+finding limits do.
+
 ## Ports
 
 Ports are owned by the application and sized to the consumer. Define an interface only when

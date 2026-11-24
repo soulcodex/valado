@@ -41,6 +41,7 @@ type canonicalRule struct {
 	ID       string         `json:"id"`
 	From     string         `json:"from"`
 	Priority int            `json:"priority"`
+	Kind     string         `json:"kind"`
 	Allow    canonicalAllow `json:"allow"`
 }
 
@@ -51,8 +52,9 @@ type canonicalAllow struct {
 }
 
 type canonicalTarget struct {
-	Same      string `json:"same,omitempty"`
-	Component string `json:"component,omitempty"`
+	Same          string `json:"same,omitempty"`
+	Component     string `json:"component,omitempty"`
+	AllFirstParty bool   `json:"allFirstParty,omitempty"`
 }
 
 type canonicalCapability struct {
@@ -115,9 +117,12 @@ func hashPolicy(plan PolicyPlan) (PolicyHash, error) {
 			Kinds:        make([]string, 0, len(rule.allow.kinds)),
 		}
 		for _, target := range rule.allow.components {
-			if target.IsSame() {
+			switch {
+			case target.IsAllFirstParty():
+				allow.Components = append(allow.Components, canonicalTarget{AllFirstParty: true})
+			case target.IsSame():
 				allow.Components = append(allow.Components, canonicalTarget{Same: target.Component().String()})
-			} else {
+			default:
 				allow.Components = append(allow.Components, canonicalTarget{Component: target.Component().String()})
 			}
 		}
@@ -131,6 +136,7 @@ func hashPolicy(plan PolicyPlan) (PolicyHash, error) {
 			ID:       rule.id.String(),
 			From:     rule.from.String(),
 			Priority: rule.priority,
+			Kind:     rule.kind.String(),
 			Allow:    allow,
 		})
 	}
