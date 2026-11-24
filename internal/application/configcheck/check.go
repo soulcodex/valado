@@ -3,6 +3,7 @@ package configcheck
 import (
 	"context"
 	"fmt"
+	"time"
 
 	appanalysis "github.com/soulcodex/valado/internal/application/analysis"
 	"github.com/soulcodex/valado/internal/application/port"
@@ -83,7 +84,7 @@ func (c *ConfigCheck) Check(ctx context.Context, request Request) (Result, error
 	if err != nil {
 		return c.analysisIncomplete(target, plan)
 	}
-	collector := &diagnosticCollector{limit: plan.Limits().MaxFindings()}
+	collector := &evidenceCollector{limit: plan.Limits().MaxFindings()}
 	verifier, err := appanalysis.NewVerifier(
 		appanalysis.Options{QueueLimit: verifierQueueLimit},
 		collector.consume,
@@ -95,7 +96,7 @@ func (c *ConfigCheck) Check(ctx context.Context, request Request) (Result, error
 	if err != nil {
 		return c.analysisIncomplete(target, plan)
 	}
-	return c.verifiedResult(target, plan, summary, collector.diagnostics)
+	return c.verifiedResult(target, plan, summary, collector)
 }
 
 func (c *ConfigCheck) resultForFailure(failure Failure) (Result, error) {
@@ -199,10 +200,16 @@ func (c *ConfigCheck) verifiedResult(
 	target policy.RepositoryTarget,
 	plan policy.PolicyPlan,
 	summary domainanalysis.AnalysisSummary,
-	diagnostics []domainanalysis.Diagnostic,
+	collector *evidenceCollector,
 ) (Result, error) {
 	counts := summary.Counts()
+	diagnostics := collector.diagnostics
 	if counts.Diagnostics() == 0 {
+		evaluator := domainanalysis.NewEvaluator(plan, time.Now())
+		issues := evaluator.AssessCapabilities(collector.capabilityPackages)
+		if len(issues) != 0 {
+			return c.capabilityInvalid(target, plan, summary, issues)
+		}
 		resultSummary, err := domainanalysis.NewResultSummary(
 			domainanalysis.ResultCounts{
 				Units: counts.Units(),
@@ -264,6 +271,41 @@ func (c *ConfigCheck) verifiedResult(
 	})
 }
 
+func (c *ConfigCheck) capabilityInvalid(
+	target policy.RepositoryTarget,
+	plan policy.PolicyPlan,
+	summary domainanalysis.AnalysisSummary,
+	issues []domainanalysis.CapabilityIssue,
+) (Result, error) {
+	findings := make([]Finding, 0, len(issues))
+	for _, issue := range issues {
+		code, message := capabilityIssueContent(issue.Kind())
+		finding, err := safeFinding(domainanalysis.StateInvalidPolicy, code, message, nil)
+		if err != nil {
+			return Result{}, err
+		}
+		findings = append(findings, finding)
+	}
+	resultSummary, err := domainanalysis.NewResultSummary(
+		domainanalysis.ResultCounts{
+			Units:         summary.Counts().Units(),
+			Edges:         summary.Counts().DependencyEdges(),
+			InvalidPolicy: len(issues),
+		},
+		false,
+	)
+	if err != nil {
+		return Result{}, err
+	}
+	return NewResult(ResultInput{
+		State:      domainanalysis.StateInvalidPolicy,
+		PolicyHash: plan.Hash(),
+		Config:     target.ConfigProvenance(),
+		Summary:    resultSummary,
+		Findings:   findings,
+	})
+}
+
 func capabilityRequests(plan policy.PolicyPlan) ([]domainanalysis.CapabilityRequest, error) {
 	capabilities := plan.Capabilities()
 	requests := make([]domainanalysis.CapabilityRequest, 0, len(capabilities))
@@ -282,20 +324,32 @@ func capabilityRequests(plan policy.PolicyPlan) ([]domainanalysis.CapabilityRequ
 	return requests, nil
 }
 
-type diagnosticCollector struct {
-	limit       int
-	diagnostics []domainanalysis.Diagnostic
+type evidenceCollector struct {
+	limit              int
+	diagnostics        []domainanalysis.Diagnostic
+	capabilityPackages []domainanalysis.CapabilityPackage
 }
 
-func (c *diagnosticCollector) consume(ctx context.Context, record domainanalysis.AnalysisRecord) error {
+func (c *evidenceCollector) consume(ctx context.Context, record domainanalysis.AnalysisRecord) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if len(c.diagnostics) >= c.limit {
-		return nil
-	}
-	if diagnostic, ok := record.Diagnostic(); ok {
+	switch record.Kind() {
+	case domainanalysis.RecordDiagnostic:
+		if len(c.diagnostics) >= c.limit {
+			return nil
+		}
+		diagnostic, ok := record.Diagnostic()
+		if !ok {
+			return nil
+		}
 		c.diagnostics = append(c.diagnostics, diagnostic)
+	case domainanalysis.RecordCapabilityPackage:
+		capabilityPackage, ok := record.CapabilityPackage()
+		if !ok {
+			return nil
+		}
+		c.capabilityPackages = append(c.capabilityPackages, capabilityPackage)
 	}
 	return nil
 }

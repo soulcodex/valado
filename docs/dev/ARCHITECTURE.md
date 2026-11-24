@@ -60,6 +60,18 @@ in stream framing and the digest. An adapter that cannot resolve it emits safe i
 instead of guessing, and the Go adapter derives it only from the contained resolved package
 directory.
 
+When a policy declares capabilities, the Go adapter adds typed `CapabilityPackage` and
+`CapabilityUse` records. A `CapabilityPackage` carries the resolved canonical package identity, its
+dependency classification, a logical target unit when the package is project-selected, and the
+declared member objects that exist as package-level declarations. A `CapabilityUse` carries one
+direct reference from a source unit to an object declared by a capability package, with its
+repository-relative logical location and object kind. Both record kinds participate in framing, the
+digest, and verified per-kind counts; they never increment the public result `summary.edges`. The
+adapter reports resolution evidence only. Package identity, target membership, member existence, and
+function-use verdicts remain application or domain decisions. A capability target may be a path
+component, matched by the resolved logical target unit, or an `imports.exact` component, matched by
+the canonical dependency identity of exactly one selected package.
+
 ## Policy manifest contract
 
 Every manifest read performs the same pipeline:
@@ -96,8 +108,8 @@ A rule kind is `standard`, `composition`, or `technical`; an omitted kind is `st
 `allow.components` spelling `"*"` is legal only in a composition or technical rule. It compiles to
 a typed all-first-party target that expands to declared path components only, never to
 `imports.exact` external target components. A standard rule using `"*"` is invalid policy, and a
-rule that names a capability must not broadly allow that capability's path-component target,
-including through `"*"`.
+rule that names a capability must not broadly allow that capability's target component, including
+through `"*"`.
 
 `PolicyHash` covers typed rule kind and the all-first-party target representation. Comments, YAML
 key order, quoting that decodes identically, source locations, and an omitted versus explicit
@@ -112,7 +124,9 @@ finding limits do.
 so it never reports `violation`. `policyHash` appears only after successful compilation. `config` is
 the repository-relative logical provenance when a target produced one, and both fields are omitted
 when unavailable. `summary` carries exact safe counts, including `truncated`, and `findings` is
-always an array.
+always an array. Capability declarations are validated against typed package identity,
+target-component membership, and resolved member existence; definite mismatches are
+`invalid-policy`, while unresolved source or type evidence remains `incomplete`.
 
 A baseline finding carries only its safe `state`, lower-kebab `code`, fixed safe `message`, and
 optional logical `location` with a positive line and a column only when known. It deliberately has
@@ -137,11 +151,13 @@ deduplicated by ID, and sorted by canonical finding ID.
 
 A compiled result carries `policyHash`, repository-relative config provenance, and structured
 findings with stable `f1_` IDs and only applicable safe subject fields (`source`, `dependency`,
-`rule`, capability, or context). A target or manifest failure before compilation has no policy hash
-or finding ID. An adapter-description failure also has no finding ID because no adapter identity is
-available, so it is rendered as the same safe baseline incomplete result. Baseline findings carry
-only fixed safe state, code, message, and logical location. A pass has no findings and no accepted
-edge trace.
+`rule`, capability, or context). A capability rule authorizes only direct references to its declared
+exported package-level functions; package identity, target membership, and member-existence
+mismatches are `invalid-policy`, and unresolved source or type evidence stays `incomplete`. A target
+or manifest failure before compilation has no policy hash or finding ID. An adapter-description
+failure also has no finding ID because no adapter identity is available, so it is rendered as the
+same safe baseline incomplete result. Baseline findings carry only fixed safe state, code, message,
+and logical location. A pass has no findings and no accepted edge trace.
 
 ## Ports
 

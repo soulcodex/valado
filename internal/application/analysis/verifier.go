@@ -20,18 +20,20 @@ type Options struct {
 type RecordConsumer func(ctx context.Context, record domainanalysis.AnalysisRecord) error
 
 type Verifier struct {
-	mu          sync.Mutex
-	queue       chan domainanalysis.AnalysisRecord
-	consumer    RecordConsumer
-	hasher      hash.Hash
-	expected    domainanalysis.RecordSequence
-	started     bool
-	ended       bool
-	closed      bool
-	units       int
-	edges       int
-	diagnostics int
-	failure     *IncompleteError
+	mu                 sync.Mutex
+	queue              chan domainanalysis.AnalysisRecord
+	consumer           RecordConsumer
+	hasher             hash.Hash
+	expected           domainanalysis.RecordSequence
+	started            bool
+	ended              bool
+	closed             bool
+	units              int
+	edges              int
+	capabilityPackages int
+	capabilityUses     int
+	diagnostics        int
+	failure            *IncompleteError
 }
 
 var _ port.AnalysisRecordSink = (*Verifier)(nil)
@@ -101,6 +103,16 @@ func (v *Verifier) Write(ctx context.Context, record domainanalysis.AnalysisReco
 			return v.failLocked(ReasonMalformedRecord, nil, "DependencyEdge payload is missing")
 		}
 		v.edges++
+	case domainanalysis.RecordCapabilityPackage:
+		if _, ok := record.CapabilityPackage(); !ok {
+			return v.failLocked(ReasonMalformedRecord, nil, "CapabilityPackage payload is missing")
+		}
+		v.capabilityPackages++
+	case domainanalysis.RecordCapabilityUse:
+		if _, ok := record.CapabilityUse(); !ok {
+			return v.failLocked(ReasonMalformedRecord, nil, "CapabilityUse payload is missing")
+		}
+		v.capabilityUses++
 	case domainanalysis.RecordDiagnostic:
 		if _, ok := record.Diagnostic(); !ok {
 			return v.failLocked(ReasonMalformedRecord, nil, "Diagnostic payload is missing")
@@ -117,6 +129,8 @@ func (v *Verifier) Write(ctx context.Context, record domainanalysis.AnalysisReco
 		counts := end.Counts()
 		if counts.Units() != v.units ||
 			counts.DependencyEdges() != v.edges ||
+			counts.CapabilityPackages() != v.capabilityPackages ||
+			counts.CapabilityUses() != v.capabilityUses ||
 			counts.Diagnostics() != v.diagnostics {
 			return v.failLocked(ReasonCountMismatch, nil, "declared counts do not match evidence")
 		}
@@ -175,10 +189,13 @@ func (v *Verifier) Verify(
 	failure := v.failure
 	ended := v.ended
 	units, edges, diagnostics := v.units, v.edges, v.diagnostics
+	capabilityPackages, capabilityUses := v.capabilityPackages, v.capabilityUses
 	digestValue := hex.EncodeToString(v.hasher.Sum(nil))
 	v.mu.Unlock()
 
-	counts, err := domainanalysis.NewRecordCounts(units, edges, diagnostics)
+	counts, err := domainanalysis.NewRecordCounts(
+		units, edges, capabilityPackages, capabilityUses, diagnostics,
+	)
 	if err != nil {
 		return domainanalysis.AnalysisSummary{}, newIncomplete(ReasonMalformedRecord, err, "invalid verified counts")
 	}

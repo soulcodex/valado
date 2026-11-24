@@ -177,6 +177,48 @@ func newCheck(t *testing.T, targets configcheck.TargetResolver, manifests config
 	return check
 }
 
+func mustCapabilityMember(
+	t *testing.T,
+	name string,
+	kind domainanalysis.CapabilityObjectKind,
+) domainanalysis.CapabilityMember {
+	t.Helper()
+	member, err := domainanalysis.NewCapabilityMember(name, kind)
+	if err != nil {
+		t.Fatalf("NewCapabilityMember(%q): %v", name, err)
+	}
+	return member
+}
+
+func capabilityPackageRecord(
+	t *testing.T,
+	sequence domainanalysis.RecordSequence,
+	packagePath string,
+	kind domainanalysis.DependencyKind,
+	target string,
+	members ...domainanalysis.CapabilityMember,
+) domainanalysis.AnalysisRecord {
+	t.Helper()
+	dependency := mustDependency(t, packagePath, kind)
+	parsed, err := policy.NewDependencyRef(packagePath)
+	if err != nil {
+		t.Fatalf("NewDependencyRef(%q): %v", packagePath, err)
+	}
+	targetUnit := policy.LogicalPath{}
+	if target != "" {
+		targetUnit = mustLogicalPath(t, target)
+	}
+	capabilityPackage, err := domainanalysis.NewCapabilityPackage(parsed, dependency, targetUnit, members)
+	if err != nil {
+		t.Fatalf("NewCapabilityPackage: %v", err)
+	}
+	record, err := domainanalysis.NewCapabilityPackageRecord(sequence, capabilityPackage)
+	if err != nil {
+		t.Fatalf("NewCapabilityPackageRecord: %v", err)
+	}
+	return record
+}
+
 func TestCheckMapsTargetFailureToSafeCompletedResult(t *testing.T) {
 	code := mustCode(t, "root-missing")
 	targets := targetStub{failure: failurePointer(configcheck.NewFailure(
@@ -311,8 +353,17 @@ func TestCheckRunsCapabilityAwareAdapterWithTypedRequests(t *testing.T) {
 	var requests []domainanalysis.CapabilityRequest
 	adapter.analyze = func(ctx context.Context, request domainanalysis.AnalysisRequest, sink port.AnalysisRecordSink) (domainanalysis.AnalysisSummary, error) {
 		requests = request.Capabilities()
+		capability := capabilityPackageRecord(
+			t,
+			1,
+			"example.com/app/internal/app",
+			domainanalysis.DependencyProject,
+			"internal/app",
+			mustCapabilityMember(t, "Run", domainanalysis.CapabilityObjectFunction),
+		)
 		return writeVerifiedStream(ctx, sink, []domainanalysis.AnalysisRecord{
 			domainanalysis.NewAnalysisStartRecord(0),
+			capability,
 		})
 	}
 	check := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, adapter)
@@ -329,6 +380,301 @@ func TestCheckRunsCapabilityAwareAdapterWithTypedRequests(t *testing.T) {
 	}
 	if got := requests[0].Functions(); len(got) != 1 || got[0] != "Run" {
 		t.Fatalf("capability functions = %v, want [Run]", got)
+	}
+}
+
+func runCapabilityConfigCheck(
+	t *testing.T,
+	records ...domainanalysis.AnalysisRecord,
+) configcheck.Result {
+	t.Helper()
+	return runCapabilityConfigCheckWithPlan(t, testPlan(t, 10, true), records...)
+}
+
+func runCapabilityConfigCheckWithPlan(
+	t *testing.T,
+	plan policy.PolicyPlan,
+	records ...domainanalysis.AnalysisRecord,
+) configcheck.Result {
+	t.Helper()
+	target := repositoryTarget(t)
+	adapter := &adapterStub{capabilityResolution: true}
+	adapter.analyze = func(
+		ctx context.Context,
+		_ domainanalysis.AnalysisRequest,
+		sink port.AnalysisRecordSink,
+	) (domainanalysis.AnalysisSummary, error) {
+		body := append(
+			[]domainanalysis.AnalysisRecord{domainanalysis.NewAnalysisStartRecord(0)},
+			records...,
+		)
+		return writeVerifiedStream(ctx, sink, body)
+	}
+	check := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, adapter)
+	result, err := check.Check(t.Context(), configcheck.Request{})
+	if err != nil {
+		t.Fatalf("Check: %v", err)
+	}
+	return result
+}
+
+func externalCapabilityPlan(
+	t *testing.T,
+	targetComponent, packagePath string,
+) policy.PolicyPlan {
+	t.Helper()
+	selector, err := policy.ParseSelector("internal/**")
+	if err != nil {
+		t.Fatalf("ParseSelector: %v", err)
+	}
+	applicationName, err := policy.NewComponentName("application")
+	if err != nil {
+		t.Fatalf("NewComponentName: %v", err)
+	}
+	application, err := policy.NewPathComponent(applicationName, []policy.Selector{selector})
+	if err != nil {
+		t.Fatalf("NewPathComponent: %v", err)
+	}
+	libraryName, err := policy.NewComponentName("library")
+	if err != nil {
+		t.Fatalf("NewComponentName: %v", err)
+	}
+	libraryImport, err := policy.NewDependencyRef("example.com/library")
+	if err != nil {
+		t.Fatalf("NewDependencyRef: %v", err)
+	}
+	library, err := policy.NewExactImportComponent(libraryName, libraryImport)
+	if err != nil {
+		t.Fatalf("NewExactImportComponent: %v", err)
+	}
+	otherName, err := policy.NewComponentName("other")
+	if err != nil {
+		t.Fatalf("NewComponentName: %v", err)
+	}
+	otherImport, err := policy.NewDependencyRef("example.com/other")
+	if err != nil {
+		t.Fatalf("NewDependencyRef: %v", err)
+	}
+	other, err := policy.NewExactImportComponent(otherName, otherImport)
+	if err != nil {
+		t.Fatalf("NewExactImportComponent: %v", err)
+	}
+	capabilityName, err := policy.NewCapabilityName("library-functions")
+	if err != nil {
+		t.Fatalf("NewCapabilityName: %v", err)
+	}
+	target, err := policy.NewComponentName(targetComponent)
+	if err != nil {
+		t.Fatalf("NewComponentName: %v", err)
+	}
+	capabilityPackage, err := policy.NewDependencyRef(packagePath)
+	if err != nil {
+		t.Fatalf("NewDependencyRef: %v", err)
+	}
+	capability, err := policy.NewCapability(
+		capabilityName,
+		target,
+		capabilityPackage,
+		[]string{"Run"},
+		"Invoke the shared library function.",
+		"platform-team",
+		"ARCH-10",
+	)
+	if err != nil {
+		t.Fatalf("NewCapability: %v", err)
+	}
+	limits, err := policy.NewLimits(10)
+	if err != nil {
+		t.Fatalf("NewLimits: %v", err)
+	}
+	plan, err := policy.NewPolicyPlan(policy.PolicyPlanInput{
+		Components:   []policy.Component{application, library, other},
+		Capabilities: []policy.Capability{capability},
+		Limits:       limits,
+	})
+	if err != nil {
+		t.Fatalf("NewPolicyPlan: %v", err)
+	}
+	return plan
+}
+
+func TestCheckAcceptsExactImportExternalCapability(t *testing.T) {
+	plan := externalCapabilityPlan(t, "library", "example.com/library")
+	result := runCapabilityConfigCheckWithPlan(t, plan,
+		capabilityPackageRecord(
+			t, 1,
+			"example.com/library",
+			domainanalysis.DependencyExternal,
+			"",
+			mustCapabilityMember(t, "Run", domainanalysis.CapabilityObjectFunction),
+		),
+	)
+	if result.State() != domainanalysis.StatePass {
+		t.Fatalf("State() = %q (%+v)", result.State(), result.Findings())
+	}
+	if counts := result.Summary().Counts(); counts.InvalidPolicy != 0 || counts.Incomplete != 0 {
+		t.Fatalf("counts = %+v", counts)
+	}
+}
+
+func TestCheckRejectsExternalCapabilityTargetMismatch(t *testing.T) {
+	plan := externalCapabilityPlan(t, "library", "example.com/other")
+	result := runCapabilityConfigCheckWithPlan(t, plan,
+		capabilityPackageRecord(
+			t, 1,
+			"example.com/other",
+			domainanalysis.DependencyExternal,
+			"",
+			mustCapabilityMember(t, "Run", domainanalysis.CapabilityObjectFunction),
+		),
+	)
+	if result.State() != domainanalysis.StateInvalidPolicy {
+		t.Fatalf("State() = %q", result.State())
+	}
+	findings := result.Findings()
+	if len(findings) != 1 || findings[0].Code().String() != "capability-target-mismatch" {
+		t.Fatalf("findings = %+v, want capability-target-mismatch", findings)
+	}
+}
+
+func TestCheckRejectsDuplicateExternalCapabilityCandidates(t *testing.T) {
+	plan := externalCapabilityPlan(t, "library", "example.com/library")
+	result := runCapabilityConfigCheckWithPlan(t, plan,
+		capabilityPackageRecord(
+			t, 1,
+			"example.com/library",
+			domainanalysis.DependencyExternal,
+			"",
+			mustCapabilityMember(t, "Run", domainanalysis.CapabilityObjectFunction),
+		),
+		capabilityPackageRecord(
+			t, 2,
+			"example.com/library",
+			domainanalysis.DependencyExternal,
+			"",
+			mustCapabilityMember(t, "Run", domainanalysis.CapabilityObjectFunction),
+		),
+	)
+	if result.State() != domainanalysis.StateInvalidPolicy {
+		t.Fatalf("State() = %q", result.State())
+	}
+	findings := result.Findings()
+	if len(findings) != 1 || findings[0].Code().String() != "capability-package-ambiguous" {
+		t.Fatalf("findings = %+v, want capability-package-ambiguous", findings)
+	}
+}
+
+func TestCheckRejectsMissingCapabilityFunction(t *testing.T) {
+	result := runCapabilityConfigCheck(t,
+		capabilityPackageRecord(
+			t, 1,
+			"example.com/app/internal/app",
+			domainanalysis.DependencyProject,
+			"internal/app",
+		),
+	)
+	if result.State() != domainanalysis.StateInvalidPolicy {
+		t.Fatalf("State() = %q, want invalid-policy", result.State())
+	}
+	findings := result.Findings()
+	if len(findings) != 1 || findings[0].Code().String() != "capability-function-missing" {
+		t.Fatalf("findings = %+v, want capability-function-missing", findings)
+	}
+	if counts := result.Summary().Counts(); counts.InvalidPolicy != 1 {
+		t.Fatalf("counts = %+v, want one invalid-policy", counts)
+	}
+}
+
+func TestCheckRejectsNonFunctionCapabilityMember(t *testing.T) {
+	result := runCapabilityConfigCheck(t,
+		capabilityPackageRecord(
+			t, 1,
+			"example.com/app/internal/app",
+			domainanalysis.DependencyProject,
+			"internal/app",
+			mustCapabilityMember(t, "Run", domainanalysis.CapabilityObjectType),
+		),
+	)
+	if result.State() != domainanalysis.StateInvalidPolicy {
+		t.Fatalf("State() = %q, want invalid-policy", result.State())
+	}
+	findings := result.Findings()
+	if len(findings) != 1 || findings[0].Code().String() != "capability-member-not-function" {
+		t.Fatalf("findings = %+v, want capability-member-not-function", findings)
+	}
+}
+
+func TestCheckRejectsCapabilityTargetMismatch(t *testing.T) {
+	result := runCapabilityConfigCheck(t,
+		capabilityPackageRecord(
+			t, 1,
+			"example.com/app/internal/app",
+			domainanalysis.DependencyProject,
+			"app",
+			mustCapabilityMember(t, "Run", domainanalysis.CapabilityObjectFunction),
+		),
+	)
+	if result.State() != domainanalysis.StateInvalidPolicy {
+		t.Fatalf("State() = %q, want invalid-policy", result.State())
+	}
+	findings := result.Findings()
+	if len(findings) != 1 || findings[0].Code().String() != "capability-target-mismatch" {
+		t.Fatalf("findings = %+v, want capability-target-mismatch", findings)
+	}
+}
+
+func TestCheckRejectsMissingCapabilityPackage(t *testing.T) {
+	result := runCapabilityConfigCheck(t)
+	if result.State() != domainanalysis.StateInvalidPolicy {
+		t.Fatalf("State() = %q, want invalid-policy", result.State())
+	}
+	findings := result.Findings()
+	if len(findings) != 1 || findings[0].Code().String() != "capability-package-missing" {
+		t.Fatalf("findings = %+v, want capability-package-missing", findings)
+	}
+}
+
+func TestCheckRejectsAmbiguousCapabilityPackage(t *testing.T) {
+	result := runCapabilityConfigCheck(t,
+		capabilityPackageRecord(
+			t, 1,
+			"example.com/app/internal/app",
+			domainanalysis.DependencyProject,
+			"internal/app",
+			mustCapabilityMember(t, "Run", domainanalysis.CapabilityObjectFunction),
+		),
+		capabilityPackageRecord(
+			t, 2,
+			"example.com/app/internal/app",
+			domainanalysis.DependencyProject,
+			"internal/util",
+			mustCapabilityMember(t, "Run", domainanalysis.CapabilityObjectFunction),
+		),
+	)
+	if result.State() != domainanalysis.StateInvalidPolicy {
+		t.Fatalf("State() = %q, want invalid-policy", result.State())
+	}
+	findings := result.Findings()
+	if len(findings) != 1 || findings[0].Code().String() != "capability-package-ambiguous" {
+		t.Fatalf("findings = %+v, want capability-package-ambiguous", findings)
+	}
+}
+
+func TestCheckCapabilityResolutionFailureRemainsIncomplete(t *testing.T) {
+	result := runCapabilityConfigCheck(t,
+		mustDiagnosticRecord(
+			t, 1,
+			"package-type-check-failed",
+			"A Go package could not be type checked",
+			"internal/app/app.go",
+			3,
+		),
+	)
+	if result.State() != domainanalysis.StateIncomplete {
+		t.Fatalf("State() = %q, want incomplete", result.State())
+	}
+	if counts := result.Summary().Counts(); counts.Incomplete != 1 || counts.InvalidPolicy != 0 {
+		t.Fatalf("counts = %+v, want one incomplete and no invalid-policy", counts)
 	}
 }
 
@@ -510,6 +856,7 @@ func writeVerifiedStream(
 ) (domainanalysis.AnalysisSummary, error) {
 	hasher := sha256.New()
 	units, edges, diagnostics := 0, 0, 0
+	capabilityPackages, capabilityUses := 0, 0
 	for _, record := range body {
 		frame, err := appanalysis.CanonicalFrame(record)
 		if err != nil {
@@ -523,6 +870,10 @@ func writeVerifiedStream(
 			units++
 		case domainanalysis.RecordDependencyEdge:
 			edges++
+		case domainanalysis.RecordCapabilityPackage:
+			capabilityPackages++
+		case domainanalysis.RecordCapabilityUse:
+			capabilityUses++
 		case domainanalysis.RecordDiagnostic:
 			diagnostics++
 		default:
@@ -535,7 +886,7 @@ func writeVerifiedStream(
 	if err != nil {
 		return domainanalysis.AnalysisSummary{}, err
 	}
-	counts, err := domainanalysis.NewRecordCounts(units, edges, diagnostics)
+	counts, err := domainanalysis.NewRecordCounts(units, edges, capabilityPackages, capabilityUses, diagnostics)
 	if err != nil {
 		return domainanalysis.AnalysisSummary{}, err
 	}

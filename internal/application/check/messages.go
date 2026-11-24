@@ -12,6 +12,11 @@ const (
 	codePriorityTie                  = "priority-tie"
 	codeAnalysisIncomplete           = "analysis-incomplete"
 	codeAdapterCapabilityUnavailable = "adapter-capability-unavailable"
+	codeCapabilityPackageMissing     = "capability-package-missing"
+	codeCapabilityPackageAmbiguous   = "capability-package-ambiguous"
+	codeCapabilityTargetMismatch     = "capability-target-mismatch"
+	codeCapabilityFunctionMissing    = "capability-function-missing"
+	codeCapabilityMemberNotFunction  = "capability-member-not-function"
 )
 
 const (
@@ -21,7 +26,27 @@ const (
 	messagePriorityTie                  = "the source unit matches more than one top-priority rule"
 	messageAnalysisIncomplete           = "the analysis evidence is incomplete"
 	messageAdapterCapabilityUnavailable = "the analysis adapter does not support declared capabilities"
+	messageCapabilityPackageMissing     = "the capability package is not selected in the build context"
+	messageCapabilityPackageAmbiguous   = "the capability package identity is ambiguous"
+	messageCapabilityTargetMismatch     = "the capability package does not belong to its target component"
+	messageCapabilityFunctionMissing    = "a declared capability function was not found in the package"
+	messageCapabilityMemberNotFunction  = "a declared capability member is not an exported package-level function"
 )
+
+func capabilityIssueContent(kind domainanalysis.CapabilityIssueKind) (string, string) {
+	switch kind {
+	case domainanalysis.CapabilityIssuePackageAmbiguous:
+		return codeCapabilityPackageAmbiguous, messageCapabilityPackageAmbiguous
+	case domainanalysis.CapabilityIssueTargetMismatch:
+		return codeCapabilityTargetMismatch, messageCapabilityTargetMismatch
+	case domainanalysis.CapabilityIssueMemberMissing:
+		return codeCapabilityFunctionMissing, messageCapabilityFunctionMissing
+	case domainanalysis.CapabilityIssueMemberNotFunction:
+		return codeCapabilityMemberNotFunction, messageCapabilityMemberNotFunction
+	default:
+		return codeCapabilityPackageMissing, messageCapabilityPackageMissing
+	}
+}
 
 // BaselineFindingInput describes one safe pre-compilation or
 // adapter-description finding that deliberately has no ID.

@@ -40,6 +40,30 @@ type diagnosticPayload struct {
 	Location *locationPayload `json:"location,omitempty"`
 }
 
+type capabilityMemberPayload struct {
+	Name string `json:"name"`
+	Kind string `json:"kind"`
+}
+
+type capabilityPackagePayload struct {
+	Package    string                    `json:"package"`
+	Dependency dependencyPayload         `json:"dependency"`
+	TargetUnit string                    `json:"targetUnit,omitempty"`
+	Members    []capabilityMemberPayload `json:"members"`
+}
+
+type capabilityObjectPayload struct {
+	Name string `json:"name"`
+	Kind string `json:"kind"`
+}
+
+type capabilityUsePayload struct {
+	SourceUnit string                  `json:"sourceUnit"`
+	Package    string                  `json:"package"`
+	Location   locationPayload         `json:"location"`
+	Object     capabilityObjectPayload `json:"object"`
+}
+
 type recordEnvelope struct {
 	Sequence uint64 `json:"sequence"`
 	Kind     string `json:"kind"`
@@ -106,6 +130,47 @@ func payloadFor(record domainanalysis.AnalysisRecord) (any, error) {
 			payload.TargetUnit = targetUnit.String()
 		}
 		return payload, nil
+	case domainanalysis.RecordCapabilityPackage:
+		capabilityPackage, ok := record.CapabilityPackage()
+		if !ok {
+			return nil, fmt.Errorf("capability package payload is missing")
+		}
+		members := make([]capabilityMemberPayload, 0, len(capabilityPackage.Members()))
+		for _, member := range capabilityPackage.Members() {
+			members = append(members, capabilityMemberPayload{
+				Name: member.Name(),
+				Kind: member.Kind().String(),
+			})
+		}
+		payload := capabilityPackagePayload{
+			Package: capabilityPackage.Package().String(),
+			Dependency: dependencyPayload{
+				ID:   capabilityPackage.Dependency().ID().String(),
+				Kind: capabilityPackage.Dependency().Kind().String(),
+			},
+			Members: members,
+		}
+		if targetUnit, ok := capabilityPackage.TargetUnit(); ok {
+			payload.TargetUnit = targetUnit.String()
+		}
+		return payload, nil
+	case domainanalysis.RecordCapabilityUse:
+		capabilityUse, ok := record.CapabilityUse()
+		if !ok {
+			return nil, fmt.Errorf("capability use payload is missing")
+		}
+		return capabilityUsePayload{
+			SourceUnit: capabilityUse.SourceUnit().String(),
+			Package:    capabilityUse.Package().String(),
+			Location: locationPayload{
+				Path: capabilityUse.Location().Path().String(),
+				Line: capabilityUse.Location().Line(),
+			},
+			Object: capabilityObjectPayload{
+				Name: capabilityUse.Name(),
+				Kind: capabilityUse.Kind().String(),
+			},
+		}, nil
 	case domainanalysis.RecordDiagnostic:
 		diagnostic, ok := record.Diagnostic()
 		if !ok {

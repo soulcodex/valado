@@ -9,17 +9,20 @@ import (
 type RecordKind string
 
 const (
-	RecordAnalysisStart  RecordKind = "AnalysisStart"
-	RecordUnit           RecordKind = "Unit"
-	RecordDependencyEdge RecordKind = "DependencyEdge"
-	RecordDiagnostic     RecordKind = "Diagnostic"
-	RecordAnalysisEnd    RecordKind = "AnalysisEnd"
+	RecordAnalysisStart     RecordKind = "AnalysisStart"
+	RecordUnit              RecordKind = "Unit"
+	RecordDependencyEdge    RecordKind = "DependencyEdge"
+	RecordCapabilityPackage RecordKind = "CapabilityPackage"
+	RecordCapabilityUse     RecordKind = "CapabilityUse"
+	RecordDiagnostic        RecordKind = "Diagnostic"
+	RecordAnalysisEnd       RecordKind = "AnalysisEnd"
 )
 
 func ParseRecordKind(value string) (RecordKind, error) {
 	kind := RecordKind(value)
 	switch kind {
-	case RecordAnalysisStart, RecordUnit, RecordDependencyEdge, RecordDiagnostic, RecordAnalysisEnd:
+	case RecordAnalysisStart, RecordUnit, RecordDependencyEdge, RecordCapabilityPackage,
+		RecordCapabilityUse, RecordDiagnostic, RecordAnalysisEnd:
 		return kind, nil
 	default:
 		return "", fmt.Errorf("unsupported record kind %q", value)
@@ -174,21 +177,36 @@ func (d Diagnostic) Location() (Location, bool) {
 }
 
 type RecordCounts struct {
-	units           int
-	dependencyEdges int
-	diagnostics     int
+	units              int
+	dependencyEdges    int
+	capabilityPackages int
+	capabilityUses     int
+	diagnostics        int
 }
 
-func NewRecordCounts(units, dependencyEdges, diagnostics int) (RecordCounts, error) {
-	if units < 0 || dependencyEdges < 0 || diagnostics < 0 {
+func NewRecordCounts(
+	units, dependencyEdges, capabilityPackages, capabilityUses, diagnostics int,
+) (RecordCounts, error) {
+	if units < 0 || dependencyEdges < 0 || capabilityPackages < 0 ||
+		capabilityUses < 0 || diagnostics < 0 {
 		return RecordCounts{}, fmt.Errorf("record counts must not be negative")
 	}
-	return RecordCounts{units: units, dependencyEdges: dependencyEdges, diagnostics: diagnostics}, nil
+	return RecordCounts{
+		units:              units,
+		dependencyEdges:    dependencyEdges,
+		capabilityPackages: capabilityPackages,
+		capabilityUses:     capabilityUses,
+		diagnostics:        diagnostics,
+	}, nil
 }
 
 func (c RecordCounts) Units() int { return c.units }
 
 func (c RecordCounts) DependencyEdges() int { return c.dependencyEdges }
+
+func (c RecordCounts) CapabilityPackages() int { return c.capabilityPackages }
+
+func (c RecordCounts) CapabilityUses() int { return c.capabilityUses }
 
 func (c RecordCounts) Diagnostics() int { return c.diagnostics }
 
@@ -209,13 +227,15 @@ func (e AnalysisEnd) Digest() RecordDigest { return e.digest }
 func (e AnalysisEnd) Counts() RecordCounts { return e.counts }
 
 type AnalysisRecord struct {
-	sequence   RecordSequence
-	kind       RecordKind
-	start      *AnalysisStart
-	unit       *Unit
-	edge       *DependencyEdge
-	diagnostic *Diagnostic
-	end        *AnalysisEnd
+	sequence          RecordSequence
+	kind              RecordKind
+	start             *AnalysisStart
+	unit              *Unit
+	edge              *DependencyEdge
+	capabilityPackage *CapabilityPackage
+	capabilityUse     *CapabilityUse
+	diagnostic        *Diagnostic
+	end               *AnalysisEnd
 }
 
 func NewAnalysisStartRecord(sequence RecordSequence) AnalysisRecord {
@@ -242,6 +262,28 @@ func NewDiagnosticRecord(sequence RecordSequence, diagnostic Diagnostic) (Analys
 		return AnalysisRecord{}, fmt.Errorf("diagnostic record payload must not be zero")
 	}
 	return AnalysisRecord{sequence: sequence, kind: RecordDiagnostic, diagnostic: &diagnostic}, nil
+}
+
+func NewCapabilityPackageRecord(sequence RecordSequence, capabilityPackage CapabilityPackage) (AnalysisRecord, error) {
+	if capabilityPackage.IsZero() {
+		return AnalysisRecord{}, fmt.Errorf("capability package record payload must not be zero")
+	}
+	return AnalysisRecord{
+		sequence:          sequence,
+		kind:              RecordCapabilityPackage,
+		capabilityPackage: &capabilityPackage,
+	}, nil
+}
+
+func NewCapabilityUseRecord(sequence RecordSequence, capabilityUse CapabilityUse) (AnalysisRecord, error) {
+	if capabilityUse.IsZero() {
+		return AnalysisRecord{}, fmt.Errorf("capability use record payload must not be zero")
+	}
+	return AnalysisRecord{
+		sequence:      sequence,
+		kind:          RecordCapabilityUse,
+		capabilityUse: &capabilityUse,
+	}, nil
 }
 
 func NewAnalysisEndRecord(sequence RecordSequence, end AnalysisEnd) (AnalysisRecord, error) {
@@ -274,6 +316,20 @@ func (r AnalysisRecord) DependencyEdge() (DependencyEdge, bool) {
 		return DependencyEdge{}, false
 	}
 	return *r.edge, true
+}
+
+func (r AnalysisRecord) CapabilityPackage() (CapabilityPackage, bool) {
+	if r.capabilityPackage == nil {
+		return CapabilityPackage{}, false
+	}
+	return *r.capabilityPackage, true
+}
+
+func (r AnalysisRecord) CapabilityUse() (CapabilityUse, bool) {
+	if r.capabilityUse == nil {
+		return CapabilityUse{}, false
+	}
+	return *r.capabilityUse, true
 }
 
 func (r AnalysisRecord) Diagnostic() (Diagnostic, bool) {

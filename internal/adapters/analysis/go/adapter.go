@@ -8,7 +8,7 @@ import (
 )
 
 // Adapter analyzes contained Go modules and workspaces without network
-// resolution. It does not implement function capability resolution.
+// resolution and resolves declared function capabilities with go/types.
 type Adapter struct{}
 
 var _ port.Adapter = Adapter{}
@@ -18,7 +18,7 @@ func (Adapter) Describe(context.Context) (domainanalysis.AdapterCapabilities, er
 	if err != nil {
 		return domainanalysis.AdapterCapabilities{}, err
 	}
-	return domainanalysis.NewAdapterCapabilities(identity, false)
+	return domainanalysis.NewAdapterCapabilities(identity, true)
 }
 
 func (Adapter) Analyze(
@@ -88,14 +88,34 @@ func (Adapter) Analyze(
 		return writer.finish()
 	}
 
-	evidence, err := collectEvidence(ctx, root, toolchainSource, roots)
+	collector, err := collectEvidence(ctx, root, toolchainSource, roots)
 	if err != nil {
 		if ctx.Err() != nil {
 			return domainanalysis.AnalysisSummary{}, ctx.Err()
 		}
 		return domainanalysis.AnalysisSummary{}, err
 	}
-	if err := writer.writeEvidence(evidence); err != nil {
+	if len(request.Capabilities()) > 0 {
+		typedRoots, err := loadCapabilityPackages(
+			ctx,
+			root,
+			configuration.gowork,
+			patterns,
+			capabilityPackagePaths(request.Capabilities()),
+		)
+		if err != nil {
+			if ctx.Err() != nil {
+				return domainanalysis.AnalysisSummary{}, ctx.Err()
+			}
+			collector.addIssue(codePackageLoadFailed, messagePackageLoadFailed, nil)
+		} else {
+			collector.addCapabilityEvidence(ctx, typedRoots, request.Capabilities())
+			if err := ctx.Err(); err != nil {
+				return domainanalysis.AnalysisSummary{}, err
+			}
+		}
+	}
+	if err := writer.writeEvidence(collector.evidence()); err != nil {
 		return domainanalysis.AnalysisSummary{}, err
 	}
 	return writer.finish()

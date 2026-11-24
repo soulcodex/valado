@@ -112,6 +112,67 @@ func mustUnitRecord(t *testing.T, sequence uint64, path string) domainanalysis.A
 	return record
 }
 
+func mustCapabilityPackageRecord(t *testing.T, sequence uint64) domainanalysis.AnalysisRecord {
+	t.Helper()
+	dependencyID, err := domainanalysis.NewDependencyID("example.com/app/internal/app")
+	if err != nil {
+		t.Fatalf("NewDependencyID: %v", err)
+	}
+	dependency, err := domainanalysis.NewDependency(dependencyID, domainanalysis.DependencyProject)
+	if err != nil {
+		t.Fatalf("NewDependency: %v", err)
+	}
+	packagePath, err := policy.NewDependencyRef("example.com/app/internal/app")
+	if err != nil {
+		t.Fatalf("NewDependencyRef: %v", err)
+	}
+	member, err := domainanalysis.NewCapabilityMember("Run", domainanalysis.CapabilityObjectFunction)
+	if err != nil {
+		t.Fatalf("NewCapabilityMember: %v", err)
+	}
+	capabilityPackage, err := domainanalysis.NewCapabilityPackage(
+		packagePath,
+		dependency,
+		mustLogicalPath(t, "internal/app"),
+		[]domainanalysis.CapabilityMember{member},
+	)
+	if err != nil {
+		t.Fatalf("NewCapabilityPackage: %v", err)
+	}
+	record, err := domainanalysis.NewCapabilityPackageRecord(domainanalysis.RecordSequence(sequence), capabilityPackage)
+	if err != nil {
+		t.Fatalf("NewCapabilityPackageRecord: %v", err)
+	}
+	return record
+}
+
+func mustCapabilityUseRecord(t *testing.T, sequence uint64) domainanalysis.AnalysisRecord {
+	t.Helper()
+	packagePath, err := policy.NewDependencyRef("example.com/app/internal/app")
+	if err != nil {
+		t.Fatalf("NewDependencyRef: %v", err)
+	}
+	location, err := domainanalysis.NewLocation(mustLogicalPath(t, "internal/app/app.go"), 5)
+	if err != nil {
+		t.Fatalf("NewLocation: %v", err)
+	}
+	capabilityUse, err := domainanalysis.NewCapabilityUse(
+		mustLogicalPath(t, "internal/app"),
+		packagePath,
+		location,
+		"Run",
+		domainanalysis.CapabilityObjectFunction,
+	)
+	if err != nil {
+		t.Fatalf("NewCapabilityUse: %v", err)
+	}
+	record, err := domainanalysis.NewCapabilityUseRecord(domainanalysis.RecordSequence(sequence), capabilityUse)
+	if err != nil {
+		t.Fatalf("NewCapabilityUseRecord: %v", err)
+	}
+	return record
+}
+
 func mustDependencyEdgeRecord(t *testing.T, sequence uint64, source, dependencyID string) domainanalysis.AnalysisRecord {
 	t.Helper()
 	id, err := domainanalysis.NewDependencyID(dependencyID)
@@ -169,7 +230,7 @@ func mustEndRecord(t *testing.T, sequence uint64, digest string, units, edges, d
 	if err != nil {
 		t.Fatalf("ParseRecordDigest: %v", err)
 	}
-	counts, err := domainanalysis.NewRecordCounts(units, edges, diagnostics)
+	counts, err := domainanalysis.NewRecordCounts(units, edges, 0, 0, diagnostics)
 	if err != nil {
 		t.Fatalf("NewRecordCounts: %v", err)
 	}
@@ -205,7 +266,7 @@ func mustSummary(t *testing.T, digest string, units, edges, diagnostics int) dom
 	if err != nil {
 		t.Fatalf("ParseRecordDigest: %v", err)
 	}
-	counts, err := domainanalysis.NewRecordCounts(units, edges, diagnostics)
+	counts, err := domainanalysis.NewRecordCounts(units, edges, 0, 0, diagnostics)
 	if err != nil {
 		t.Fatalf("NewRecordCounts: %v", err)
 	}
@@ -386,6 +447,78 @@ func TestVerifiesOrderedEvidenceStream(t *testing.T) {
 	if counts.Units() != 1 || counts.DependencyEdges() != 1 || counts.Diagnostics() != 1 {
 		t.Fatalf("summary counts = units %d, edges %d, diagnostics %d", counts.Units(), counts.DependencyEdges(), counts.Diagnostics())
 	}
+}
+
+func TestVerifiesCapabilityEvidenceAndRejectsCountMismatch(t *testing.T) {
+	start := mustStartRecord(0)
+	capabilityPackage := mustCapabilityPackageRecord(t, 1)
+	capabilityUse := mustCapabilityUseRecord(t, 2)
+	digest := mustDigest(t, start, capabilityPackage, capabilityUse)
+	counts, err := domainanalysis.NewRecordCounts(0, 0, 1, 1, 0)
+	if err != nil {
+		t.Fatalf("NewRecordCounts: %v", err)
+	}
+	parsed, err := domainanalysis.ParseRecordDigest(digest)
+	if err != nil {
+		t.Fatalf("ParseRecordDigest: %v", err)
+	}
+	end, err := domainanalysis.NewAnalysisEnd(parsed, counts)
+	if err != nil {
+		t.Fatalf("NewAnalysisEnd: %v", err)
+	}
+	endRecord, err := domainanalysis.NewAnalysisEndRecord(3, end)
+	if err != nil {
+		t.Fatalf("NewAnalysisEndRecord: %v", err)
+	}
+	summary, err := domainanalysis.NewAnalysisSummary(counts, parsed)
+	if err != nil {
+		t.Fatalf("NewAnalysisSummary: %v", err)
+	}
+
+	adapter := func(
+		ctx context.Context,
+		_ domainanalysis.AnalysisRequest,
+		sink port.AnalysisRecordSink,
+	) (domainanalysis.AnalysisSummary, error) {
+		for _, record := range []domainanalysis.AnalysisRecord{
+			start, capabilityPackage, capabilityUse, endRecord,
+		} {
+			if err := sink.Write(ctx, record); err != nil {
+				return domainanalysis.AnalysisSummary{}, err
+			}
+		}
+		return summary, nil
+	}
+	verified, err := mustVerifier(t, 8, noopConsumer).Verify(
+		context.Background(),
+		adapterFunc(adapter),
+		mustRequest(t),
+	)
+	if err != nil {
+		t.Fatalf("Verify: %v", err)
+	}
+	if verified.Counts().CapabilityPackages() != 1 || verified.Counts().CapabilityUses() != 1 {
+		t.Fatalf("verified capability counts = %+v", verified.Counts())
+	}
+
+	badCounts, err := domainanalysis.NewRecordCounts(0, 0, 0, 1, 0)
+	if err != nil {
+		t.Fatalf("NewRecordCounts: %v", err)
+	}
+	badEnd, err := domainanalysis.NewAnalysisEnd(parsed, badCounts)
+	if err != nil {
+		t.Fatalf("NewAnalysisEnd: %v", err)
+	}
+	badEndRecord, err := domainanalysis.NewAnalysisEndRecord(3, badEnd)
+	if err != nil {
+		t.Fatalf("NewAnalysisEndRecord: %v", err)
+	}
+	_, err = mustVerifier(t, 8, noopConsumer).Verify(
+		context.Background(),
+		adapterWriting(t, start, capabilityPackage, capabilityUse, badEndRecord),
+		mustRequest(t),
+	)
+	requireIncomplete(t, err, appanalysis.ReasonCountMismatch)
 }
 
 func TestRejectsMalformedStreams(t *testing.T) {

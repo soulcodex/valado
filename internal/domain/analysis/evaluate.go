@@ -1,6 +1,7 @@
 package analysis
 
 import (
+	"sort"
 	"time"
 
 	"github.com/soulcodex/valado/internal/domain/policy"
@@ -43,6 +44,8 @@ type Evaluator struct {
 	rulesByComponent  map[string][]policy.Rule
 	allowedComponents map[string]map[string]struct{}
 	exceptions        []policy.Exception
+	capabilities      []policy.Capability
+	capabilityByName  map[string]policy.Capability
 }
 
 // NewEvaluator indexes one immutable plan for deterministic evaluation.
@@ -58,6 +61,12 @@ func NewEvaluator(plan policy.PolicyPlan, now time.Time) *Evaluator {
 		rulesByComponent:  make(map[string][]policy.Rule, len(components)),
 		allowedComponents: make(map[string]map[string]struct{}, len(rules)),
 		pathComponents:    make([]policy.Component, 0, len(components)),
+		capabilities:      plan.Capabilities(),
+		capabilityByName:  make(map[string]policy.Capability),
+	}
+
+	for _, capability := range evaluator.capabilities {
+		evaluator.capabilityByName[capability.Name().String()] = capability
 	}
 
 	for _, component := range components {
@@ -146,6 +155,29 @@ func (e *Evaluator) SelectSource(unit policy.LogicalPath) SourceDecision {
 // Evaluate classifies one verified direct dependency edge against the selected
 // rule. Callers must not evaluate edges for tied or unclassified units.
 func (e *Evaluator) Evaluate(source SourceDecision, edge DependencyEdge) EdgeVerdict {
+	return e.EvaluateWithCapability(source, edge, nil)
+}
+
+// EvaluateWithCapability classifies one edge while honoring a rule's declared
+// function capabilities. A dependency on a capability's package is decided only
+// by the direct object references recorded for that source unit.
+func (e *Evaluator) EvaluateWithCapability(
+	source SourceDecision,
+	edge DependencyEdge,
+	uses []CapabilityUse,
+) EdgeVerdict {
+	rule, ok := source.Rule()
+	if !ok {
+		return EdgeDenied
+	}
+	capabilities := e.capabilitiesForEdge(rule, edge)
+	if len(capabilities) == 0 {
+		return e.evaluateOrdinary(source, edge)
+	}
+	return e.evaluateCapabilityEdge(edge, capabilities, uses)
+}
+
+func (e *Evaluator) evaluateOrdinary(source SourceDecision, edge DependencyEdge) EdgeVerdict {
 	rule, ok := source.Rule()
 	if !ok {
 		return EdgeDenied
@@ -184,6 +216,115 @@ func (e *Evaluator) Evaluate(source SourceDecision, edge DependencyEdge) EdgeVer
 		return EdgeAllowed
 	}
 	return EdgeDenied
+}
+
+func (e *Evaluator) capabilitiesForEdge(rule policy.Rule, edge DependencyEdge) []policy.Capability {
+	id := edge.Dependency().ID().String()
+	names := rule.Allow().Capabilities()
+	matched := make([]policy.Capability, 0, len(names))
+	for _, name := range names {
+		capability, ok := e.capabilityByName[name.String()]
+		if !ok {
+			continue
+		}
+		if capability.Package().String() == id {
+			matched = append(matched, capability)
+		}
+	}
+	return matched
+}
+
+// EdgeCapability returns the first capability of the selected rule whose
+// package is the edge dependency, in canonical capability-name order.
+func (e *Evaluator) EdgeCapability(rule policy.Rule, edge DependencyEdge) (policy.Capability, bool) {
+	matched := e.capabilitiesForEdge(rule, edge)
+	if len(matched) == 0 {
+		return policy.Capability{}, false
+	}
+	return matched[0], true
+}
+
+func (e *Evaluator) evaluateCapabilityEdge(
+	edge DependencyEdge,
+	capabilities []policy.Capability,
+	uses []CapabilityUse,
+) EdgeVerdict {
+	if !e.capabilityTargetMatchesEdge(edge, capabilities) {
+		if edge.Dependency().Kind() == DependencyProject {
+			targetUnit, ok := edge.TargetUnit()
+			if !ok {
+				return EdgeDenied
+			}
+			if len(e.matchProjectTarget(targetUnit)) == 0 {
+				return EdgeUnclassifiedTarget
+			}
+		}
+		return EdgeDenied
+	}
+
+	qualifying := false
+	for _, use := range uses {
+		if use.Package().String() != edge.Dependency().ID().String() {
+			continue
+		}
+		if use.Kind() != CapabilityObjectFunction {
+			return EdgeDenied
+		}
+		if !capabilityDeclares(capabilities, use.Name()) {
+			return EdgeDenied
+		}
+		qualifying = true
+	}
+	if !qualifying {
+		return EdgeDenied
+	}
+	return EdgeAllowed
+}
+
+func (e *Evaluator) capabilityTargetMatchesEdge(
+	edge DependencyEdge,
+	capabilities []policy.Capability,
+) bool {
+	switch edge.Dependency().Kind() {
+	case DependencyProject:
+		targetUnit, ok := edge.TargetUnit()
+		if !ok {
+			return false
+		}
+		matchedComponents := e.matchProjectTarget(targetUnit)
+		for _, capability := range capabilities {
+			for _, component := range matchedComponents {
+				if component.String() == capability.Target().String() {
+					return true
+				}
+			}
+		}
+		return false
+	case DependencyExternal, DependencyStandardLibrary:
+		component, ok := e.matchExternalTarget(edge.Dependency().ID())
+		if !ok {
+			return false
+		}
+		for _, capability := range capabilities {
+			if component.String() == capability.Target().String() {
+				return true
+			}
+		}
+		return false
+	default:
+		return false
+	}
+}
+
+func capabilityDeclares(capabilities []policy.Capability, name string) bool {
+	for _, capability := range capabilities {
+		for _, function := range capability.Functions() {
+			if function == name {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func (e *Evaluator) matchProjectTarget(target policy.LogicalPath) []policy.ComponentName {
@@ -248,4 +389,110 @@ func kindGrantAllows(kinds []policy.AllowedKind, want policy.AllowedKind) bool {
 		}
 	}
 	return false
+}
+
+// AssessCapabilities verifies each declared capability against resolved package
+// evidence. It reports definite policy/adaptor mismatches only; incomplete
+// source evidence is the caller's responsibility.
+func (e *Evaluator) AssessCapabilities(packages []CapabilityPackage) []CapabilityIssue {
+	grouped := make(map[string][]CapabilityPackage, len(packages))
+	for _, capabilityPackage := range packages {
+		key := capabilityPackage.Package().String()
+		grouped[key] = append(grouped[key], capabilityPackage)
+	}
+
+	issues := make([]CapabilityIssue, 0)
+	for _, capability := range e.capabilities {
+		candidates := grouped[capability.Package().String()]
+		switch {
+		case len(candidates) == 0:
+			issues = append(issues, CapabilityIssue{
+				capability: capability,
+				kind:       CapabilityIssuePackageMissing,
+			})
+			continue
+		case len(candidates) > 1:
+			issues = append(issues, CapabilityIssue{
+				capability: capability,
+				kind:       CapabilityIssuePackageAmbiguous,
+			})
+			continue
+		}
+		candidate := candidates[0]
+		if !e.capabilityTargetMatches(candidate, capability.Target()) {
+			issues = append(issues, CapabilityIssue{
+				capability: capability,
+				kind:       CapabilityIssueTargetMismatch,
+			})
+			continue
+		}
+		if issue, found := capabilityMemberIssue(candidate, capability); found {
+			issues = append(issues, issue)
+		}
+	}
+	sort.Slice(issues, func(i, j int) bool {
+		left, right := issues[i], issues[j]
+		if left.capability.Name().String() != right.capability.Name().String() {
+			return left.capability.Name().String() < right.capability.Name().String()
+		}
+		if left.kind != right.kind {
+			return left.kind < right.kind
+		}
+		return left.member < right.member
+	})
+	return issues
+}
+
+func (e *Evaluator) capabilityTargetMatches(
+	candidate CapabilityPackage,
+	target policy.ComponentName,
+) bool {
+	switch candidate.Dependency().Kind() {
+	case DependencyProject:
+		targetUnit, ok := candidate.TargetUnit()
+		if !ok {
+			return false
+		}
+		for _, component := range e.matchProjectTarget(targetUnit) {
+			if component.String() == target.String() {
+				return true
+			}
+		}
+		return false
+	case DependencyExternal, DependencyStandardLibrary:
+		for _, component := range e.components {
+			if component.Name().String() != target.String() {
+				continue
+			}
+			exactImport, ok := component.ExactImport()
+			return ok && exactImport.String() == candidate.Package().String()
+		}
+		return false
+	default:
+		return false
+	}
+}
+
+func capabilityMemberIssue(
+	candidate CapabilityPackage,
+	capability policy.Capability,
+) (CapabilityIssue, bool) {
+	for _, function := range capability.Functions() {
+		member, ok := candidate.Member(function)
+		if !ok {
+			return CapabilityIssue{
+				capability: capability,
+				kind:       CapabilityIssueMemberMissing,
+				member:     function,
+			}, true
+		}
+		if member.Kind() != CapabilityObjectFunction {
+			return CapabilityIssue{
+				capability: capability,
+				kind:       CapabilityIssueMemberNotFunction,
+				member:     function,
+			}, true
+		}
+	}
+	return CapabilityIssue{}, false
 }

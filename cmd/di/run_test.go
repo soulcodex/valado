@@ -240,23 +240,26 @@ func TestConfigCheckMissingModuleIsIncompleteWithoutRawToolText(t *testing.T) {
 	}
 }
 
-func TestConfigCheckUnsupportedCapabilityIsInvalidPolicyBeforeAnalysis(t *testing.T) {
-	root := t.TempDir()
-	writeFile(t, filepath.Join(root, "valado.yaml"), capabilityManifest)
+func TestConfigCheckValidatesDeclaredCapabilityPackageAndFunctions(t *testing.T) {
+	root := containedRepository(t, capabilityManifest)
 	status, stdout, stderr := run(t, "config", "check", root, "--format", "json")
-	if status != 1 {
-		t.Fatalf("status = %d, want 1; stderr=%s stdout=%s", status, stderr, stdout)
+	if status != 0 {
+		t.Fatalf("status = %d, want 0; stderr=%s stdout=%s", status, stderr, stdout)
 	}
 	if stderr != "" {
 		t.Fatalf("stderr = %q, want empty", stderr)
 	}
 	result := decodeResult(t, stdout)
-	if result.Result != "invalid-policy" || result.Summary.InvalidPolicy != 1 ||
-		result.Summary.Units != 0 || result.Summary.Edges != 0 || result.PolicyHash == "" {
-		t.Fatalf("result = %+v, want a completed adapter-gap result", result)
+	if result.Result != "pass" || result.Summary.Units != 1 || result.Summary.Edges != 1 ||
+		result.Summary.InvalidPolicy != 0 || result.Summary.Incomplete != 0 ||
+		result.PolicyHash == "" {
+		t.Fatalf("result = %+v, want a validated capability pass", result)
 	}
-	if len(result.Findings) != 1 || result.Findings[0].Code != "adapter-capability-unavailable" {
-		t.Fatalf("findings = %+v, want adapter-capability-unavailable", result.Findings)
+	if result.Findings == nil || len(result.Findings) != 0 {
+		t.Fatalf("findings = %+v, want an empty array", result.Findings)
+	}
+	if strings.Contains(stdout, root) {
+		t.Fatalf("JSON exposed the absolute repository root: %s", stdout)
 	}
 }
 
@@ -391,6 +394,8 @@ const checkCapabilityManifest = `apiVersion: valado.soulcodex.link/v1alpha1
 components:
   app:
     paths: ["internal/app/**"]
+  cmd:
+    paths: ["cmd/**"]
 capabilities:
   run-entrypoint:
     target: app
@@ -400,7 +405,16 @@ capabilities:
     reason: Invoke the contained entrypoint.
     owner: platform-team
     reference: ARCH-123
-rules: []
+rules:
+  - id: cmd-run
+    from: cmd
+    allow:
+      capabilities: [run-entrypoint]
+      kinds: [project]
+  - id: app-internal
+    from: app
+    allow:
+      kinds: [standard-library]
 limits: {max_findings: 10}
 `
 
@@ -493,6 +507,26 @@ func Run() string { return fmt.Sprint(domain.Value()) }
 	writeFile(t, filepath.Join(root, "internal", "domain", "domain.go"), `package domain
 
 func Value() string { return "domain" }
+`)
+	writeFile(t, filepath.Join(root, "valado.yaml"), manifest)
+	return root
+}
+
+func capabilityCheckRepository(t *testing.T, manifest string) string {
+	t.Helper()
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, "go.mod"), "module example.com/app\n\ngo 1.27.4\n")
+	writeFile(t, filepath.Join(root, "internal", "app", "app.go"), `package app
+
+func Run() string { return "run" }
+
+func Other() string { return "other" }
+`)
+	writeFile(t, filepath.Join(root, "cmd", "main.go"), `package main
+
+import "example.com/app/internal/app"
+
+func main() { _ = app.Run() }
 `)
 	writeFile(t, filepath.Join(root, "valado.yaml"), manifest)
 	return root
@@ -650,8 +684,33 @@ func TestCheckActiveExceptionOverridesExactDenial(t *testing.T) {
 	}
 }
 
-func TestCheckCapabilityDeclarationsAreADeferredInvalidPolicy(t *testing.T) {
-	root := checkRepository(t, checkCapabilityManifest)
+func TestCheckCapabilityAllowsExactFunctionUse(t *testing.T) {
+	root := capabilityCheckRepository(t, checkCapabilityManifest)
+	status, stdout, stderr := run(t, "check", root, "--format", "json")
+	if status != 0 {
+		t.Fatalf("status = %d, want 0; stderr=%s stdout=%s", status, stderr, stdout)
+	}
+	if stderr != "" {
+		t.Fatalf("stderr = %q, want empty", stderr)
+	}
+	result := decodeResult(t, stdout)
+	if result.Result != "pass" || result.Summary.Units != 2 || result.Summary.Edges != 1 ||
+		result.Summary.Violations != 0 || result.Summary.InvalidPolicy != 0 {
+		t.Fatalf("result = %+v", result)
+	}
+	if len(result.Findings) != 0 {
+		t.Fatalf("findings = %+v", result.Findings)
+	}
+}
+
+func TestCheckCapabilityRejectsUndeclaredFunction(t *testing.T) {
+	root := capabilityCheckRepository(t, checkCapabilityManifest)
+	writeFile(t, filepath.Join(root, "cmd", "main.go"), `package main
+
+import "example.com/app/internal/app"
+
+func main() { _ = app.Other() }
+`)
 	status, stdout, stderr := run(t, "check", root, "--format", "json")
 	if status != 1 {
 		t.Fatalf("status = %d, want 1; stderr=%s stdout=%s", status, stderr, stdout)
@@ -660,15 +719,15 @@ func TestCheckCapabilityDeclarationsAreADeferredInvalidPolicy(t *testing.T) {
 		t.Fatalf("stderr = %q, want empty", stderr)
 	}
 	result := decodeResult(t, stdout)
-	if result.Result != "invalid-policy" || result.Summary.InvalidPolicy != 1 ||
-		result.Summary.Units != 0 || result.Summary.Edges != 0 {
+	if result.Result != "violation" || result.Summary.Violations != 1 ||
+		result.Summary.Units != 2 || result.Summary.Edges != 1 {
 		t.Fatalf("result = %+v", result)
 	}
-	if len(result.Findings) != 1 || result.Findings[0].Code != "adapter-capability-unavailable" {
-		t.Fatalf("findings = %+v", result.Findings)
+	if len(result.Findings) != 1 || result.Findings[0].Code != "dependency-not-allowed" {
+		t.Fatalf("findings = %+v, want dependency-not-allowed", result.Findings)
 	}
 	if !strings.HasPrefix(result.Findings[0].ID, "f1_") {
-		t.Fatalf("compiled capability finding has no ID: %+v", result.Findings[0])
+		t.Fatalf("capability finding has no ID: %+v", result.Findings[0])
 	}
 }
 

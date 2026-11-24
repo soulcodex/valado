@@ -19,13 +19,15 @@ type issue struct {
 }
 
 type streamWriter struct {
-	ctx         context.Context
-	sink        port.AnalysisRecordSink
-	hasher      hash.Hash
-	sequence    domainanalysis.RecordSequence
-	units       int
-	edges       int
-	diagnostics int
+	ctx                context.Context
+	sink               port.AnalysisRecordSink
+	hasher             hash.Hash
+	sequence           domainanalysis.RecordSequence
+	units              int
+	edges              int
+	capabilityPackages int
+	capabilityUses     int
+	diagnostics        int
 }
 
 func newStreamWriter(ctx context.Context, sink port.AnalysisRecordSink) *streamWriter {
@@ -55,6 +57,10 @@ func (w *streamWriter) write(record domainanalysis.AnalysisRecord) error {
 		w.units++
 	case domainanalysis.RecordDependencyEdge:
 		w.edges++
+	case domainanalysis.RecordCapabilityPackage:
+		w.capabilityPackages++
+	case domainanalysis.RecordCapabilityUse:
+		w.capabilityUses++
 	case domainanalysis.RecordDiagnostic:
 		w.diagnostics++
 	}
@@ -70,6 +76,24 @@ func (w *streamWriter) writeEvidence(evidence streamEvidence) error {
 		record, err := domainanalysis.NewUnitRecord(w.sequence, unit)
 		if err != nil {
 			return fmt.Errorf("create unit record: %w", err)
+		}
+		if err := w.write(record); err != nil {
+			return err
+		}
+	}
+	for _, capabilityPackage := range evidence.capabilityPackages {
+		record, err := domainanalysis.NewCapabilityPackageRecord(w.sequence, capabilityPackage)
+		if err != nil {
+			return fmt.Errorf("create capability package record: %w", err)
+		}
+		if err := w.write(record); err != nil {
+			return err
+		}
+	}
+	for _, capabilityUse := range evidence.capabilityUses {
+		record, err := domainanalysis.NewCapabilityUseRecord(w.sequence, capabilityUse)
+		if err != nil {
+			return fmt.Errorf("create capability use record: %w", err)
 		}
 		if err := w.write(record); err != nil {
 			return err
@@ -126,7 +150,13 @@ func (w *streamWriter) finish() (domainanalysis.AnalysisSummary, error) {
 	if err != nil {
 		return domainanalysis.AnalysisSummary{}, fmt.Errorf("parse analysis digest: %w", err)
 	}
-	counts, err := domainanalysis.NewRecordCounts(w.units, w.edges, w.diagnostics)
+	counts, err := domainanalysis.NewRecordCounts(
+		w.units,
+		w.edges,
+		w.capabilityPackages,
+		w.capabilityUses,
+		w.diagnostics,
+	)
 	if err != nil {
 		return domainanalysis.AnalysisSummary{}, fmt.Errorf("create analysis counts: %w", err)
 	}

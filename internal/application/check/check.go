@@ -66,13 +66,15 @@ func (c *Check) Check(ctx context.Context, request port.Request) (Result, error)
 	if err := ctx.Err(); err != nil {
 		return c.analysisIncomplete(target, plan, identity)
 	}
-	if len(plan.Capabilities()) > 0 {
-		// Capability package/object evaluation is deferred to commit 10. Declared
-		// capabilities retain the established pre-analysis adapter gap result.
+	if len(plan.Capabilities()) > 0 && !capabilities.CapabilityResolution() {
 		return c.capabilityUnavailable(target, plan, identity)
 	}
 
-	analysisRequest, err := domainanalysis.NewAnalysisRequest(target, plan.Hash(), nil)
+	requests, err := capabilityRequests(plan)
+	if err != nil {
+		return c.analysisIncomplete(target, plan, identity)
+	}
+	analysisRequest, err := domainanalysis.NewAnalysisRequest(target, plan.Hash(), requests)
 	if err != nil {
 		return c.analysisIncomplete(target, plan, identity)
 	}
@@ -87,6 +89,9 @@ func (c *Check) Check(ctx context.Context, request port.Request) (Result, error)
 	}
 	summary, err := verifier.Verify(ctx, c.adapter, analysisRequest)
 	if err != nil {
+		return c.analysisIncomplete(target, plan, identity)
+	}
+	if err := evaluation.assessCapabilities(evaluator); err != nil {
 		return c.analysisIncomplete(target, plan, identity)
 	}
 	return evaluation.finish(target, plan, summary)
@@ -229,19 +234,22 @@ func (c *Check) capabilityUnavailable(
 }
 
 type evaluation struct {
-	plan      policy.PolicyPlan
-	identity  domainanalysis.AdapterIdentity
-	decisions map[string]domainanalysis.SourceDecision
-	retained  *retainedFindings
-	counts    domainanalysis.ResultCounts
+	plan               policy.PolicyPlan
+	identity           domainanalysis.AdapterIdentity
+	decisions          map[string]domainanalysis.SourceDecision
+	capabilityPackages []domainanalysis.CapabilityPackage
+	capabilityUses     map[string][]domainanalysis.CapabilityUse
+	retained           *retainedFindings
+	counts             domainanalysis.ResultCounts
 }
 
 func newEvaluation(plan policy.PolicyPlan, identity domainanalysis.AdapterIdentity) *evaluation {
 	return &evaluation{
-		plan:      plan,
-		identity:  identity,
-		decisions: make(map[string]domainanalysis.SourceDecision),
-		retained:  newRetainedFindings(plan.Limits().MaxFindings()),
+		plan:           plan,
+		identity:       identity,
+		decisions:      make(map[string]domainanalysis.SourceDecision),
+		capabilityUses: make(map[string][]domainanalysis.CapabilityUse),
+		retained:       newRetainedFindings(plan.Limits().MaxFindings()),
 	}
 }
 
@@ -264,6 +272,21 @@ func (e *evaluation) consume(evaluator *domainanalysis.Evaluator) appanalysis.Re
 				return fmt.Errorf("dependency edge record payload is missing")
 			}
 			return e.evaluateEdge(evaluator, edge)
+		case domainanalysis.RecordCapabilityPackage:
+			capabilityPackage, ok := record.CapabilityPackage()
+			if !ok {
+				return fmt.Errorf("capability package record payload is missing")
+			}
+			e.capabilityPackages = append(e.capabilityPackages, capabilityPackage)
+			return nil
+		case domainanalysis.RecordCapabilityUse:
+			capabilityUse, ok := record.CapabilityUse()
+			if !ok {
+				return fmt.Errorf("capability use record payload is missing")
+			}
+			key := capabilityUseKey(capabilityUse.SourceUnit(), capabilityUse.Package().String())
+			e.capabilityUses[key] = append(e.capabilityUses[key], capabilityUse)
+			return nil
 		case domainanalysis.RecordDiagnostic:
 			diagnostic, ok := record.Diagnostic()
 			if !ok {
@@ -339,14 +362,20 @@ func (e *evaluation) evaluateEdge(
 	sourceComponent := rule.From()
 	dependency := edge.Dependency()
 	ruleID := rule.ID()
-	subject := domainanalysis.NewSubject(domainanalysis.SubjectInput{
+	subjectInput := domainanalysis.SubjectInput{
 		SourceUnit:      &sourceUnit,
 		SourceComponent: &sourceComponent,
 		Dependency:      &dependency,
 		Rule:            &ruleID,
-	})
+	}
+	if capability, ok := evaluator.EdgeCapability(rule, edge); ok {
+		name := capability.Name()
+		subjectInput.Capability = &name
+	}
+	subject := domainanalysis.NewSubject(subjectInput)
 
-	switch evaluator.Evaluate(source, edge) {
+	uses := e.capabilityUses[capabilityUseKey(edge.SourceUnit(), edge.Dependency().ID().String())]
+	switch evaluator.EvaluateWithCapability(source, edge, uses) {
 	case domainanalysis.EdgeAllowed:
 		return nil
 	case domainanalysis.EdgeUnclassifiedTarget:
@@ -437,6 +466,51 @@ func (e *evaluation) violation(
 	location *Location,
 ) (domainanalysis.Finding, error) {
 	return e.semantic(domainanalysis.StateViolation, code, message, subject, location)
+}
+
+func (e *evaluation) assessCapabilities(evaluator *domainanalysis.Evaluator) error {
+	if len(e.plan.Capabilities()) == 0 || e.counts.Incomplete != 0 {
+		return nil
+	}
+	for _, issue := range evaluator.AssessCapabilities(e.capabilityPackages) {
+		code, message := capabilityIssueContent(issue.Kind())
+		capability := issue.Capability().Name()
+		finding, err := e.semantic(
+			domainanalysis.StateInvalidPolicy,
+			code,
+			message,
+			domainanalysis.NewSubject(domainanalysis.SubjectInput{Capability: &capability}),
+			nil,
+		)
+		if err != nil {
+			return err
+		}
+		e.counts.InvalidPolicy++
+		e.retained.add(finding)
+	}
+	return nil
+}
+
+func capabilityUseKey(sourceUnit policy.LogicalPath, packageID string) string {
+	return sourceUnit.String() + "\x00" + packageID
+}
+
+func capabilityRequests(plan policy.PolicyPlan) ([]domainanalysis.CapabilityRequest, error) {
+	capabilities := plan.Capabilities()
+	requests := make([]domainanalysis.CapabilityRequest, 0, len(capabilities))
+	for _, capability := range capabilities {
+		request, err := domainanalysis.NewCapabilityRequest(
+			capability.Name(),
+			capability.Target(),
+			capability.Package(),
+			capability.Functions(),
+		)
+		if err != nil {
+			return nil, err
+		}
+		requests = append(requests, request)
+	}
+	return requests, nil
 }
 
 func (e *evaluation) finish(

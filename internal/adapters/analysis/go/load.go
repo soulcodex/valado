@@ -39,9 +39,11 @@ type edgeEvidence struct {
 }
 
 type streamEvidence struct {
-	units  []policy.LogicalPath
-	edges  []edgeEvidence
-	issues []issue
+	units              []policy.LogicalPath
+	edges              []edgeEvidence
+	capabilityPackages []domainanalysis.CapabilityPackage
+	capabilityUses     []domainanalysis.CapabilityUse
+	issues             []issue
 }
 
 type edgeKey struct {
@@ -51,12 +53,14 @@ type edgeKey struct {
 }
 
 type collector struct {
-	root            string
-	toolchainSource string
-	units           map[string]policy.LogicalPath
-	edges           map[edgeKey]edgeEvidence
-	issues          map[string]issue
-	parsed          map[string]parsedSource
+	root               string
+	toolchainSource    string
+	units              map[string]policy.LogicalPath
+	edges              map[edgeKey]edgeEvidence
+	capabilityPackages map[string]domainanalysis.CapabilityPackage
+	capabilityUses     map[string]domainanalysis.CapabilityUse
+	issues             map[string]issue
+	parsed             map[string]parsedSource
 }
 
 func buildPatterns(root string, moduleRoots []string) ([]string, error) {
@@ -184,19 +188,21 @@ func collectEvidence(
 	root string,
 	toolchainSource string,
 	roots []*packages.Package,
-) (streamEvidence, error) {
+) (*collector, error) {
 	collector := &collector{
-		root:            root,
-		toolchainSource: toolchainSource,
-		units:           make(map[string]policy.LogicalPath),
-		edges:           make(map[edgeKey]edgeEvidence),
-		issues:          make(map[string]issue),
-		parsed:          make(map[string]parsedSource),
+		root:               root,
+		toolchainSource:    toolchainSource,
+		units:              make(map[string]policy.LogicalPath),
+		edges:              make(map[edgeKey]edgeEvidence),
+		capabilityPackages: make(map[string]domainanalysis.CapabilityPackage),
+		capabilityUses:     make(map[string]domainanalysis.CapabilityUse),
+		issues:             make(map[string]issue),
+		parsed:             make(map[string]parsedSource),
 	}
 	if err := collector.addPackages(ctx, roots); err != nil {
-		return streamEvidence{}, err
+		return nil, err
 	}
-	return collector.evidence(), nil
+	return collector, nil
 }
 
 func (c *collector) addPackages(ctx context.Context, roots []*packages.Package) error {
@@ -535,7 +541,54 @@ func (c *collector) evidence() streamEvidence {
 		return leftLine < rightLine
 	})
 
-	return streamEvidence{units: units, edges: edges, issues: issues}
+	capabilityPackages := make([]domainanalysis.CapabilityPackage, 0, len(c.capabilityPackages))
+	for _, capabilityPackage := range c.capabilityPackages {
+		capabilityPackages = append(capabilityPackages, capabilityPackage)
+	}
+	sort.Slice(capabilityPackages, func(i, j int) bool {
+		left, right := capabilityPackages[i], capabilityPackages[j]
+		if left.Package().String() != right.Package().String() {
+			return left.Package().String() < right.Package().String()
+		}
+		if left.Dependency().Kind().String() != right.Dependency().Kind().String() {
+			return left.Dependency().Kind().String() < right.Dependency().Kind().String()
+		}
+		leftTarget, _ := left.TargetUnit()
+		rightTarget, _ := right.TargetUnit()
+		return leftTarget.String() < rightTarget.String()
+	})
+
+	capabilityUses := make([]domainanalysis.CapabilityUse, 0, len(c.capabilityUses))
+	for _, capabilityUse := range c.capabilityUses {
+		capabilityUses = append(capabilityUses, capabilityUse)
+	}
+	sort.Slice(capabilityUses, func(i, j int) bool {
+		left, right := capabilityUses[i], capabilityUses[j]
+		if left.SourceUnit().String() != right.SourceUnit().String() {
+			return left.SourceUnit().String() < right.SourceUnit().String()
+		}
+		if left.Package().String() != right.Package().String() {
+			return left.Package().String() < right.Package().String()
+		}
+		if left.Location().Path().String() != right.Location().Path().String() {
+			return left.Location().Path().String() < right.Location().Path().String()
+		}
+		if left.Location().Line() != right.Location().Line() {
+			return left.Location().Line() < right.Location().Line()
+		}
+		if left.Name() != right.Name() {
+			return left.Name() < right.Name()
+		}
+		return left.Kind().String() < right.Kind().String()
+	})
+
+	return streamEvidence{
+		units:              units,
+		edges:              edges,
+		capabilityPackages: capabilityPackages,
+		capabilityUses:     capabilityUses,
+		issues:             issues,
+	}
 }
 
 func issueLocation(value issue) (string, int) {
