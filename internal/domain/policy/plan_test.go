@@ -229,6 +229,7 @@ func TestRepositoryTargetRejectsUnsafeInput(t *testing.T) {
 		{name: "mismatched provenance", root: "/work/service", config: "/work/service/policies/valado.yaml", provenance: "valado.yaml"},
 		{name: "absolute provenance", root: "/work/service", config: "/work/service/valado.yaml", provenance: "/work/service/valado.yaml"},
 		{name: "dot provenance", root: "/work/service", config: "/work/service/valado.yaml", provenance: "./valado.yaml"},
+		{name: "root provenance", root: "/work/service", config: "/work/service/valado.yaml", provenance: "."},
 	}
 
 	for _, tt := range tests {
@@ -257,6 +258,41 @@ func TestPolicyHashKnownAnswer(t *testing.T) {
 	const want = "887ebe56e0f74b349a3cfdb76c9ecc464fde8dd3f95987a3745ef94d5d07a2cd"
 	if got := plan.Hash().String(); got != want {
 		t.Fatalf("policy hash = %s, want %s", got, want)
+	}
+}
+
+func TestPolicyHashRepresentsRootSelectorExplicitly(t *testing.T) {
+	limits, err := policy.NewLimits(100)
+	if err != nil {
+		t.Fatalf("NewLimits: %v", err)
+	}
+	rootComponent, err := policy.NewPathComponent(mustComponentName(t, "root"),
+		[]policy.Selector{mustSelector(t, ".")})
+	if err != nil {
+		t.Fatalf("NewPathComponent(root): %v", err)
+	}
+	globstarComponent, err := policy.NewPathComponent(mustComponentName(t, "root"),
+		[]policy.Selector{mustSelector(t, "**")})
+	if err != nil {
+		t.Fatalf("NewPathComponent(globstar): %v", err)
+	}
+	rootPlan := mustPlan(t, policy.PolicyPlanInput{
+		Components: []policy.Component{rootComponent},
+		Limits:     limits,
+	})
+	globstarPlan := mustPlan(t, policy.PolicyPlanInput{
+		Components: []policy.Component{globstarComponent},
+		Limits:     limits,
+	})
+	if rootPlan.Hash().IsZero() || globstarPlan.Hash().IsZero() {
+		t.Fatal("root policy hash is zero")
+	}
+	if rootPlan.Hash() == globstarPlan.Hash() {
+		t.Fatal("root and globstar selectors produced the same policy hash")
+	}
+	components := rootPlan.Semantic().Components
+	if len(components) != 1 || len(components[0].Paths) != 1 || components[0].Paths[0] != "." {
+		t.Fatalf("root semantic component = %+v, want path .", components)
 	}
 }
 

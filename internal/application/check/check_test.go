@@ -79,6 +79,12 @@ func mustCode(t *testing.T, value string) domainanalysis.Code {
 	return code
 }
 
+func TestCheckLocationRejectsRootUnit(t *testing.T) {
+	if _, err := check.NewLocation(policy.NewRootLogicalPath(), 1, 0); err == nil {
+		t.Fatal("check location accepted the repository root unit")
+	}
+}
+
 func mustLogicalPath(t *testing.T, value string) policy.LogicalPath {
 	t.Helper()
 	path, err := policy.NewLogicalPath(value)

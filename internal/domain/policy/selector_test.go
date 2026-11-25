@@ -74,6 +74,100 @@ func TestSelectorMatching(t *testing.T) {
 	}
 }
 
+func TestRootLogicalPathIsDistinctFromZeroAndFilePaths(t *testing.T) {
+	root := policy.NewRootLogicalPath()
+	if root.IsZero() {
+		t.Fatal("root logical path is zero")
+	}
+	if !root.IsRoot() {
+		t.Fatal("root logical path is not reported as the root")
+	}
+	if root.String() != "." {
+		t.Fatalf("root logical path = %q, want .", root)
+	}
+	if len(root.Segments()) != 0 {
+		t.Fatalf("root segments = %v, want none", root.Segments())
+	}
+	if _, err := policy.NewLogicalPath("."); err == nil {
+		t.Fatal("ordinary logical path constructor accepted the root value")
+	}
+	if _, err := policy.NewLogicalPath(""); err == nil {
+		t.Fatal("ordinary logical path constructor accepted the zero value")
+	}
+	if mustLogicalPath(t, "internal/app").IsRoot() {
+		t.Fatal("ordinary logical path is reported as the root")
+	}
+}
+
+func TestSelectorMatchesRootUnit(t *testing.T) {
+	tests := []struct {
+		name    string
+		pattern string
+		root    bool
+		path    string
+		want    bool
+	}{
+		{name: "root selector matches root", pattern: ".", root: true, want: true},
+		{name: "root selector does not match child", pattern: ".", path: "internal/app", want: false},
+		{name: "globstar matches root", pattern: "**", root: true, want: true},
+		{name: "globstar matches child", pattern: "**", path: "internal/app", want: true},
+		{name: "star does not match root", pattern: "*", root: true, want: false},
+		{name: "star matches one child segment", pattern: "*", path: "internal", want: true},
+		{name: "capture does not match root", pattern: "{context}", root: true, want: false},
+		{name: "capture suffix does not match root", pattern: "{context}/**", root: true, want: false},
+		{name: "literal prefix does not match root", pattern: "foo/**", root: true, want: false},
+		{name: "literal prefix matches itself", pattern: "foo/**", path: "foo", want: true},
+		{name: "literal prefix matches child", pattern: "foo/**", path: "foo/bar", want: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			path := policy.NewRootLogicalPath()
+			if !tt.root {
+				path = mustLogicalPath(t, tt.path)
+			}
+			selector := mustSelector(t, tt.pattern)
+			match, ok := selector.Match(path)
+			if ok != tt.want {
+				t.Fatalf("Match(%q, %q) = %v, want %v", tt.pattern, path, ok, tt.want)
+			}
+			if len(match.Captures()) != 0 {
+				t.Fatalf("root match captured %v", match.Captures())
+			}
+			if _, hasContext := match.Context(); hasContext {
+				t.Fatal("root selector invented a context")
+			}
+		})
+	}
+}
+
+func TestRootSelectorGrammar(t *testing.T) {
+	selector, err := policy.ParseSelector(".")
+	if err != nil {
+		t.Fatalf("ParseSelector(.): %v", err)
+	}
+	if selector.String() != "." || len(selector.Captures()) != 0 {
+		t.Fatalf("root selector = %q captures %v", selector, selector.Captures())
+	}
+
+	invalid := []string{
+		"./x",
+		"x/.",
+		"x/./y",
+		"..",
+		"../x",
+		"x/..",
+		"x/../y",
+	}
+	for _, value := range invalid {
+		t.Run(value, func(t *testing.T) {
+			if _, err := policy.ParseSelector(value); err == nil {
+				t.Fatalf("ParseSelector(%q) succeeded", value)
+			}
+		})
+	}
+}
+
 func TestSelectorsRequireNFC(t *testing.T) {
 	const (
 		nfc        = "internal/caf\u00e9"

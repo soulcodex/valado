@@ -204,6 +204,103 @@ func TestEvaluatorReportsCrossComponentPriorityTie(t *testing.T) {
 	}
 }
 
+func TestEvaluatorRootOverlapUsesNormalPriorityAndTie(t *testing.T) {
+	root := policy.NewRootLogicalPath()
+	components := []policy.Component{
+		mustPathComponent(t, "all", "**"),
+		mustPathComponent(t, "root", "."),
+	}
+	prioritized := mustPlan(t, components,
+		[]policy.Rule{
+			mustRule(t, "all-deps", "all", 10, policy.RuleKindStandard, nil, nil),
+			mustRule(t, "root-deps", "root", 20, policy.RuleKindStandard, nil, nil),
+		},
+		nil,
+	)
+	evaluator := analysis.NewEvaluator(prioritized, evaluatorNow)
+	decision := evaluator.SelectSource(root)
+	rule, ok := decision.Rule()
+	if !ok || rule.ID().String() != "root-deps" {
+		t.Fatalf("root source rule = %v, %v; want root-deps", rule.ID(), ok)
+	}
+	sources := evaluator.SourceComponents(root)
+	if len(sources) != 2 || sources[0].String() != "all" || sources[1].String() != "root" {
+		t.Fatalf("root source components = %v, want [all root]", sources)
+	}
+
+	tied := mustPlan(t, components,
+		[]policy.Rule{
+			mustRule(t, "all-deps", "all", 10, policy.RuleKindStandard, nil, nil),
+			mustRule(t, "root-deps", "root", 10, policy.RuleKindStandard, nil, nil),
+		},
+		nil,
+	)
+	if decision := analysis.NewEvaluator(tied, evaluatorNow).SelectSource(root); !decision.Tied() {
+		t.Fatal("root overlap tie was not reported")
+	}
+}
+
+func TestEvaluatorRootOverlapInventsNoContext(t *testing.T) {
+	root := policy.NewRootLogicalPath()
+	plan := mustPlan(t,
+		[]policy.Component{
+			mustPathComponent(t, "root", ".", "{context}/**"),
+			mustPathComponent(t, "all", "**"),
+		},
+		[]policy.Rule{
+			mustRule(t, "root-deps", "root", 10, policy.RuleKindStandard, nil, nil),
+			mustRule(t, "all-deps", "all", 0, policy.RuleKindStandard, nil, nil),
+		},
+		nil,
+	)
+	decision := analysis.NewEvaluator(plan, evaluatorNow).SelectSource(root)
+	if _, ok := decision.Rule(); !ok {
+		t.Fatal("root source did not select a rule")
+	}
+	if context, ok := decision.Context(); ok {
+		t.Fatalf("root source invented context %q", context)
+	}
+}
+
+func TestEvaluatorRootTargetMatchingIsAdditive(t *testing.T) {
+	root := policy.NewRootLogicalPath()
+	plan := mustPlan(t,
+		[]policy.Component{
+			mustPathComponent(t, "app", "app/**"),
+			mustPathComponent(t, "all", "**"),
+			mustPathComponent(t, "root", "."),
+		},
+		[]policy.Rule{
+			mustRule(t, "app-deps", "app", 10, policy.RuleKindStandard,
+				[]policy.TargetRef{policy.NewComponentTargetRef(mustComponentName(t, "root"))}, nil),
+		},
+		nil,
+	)
+	evaluator := analysis.NewEvaluator(plan, evaluatorNow)
+	source := evaluator.SelectSource(mustLogicalPath(t, "app"))
+	targets := evaluator.TargetComponents(root)
+	if len(targets) != 2 || targets[0].String() != "all" || targets[1].String() != "root" {
+		t.Fatalf("root target components = %v, want [all root]", targets)
+	}
+	edge, err := analysis.NewDependencyEdge(
+		mustLogicalPath(t, "app"),
+		mustDependency(t, "example.com/module", analysis.DependencyProject),
+		root,
+		mustLocation(t, "app/app.go", 5),
+	)
+	if err != nil {
+		t.Fatalf("NewDependencyEdge: %v", err)
+	}
+	decision := evaluator.DecideWithCapability(source, edge, nil)
+	if decision.Verdict() != analysis.EdgeAllowed {
+		t.Fatalf("additive root target verdict = %v", decision.Verdict())
+	}
+	if matched := decision.MatchedTargets(); len(matched) != 2 ||
+		matched[0].String() != "all" || matched[1].String() != "root" {
+		t.Fatalf("matched root targets = %v", matched)
+	}
+}
+
 func TestEvaluatorCapturesWinningSourceContext(t *testing.T) {
 	plan := mustPlan(t,
 		[]policy.Component{

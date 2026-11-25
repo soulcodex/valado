@@ -411,6 +411,61 @@ func TestResultRejectsPassWithFindings(t *testing.T) {
 	}
 }
 
+func TestRootUnitAndProjectTargetAreValidTypedEvidence(t *testing.T) {
+	root := policy.NewRootLogicalPath()
+	unit, err := analysis.NewUnit(root)
+	if err != nil {
+		t.Fatalf("NewUnit(root): %v", err)
+	}
+	if unit.IsZero() || unit.LogicalPath() != root {
+		t.Fatalf("root unit = %+v", unit)
+	}
+
+	location := mustLocation(t, "root.go", 5)
+	project := mustDependency(t, "example.com/module/leaf", analysis.DependencyProject)
+	child := mustLogicalPath(t, "leaf")
+	fromRoot, err := analysis.NewDependencyEdge(root, project, child, location)
+	if err != nil {
+		t.Fatalf("NewDependencyEdge(root source): %v", err)
+	}
+	if fromRoot.SourceUnit() != root {
+		t.Fatalf("root source = %s", fromRoot.SourceUnit())
+	}
+	toRoot, err := analysis.NewDependencyEdge(mustLogicalPath(t, "app"), project, root, location)
+	if err != nil {
+		t.Fatalf("NewDependencyEdge(root target): %v", err)
+	}
+	target, ok := toRoot.TargetUnit()
+	if !ok || target != root {
+		t.Fatalf("root target unit = %s, %v", target, ok)
+	}
+}
+
+func TestRootIsNotAFileLocationOrConfigProvenance(t *testing.T) {
+	root := policy.NewRootLogicalPath()
+	if _, err := analysis.NewLocation(root, 1); err == nil {
+		t.Fatal("root logical path was accepted as a file location")
+	}
+	if _, err := analysis.NewProvenance(root); err == nil {
+		t.Fatal("root logical path was accepted as config provenance")
+	}
+}
+
+func TestFindingIDRootUnitIsStableAndDistinct(t *testing.T) {
+	input := baseFindingInput(t)
+	root := policy.NewRootLogicalPath()
+	input.Subject = analysis.NewSubject(analysis.SubjectInput{SourceUnit: &root})
+	input.Location = nil
+	first := mustFinding(t, input)
+	second := mustFinding(t, input)
+	if first.ID() != second.ID() {
+		t.Fatalf("root finding ID is unstable: %s != %s", first.ID(), second.ID())
+	}
+	if first.ID() == mustFinding(t, baseFindingInput(t)).ID() {
+		t.Fatal("root source unit did not change the finding ID")
+	}
+}
+
 func TestDependencyEdgeTargetUnitIsProjectOnly(t *testing.T) {
 	location := mustLocation(t, "internal/app/service.go", 12)
 	source := mustLogicalPath(t, "internal/app")

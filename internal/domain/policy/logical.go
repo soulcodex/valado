@@ -21,12 +21,19 @@ func NewLogicalPath(value string) (LogicalPath, error) {
 	return LogicalPath{value: value}, nil
 }
 
+// NewRootLogicalPath returns the selected repository root as a logical unit or
+// project target. It is not an ordinary file path, and NewLogicalPath rejects
+// the same spelling so a file location cannot collide with it.
+func NewRootLogicalPath() LogicalPath { return LogicalPath{value: "."} }
+
 func (p LogicalPath) String() string { return p.value }
 
 func (p LogicalPath) IsZero() bool { return p.value == "" }
 
+func (p LogicalPath) IsRoot() bool { return p.value == "." }
+
 func (p LogicalPath) Segments() []string {
-	if p.value == "" {
+	if p.value == "" || p.IsRoot() {
 		return nil
 	}
 	return strings.Split(p.value, "/")

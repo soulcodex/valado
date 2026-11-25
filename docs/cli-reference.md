@@ -81,9 +81,12 @@ are always present as arrays. `policyHash`, `config`, `report`, `equivalent`,
 | `invalidPolicy` | Invalid-policy findings counted before truncation. |
 | `truncated` | True when a retained list omits entries. |
 
-Repository paths in output are repository-relative. Output never contains an
-absolute path, environment value, raw parser text, or accepted dependency-edge
-trace.
+Repository paths in output are repository-relative. The selected repository
+root is the logical unit `.` when it is an analyzed package or project target;
+it may appear in unit counts, component coverage, overlaps, findings, and
+explain target evidence. A file location never uses `.`, and output never
+contains an absolute path, environment value, raw parser text, or accepted
+dependency-edge trace.
 
 ## `init`
 

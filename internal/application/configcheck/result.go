@@ -21,6 +21,9 @@ func NewLocation(path policy.LogicalPath, line, column int) (Location, error) {
 	if path.IsZero() {
 		return Location{}, fmt.Errorf("finding location path must not be zero")
 	}
+	if path.IsRoot() {
+		return Location{}, fmt.Errorf("finding location path must name a file")
+	}
 	if line < 1 {
 		return Location{}, fmt.Errorf("finding location line must be positive")
 	}

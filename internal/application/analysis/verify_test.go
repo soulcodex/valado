@@ -381,6 +381,85 @@ func TestKnownAnswerFrameBytesAndDigest(t *testing.T) {
 	}
 }
 
+func TestCanonicalFrameCarriesExplicitRootUnitAndTarget(t *testing.T) {
+	root := policy.NewRootLogicalPath()
+	unit, err := domainanalysis.NewUnit(root)
+	if err != nil {
+		t.Fatalf("NewUnit(root): %v", err)
+	}
+	unitRecord, err := domainanalysis.NewUnitRecord(1, unit)
+	if err != nil {
+		t.Fatalf("NewUnitRecord: %v", err)
+	}
+	unitFrame, err := appanalysis.CanonicalFrame(unitRecord)
+	if err != nil {
+		t.Fatalf("CanonicalFrame(unit): %v", err)
+	}
+	if !strings.Contains(string(unitFrame[8:]), `"logicalPath":"."`) {
+		t.Fatalf("root unit frame = %s", unitFrame[8:])
+	}
+
+	dependencyID, err := domainanalysis.NewDependencyID("example.com/app")
+	if err != nil {
+		t.Fatalf("NewDependencyID: %v", err)
+	}
+	dependency, err := domainanalysis.NewDependency(dependencyID, domainanalysis.DependencyProject)
+	if err != nil {
+		t.Fatalf("NewDependency: %v", err)
+	}
+	location, err := domainanalysis.NewLocation(mustLogicalPath(t, "app/app.go"), 3)
+	if err != nil {
+		t.Fatalf("NewLocation: %v", err)
+	}
+	edge, err := domainanalysis.NewDependencyEdge(
+		mustLogicalPath(t, "app"),
+		dependency,
+		root,
+		location,
+	)
+	if err != nil {
+		t.Fatalf("NewDependencyEdge: %v", err)
+	}
+	edgeRecord, err := domainanalysis.NewDependencyEdgeRecord(2, edge)
+	if err != nil {
+		t.Fatalf("NewDependencyEdgeRecord: %v", err)
+	}
+	edgeFrame, err := appanalysis.CanonicalFrame(edgeRecord)
+	if err != nil {
+		t.Fatalf("CanonicalFrame(edge): %v", err)
+	}
+	if !strings.Contains(string(edgeFrame[8:]), `"targetUnit":"."`) {
+		t.Fatalf("root target frame = %s", edgeFrame[8:])
+	}
+
+	start := mustStartRecord(0)
+	digest := mustDigest(t, start, unitRecord, edgeRecord)
+	end := mustEndRecord(t, 3, digest, 1, 1, 0)
+	adapter := adapterFunc(func(
+		ctx context.Context,
+		_ domainanalysis.AnalysisRequest,
+		sink port.AnalysisRecordSink,
+	) (domainanalysis.AnalysisSummary, error) {
+		for _, record := range []domainanalysis.AnalysisRecord{start, unitRecord, edgeRecord, end} {
+			if err := sink.Write(ctx, record); err != nil {
+				return domainanalysis.AnalysisSummary{}, err
+			}
+		}
+		return mustSummary(t, digest, 1, 1, 0), nil
+	})
+	summary, err := mustVerifier(t, 8, noopConsumer).Verify(context.Background(), adapter, mustRequest(t))
+	if err != nil {
+		t.Fatalf("Verify: %v", err)
+	}
+	if summary.Digest().String() != digest {
+		t.Fatalf("summary digest = %s, want %s", summary.Digest(), digest)
+	}
+	counts := summary.Counts()
+	if counts.Units() != 1 || counts.DependencyEdges() != 1 {
+		t.Fatalf("summary counts = %+v", counts)
+	}
+}
+
 func TestVerifiesKnownAnswerStream(t *testing.T) {
 	start := mustStartRecord(0)
 	unit := mustUnitRecord(t, 1, "internal/user/domain")

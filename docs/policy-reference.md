@@ -72,13 +72,23 @@ Path selectors match repository-relative logical source units and project
 dependency targets. Selectors are anchored, slash-separated, case-sensitive,
 UTF-8, and NFC. They support:
 
+- the complete selector `.` for the selected repository root;
 - literal segments such as `internal/domain`;
 - `*` for exactly one segment;
 - `**` for zero or more segments;
 - `{context}` for one captured segment with a lower-kebab capture name.
 
-Absolute paths, backslashes, `.` and `..` segments, partial globs, character
-classes, negation, and duplicate captures are invalid.
+The root has zero path segments. `**` matches it, while `*` and captures require
+one segment and do not. `foo/**` still matches `foo` and its descendants. The
+root is a normal first-party source unit and project target, not an automatic
+allow. A `.` component and a `**` component overlap at the root: ordinary
+source-rule priority and tie handling apply, and target matching stays additive.
+No exact-selector priority is granted, so a broad existing rule may now classify
+the root.
+
+Absolute paths, backslashes, `..` segments, a `.` inside a longer selector such
+as `./x` or `x/.`, partial globs, character classes, negation, and duplicate
+captures are invalid.
 
 ### Exact import components
 
@@ -303,6 +313,8 @@ Go adapter:
 
 - it analyzes direct imports in packages selected from the root `go.mod` or
   `go.work` build context, including test variants;
+- a Go package at the selected repository root is the logical unit and project
+  target `.`, while its files keep ordinary locations such as `root.go`;
 - it resolves local replacements and workspaces only when they remain inside
   the repository root;
 - it runs with `GOPROXY=off`, `GOSUMDB=off`, `GOENV=off`, empty `GOFLAGS`, and

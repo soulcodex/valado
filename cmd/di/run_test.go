@@ -1062,6 +1062,154 @@ exceptions:
 limits: {max_findings: 10}
 `
 
+const rootCoverageManifest = `apiVersion: valado.soulcodex.link/v1alpha1
+components:
+  app:
+    paths: ["app/**"]
+  leaf:
+    paths: ["leaf/**"]
+  root:
+    paths: ["."]
+rules:
+  - id: app-deps
+    from: app
+    allow:
+      components: [root]
+      kinds: [project]
+  - id: leaf-deps
+    from: leaf
+    allow:
+      kinds: [project]
+  - id: root-deps
+    from: root
+    allow:
+      components: [leaf]
+      kinds: [project]
+limits: {max_findings: 10}
+`
+
+const rootUncoveredManifest = `apiVersion: valado.soulcodex.link/v1alpha1
+components:
+  app:
+    paths: ["app/**"]
+  leaf:
+    paths: ["leaf/**"]
+rules:
+  - id: app-deps
+    from: app
+    allow:
+      kinds: [project]
+  - id: leaf-deps
+    from: leaf
+    allow:
+      kinds: [project]
+limits: {max_findings: 10}
+`
+
+const rootDeniedManifest = `apiVersion: valado.soulcodex.link/v1alpha1
+components:
+  app:
+    paths: ["app/**"]
+  leaf:
+    paths: ["leaf/**"]
+  root:
+    paths: ["."]
+rules:
+  - id: app-deps
+    from: app
+    allow:
+      kinds: [standard-library]
+  - id: leaf-deps
+    from: leaf
+    allow:
+      kinds: [project]
+  - id: root-deps
+    from: root
+    allow:
+      kinds: [standard-library]
+limits: {max_findings: 10}
+`
+
+const rootOverlapManifest = `apiVersion: valado.soulcodex.link/v1alpha1
+components:
+  all:
+    paths: ["**"]
+  app:
+    paths: ["app/**"]
+  leaf:
+    paths: ["leaf/**"]
+  root:
+    paths: ["."]
+rules:
+  - id: all-deps
+    from: all
+    priority: 0
+    allow:
+      kinds: [project]
+  - id: app-deps
+    from: app
+    priority: 10
+    allow:
+      components: [root]
+      kinds: [project]
+  - id: leaf-deps
+    from: leaf
+    priority: 10
+    allow:
+      kinds: [project]
+  - id: root-deps
+    from: root
+    priority: 10
+    allow:
+      components: [leaf]
+      kinds: [project]
+limits: {max_findings: 10}
+`
+
+const rootOverlapTieManifest = `apiVersion: valado.soulcodex.link/v1alpha1
+components:
+  all:
+    paths: ["**"]
+  root:
+    paths: ["."]
+rules:
+  - id: all-deps
+    from: all
+    priority: 0
+    allow:
+      kinds: [project]
+  - id: root-deps
+    from: root
+    priority: 0
+    allow:
+      kinds: [project]
+limits: {max_findings: 10}
+`
+
+func rootCheckRepository(t *testing.T, manifest string) string {
+	t.Helper()
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, "go.mod"), "module example.com/app\n\ngo 1.27.4\n")
+	writeFile(t, filepath.Join(root, "root.go"), `package rootpkg
+
+import "example.com/app/leaf"
+
+func Value() string { return leaf.Value() }
+`)
+	writeFile(t, filepath.Join(root, "leaf", "leaf.go"), `package leaf
+
+func Value() string { return "leaf" }
+`)
+	writeFile(t, filepath.Join(root, "app", "app.go"), `package app
+
+import "example.com/app"
+
+func Value() string { return rootpkg.Value() }
+`)
+	writeFile(t, filepath.Join(root, "valado.yaml"), manifest)
+	return root
+}
+
 func externalCheckRepository(t *testing.T, manifest string) string {
 	t.Helper()
 	root := t.TempDir()
@@ -2237,5 +2385,295 @@ func main() { _ = app.Other() }
 		if strings.Contains(stdout, forbidden) {
 			t.Fatalf("capability explanation exposed free text %q: %s", forbidden, stdout)
 		}
+	}
+}
+
+func TestConfigCheckRepresentsRootUnitAndTarget(t *testing.T) {
+	root := rootCheckRepository(t, rootCoverageManifest)
+	status, stdout, stderr := run(t, "config", "check", root, "--format", "json")
+	if status != 0 {
+		t.Fatalf("status = %d, want 0; stderr=%s stdout=%s", status, stderr, stdout)
+	}
+	if stderr != "" {
+		t.Fatalf("stderr = %q, want empty", stderr)
+	}
+	result := decodeResult(t, stdout)
+	if result.Result != "pass" || result.Summary.Units != 3 || result.Summary.Edges != 2 {
+		t.Fatalf("result = %+v, want pass with three units and two edges", result)
+	}
+	report := decodeReport(t, stdout)
+	counts := make(map[string]struct{ sources, targets int })
+	for _, component := range report.Components {
+		counts[component.Name] = struct{ sources, targets int }{component.SourceUnits, component.TargetUnits}
+	}
+	want := map[string]struct{ sources, targets int }{
+		"app":  {sources: 1, targets: 0},
+		"leaf": {sources: 1, targets: 1},
+		"root": {sources: 1, targets: 1},
+	}
+	for name, expected := range want {
+		if counts[name] != expected {
+			t.Fatalf("component %s counts = %+v, want %+v", name, counts[name], expected)
+		}
+	}
+	if report.Coverage.UnclassifiedSourceUnits.Count != 0 ||
+		report.Coverage.UnclassifiedTargetUnits.Count != 0 ||
+		report.Coverage.TiedSourceUnits.Count != 0 {
+		t.Fatalf("coverage = %+v, want none", report.Coverage)
+	}
+	if strings.Contains(stdout, root) {
+		t.Fatalf("JSON exposed the absolute root: %s", stdout)
+	}
+
+	status, text, stderr := run(t, "config", "check", root, "--format", "text")
+	if status != 0 || stderr != "" {
+		t.Fatalf("text status = %d, stderr = %q", status, stderr)
+	}
+	if !strings.Contains(text, "  - root kind=paths source-units=1 target-units=1") {
+		t.Fatalf("text output lacks root coverage: %s", text)
+	}
+	if strings.Contains(text, root) {
+		t.Fatalf("text exposed the absolute root: %s", text)
+	}
+}
+
+func TestConfigCheckUncoveredRootIsInvalidPolicy(t *testing.T) {
+	root := rootCheckRepository(t, rootUncoveredManifest)
+	status, stdout, stderr := run(t, "config", "check", root, "--format", "json")
+	if status != 1 {
+		t.Fatalf("status = %d, want 1; stderr=%s stdout=%s", status, stderr, stdout)
+	}
+	if stderr != "" {
+		t.Fatalf("stderr = %q, want empty", stderr)
+	}
+	result := decodeResult(t, stdout)
+	if result.Result != "invalid-policy" || len(result.Findings) != 2 {
+		t.Fatalf("result = %+v, want invalid-policy with source and target findings", result)
+	}
+	codes := make(map[string]bool)
+	for _, finding := range result.Findings {
+		codes[finding.Code] = true
+	}
+	if !codes["unclassified-first-party-unit"] || !codes["unclassified-first-party-target"] {
+		t.Fatalf("finding codes = %v", codes)
+	}
+	report := decodeReport(t, stdout)
+	if report.Coverage.UnclassifiedSourceUnits.Count != 1 ||
+		len(report.Coverage.UnclassifiedSourceUnits.Units) != 1 ||
+		report.Coverage.UnclassifiedSourceUnits.Units[0] != "." ||
+		report.Coverage.UnclassifiedTargetUnits.Count != 1 ||
+		len(report.Coverage.UnclassifiedTargetUnits.Units) != 1 ||
+		report.Coverage.UnclassifiedTargetUnits.Units[0] != "." {
+		t.Fatalf("coverage = %+v, want root source and target", report.Coverage)
+	}
+	if strings.Contains(stdout, root) {
+		t.Fatalf("JSON exposed the absolute root: %s", stdout)
+	}
+}
+
+func TestCheckRootSourceAndTargetAllowedAndDenied(t *testing.T) {
+	t.Run("allowed", func(t *testing.T) {
+		root := rootCheckRepository(t, rootCoverageManifest)
+		status, stdout, stderr := run(t, "check", root, "--format", "json")
+		if status != 0 || stderr != "" {
+			t.Fatalf("status = %d, stderr = %q, stdout = %s", status, stderr, stdout)
+		}
+		result := decodeResult(t, stdout)
+		if result.Result != "pass" || result.Summary.Units != 3 ||
+			result.Summary.Edges != 2 || len(result.Findings) != 0 {
+			t.Fatalf("result = %+v, want pass without findings", result)
+		}
+	})
+
+	t.Run("denied", func(t *testing.T) {
+		root := rootCheckRepository(t, rootDeniedManifest)
+		status, stdout, stderr := run(t, "check", root, "--format", "json")
+		if status != 1 {
+			t.Fatalf("status = %d, want 1; stderr=%s stdout=%s", status, stderr, stdout)
+		}
+		if stderr != "" {
+			t.Fatalf("stderr = %q, want empty", stderr)
+		}
+		result := decodeResult(t, stdout)
+		if result.Result != "violation" || result.Summary.Violations != 2 ||
+			result.Summary.Units != 3 || result.Summary.Edges != 2 {
+			t.Fatalf("result = %+v, want two violations", result)
+		}
+		if len(result.Findings) != 2 {
+			t.Fatalf("findings = %+v, want two", result.Findings)
+		}
+		rootSourceIndex, rootTargetIndex := -1, -1
+		for index := range result.Findings {
+			finding := &result.Findings[index]
+			if finding.Source == nil || finding.Dependency == nil || finding.Location == nil {
+				t.Fatalf("finding = %+v", finding)
+			}
+			switch {
+			case finding.Source.Unit == "." && finding.Dependency.ID == "example.com/app/leaf":
+				rootSourceIndex = index
+			case finding.Source.Unit == "app" && finding.Dependency.ID == "example.com/app":
+				rootTargetIndex = index
+			}
+		}
+		if rootSourceIndex < 0 || rootTargetIndex < 0 {
+			t.Fatalf("findings = %+v, want root source and root target", result.Findings)
+		}
+		rootSource := result.Findings[rootSourceIndex]
+		rootTarget := result.Findings[rootTargetIndex]
+		if rootSource.Rule != "root-deps" || rootSource.Dependency.Kind != "project" ||
+			rootSource.Location.Path != "root.go" || rootSource.Location.Line != 3 ||
+			!strings.HasPrefix(rootSource.ID, "f1_") {
+			t.Fatalf("root source finding = %+v", rootSource)
+		}
+		if rootTarget.Rule != "app-deps" || rootTarget.Dependency.Kind != "project" ||
+			rootTarget.Location.Path != "app/app.go" || rootTarget.Location.Line != 3 ||
+			!strings.HasPrefix(rootTarget.ID, "f1_") {
+			t.Fatalf("root target finding = %+v", rootTarget)
+		}
+
+		secondStatus, secondOutput, secondStderr := run(t, "check", root, "--format", "json")
+		if secondStatus != 1 || secondStderr != "" || secondOutput != stdout {
+			t.Fatalf("root check is not deterministic: status=%d stderr=%q\n%s\n%s",
+				secondStatus, secondStderr, stdout, secondOutput)
+		}
+
+		status, text, stderr := run(t, "check", root, "--format", "text")
+		if status != 1 || stderr != "" {
+			t.Fatalf("text status = %d, stderr = %q", status, stderr)
+		}
+		if !strings.Contains(text, "  source: . (root)\n") ||
+			!strings.Contains(text, "  source: app (app)\n") {
+			t.Fatalf("text output lacks root source or target evidence: %s", text)
+		}
+		if strings.Contains(text, root) {
+			t.Fatalf("text exposed the absolute root: %s", text)
+		}
+
+		status, explainOutput, stderr := run(t, "explain", rootSource.ID, root, "--format", "json")
+		if status != 1 || stderr != "" {
+			t.Fatalf("root source explain status = %d, stderr = %q, stdout = %s", status, stderr, explainOutput)
+		}
+		explained := decodeResult(t, explainOutput)
+		if explained.Explanation == nil || explained.Explanation.Source == nil ||
+			explained.Explanation.Source.Unit != "." ||
+			explained.Explanation.Target == nil || explained.Explanation.Target.Unit != "leaf" ||
+			explained.Explanation.Decision == nil || explained.Explanation.Decision.Verdict != "denied" {
+			t.Fatalf("root source explanation = %+v", explained.Explanation)
+		}
+		if len(explained.Findings) != 1 || explained.Findings[0].ID != rootSource.ID {
+			t.Fatalf("root source explained findings = %+v", explained.Findings)
+		}
+
+		status, explainOutput, stderr = run(t, "explain", rootTarget.ID, root, "--format", "text")
+		if status != 1 || stderr != "" {
+			t.Fatalf("root target explain status = %d, stderr = %q, stdout = %s", status, stderr, explainOutput)
+		}
+		if !strings.Contains(explainOutput, "  source: app components=[app]\n") ||
+			!strings.Contains(explainOutput, "  target: . kind=project components=[root]\n") ||
+			!strings.Contains(explainOutput, "  decision: denied\n") {
+			t.Fatalf("root target explain text = %s", explainOutput)
+		}
+
+		status, explainOutput, stderr = run(t, "explain", rootTarget.ID, root, "--format", "json")
+		if status != 1 || stderr != "" {
+			t.Fatalf("root target explain JSON status = %d, stderr = %q", status, stderr)
+		}
+		explained = decodeResult(t, explainOutput)
+		if len(explained.Findings) != 1 || explained.Findings[0].ID != rootTarget.ID {
+			t.Fatalf("root target explained findings = %+v", explained.Findings)
+		}
+		if explained.Explanation == nil || explained.Explanation.Target == nil ||
+			explained.Explanation.Target.Unit != "." ||
+			len(explained.Explanation.Target.Components) != 1 ||
+			explained.Explanation.Target.Components[0] != "root" {
+			t.Fatalf("root target explanation = %+v", explained.Explanation)
+		}
+	})
+}
+
+func TestConfigCheckRootOverlapPriorityAndTie(t *testing.T) {
+	t.Run("priority and additive target", func(t *testing.T) {
+		root := rootCheckRepository(t, rootOverlapManifest)
+		status, stdout, stderr := run(t, "config", "check", root, "--format", "json")
+		if status != 0 || stderr != "" {
+			t.Fatalf("status = %d, stderr = %q, stdout = %s", status, stderr, stdout)
+		}
+		result := decodeResult(t, stdout)
+		if result.Result != "pass" || result.Summary.Units != 3 || result.Summary.Edges != 2 {
+			t.Fatalf("result = %+v, want pass", result)
+		}
+		report := decodeReport(t, stdout)
+		counts := make(map[string]struct{ sources, targets int })
+		for _, component := range report.Components {
+			counts[component.Name] = struct{ sources, targets int }{component.SourceUnits, component.TargetUnits}
+		}
+		if counts["root"] != (struct{ sources, targets int }{1, 1}) ||
+			counts["all"] != (struct{ sources, targets int }{3, 2}) {
+			t.Fatalf("root/all counts = %+v / %+v", counts["root"], counts["all"])
+		}
+		foundRootOverlap := false
+		for _, overlap := range report.Overlaps.Units {
+			if overlap.Unit != "." {
+				continue
+			}
+			foundRootOverlap = true
+			if len(overlap.Components) != 2 ||
+				overlap.Components[0] != "all" || overlap.Components[1] != "root" {
+				t.Fatalf("root overlap components = %v", overlap.Components)
+			}
+		}
+		if !foundRootOverlap {
+			t.Fatalf("root overlap missing from %+v", report.Overlaps)
+		}
+	})
+
+	t.Run("tie is invalid", func(t *testing.T) {
+		root := rootCheckRepository(t, rootOverlapTieManifest)
+		status, stdout, stderr := run(t, "config", "check", root, "--format", "json")
+		if status != 1 || stderr != "" {
+			t.Fatalf("status = %d, stderr = %q, stdout = %s", status, stderr, stdout)
+		}
+		result := decodeResult(t, stdout)
+		if result.Result != "invalid-policy" || len(result.Findings) != 1 ||
+			result.Findings[0].Code != "priority-tie" {
+			t.Fatalf("result = %+v, want one priority tie", result)
+		}
+		report := decodeReport(t, stdout)
+		if report.Coverage.TiedSourceUnits.Count != 1 ||
+			len(report.Coverage.TiedSourceUnits.Units) != 1 ||
+			report.Coverage.TiedSourceUnits.Units[0] != "." {
+			t.Fatalf("tied units = %+v, want root", report.Coverage.TiedSourceUnits)
+		}
+	})
+}
+
+func TestPolicyDiffValidatesRootSelector(t *testing.T) {
+	base := rootCheckRepository(t, rootCoverageManifest)
+	candidate := rootCheckRepository(t, strings.Replace(rootCoverageManifest,
+		"max_findings: 10", "max_findings: 11", 1))
+	status, stdout, stderr := run(t, "policy", "diff", base, candidate, "--format", "json")
+	if status != 0 || stderr != "" {
+		t.Fatalf("status = %d, stderr = %q, stdout = %s", status, stderr, stdout)
+	}
+	result := decodePolicyDiff(t, stdout)
+	if result.Result != "pass" || result.Equivalent == nil || *result.Equivalent {
+		t.Fatalf("result = %+v, want completed non-equivalence", result)
+	}
+	if len(result.Changes) != 1 || result.Changes[0].Entity != "limits" {
+		t.Fatalf("changes = %+v, want one limits change", result.Changes)
+	}
+
+	uncovered := rootCheckRepository(t, rootUncoveredManifest)
+	status, stdout, stderr = run(t, "policy", "diff", base, uncovered, "--format", "json")
+	if status != 1 || stderr != "" {
+		t.Fatalf("uncovered status = %d, stderr = %q, stdout = %s", status, stderr, stdout)
+	}
+	result = decodePolicyDiff(t, stdout)
+	if result.Result != "invalid-policy" || result.Equivalent != nil ||
+		len(result.Findings) == 0 || result.Findings[0].Side != "candidate" {
+		t.Fatalf("uncovered result = %+v", result)
+	}
+	if strings.Contains(stdout, base) || strings.Contains(stdout, uncovered) {
+		t.Fatalf("JSON exposed an absolute root: %s", stdout)
 	}
 }

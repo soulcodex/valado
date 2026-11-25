@@ -46,9 +46,14 @@ type Selector struct {
 	captures []CaptureName
 }
 
+// ParseSelector parses one anchored path selector. A complete "." selects only
+// the repository root unit; "**" also matches the root's zero segments.
 func ParseSelector(value string) (Selector, error) {
 	if value == "" {
 		return Selector{}, fmt.Errorf("selector must not be empty")
+	}
+	if value == "." {
+		return Selector{value: value}, nil
 	}
 	if !utf8.ValidString(value) {
 		return Selector{}, fmt.Errorf("selector %q must be valid UTF-8", value)

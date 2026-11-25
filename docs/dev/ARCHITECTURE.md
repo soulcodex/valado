@@ -36,7 +36,9 @@ change, not a local import.
 
 A named type MUST be introduced where a semantic mix-up crosses a boundary or where the value
 carries an invariant. `RepositoryTarget`, logical paths, `PolicyHash`, `FindingID`, policy
-identities, and analysis records are boundary types.
+identities, and analysis records are boundary types. A logical path distinguishes a zero value
+from the selected-root unit: the root is the non-empty value `.` with zero segments, while an
+empty value remains absent evidence. `.` is never a file location or config provenance.
 
 Cohesive local helpers MAY use ordinary `string`, `int`, `bool`, `[]byte`, or `time.Time` when their
 role is unambiguous and a wrapper would validate or protect nothing.
@@ -59,6 +61,14 @@ identity; `external` and `standard-library` edges carry no target unit. The targ
 in stream framing and the digest. An adapter that cannot resolve it emits safe incomplete evidence
 instead of guessing, and the Go adapter derives it only from the contained resolved package
 directory.
+
+The Go adapter represents a package at the selected repository root as the logical unit and project
+target `.`; a module root below it keeps its ordinary relative path. Root matching follows normal
+selector semantics: `**` includes its zero segments, `*` and captures require a segment, and a `.`
+component overlaps a `**` component through ordinary priority, tie, and additive target handling.
+The root source and target flow through the existing typed records, framing, digest, evaluation, and
+outputs. Root files keep ordinary logical locations such as `root.go`; the adapter and application
+location constructors reject `.` as a file location or config provenance.
 
 When a policy declares capabilities, the Go adapter adds typed `CapabilityPackage` and
 `CapabilityUse` records. A `CapabilityPackage` carries the resolved canonical package identity, its

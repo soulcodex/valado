@@ -9,10 +9,7 @@ import (
 	"github.com/soulcodex/valado/internal/domain/policy"
 )
 
-var (
-	errOutsideRoot = errors.New("path resolves outside the repository root")
-	errRootUnit    = errors.New("repository root cannot be represented as a logical source unit")
-)
+var errOutsideRoot = errors.New("path resolves outside the repository root")
 
 func canonicalPath(value string) (string, error) {
 	if !filepath.IsAbs(value) {
@@ -47,7 +44,7 @@ func relativeLogicalPath(root, value string) (policy.LogicalPath, error) {
 	}
 	relative = filepath.ToSlash(relative)
 	if relative == "." {
-		return policy.LogicalPath{}, errRootUnit
+		return policy.NewRootLogicalPath(), nil
 	}
 	logical, err := policy.NewLogicalPath(relative)
 	if err != nil {

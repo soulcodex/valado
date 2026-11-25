@@ -43,6 +43,9 @@ func NewProvenance(configPath policy.LogicalPath) (Provenance, error) {
 	if configPath.IsZero() {
 		return Provenance{}, fmt.Errorf("provenance config path must not be zero")
 	}
+	if configPath.IsRoot() {
+		return Provenance{}, fmt.Errorf("provenance config path must name a file")
+	}
 	return Provenance{configPath: configPath}, nil
 }
 

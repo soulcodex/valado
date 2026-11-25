@@ -348,15 +348,104 @@ func TestAnalyzeEmitsEveryPackageVariant(t *testing.T) {
 	assertModuleEvidence(t, analyze(t, copyFixture(t, "module")))
 }
 
-func TestAnalyzeUnrepresentableProjectTargetIsIncomplete(t *testing.T) {
-	result := analyze(t, copyFixture(t, "root-package"))
-	requireDiagnosticCode(t, result, "source-unit-unrepresentable")
-	requireDiagnosticCode(t, result, "dependency-target-unrepresentable")
-	requireExactStrings(t, "units", result.units(), []string{"app"})
-	requireNoEdge(t, result, "example.com/rootpkg")
-	if len(result.edges()) != 0 {
-		t.Fatalf("unrepresentable target produced edges: %v", edgeSubjects(result))
+func assertRootPackageEvidence(t *testing.T, result analysisResult) {
+	t.Helper()
+	requireExactStrings(t, "units", result.units(), []string{
+		".",
+		"app",
+		"consumer",
+		"leaf",
+	})
+	if len(result.diagnostics()) != 0 {
+		t.Fatalf("diagnostics = %v", diagnosticCodes(result))
 	}
+	requireEdge(t, result, ".", "example.com/rootpkg/leaf",
+		domainanalysis.DependencyProject, "leaf", "root.go", 3)
+	requireEdge(t, result, ".", "strings",
+		domainanalysis.DependencyStandardLibrary, "", "root_external_test.go", 3)
+	requireEdge(t, result, "app", "example.com/rootpkg",
+		domainanalysis.DependencyProject, ".", "app/app.go", 3)
+	requireEdge(t, result, "consumer", "example.com/rootpkg",
+		domainanalysis.DependencyProject, ".", "consumer/consumer_external_test.go", 3)
+	if len(result.edges()) != 4 {
+		t.Fatalf("edges = %d, want 4: %v", len(result.edges()), edgeSubjects(result))
+	}
+	requireLogicalEvidence(t, result)
+}
+
+func TestAnalyzeSelectedRootPackageAsSourceAndTarget(t *testing.T) {
+	assertRootPackageEvidence(t, analyze(t, copyFixture(t, "root-package")))
+}
+
+func TestAnalyzeSelectedRootPackageInWorkspace(t *testing.T) {
+	root := copyFixture(t, "root-package")
+	if err := os.WriteFile(filepath.Join(root, "go.work"), []byte("go 1.27.4\n\nuse .\n"), 0o644); err != nil {
+		t.Fatalf("write go.work: %v", err)
+	}
+	assertRootPackageEvidence(t, analyze(t, root))
+}
+
+func TestAnalyzeRootCapabilityPackageAndSourceUses(t *testing.T) {
+	result := analyzeWithCapabilities(t, copyFixture(t, "root-package"), []domainanalysis.CapabilityRequest{
+		mustCapabilityRequest(t, "root-functions", "root", "example.com/rootpkg", []string{"Value"}),
+		mustCapabilityRequest(t, "leaf-functions", "leaf", "example.com/rootpkg/leaf", []string{"Value"}),
+	})
+	if len(result.diagnostics()) != 0 {
+		t.Fatalf("diagnostics = %v", diagnosticCodes(result))
+	}
+	packages := result.capabilityPackages()
+	if len(packages) != 2 {
+		t.Fatalf("capability packages = %+v, want two", packages)
+	}
+	var rootPackage, leafPackage domainanalysis.CapabilityPackage
+	for _, candidate := range packages {
+		switch candidate.Package().String() {
+		case "example.com/rootpkg":
+			rootPackage = candidate
+		case "example.com/rootpkg/leaf":
+			leafPackage = candidate
+		}
+	}
+	if rootPackage.IsZero() || leafPackage.IsZero() {
+		t.Fatalf("capability packages = %+v", packages)
+	}
+	rootTarget, ok := rootPackage.TargetUnit()
+	if !ok || rootTarget.String() != "." {
+		t.Fatalf("root capability target unit = %q, %v", rootTarget, ok)
+	}
+	leafTarget, ok := leafPackage.TargetUnit()
+	if !ok || leafTarget.String() != "leaf" {
+		t.Fatalf("leaf capability target unit = %q, %v", leafTarget, ok)
+	}
+
+	uses := capabilityUsesByUnit(result)
+	requireCapabilityUse(t, uses["."], "Value", domainanalysis.CapabilityObjectFunction, "root.go", 5)
+	requireCapabilityUse(t, uses["app"], "Value", domainanalysis.CapabilityObjectFunction, "app/app.go", 5)
+	requireCapabilityUse(t, uses["consumer"], "Value", domainanalysis.CapabilityObjectFunction,
+		"consumer/consumer_external_test.go", 5)
+}
+
+func TestAnalyzeEscapingRootSourceSymlinkIsIncomplete(t *testing.T) {
+	root := copyFixture(t, "root-package")
+	outside := t.TempDir()
+	outsideFile := filepath.Join(outside, "escape.go")
+	content := []byte("package rootpkg\n\nimport \"net/http\"\n\nvar _ = http.MethodGet\n")
+	if err := os.WriteFile(outsideFile, content, 0o644); err != nil {
+		t.Fatalf("write outside source: %v", err)
+	}
+	if err := os.Symlink(outsideFile, filepath.Join(root, "escape.go")); err != nil {
+		t.Fatalf("create escaping root source symlink: %v", err)
+	}
+
+	result := analyze(t, root)
+	requireDiagnosticCode(t, result, "source-outside-root")
+	requireNoEdge(t, result, "net/http")
+	requireExactStrings(t, "root source unit", result.units(), []string{
+		".",
+		"app",
+		"consumer",
+		"leaf",
+	})
 	requireLogicalEvidence(t, result)
 }
 
