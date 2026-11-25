@@ -50,39 +50,71 @@ func New(dependencies Dependencies) (*ConfigCheck, error) {
 // Check completes one read-only baseline policy and adapter-compatibility
 // check. Ordinary dependency permissions are never evaluated.
 func (c *ConfigCheck) Check(ctx context.Context, request Request) (Result, error) {
+	validation, err := c.ValidateAt(ctx, request, time.Now())
+	if err != nil {
+		return Result{}, err
+	}
+	return validation.Result(), nil
+}
+
+// Validation couples the exact policy plan that passed the full baseline
+// pipeline with its result. The plan is absent unless the result is a pass.
+type Validation struct {
+	result Result
+	plan   policy.PolicyPlan
+}
+
+// Result returns the completed baseline result.
+func (v Validation) Result() Result { return v.result }
+
+// Plan returns the exact validated plan when the baseline result passed.
+func (v Validation) Plan() (policy.PolicyPlan, bool) {
+	return v.plan, !v.plan.Hash().IsZero()
+}
+
+// ValidateAt completes the baseline pipeline once at the supplied evaluation
+// instant. It is the single operation that owns target, manifest, adapter, and
+// applicability validation for a baseline result.
+func (c *ConfigCheck) ValidateAt(ctx context.Context, request Request, at time.Time) (Validation, error) {
 	target, failure := c.targets.ResolveRead(ctx, Request{
 		Root:   request.Root,
 		Config: request.Config,
 	})
 	if failure != nil {
-		return c.resultForFailure(*failure)
+		result, err := c.resultForFailure(*failure)
+		return Validation{result: result}, err
 	}
 
-	plan, failure := c.manifests.Compile(ctx, target)
+	plan, failure := c.manifests.Compile(ctx, target, at)
 	if failure != nil {
-		return c.resultForFailure(*failure)
+		result, err := c.resultForFailure(*failure)
+		return Validation{result: result}, err
 	}
 	if err := ctx.Err(); err != nil {
-		return c.analysisIncomplete(target, plan)
+		result, err := c.analysisIncomplete(target, plan)
+		return Validation{result: result}, err
 	}
 
 	if len(plan.Capabilities()) > 0 {
 		capabilities, err := c.adapter.Describe(ctx)
 		if err != nil {
-			return c.analysisIncomplete(target, plan)
+			result, err := c.analysisIncomplete(target, plan)
+			return Validation{result: result}, err
 		}
 		if !capabilities.CapabilityResolution() {
-			return c.capabilityUnavailable(target, plan)
+			result, err := c.capabilityUnavailable(target, plan)
+			return Validation{result: result}, err
 		}
 	}
 
 	requests, err := capabilityRequests(plan)
 	if err != nil {
-		return Result{}, err
+		return Validation{}, err
 	}
 	analysisRequest, err := domainanalysis.NewAnalysisRequest(target, plan.Hash(), requests)
 	if err != nil {
-		return c.analysisIncomplete(target, plan)
+		result, err := c.analysisIncomplete(target, plan)
+		return Validation{result: result}, err
 	}
 	collector := &evidenceCollector{
 		limit:       plan.Limits().MaxFindings(),
@@ -95,13 +127,22 @@ func (c *ConfigCheck) Check(ctx context.Context, request Request) (Result, error
 		collector.consume,
 	)
 	if err != nil {
-		return c.analysisIncomplete(target, plan)
+		result, err := c.analysisIncomplete(target, plan)
+		return Validation{result: result}, err
 	}
 	summary, err := verifier.Verify(ctx, c.adapter, analysisRequest)
 	if err != nil {
-		return c.analysisIncomplete(target, plan)
+		result, err := c.analysisIncomplete(target, plan)
+		return Validation{result: result}, err
 	}
-	return c.verifiedResult(target, plan, summary, collector)
+	result, err := c.verifiedResult(target, plan, at, summary, collector)
+	if err != nil {
+		return Validation{}, err
+	}
+	if result.State() != domainanalysis.StatePass {
+		return Validation{result: result}, nil
+	}
+	return Validation{result: result, plan: plan}, nil
 }
 
 func (c *ConfigCheck) resultForFailure(failure Failure) (Result, error) {
@@ -204,6 +245,7 @@ func (c *ConfigCheck) analysisIncomplete(target policy.RepositoryTarget, plan po
 func (c *ConfigCheck) verifiedResult(
 	target policy.RepositoryTarget,
 	plan policy.PolicyPlan,
+	at time.Time,
 	summary domainanalysis.AnalysisSummary,
 	collector *evidenceCollector,
 ) (Result, error) {
@@ -212,7 +254,7 @@ func (c *ConfigCheck) verifiedResult(
 		return c.diagnosticsResult(target, plan, summary, collector.diagnostics)
 	}
 
-	evaluator := domainanalysis.NewEvaluator(plan, time.Now())
+	evaluator := domainanalysis.NewEvaluator(plan, at)
 	limit := plan.Limits().MaxFindings()
 	retained := newRetainedFindings(limit)
 	addIssue := func(code, message string) error {

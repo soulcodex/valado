@@ -3,6 +3,7 @@ package port
 import (
 	"context"
 	"errors"
+	"time"
 
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
 	"github.com/soulcodex/valado/internal/domain/policy"
@@ -80,8 +81,8 @@ type TargetResolver interface {
 	ResolveRead(context.Context, TargetRequest) (policy.RepositoryTarget, *Failure)
 }
 
-// ManifestCompiler compiles a resolved target without exposing manifest adapter
-// failures or messages.
+// ManifestCompiler compiles a resolved target at one explicit evaluation
+// instant without exposing manifest adapter failures or messages.
 type ManifestCompiler interface {
-	Compile(context.Context, policy.RepositoryTarget) (policy.PolicyPlan, *Failure)
+	Compile(context.Context, policy.RepositoryTarget, time.Time) (policy.PolicyPlan, *Failure)
 }

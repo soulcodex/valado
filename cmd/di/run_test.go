@@ -1078,3 +1078,315 @@ func TestCheckInvalidInvocationIsSafeStatusTwo(t *testing.T) {
 		}
 	}
 }
+
+const equivalentManifest = `# Comments and map order do not change semantics.
+limits:
+  max_findings: 10
+components:
+  application:
+    paths: ["internal/**"]
+rules:
+  - allow:
+      kinds: [standard-library, project, external]
+    from: application
+    id: application-deps
+    kind: standard
+apiVersion: "valado.soulcodex.link/v1alpha1"
+`
+
+type policyDiffResult struct {
+	APIVersion string `json:"apiVersion"`
+	Kind       string `json:"kind"`
+	Result     string `json:"result"`
+	Equivalent *bool  `json:"equivalent"`
+	Base       *struct {
+		PolicyHash string `json:"policyHash"`
+	} `json:"base"`
+	Candidate *struct {
+		PolicyHash string `json:"policyHash"`
+	} `json:"candidate"`
+	Summary struct {
+		Changes   int  `json:"changes"`
+		Truncated bool `json:"truncated"`
+	} `json:"summary"`
+	Changes []struct {
+		Action   string `json:"action"`
+		Entity   string `json:"entity"`
+		Identity string `json:"identity"`
+	} `json:"changes"`
+	Findings []struct {
+		Side    string `json:"side"`
+		State   string `json:"state"`
+		Code    string `json:"code"`
+		Message string `json:"message"`
+	} `json:"findings"`
+}
+
+func decodePolicyDiff(t *testing.T, output string) policyDiffResult {
+	t.Helper()
+	var result policyDiffResult
+	if err := json.Unmarshal([]byte(output), &result); err != nil {
+		t.Fatalf("decode policy diff JSON: %v\n%s", err, output)
+	}
+	return result
+}
+
+func TestPolicyDiffEquivalentJSONIsACompletedPass(t *testing.T) {
+	base := containedRepository(t, validManifest)
+	candidate := containedRepository(t, equivalentManifest)
+	status, stdout, stderr := run(t, "policy", "diff", base, candidate, "--format", "json")
+	if status != 0 {
+		t.Fatalf("status = %d, want 0; stderr=%s stdout=%s", status, stderr, stdout)
+	}
+	if stderr != "" {
+		t.Fatalf("stderr = %q, want empty", stderr)
+	}
+	result := decodePolicyDiff(t, stdout)
+	if result.APIVersion != "valado.soulcodex.link/v1alpha1" ||
+		result.Kind != "PolicyDiffResult" || result.Result != "pass" {
+		t.Fatalf("result envelope = %+v", result)
+	}
+	if result.Equivalent == nil || !*result.Equivalent {
+		t.Fatalf("equivalent = %v, want true", result.Equivalent)
+	}
+	if result.Base == nil || len(result.Base.PolicyHash) != 64 ||
+		result.Candidate == nil || len(result.Candidate.PolicyHash) != 64 {
+		t.Fatalf("policy hashes = %+v / %+v", result.Base, result.Candidate)
+	}
+	if result.Base.PolicyHash != result.Candidate.PolicyHash {
+		t.Fatalf("equivalent policies have different hashes: %s != %s",
+			result.Base.PolicyHash, result.Candidate.PolicyHash)
+	}
+	if result.Summary.Changes != 0 || result.Summary.Truncated {
+		t.Fatalf("summary = %+v, want no changes", result.Summary)
+	}
+	if result.Changes == nil || len(result.Changes) != 0 {
+		t.Fatalf("changes = %+v, want an empty array", result.Changes)
+	}
+	if result.Findings == nil || len(result.Findings) != 0 {
+		t.Fatalf("findings = %+v, want an empty array", result.Findings)
+	}
+	if !strings.Contains(stdout, `"changes":[]`) || !strings.Contains(stdout, `"findings":[]`) {
+		t.Fatalf("JSON lacks empty arrays: %s", stdout)
+	}
+	if strings.Contains(stdout, base) || strings.Contains(stdout, candidate) {
+		t.Fatalf("JSON exposed an absolute repository root: %s", stdout)
+	}
+}
+
+func TestPolicyDiffNonEquivalentExitsZeroAndReportsChanges(t *testing.T) {
+	base := containedRepository(t, validManifest)
+	candidate := containedRepository(t, strings.Replace(validManifest, "max_findings: 10", "max_findings: 11", 1))
+	status, stdout, stderr := run(t, "policy", "diff", base, candidate, "--format", "json")
+	if status != 0 {
+		t.Fatalf("status = %d, want 0; stderr=%s stdout=%s", status, stderr, stdout)
+	}
+	if stderr != "" {
+		t.Fatalf("stderr = %q, want empty", stderr)
+	}
+	result := decodePolicyDiff(t, stdout)
+	if result.Result != "pass" || result.Equivalent == nil || *result.Equivalent {
+		t.Fatalf("result = %+v, want completed non-equivalence", result)
+	}
+	if result.Base.PolicyHash == result.Candidate.PolicyHash {
+		t.Fatal("different policies produced the same hash")
+	}
+	if result.Summary.Changes != 1 || result.Summary.Truncated {
+		t.Fatalf("summary = %+v, want one exact change", result.Summary)
+	}
+	if len(result.Changes) != 1 || result.Changes[0].Action != "changed" ||
+		result.Changes[0].Entity != "limits" || result.Changes[0].Identity != "limits" {
+		t.Fatalf("changes = %+v, want one changed limits entity", result.Changes)
+	}
+	for _, forbidden := range []string{"sourceUnit", "targetUnit", "accepted", "tightening", "broadening"} {
+		if strings.Contains(stdout, forbidden) {
+			t.Fatalf("JSON contains forbidden field %q: %s", forbidden, stdout)
+		}
+	}
+	if strings.Contains(stdout, base) || strings.Contains(stdout, candidate) {
+		t.Fatalf("JSON exposed an absolute repository root: %s", stdout)
+	}
+}
+
+func TestPolicyDiffInvalidAndIncompleteSidesExitOne(t *testing.T) {
+	valid := containedRepository(t, validManifest)
+	invalid := containedRepository(t, absoluteSelectorManifest)
+	incomplete := t.TempDir()
+	writeFile(t, filepath.Join(incomplete, "valado.yaml"), validManifest)
+
+	tests := []struct {
+		name      string
+		base      string
+		candidate string
+		result    string
+		side      string
+	}{
+		{name: "invalid candidate", base: valid, candidate: invalid, result: "invalid-policy", side: "candidate"},
+		{name: "incomplete candidate", base: valid, candidate: incomplete, result: "incomplete", side: "candidate"},
+		{name: "invalid precedence", base: invalid, candidate: incomplete, result: "invalid-policy", side: "base"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			status, stdout, stderr := run(t, "policy", "diff", test.base, test.candidate, "--format", "json")
+			if status != 1 {
+				t.Fatalf("status = %d, want 1; stderr=%s stdout=%s", status, stderr, stdout)
+			}
+			if stderr != "" {
+				t.Fatalf("stderr = %q, want empty", stderr)
+			}
+			result := decodePolicyDiff(t, stdout)
+			if result.Result != test.result || result.Kind != "PolicyDiffResult" {
+				t.Fatalf("result = %+v, want %s", result, test.result)
+			}
+			if result.Equivalent != nil {
+				t.Fatalf("non-pass result claimed equivalence: %v", *result.Equivalent)
+			}
+			if result.Summary.Changes != 0 || result.Summary.Truncated || len(result.Changes) != 0 {
+				t.Fatalf("non-pass result fabricated comparison data: %+v %+v", result.Summary, result.Changes)
+			}
+			if len(result.Findings) == 0 || result.Findings[0].Side != test.side {
+				t.Fatalf("findings = %+v, want side %s", result.Findings, test.side)
+			}
+			if strings.Contains(stdout, test.base) || strings.Contains(stdout, test.candidate) {
+				t.Fatalf("JSON exposed an absolute repository root: %s", stdout)
+			}
+			if strings.Contains(stdout, "/absolute/private/root") {
+				t.Fatalf("JSON echoed raw policy text: %s", stdout)
+			}
+		})
+	}
+}
+
+func TestPolicyDiffInvalidInvocationIsSafeStatusTwo(t *testing.T) {
+	root := t.TempDir()
+	for _, args := range [][]string{
+		{"policy", "diff"},
+		{"policy", "diff", root},
+		{"policy", "diff", root, root, root},
+		{"policy", "diff", "", root},
+		{"policy", "diff", root, root, "--format", "yaml"},
+		{"policy", "diff", root, root, "--unknown=/Users/example/secret"},
+	} {
+		status, stdout, stderr := run(t, args...)
+		if status != 2 {
+			t.Fatalf("%v status = %d, want 2; stdout=%s stderr=%s", args, status, stdout, stderr)
+		}
+		if stdout != "" {
+			t.Fatalf("%v stdout = %q, want empty", args, stdout)
+		}
+		if stderr != "valado: invalid invocation\n" {
+			t.Fatalf("%v stderr = %q, want safe invocation error", args, stderr)
+		}
+		if strings.Contains(stderr, "/Users/example") {
+			t.Fatalf("%v stderr echoed user input: %q", args, stderr)
+		}
+	}
+}
+
+func TestPolicyDiffUsesDistinctContainedConfigOverrides(t *testing.T) {
+	base := containedRepository(t, absoluteSelectorManifest)
+	candidate := containedRepository(t, absoluteSelectorManifest)
+	writeFile(t, filepath.Join(base, "policies", "base.yaml"), validManifest)
+	writeFile(t, filepath.Join(candidate, "policies", "candidate.yaml"),
+		strings.Replace(validManifest, "max_findings: 10", "max_findings: 11", 1))
+	status, stdout, stderr := run(
+		t,
+		"policy", "diff", base, candidate,
+		"--base-config", "policies/base.yaml",
+		"--candidate-config", "policies/candidate.yaml",
+		"--format", "json",
+	)
+	if status != 0 {
+		t.Fatalf("status = %d, want 0; stderr=%s stdout=%s", status, stderr, stdout)
+	}
+	result := decodePolicyDiff(t, stdout)
+	if result.Result != "pass" || result.Equivalent == nil || *result.Equivalent {
+		t.Fatalf("result = %+v, want completed non-equivalence", result)
+	}
+	if len(result.Changes) != 1 || result.Changes[0].Entity != "limits" {
+		t.Fatalf("changes = %+v, want the override-derived limits change", result.Changes)
+	}
+}
+
+func TestPolicyDiffRejectsEscapingAndSymlinkConfigs(t *testing.T) {
+	base := containedRepository(t, validManifest)
+	candidate := containedRepository(t, validManifest)
+	outside := t.TempDir()
+	outsideConfig := filepath.Join(outside, "outside.yaml")
+	writeFile(t, outsideConfig, validManifest)
+	relative, err := filepath.Rel(base, outsideConfig)
+	if err != nil {
+		t.Fatalf("Rel: %v", err)
+	}
+	symlink := filepath.Join(base, "linked.yaml")
+	if err := os.Symlink(outsideConfig, symlink); err != nil {
+		t.Fatalf("Symlink: %v", err)
+	}
+
+	for _, config := range []string{relative, "linked.yaml"} {
+		status, stdout, stderr := run(
+			t,
+			"policy", "diff", base, candidate,
+			"--base-config", config,
+			"--format", "json",
+		)
+		if status != 1 {
+			t.Fatalf("%s status = %d, want 1; stderr=%s stdout=%s", config, status, stderr, stdout)
+		}
+		if stderr != "" {
+			t.Fatalf("%s stderr = %q, want empty", config, stderr)
+		}
+		result := decodePolicyDiff(t, stdout)
+		if result.Result != "incomplete" {
+			t.Fatalf("%s result = %+v, want incomplete", config, result)
+		}
+		if len(result.Findings) == 0 || result.Findings[0].Code != "config-outside-root" {
+			t.Fatalf("%s findings = %+v, want config-outside-root", config, result.Findings)
+		}
+		if strings.Contains(stdout, outside) || strings.Contains(stdout, base) {
+			t.Fatalf("%s JSON exposed an absolute path: %s", config, stdout)
+		}
+	}
+}
+
+func TestPolicyDiffDoesNotInvokeGitForExplicitRoots(t *testing.T) {
+	base := containedRepository(t, validManifest)
+	candidate := containedRepository(t, validManifest)
+	bin := t.TempDir()
+	marker := filepath.Join(t.TempDir(), "git-invoked")
+	script := filepath.Join(bin, "git")
+	if err := os.WriteFile(script, []byte("#!/bin/sh\nprintf invoked > \"$VALADO_GIT_MARKER\"\nexit 1\n"), 0o700); err != nil {
+		t.Fatalf("write fake git: %v", err)
+	}
+	t.Setenv("VALADO_GIT_MARKER", marker)
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	status, stdout, stderr := run(t, "policy", "diff", base, candidate, "--format", "json")
+	if status != 0 {
+		t.Fatalf("status = %d, want 0; stderr=%s stdout=%s", status, stderr, stdout)
+	}
+	if _, err := os.Stat(marker); !os.IsNotExist(err) {
+		t.Fatalf("explicit-root policy diff invoked Git: marker err=%v", err)
+	}
+}
+
+func TestPolicyDiffTextRendersTypedSemantics(t *testing.T) {
+	base := containedRepository(t, validManifest)
+	candidate := containedRepository(t, strings.Replace(validManifest, "max_findings: 10", "max_findings: 11", 1))
+	status, stdout, stderr := run(t, "policy", "diff", base, candidate)
+	if status != 0 {
+		t.Fatalf("status = %d, want 0; stderr=%s stdout=%s", status, stderr, stdout)
+	}
+	if stderr != "" {
+		t.Fatalf("stderr = %q, want empty", stderr)
+	}
+	if !strings.HasPrefix(stdout, "policy diff: pass\n") ||
+		!strings.Contains(stdout, "equivalent: false\n") ||
+		!strings.Contains(stdout, "summary: changes=1 truncated=false\n") ||
+		!strings.Contains(stdout, "- changed limits limits\n") ||
+		!strings.Contains(stdout, "findings: none\n") {
+		t.Fatalf("text output = %s", stdout)
+	}
+	if strings.Contains(stdout, base) || strings.Contains(stdout, candidate) {
+		t.Fatalf("text exposed an absolute repository root: %s", stdout)
+	}
+}

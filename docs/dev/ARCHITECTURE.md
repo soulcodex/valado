@@ -166,6 +166,57 @@ carry a host path. Target and manifest adapters translate private failures into 
 and logical provenance; the application selects fixed messages from its own catalog and does not
 render adapter messages or unwrapped causes.
 
+## Policy diff result contract
+
+`valado policy diff <base-root> <candidate-root>` accepts exactly two nonempty explicit repository
+roots. `--base-config` and `--candidate-config` resolve from their corresponding root and must
+remain canonically contained. The command never invokes Git, compares source code, or compares raw
+YAML bytes. It validates each side through the same `configcheck.ValidateAt` operation used by
+`valado config check`, so target safety, strict manifest compilation, adapter capability validation,
+the verified analysis stream, diagnostics, contexts, coverage, and semantic hashing are never
+split into a compile-then-revalidate path.
+
+Both sides are validated at one evaluation instant captured at the application boundary. That
+instant is passed to strict manifest compilation and to the applicability evaluator, so exception
+expiry around midnight cannot depend on which root was compiled first. Ordinary `check` and
+`config check` capture one instant per command through the same manifest port.
+
+`PolicyDiffResult` uses `apiVersion` `valado.soulcodex.link/v1alpha1` and `kind`
+`PolicyDiffResult`. `result` is `pass`, `incomplete`, or `invalid-policy`. A completed comparison
+has both policy hashes and `equivalent`; `equivalent` is absent from a non-pass result. A compiled
+side supplies its policy hash even when later applicability validation fails. Target or manifest
+failure supplies no hash. `summary.changes` is the exact semantic change count and
+`summary.truncated` reports whether the retained `changes` array omits entries. `changes` and
+`findings` are always arrays.
+
+A non-pass diff preserves the failing sides' safe baseline findings, each labeled `base` or
+`candidate`, and performs no comparison. `invalid-policy` takes precedence over `incomplete`, which
+takes precedence over any pass side. A non-pass result never claims `equivalent`, never reports
+changes, and exits `1`. A completed comparison exits `0` even when `equivalent` is false. Invalid
+invocation, including wrong root count, an empty explicit root, or an unsupported format, exits `2`.
+
+The comparison consumes the canonical projection owned by `internal/domain/policy` and used by
+`PolicyHash`; it does not reconstruct policy semantics independently. Components match by name,
+rules by ID over non-allow attributes, allow entries by rule ID plus typed target, capability, or
+kind identity, capabilities by name, exceptions by ID, and contexts and limits as singleton
+entities. Component fragments preserve `paths` versus `imports.exact`. Allow-entry fragments
+preserve component, `same`, wildcard, capability, and kind distinctions. A semantic hash difference
+must produce at least one change, and equal semantics must produce none.
+
+Changes sort deterministically by entity type, then stable identity, then action. Limits sort first
+so a limit change remains visible when the new bound truncates other changes. The bound is the
+smaller of the two validated plans' positive `limits.max_findings` values. Every change is counted
+before the deterministic prefix is retained. Each change carries only a safe before/after fragment
+of fields that participate in the policy hash. Component selectors and dependency identifiers come
+from validated policy types; user-controlled capability and exception `reason`, `owner`, and
+`reference` text is never emitted. Those fields appear only as deterministic SHA-256 fingerprints,
+which still distinguish metadata-only changes.
+
+JSON is the machine contract and is written as RFC 8785 canonical JSON with one trailing newline.
+Text renders the same typed result, and help directs scripts and CI to JSON. Neither output contains
+an absolute path, environment value, raw YAML or parser text, accepted dependency edge, or a
+broadening/tightening judgment.
+
 ## Check result contract
 
 `valado check` publishes `CheckResult` with the same `apiVersion`, canonical JSON, and safe text

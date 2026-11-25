@@ -12,6 +12,7 @@ import (
 	"github.com/soulcodex/valado/internal/adapters/target"
 	checkapp "github.com/soulcodex/valado/internal/application/check"
 	"github.com/soulcodex/valado/internal/application/configcheck"
+	"github.com/soulcodex/valado/internal/application/policydiff"
 )
 
 // Run composes the CLI and executes one invocation.
@@ -34,9 +35,17 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		writeCompositionFailure(stderr)
 		return 2
 	}
+	policyDiff, err := policydiff.New(policydiff.Dependencies{Checks: checker})
+	if err != nil {
+		writeCompositionFailure(stderr)
+		return 2
+	}
 	command := cobracli.New(
 		checker,
 		dependencyCheck,
+		policyDiff,
+		textoutput.Renderer{},
+		jsonoutput.Renderer{},
 		textoutput.Renderer{},
 		jsonoutput.Renderer{},
 		textoutput.Renderer{},

@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	appanalysis "github.com/soulcodex/valado/internal/application/analysis"
 	"github.com/soulcodex/valado/internal/application/configcheck"
@@ -36,6 +37,7 @@ type manifestStub struct {
 func (s manifestStub) Compile(
 	context.Context,
 	policy.RepositoryTarget,
+	time.Time,
 ) (policy.PolicyPlan, *configcheck.Failure) {
 	return s.plan, s.failure
 }
@@ -230,6 +232,47 @@ func capabilityPackageRecord(
 		t.Fatalf("NewCapabilityPackageRecord: %v", err)
 	}
 	return record
+}
+
+func TestValidateAtReturnsTheExactValidatedPlanOnlyForPass(t *testing.T) {
+	target := repositoryTarget(t)
+	plan := testPlan(t, 10, false)
+	adapter := &adapterStub{analyze: func(ctx context.Context, _ domainanalysis.AnalysisRequest, sink port.AnalysisRecordSink) (domainanalysis.AnalysisSummary, error) {
+		return writeVerifiedStream(ctx, sink, []domainanalysis.AnalysisRecord{
+			domainanalysis.NewAnalysisStartRecord(0),
+		})
+	}}
+	check := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, adapter)
+	at := time.Date(2026, 11, 24, 12, 0, 0, 0, time.UTC)
+
+	validation, err := check.ValidateAt(t.Context(), configcheck.Request{}, at)
+	if err != nil {
+		t.Fatalf("ValidateAt: %v", err)
+	}
+	if validation.Result().State() != domainanalysis.StatePass {
+		t.Fatalf("State() = %q, want pass", validation.Result().State())
+	}
+	validated, ok := validation.Plan()
+	if !ok {
+		t.Fatal("pass validation did not return its plan")
+	}
+	if validated.Hash() != plan.Hash() {
+		t.Fatalf("plan hash = %s, want %s", validated.Hash(), plan.Hash())
+	}
+
+	code := mustCode(t, "invalid-selector")
+	failure := configcheck.NewFailure(configcheck.FailureInvalidPolicy, code, policy.LogicalPath{}, 0, 0)
+	failing := newCheck(t, targetStub{target: target}, manifestStub{failure: &failure}, &adapterStub{})
+	validation, err = failing.ValidateAt(t.Context(), configcheck.Request{}, at)
+	if err != nil {
+		t.Fatalf("ValidateAt failure: %v", err)
+	}
+	if validation.Result().State() != domainanalysis.StateInvalidPolicy {
+		t.Fatalf("State() = %q, want invalid-policy", validation.Result().State())
+	}
+	if _, ok := validation.Plan(); ok {
+		t.Fatal("non-pass validation returned a plan")
+	}
 }
 
 func TestCheckMapsTargetFailureToSafeCompletedResult(t *testing.T) {

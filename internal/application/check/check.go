@@ -47,12 +47,13 @@ func New(dependencies Dependencies) (*Check, error) {
 
 // Check completes one read-only dependency policy evaluation.
 func (c *Check) Check(ctx context.Context, request port.Request) (Result, error) {
+	at := time.Now()
 	target, failure := c.targets.ResolveRead(ctx, request)
 	if failure != nil {
 		return baselineForFailure(*failure)
 	}
 
-	plan, failure := c.manifests.Compile(ctx, target)
+	plan, failure := c.manifests.Compile(ctx, target, at)
 	if failure != nil {
 		return baselineForFailure(*failure)
 	}
@@ -78,7 +79,7 @@ func (c *Check) Check(ctx context.Context, request port.Request) (Result, error)
 	if err != nil {
 		return c.analysisIncomplete(target, plan, identity)
 	}
-	evaluator := domainanalysis.NewEvaluator(plan, time.Now())
+	evaluator := domainanalysis.NewEvaluator(plan, at)
 	evaluation := newEvaluation(plan, identity)
 	verifier, err := appanalysis.NewVerifier(
 		appanalysis.Options{QueueLimit: verifierQueueLimit},

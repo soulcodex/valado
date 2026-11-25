@@ -7,6 +7,7 @@ import (
 	"errors"
 	"path/filepath"
 	"testing"
+	"time"
 
 	appanalysis "github.com/soulcodex/valado/internal/application/analysis"
 	"github.com/soulcodex/valado/internal/application/check"
@@ -35,6 +36,7 @@ type manifestStub struct {
 func (s manifestStub) Compile(
 	context.Context,
 	policy.RepositoryTarget,
+	time.Time,
 ) (policy.PolicyPlan, *port.Failure) {
 	return s.plan, s.failure
 }

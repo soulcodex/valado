@@ -17,8 +17,9 @@ type ConfigCompiler struct{}
 func (ConfigCompiler) Compile(
 	ctx context.Context,
 	target policy.RepositoryTarget,
+	at time.Time,
 ) (policy.PolicyPlan, *port.Failure) {
-	plan, err := Compile(ctx, target, time.Now())
+	plan, err := Compile(ctx, target, at)
 	if err == nil {
 		return plan, nil
 	}

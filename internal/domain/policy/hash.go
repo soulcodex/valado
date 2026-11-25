@@ -17,47 +17,50 @@ func (h PolicyHash) String() string { return h.value }
 
 func (h PolicyHash) IsZero() bool { return h.value == "" }
 
-type canonicalPolicy struct {
-	APIVersion   string                `json:"apiVersion"`
-	Components   []canonicalComponent  `json:"components"`
-	Rules        []canonicalRule       `json:"rules"`
-	Capabilities []canonicalCapability `json:"capabilities"`
-	Exceptions   []canonicalException  `json:"exceptions"`
-	Contexts     canonicalContexts     `json:"contexts"`
-	Limits       canonicalLimits       `json:"limits"`
+// SemanticPolicy is the canonical semantic projection that owns the policy
+// hash. Every field that participates in evaluation and hashing appears here
+// exactly once.
+type SemanticPolicy struct {
+	APIVersion   string               `json:"apiVersion"`
+	Components   []SemanticComponent  `json:"components"`
+	Rules        []SemanticRule       `json:"rules"`
+	Capabilities []SemanticCapability `json:"capabilities"`
+	Exceptions   []SemanticException  `json:"exceptions"`
+	Contexts     SemanticContexts     `json:"contexts"`
+	Limits       SemanticLimits       `json:"limits"`
 }
 
-type canonicalComponent struct {
-	Name    string           `json:"name"`
-	Paths   []string         `json:"paths,omitempty"`
-	Imports *canonicalImport `json:"imports,omitempty"`
+type SemanticComponent struct {
+	Name    string          `json:"name"`
+	Paths   []string        `json:"paths,omitempty"`
+	Imports *SemanticImport `json:"imports,omitempty"`
 }
 
-type canonicalImport struct {
+type SemanticImport struct {
 	Exact string `json:"exact"`
 }
 
-type canonicalRule struct {
-	ID       string         `json:"id"`
-	From     string         `json:"from"`
-	Priority int            `json:"priority"`
-	Kind     string         `json:"kind"`
-	Allow    canonicalAllow `json:"allow"`
+type SemanticRule struct {
+	ID       string        `json:"id"`
+	From     string        `json:"from"`
+	Priority int           `json:"priority"`
+	Kind     string        `json:"kind"`
+	Allow    SemanticAllow `json:"allow"`
 }
 
-type canonicalAllow struct {
-	Components   []canonicalTarget `json:"components"`
-	Capabilities []string          `json:"capabilities"`
-	Kinds        []string          `json:"kinds"`
+type SemanticAllow struct {
+	Components   []SemanticTarget `json:"components"`
+	Capabilities []string         `json:"capabilities"`
+	Kinds        []string         `json:"kinds"`
 }
 
-type canonicalTarget struct {
+type SemanticTarget struct {
 	Same          string `json:"same,omitempty"`
 	Component     string `json:"component,omitempty"`
 	AllFirstParty bool   `json:"allFirstParty,omitempty"`
 }
 
-type canonicalCapability struct {
+type SemanticCapability struct {
 	Name      string   `json:"name"`
 	Target    string   `json:"target"`
 	Package   string   `json:"package"`
@@ -67,7 +70,7 @@ type canonicalCapability struct {
 	Reference string   `json:"reference"`
 }
 
-type canonicalException struct {
+type SemanticException struct {
 	ID         string `json:"id"`
 	Source     string `json:"source"`
 	Dependency string `json:"dependency"`
@@ -77,53 +80,56 @@ type canonicalException struct {
 	ExpiresOn  string `json:"expiresOn"`
 }
 
-type canonicalContexts struct {
+type SemanticContexts struct {
 	Mode   string   `json:"mode"`
 	Values []string `json:"values,omitempty"`
 }
 
-type canonicalLimits struct {
+type SemanticLimits struct {
 	MaxFindings int `json:"maxFindings"`
 }
 
-func hashPolicy(plan PolicyPlan) (PolicyHash, error) {
-	canonical := canonicalPolicy{
+// Semantic returns a fresh canonical projection of the immutable plan. The
+// projection is the sole owner of policy semantics, so hashing and comparison
+// cannot drift.
+func (p PolicyPlan) Semantic() SemanticPolicy {
+	semantic := SemanticPolicy{
 		APIVersion:   APIVersion,
-		Components:   make([]canonicalComponent, 0, len(plan.components)),
-		Rules:        make([]canonicalRule, 0, len(plan.rules)),
-		Capabilities: make([]canonicalCapability, 0, len(plan.capabilities)),
-		Exceptions:   make([]canonicalException, 0, len(plan.exceptions)),
-		Contexts:     canonicalContexts{Mode: "inferred"},
-		Limits:       canonicalLimits{MaxFindings: plan.limits.MaxFindings()},
+		Components:   make([]SemanticComponent, 0, len(p.components)),
+		Rules:        make([]SemanticRule, 0, len(p.rules)),
+		Capabilities: make([]SemanticCapability, 0, len(p.capabilities)),
+		Exceptions:   make([]SemanticException, 0, len(p.exceptions)),
+		Contexts:     SemanticContexts{Mode: "inferred"},
+		Limits:       SemanticLimits{MaxFindings: p.limits.MaxFindings()},
 	}
 
-	for _, component := range plan.components {
-		entry := canonicalComponent{Name: component.Name().String()}
+	for _, component := range p.components {
+		entry := SemanticComponent{Name: component.Name().String()}
 		if exactImport, ok := component.ExactImport(); ok {
-			entry.Imports = &canonicalImport{Exact: exactImport.String()}
+			entry.Imports = &SemanticImport{Exact: exactImport.String()}
 		} else {
 			entry.Paths = make([]string, 0, len(component.selectors))
 			for _, selector := range component.selectors {
 				entry.Paths = append(entry.Paths, selector.String())
 			}
 		}
-		canonical.Components = append(canonical.Components, entry)
+		semantic.Components = append(semantic.Components, entry)
 	}
 
-	for _, rule := range plan.rules {
-		allow := canonicalAllow{
-			Components:   make([]canonicalTarget, 0, len(rule.allow.components)),
+	for _, rule := range p.rules {
+		allow := SemanticAllow{
+			Components:   make([]SemanticTarget, 0, len(rule.allow.components)),
 			Capabilities: make([]string, 0, len(rule.allow.capabilities)),
 			Kinds:        make([]string, 0, len(rule.allow.kinds)),
 		}
 		for _, target := range rule.allow.components {
 			switch {
 			case target.IsAllFirstParty():
-				allow.Components = append(allow.Components, canonicalTarget{AllFirstParty: true})
+				allow.Components = append(allow.Components, SemanticTarget{AllFirstParty: true})
 			case target.IsSame():
-				allow.Components = append(allow.Components, canonicalTarget{Same: target.Component().String()})
+				allow.Components = append(allow.Components, SemanticTarget{Same: target.Component().String()})
 			default:
-				allow.Components = append(allow.Components, canonicalTarget{Component: target.Component().String()})
+				allow.Components = append(allow.Components, SemanticTarget{Component: target.Component().String()})
 			}
 		}
 		for _, capability := range rule.allow.capabilities {
@@ -132,7 +138,7 @@ func hashPolicy(plan PolicyPlan) (PolicyHash, error) {
 		for _, kind := range rule.allow.kinds {
 			allow.Kinds = append(allow.Kinds, string(kind))
 		}
-		canonical.Rules = append(canonical.Rules, canonicalRule{
+		semantic.Rules = append(semantic.Rules, SemanticRule{
 			ID:       rule.id.String(),
 			From:     rule.from.String(),
 			Priority: rule.priority,
@@ -141,8 +147,8 @@ func hashPolicy(plan PolicyPlan) (PolicyHash, error) {
 		})
 	}
 
-	for _, capability := range plan.capabilities {
-		canonical.Capabilities = append(canonical.Capabilities, canonicalCapability{
+	for _, capability := range p.capabilities {
+		semantic.Capabilities = append(semantic.Capabilities, SemanticCapability{
 			Name:      capability.name.String(),
 			Target:    capability.target.String(),
 			Package:   capability.packagePath.String(),
@@ -153,8 +159,8 @@ func hashPolicy(plan PolicyPlan) (PolicyHash, error) {
 		})
 	}
 
-	for _, exception := range plan.exceptions {
-		canonical.Exceptions = append(canonical.Exceptions, canonicalException{
+	for _, exception := range p.exceptions {
+		semantic.Exceptions = append(semantic.Exceptions, SemanticException{
 			ID:         exception.id.String(),
 			Source:     exception.source.String(),
 			Dependency: exception.dependency.String(),
@@ -165,15 +171,19 @@ func hashPolicy(plan PolicyPlan) (PolicyHash, error) {
 		})
 	}
 
-	if plan.contexts.IsDeclared() {
-		canonical.Contexts.Mode = "declared"
-		canonical.Contexts.Values = make([]string, 0, len(plan.contexts.values))
-		for _, value := range plan.contexts.values {
-			canonical.Contexts.Values = append(canonical.Contexts.Values, value.String())
+	if p.contexts.IsDeclared() {
+		semantic.Contexts.Mode = "declared"
+		semantic.Contexts.Values = make([]string, 0, len(p.contexts.values))
+		for _, value := range p.contexts.values {
+			semantic.Contexts.Values = append(semantic.Contexts.Values, value.String())
 		}
 	}
 
-	encoded, err := json.Marshal(canonical)
+	return semantic
+}
+
+func hashPolicy(plan PolicyPlan) (PolicyHash, error) {
+	encoded, err := json.Marshal(plan.Semantic())
 	if err != nil {
 		return PolicyHash{}, fmt.Errorf("marshal canonical policy: %w", err)
 	}
