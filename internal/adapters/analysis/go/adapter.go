@@ -35,7 +35,11 @@ func (Adapter) Analyze(
 		return domainanalysis.AnalysisSummary{}, err
 	}
 
-	configuration, issues := inspectConfiguration(ctx, root)
+	configuration, issues := inspectConfiguration(
+		ctx,
+		root,
+		request.Target().ConfigProvenance().String(),
+	)
 	if err := ctx.Err(); err != nil {
 		return domainanalysis.AnalysisSummary{}, err
 	}
@@ -43,6 +47,10 @@ func (Adapter) Analyze(
 		if err := writer.writeEvidence(streamEvidence{issues: issues}); err != nil {
 			return domainanalysis.AnalysisSummary{}, err
 		}
+		return writer.finish()
+	}
+	// Only the contained empty-repository exception may reach this point without a module.
+	if len(configuration.moduleRoots) == 0 {
 		return writer.finish()
 	}
 

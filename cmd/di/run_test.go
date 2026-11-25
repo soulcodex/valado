@@ -2,11 +2,13 @@ package di_test
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sort"
 	"strings"
 	"testing"
 
@@ -206,6 +208,354 @@ func decodeReport(t *testing.T, output string) decodedReport {
 	return envelope.Report
 }
 
+const initModeline = "# yaml-language-server: $schema=https://raw.githubusercontent.com/soulcodex/valado/v0.1.0/schemas/valado.schema.json"
+
+func repositoryFiles(t *testing.T, root string) []string {
+	t.Helper()
+	var files []string
+	err := filepath.WalkDir(root, func(path string, entry os.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		if path != root && entry.Name() == ".git" {
+			if entry.IsDir() {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if entry.IsDir() {
+			return nil
+		}
+		relative, err := filepath.Rel(root, path)
+		if err != nil {
+			return err
+		}
+		files = append(files, filepath.ToSlash(relative))
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("walk %q: %v", root, err)
+	}
+	sort.Strings(files)
+	return files
+}
+
+func TestInitCreatesEmptyRepositoryStarterAndConfigCheckPasses(t *testing.T) {
+	root := t.TempDir()
+	if err := os.Mkdir(filepath.Join(root, ".git"), 0o755); err != nil {
+		t.Fatalf("Mkdir(.git): %v", err)
+	}
+	writeFile(t, filepath.Join(root, ".git", "HEAD"), "ref: refs/heads/main\n")
+
+	status, stdout, stderr := run(t, "init", root)
+	if status != 0 {
+		t.Fatalf("status = %d, want 0; stderr=%s stdout=%s", status, stderr, stdout)
+	}
+	if stderr != "" {
+		t.Fatalf("stderr = %q, want empty", stderr)
+	}
+	files := repositoryFiles(t, root)
+	if strings.Join(files, "\n") != "valado.yaml" {
+		t.Fatalf("created files = %v, want only valado.yaml", files)
+	}
+	data, err := os.ReadFile(filepath.Join(root, "valado.yaml"))
+	if err != nil {
+		t.Fatalf("ReadFile: %v", err)
+	}
+	lines := strings.Split(string(data), "\n")
+	if len(lines) == 0 || lines[0] != initModeline {
+		t.Fatalf("first line = %q, want %q", lines[0], initModeline)
+	}
+	if !strings.Contains(string(data), "max_findings:") {
+		t.Fatalf("starter does not declare limits.max_findings:\n%s", data)
+	}
+	if !strings.Contains(stdout, "Next steps:") ||
+		!strings.Contains(stdout, "https://github.com/soulcodex/valado") {
+		t.Fatalf("stdout = %q, want concise next steps and documentation link", stdout)
+	}
+	if strings.Contains(stdout, root) || strings.Contains(stderr, root) {
+		t.Fatalf("init output exposed the absolute root; stdout=%s stderr=%s", stdout, stderr)
+	}
+
+	checkStatus, checkOutput, checkStderr := run(t, "config", "check", root, "--format", "json")
+	if checkStatus != 0 {
+		t.Fatalf("config check status = %d, want 0; stderr=%s stdout=%s", checkStatus, checkStderr, checkOutput)
+	}
+	if checkStderr != "" {
+		t.Fatalf("config check stderr = %q, want empty", checkStderr)
+	}
+	result := decodeResult(t, checkOutput)
+	if result.Result != "pass" || result.Summary.Units != 0 || result.Summary.Edges != 0 ||
+		result.Summary.Incomplete != 0 || result.Summary.InvalidPolicy != 0 ||
+		result.Summary.Truncated {
+		t.Fatalf("config check result = %+v, want an empty-repository pass", result)
+	}
+	if len(result.Findings) != 0 {
+		t.Fatalf("findings = %+v, want none", result.Findings)
+	}
+	if result.Config == nil || result.Config.Path != "valado.yaml" {
+		t.Fatalf("config = %+v, want valado.yaml", result.Config)
+	}
+}
+
+func TestInitCreatesCustomNestedConfig(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "repo")
+	if err := os.MkdirAll(filepath.Join(root, "config"), 0o755); err != nil {
+		t.Fatalf("MkdirAll: %v", err)
+	}
+
+	status, stdout, stderr := run(t, "init", root, "--config", "config/team.yaml")
+	if status != 0 {
+		t.Fatalf("status = %d, want 0; stderr=%s stdout=%s", status, stderr, stdout)
+	}
+	if stderr != "" {
+		t.Fatalf("stderr = %q, want empty", stderr)
+	}
+	files := repositoryFiles(t, root)
+	if strings.Join(files, "\n") != "config/team.yaml" {
+		t.Fatalf("created files = %v, want only config/team.yaml", files)
+	}
+	checkStatus, checkOutput, checkStderr := run(
+		t,
+		"config", "check", root,
+		"--config", "config/team.yaml",
+		"--format", "json",
+	)
+	if checkStatus != 0 {
+		t.Fatalf("config check status = %d, want 0; stderr=%s stdout=%s", checkStatus, checkStderr, checkOutput)
+	}
+	result := decodeResult(t, checkOutput)
+	if result.Result != "pass" || result.Config == nil || result.Config.Path != "config/team.yaml" {
+		t.Fatalf("config check result = %+v, want pass with config provenance", result)
+	}
+	if strings.Contains(stdout, root) {
+		t.Fatalf("init output exposed the absolute root: %s", stdout)
+	}
+}
+
+func TestInitWithoutRootUsesDiscoveryAndCreatesContainedConfig(t *testing.T) {
+	requireGit(t)
+	repo := filepath.Join(t.TempDir(), "repo")
+	initGitRepository(t, repo)
+	service := filepath.Join(repo, "service")
+	if err := os.Mkdir(service, 0o755); err != nil {
+		t.Fatalf("Mkdir: %v", err)
+	}
+	t.Chdir(service)
+
+	status, stdout, stderr := run(t, "init", "--config", "valado.yaml")
+	if status != 0 {
+		t.Fatalf("status = %d, want 0; stderr=%s stdout=%s", status, stderr, stdout)
+	}
+	if stderr != "" {
+		t.Fatalf("stderr = %q, want empty", stderr)
+	}
+	files := repositoryFiles(t, repo)
+	if strings.Join(files, "\n") != "service/valado.yaml" {
+		t.Fatalf("created files = %v, want only service/valado.yaml", files)
+	}
+	if strings.Contains(stdout, repo) {
+		t.Fatalf("init output exposed the absolute root: %s", stdout)
+	}
+
+	checkStatus, checkOutput, checkStderr := run(
+		t,
+		"config", "check", repo,
+		"--config", "service/valado.yaml",
+		"--format", "json",
+	)
+	if checkStatus != 0 {
+		t.Fatalf("config check status = %d, want 0; stderr=%s stdout=%s", checkStatus, checkStderr, checkOutput)
+	}
+	result := decodeResult(t, checkOutput)
+	if result.Result != "pass" || result.Config == nil || result.Config.Path != "service/valado.yaml" {
+		t.Fatalf("config check result = %+v, want pass with contained provenance", result)
+	}
+}
+
+func TestInitPreservesExistingFile(t *testing.T) {
+	root := t.TempDir()
+	destination := filepath.Join(root, "valado.yaml")
+	writeFile(t, destination, "existing: true\n")
+
+	status, stdout, stderr := run(t, "init", root)
+	if status != 2 {
+		t.Fatalf("status = %d, want 2; stderr=%s stdout=%s", status, stderr, stdout)
+	}
+	if stdout != "" {
+		t.Fatalf("stdout = %q, want empty", stdout)
+	}
+	if stderr != "valado: invalid invocation\n" {
+		t.Fatalf("stderr = %q, want safe invocation error", stderr)
+	}
+	data, err := os.ReadFile(destination)
+	if err != nil {
+		t.Fatalf("ReadFile: %v", err)
+	}
+	if string(data) != "existing: true\n" {
+		t.Fatalf("existing file was modified: %q", data)
+	}
+}
+
+func TestInitRefusesContainedDanglingAndEscapingSymlinks(t *testing.T) {
+	t.Run("contained", func(t *testing.T) {
+		root := t.TempDir()
+		target := filepath.Join(root, "real.yaml")
+		writeFile(t, target, "existing: true\n")
+		if err := os.Symlink("real.yaml", filepath.Join(root, "valado.yaml")); err != nil {
+			t.Fatalf("Symlink: %v", err)
+		}
+
+		status, stdout, stderr := run(t, "init", root)
+		if status != 2 || stdout != "" || stderr != "valado: invalid invocation\n" {
+			t.Fatalf("status=%d stdout=%q stderr=%q", status, stdout, stderr)
+		}
+		data, err := os.ReadFile(target)
+		if err != nil {
+			t.Fatalf("ReadFile: %v", err)
+		}
+		if string(data) != "existing: true\n" {
+			t.Fatalf("symlink target was modified: %q", data)
+		}
+	})
+
+	t.Run("dangling", func(t *testing.T) {
+		root := t.TempDir()
+		destination := filepath.Join(root, "valado.yaml")
+		if err := os.Symlink("missing.yaml", destination); err != nil {
+			t.Fatalf("Symlink: %v", err)
+		}
+
+		status, stdout, stderr := run(t, "init", root)
+		if status != 2 || stdout != "" || stderr != "valado: invalid invocation\n" {
+			t.Fatalf("status=%d stdout=%q stderr=%q", status, stdout, stderr)
+		}
+		info, err := os.Lstat(destination)
+		if err != nil {
+			t.Fatalf("Lstat: %v", err)
+		}
+		if info.Mode()&os.ModeSymlink == 0 {
+			t.Fatal("dangling symlink was replaced")
+		}
+		if _, err := os.Stat(destination); !errors.Is(err, os.ErrNotExist) {
+			t.Fatalf("dangling symlink target exists: %v", err)
+		}
+	})
+
+	t.Run("escaping", func(t *testing.T) {
+		root := t.TempDir()
+		outside := t.TempDir()
+		outsideFile := filepath.Join(outside, "outside.yaml")
+		writeFile(t, outsideFile, "outside: true\n")
+		if err := os.Symlink(outsideFile, filepath.Join(root, "valado.yaml")); err != nil {
+			t.Fatalf("Symlink: %v", err)
+		}
+
+		status, stdout, stderr := run(t, "init", root)
+		if status != 2 || stdout != "" || stderr != "valado: invalid invocation\n" {
+			t.Fatalf("status=%d stdout=%q stderr=%q", status, stdout, stderr)
+		}
+		if strings.Contains(stdout, outside) || strings.Contains(stderr, outside) {
+			t.Fatalf("init output exposed an outside path: stdout=%s stderr=%s", stdout, stderr)
+		}
+		data, err := os.ReadFile(outsideFile)
+		if err != nil {
+			t.Fatalf("ReadFile: %v", err)
+		}
+		if string(data) != "outside: true\n" {
+			t.Fatalf("outside file was modified: %q", data)
+		}
+	})
+}
+
+func TestInitRejectsMissingParentAndOutsideRoot(t *testing.T) {
+	root := t.TempDir()
+	outside := t.TempDir()
+	for _, config := range []string{
+		"missing/valado.yaml",
+		filepath.Join(outside, "valado.yaml"),
+		"../outside.yaml",
+	} {
+		status, stdout, stderr := run(t, "init", root, "--config", config)
+		if status != 2 {
+			t.Fatalf("%q status = %d, want 2; stderr=%s stdout=%s", config, status, stderr, stdout)
+		}
+		if stdout != "" || stderr != "valado: invalid invocation\n" {
+			t.Fatalf("%q stdout=%q stderr=%q", config, stdout, stderr)
+		}
+	}
+	if files := repositoryFiles(t, root); len(files) != 0 {
+		t.Fatalf("failed init created files: %v", files)
+	}
+	if _, err := os.Stat(filepath.Join(outside, "valado.yaml")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("init wrote outside the root: %v", err)
+	}
+}
+
+func TestInitInvalidInvocationIsSafeStatusTwo(t *testing.T) {
+	root := t.TempDir()
+	for _, args := range [][]string{
+		{"init", root, root},
+		{"init", ""},
+		{"init", root, "--config", "."},
+		{"init", root, "--unknown=/Users/example/secret"},
+	} {
+		status, stdout, stderr := run(t, args...)
+		if status != 2 {
+			t.Fatalf("%v status = %d, want 2; stdout=%s stderr=%s", args, status, stdout, stderr)
+		}
+		if stdout != "" {
+			t.Fatalf("%v stdout = %q, want empty", args, stdout)
+		}
+		if stderr != "valado: invalid invocation\n" {
+			t.Fatalf("%v stderr = %q, want safe invocation error", args, stderr)
+		}
+		if strings.Contains(stderr, "/Users/example") {
+			t.Fatalf("%v stderr echoed user input: %q", args, stderr)
+		}
+	}
+	if files := repositoryFiles(t, root); len(files) != 0 {
+		t.Fatalf("invalid invocation created files: %v", files)
+	}
+}
+
+func TestInitCanceledContextDoesNotCreateFile(t *testing.T) {
+	root := t.TempDir()
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
+
+	status := di.Run(ctx, []string{"init", root}, &stdout, &stderr)
+	if status != 2 {
+		t.Fatalf("status = %d, want 2", status)
+	}
+	if stdout.String() != "" {
+		t.Fatalf("stdout = %q, want empty", stdout.String())
+	}
+	if stderr.String() != "valado: command could not be completed\n" {
+		t.Fatalf("stderr = %q, want safe execution error", stderr.String())
+	}
+	if files := repositoryFiles(t, root); len(files) != 0 {
+		t.Fatalf("canceled init created files: %v", files)
+	}
+}
+
+func TestInitOutputWriteFailureIsSafeStatusTwo(t *testing.T) {
+	root := t.TempDir()
+	var stderr bytes.Buffer
+	status := di.Run(t.Context(), []string{"init", root}, failingWriter{}, &stderr)
+	if status != 2 {
+		t.Fatalf("status = %d, want 2", status)
+	}
+	if stderr.String() != "valado: output could not be written\n" {
+		t.Fatalf("stderr = %q, want safe output error", stderr.String())
+	}
+	if strings.Contains(stderr.String(), root) {
+		t.Fatalf("stderr exposed the absolute root: %s", stderr.String())
+	}
+}
+
 func containedRepository(t *testing.T, manifest string) string {
 	t.Helper()
 	root := t.TempDir()
@@ -335,6 +685,7 @@ func TestConfigCheckInvalidManifestNeverEchoesSelectorText(t *testing.T) {
 
 func TestConfigCheckMissingModuleIsIncompleteWithoutRawToolText(t *testing.T) {
 	root := t.TempDir()
+	writeFile(t, filepath.Join(root, "internal", "app", "app.go"), "package app\n")
 	writeFile(t, filepath.Join(root, "valado.yaml"), validManifest)
 	status, stdout, stderr := run(t, "config", "check", root, "--format", "json")
 	if status != 1 {
@@ -353,6 +704,64 @@ func TestConfigCheckMissingModuleIsIncompleteWithoutRawToolText(t *testing.T) {
 	}
 	if strings.Contains(stdout, root) {
 		t.Fatalf("JSON exposed the absolute repository root: %s", stdout)
+	}
+}
+
+func TestConfigCheckNonGoNonemptyMissingModuleIsIncomplete(t *testing.T) {
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, "src", "main.ts"), "export const value = 1;\n")
+	writeFile(t, filepath.Join(root, "valado.yaml"), validManifest)
+
+	status, stdout, stderr := run(t, "config", "check", root, "--format", "json")
+	if status != 1 {
+		t.Fatalf("status = %d, want 1; stderr=%s stdout=%s", status, stderr, stdout)
+	}
+	if stderr != "" {
+		t.Fatalf("stderr = %q, want empty", stderr)
+	}
+	result := decodeResult(t, stdout)
+	if result.Result != "incomplete" || result.Summary.Incomplete != 1 ||
+		result.Summary.Units != 0 || result.Summary.Edges != 0 {
+		t.Fatalf("result = %+v, want one incomplete diagnostic", result)
+	}
+	if len(result.Findings) != 1 || result.Findings[0].Code != "root-module-missing" {
+		t.Fatalf("findings = %+v, want root-module-missing", result.Findings)
+	}
+}
+
+func TestConfigCheckUnreadableRepositoryContentFailsClosed(t *testing.T) {
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, "valado.yaml"), validManifest)
+	hidden := filepath.Join(root, "hidden")
+	if err := os.Mkdir(hidden, 0o755); err != nil {
+		t.Fatalf("Mkdir: %v", err)
+	}
+	if err := os.Chmod(hidden, 0o000); err != nil {
+		t.Fatalf("Chmod: %v", err)
+	}
+	t.Cleanup(func() {
+		if err := os.Chmod(hidden, 0o755); err != nil {
+			t.Errorf("Chmod cleanup: %v", err)
+		}
+	})
+	if _, err := os.ReadDir(hidden); err == nil {
+		t.Skip("file permissions do not prevent reads in this environment")
+	}
+
+	status, stdout, stderr := run(t, "config", "check", root, "--format", "json")
+	if status != 1 {
+		t.Fatalf("status = %d, want 1; stderr=%s stdout=%s", status, stderr, stdout)
+	}
+	if stderr != "" {
+		t.Fatalf("stderr = %q, want empty", stderr)
+	}
+	result := decodeResult(t, stdout)
+	if result.Result != "incomplete" || result.Summary.Incomplete != 1 ||
+		result.Summary.Units != 0 || result.Summary.Edges != 0 {
+		t.Fatalf("result = %+v, want a fail-closed incomplete result", result)
+	}
+	if len(result.Findings) != 1 || result.Findings[0].Code != "root-module-missing" {
+		t.Fatalf("findings = %+v, want root-module-missing", result.Findings)
 	}
 }
 
@@ -1252,6 +1661,7 @@ func TestPolicyDiffInvalidAndIncompleteSidesExitOne(t *testing.T) {
 	valid := containedRepository(t, validManifest)
 	invalid := containedRepository(t, absoluteSelectorManifest)
 	incomplete := t.TempDir()
+	writeFile(t, filepath.Join(incomplete, "README.md"), "# Service\n")
 	writeFile(t, filepath.Join(incomplete, "valado.yaml"), validManifest)
 
 	tests := []struct {
@@ -1633,6 +2043,7 @@ func TestExplainPreservesBlockingInvalidAndIncompleteEvidence(t *testing.T) {
 
 	t.Run("incomplete analysis", func(t *testing.T) {
 		root := t.TempDir()
+		writeFile(t, filepath.Join(root, "README.md"), "# Service\n")
 		writeFile(t, filepath.Join(root, "valado.yaml"), validManifest)
 		status, stdout, stderr := run(t, "explain", valid, root, "--format", "json")
 		if status != 1 {

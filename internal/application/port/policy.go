@@ -81,6 +81,12 @@ type TargetResolver interface {
 	ResolveRead(context.Context, TargetRequest) (policy.RepositoryTarget, *Failure)
 }
 
+// PolicyCreator resolves a contained create target and exclusively writes its
+// policy file without exposing target adapter failures.
+type PolicyCreator interface {
+	Create(context.Context, TargetRequest, []byte) (policy.RepositoryTarget, *Failure)
+}
+
 // ManifestCompiler compiles a resolved target at one explicit evaluation
 // instant without exposing manifest adapter failures or messages.
 type ManifestCompiler interface {

@@ -13,6 +13,7 @@ import (
 	checkapp "github.com/soulcodex/valado/internal/application/check"
 	"github.com/soulcodex/valado/internal/application/configcheck"
 	"github.com/soulcodex/valado/internal/application/explain"
+	initapp "github.com/soulcodex/valado/internal/application/init"
 	"github.com/soulcodex/valado/internal/application/policydiff"
 )
 
@@ -46,11 +47,17 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		writeCompositionFailure(stderr)
 		return 2
 	}
+	policyInitializer, err := initapp.New(initapp.Dependencies{Creator: target.Initializer{}})
+	if err != nil {
+		writeCompositionFailure(stderr)
+		return 2
+	}
 	command := cobracli.New(
 		checker,
 		dependencyCheck,
 		policyDiff,
 		findingExplain,
+		policyInitializer,
 		textoutput.Renderer{},
 		jsonoutput.Renderer{},
 		textoutput.Renderer{},

@@ -83,7 +83,7 @@ type configuration struct {
 	moduleRoots []string
 }
 
-func inspectConfiguration(ctx context.Context, root string) (configuration, []issue) {
+func inspectConfiguration(ctx context.Context, root, configProvenance string) (configuration, []issue) {
 	settings := configuration{gowork: "off"}
 	var issues []issue
 	add := func(code, message string) {
@@ -176,7 +176,11 @@ func inspectConfiguration(ctx context.Context, root string) (configuration, []is
 			return settings, issues
 		}
 		if !present {
-			add(codeRootModuleMissing, messageRootModuleMissing)
+			empty, inspectErr := emptyRepository(ctx, root, configProvenance)
+			if inspectErr != nil || !empty {
+				add(codeRootModuleMissing, messageRootModuleMissing)
+				return settings, issues
+			}
 			return settings, issues
 		}
 		settings.moduleRoots = append(settings.moduleRoots, root)

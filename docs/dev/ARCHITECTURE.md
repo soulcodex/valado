@@ -72,6 +72,14 @@ function-use verdicts remain application or domain decisions. A capability targe
 component, matched by the resolved logical target unit, or an `imports.exact` component, matched by
 the canonical dependency identity of exactly one selected package.
 
+The Go adapter emits a valid empty stream when the selected root has no `go.work` or root `go.mod`
+and contains only empty directories, the selected policy file, and root Git metadata: a `.git`
+directory or gitfile. This exception is local to the selected Go adapter and never claims that
+non-Go source was analyzed. The inspection uses contained directory handles and detects replaced
+directories, so symlink or path replacement cannot produce a false-empty result. Any other entry, a
+symlink, an unreadable entry, or an inspection error remains `root-module-missing` and incomplete.
+The language-independent core takes no language, module, or source assumption from this exception.
+
 ## Policy manifest contract
 
 Every manifest read performs the same pipeline:
@@ -116,6 +124,25 @@ key order, quoting that decodes identically, source locations, and an omitted ve
 `standard` kind do not change the hash. Reasons, owners, references, expiry, contexts, kinds, and
 finding limits do.
 
+## Init contract
+
+`valado init [root] --config <file>` resolves a `CreateTarget`, then creates its selected config
+file with exclusive creation. The parent must already exist and remain contained. Creation uses
+contained root and parent directory handles, so path replacement cannot redirect the write outside
+the root, and failure handling never unlinks a possibly replaced path. An existing path, including a
+symlink, a dangling symlink, or an escaping symlink, is never overwritten. The command creates no
+other file, and an invalid destination or invocation exits `2`.
+
+The starter manifest is valid for an empty repository, declares an explicit positive
+`limits.max_findings`, infers no architecture, and starts with the exact modeline:
+
+```yaml
+# yaml-language-server: $schema=https://raw.githubusercontent.com/soulcodex/valado/v0.1.0/schemas/valado.schema.json
+```
+
+Text output reports the repository-relative created path and short next steps with a link to the
+repository documentation. It never creates CI, ownership, provider, or branch artifacts.
+
 ## Config-check result contract
 
 `valado config check` publishes `ConfigCheckResult` with `apiVersion`
@@ -126,7 +153,9 @@ the repository-relative logical provenance when a target produced one, and both 
 when unavailable. `summary` carries exact safe counts, including `truncated`, and `findings` is
 always an array. Capability declarations are validated against typed package identity,
 target-component membership, and resolved member existence; definite mismatches are
-`invalid-policy`, while unresolved source or type evidence remains `incomplete`.
+`invalid-policy`, while unresolved source or type evidence remains `incomplete`. A diagnostic-free
+verified stream with zero units is a completed pass. The Go adapter's bounded empty-repository
+exception is the only path where a missing module can produce that stream.
 
 A completed, diagnostic-free verified analysis carries a safe `report`. Target or manifest failures
 and results carrying analysis diagnostics omit it. The report contains only applicability evidence:

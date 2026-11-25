@@ -9,6 +9,7 @@ import (
 	checkapp "github.com/soulcodex/valado/internal/application/check"
 	"github.com/soulcodex/valado/internal/application/configcheck"
 	"github.com/soulcodex/valado/internal/application/explain"
+	initapp "github.com/soulcodex/valado/internal/application/init"
 	"github.com/soulcodex/valado/internal/application/policydiff"
 	"github.com/soulcodex/valado/internal/application/port"
 	"github.com/spf13/cobra"
@@ -55,6 +56,7 @@ type Command struct {
 	check       *checkapp.Check
 	policyDiff  *policydiff.Diff
 	explain     *explain.Explain
+	initializer *initapp.Init
 	configText  ConfigCheckRenderer
 	configJSON  ConfigCheckRenderer
 	checkText   CheckRenderer
@@ -73,6 +75,7 @@ func New(
 	checker *checkapp.Check,
 	policyDiffer *policydiff.Diff,
 	findingExplainer *explain.Explain,
+	policyInitializer *initapp.Init,
 	configText, configJSON ConfigCheckRenderer,
 	checkText, checkJSON CheckRenderer,
 	diffText, diffJSON PolicyDiffRenderer,
@@ -83,6 +86,7 @@ func New(
 		check:       checker,
 		policyDiff:  policyDiffer,
 		explain:     findingExplainer,
+		initializer: policyInitializer,
 		configText:  configText,
 		configJSON:  configJSON,
 		checkText:   checkText,
@@ -165,6 +169,17 @@ func (c *Command) rootCommand() *cobra.Command {
 	findingExplain.Flags().String("config", "", "policy file relative to the repository root")
 	findingExplain.Flags().String("format", "text", "output format: text or json")
 
+	initialize := &cobra.Command{
+		Use:   "init [root]",
+		Short: "Create a starter policy manifest",
+		Long: "Create one policy file with a starter manifest that is valid for an empty repository.\n\n" +
+			"The target parent must already exist. An existing file or symlink is never overwritten.\n\n" +
+			"Write a starter policy, then run: valado config check",
+		Args: initArguments,
+		RunE: c.runInit,
+	}
+	initialize.Flags().String("config", "", "policy file relative to the repository root")
+
 	policy := &cobra.Command{
 		Use:   "policy",
 		Short: "Compare policy manifests",
@@ -189,6 +204,7 @@ func (c *Command) rootCommand() *cobra.Command {
 	root.AddCommand(config)
 	root.AddCommand(dependencyCheck)
 	root.AddCommand(findingExplain)
+	root.AddCommand(initialize)
 	root.AddCommand(policy)
 	return root
 }
@@ -279,6 +295,41 @@ func (c *Command) runExplain(command *cobra.Command, args []string) error {
 	return nil
 }
 
+func (c *Command) runInit(command *cobra.Command, args []string) error {
+	configFile, err := command.Flags().GetString("config")
+	if err != nil {
+		return errInvalidInvocation
+	}
+	request := initapp.Request{Config: configFile}
+	if len(args) == 1 {
+		request.Root = args[0]
+	}
+	result, err := c.initializer.Run(command.Context(), request)
+	if err != nil {
+		if errors.Is(err, port.ErrInvalidInvocation) {
+			return errInvalidInvocation
+		}
+		return fmt.Errorf("%w: initialize policy", errExecution)
+	}
+	if err := writeInitGuidance(command.OutOrStdout(), result.Config().String()); err != nil {
+		return fmt.Errorf("%w: render init result", errOutput)
+	}
+	return nil
+}
+
+func writeInitGuidance(writer io.Writer, config string) error {
+	_, err := fmt.Fprintf(
+		writer,
+		"created: %s\n\nNext steps:\n"+
+			"  - Declare components and rules in %s.\n"+
+			"  - Run: valado config check\n"+
+			"  - Commands and policy format: https://github.com/soulcodex/valado#readme\n",
+		config,
+		config,
+	)
+	return err
+}
+
 func (c *Command) runPolicyDiff(command *cobra.Command, args []string) error {
 	format, err := command.Flags().GetString("format")
 	if err != nil || (format != "text" && format != "json") {
@@ -363,6 +414,16 @@ func noArguments(_ *cobra.Command, args []string) error {
 
 func checkArguments(_ *cobra.Command, args []string) error {
 	if len(args) > 1 {
+		return errInvalidInvocation
+	}
+	return nil
+}
+
+func initArguments(_ *cobra.Command, args []string) error {
+	if len(args) > 1 {
+		return errInvalidInvocation
+	}
+	if len(args) == 1 && args[0] == "" {
 		return errInvalidInvocation
 	}
 	return nil
