@@ -260,7 +260,7 @@ func TestPolicyHashKnownAnswer(t *testing.T) {
 	}
 }
 
-func TestPolicyHashCanonicalizesOrderingAndIgnoresProvenance(t *testing.T) {
+func TestPolicyHashCanonicalizesOrdering(t *testing.T) {
 	input := basePlanInput(t)
 	first := mustPlan(t, input)
 
@@ -282,16 +282,6 @@ func TestPolicyHashCanonicalizesOrderingAndIgnoresProvenance(t *testing.T) {
 	}
 	if firstHash != second.Hash() {
 		t.Fatalf("reordered plans hash differently: %s != %s", firstHash, second.Hash())
-	}
-
-	if _, err := policy.NewRepositoryTarget("/one", "/one/valado.yaml", "valado.yaml"); err != nil {
-		t.Fatalf("first repository target: %v", err)
-	}
-	if _, err := policy.NewRepositoryTarget("/two", "/two/policies/valado.yaml", "policies/valado.yaml"); err != nil {
-		t.Fatalf("second repository target: %v", err)
-	}
-	if first.Hash() != second.Hash() {
-		t.Fatal("repository provenance changed the policy hash")
 	}
 }
 

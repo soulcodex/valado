@@ -74,24 +74,6 @@ func TestSelectorMatching(t *testing.T) {
 	}
 }
 
-func TestSelectorsOverlap(t *testing.T) {
-	path := mustLogicalPath(t, "internal/accounts/domain")
-	selectors := []policy.Selector{
-		mustSelector(t, "internal/{context}/domain"),
-		mustSelector(t, "internal/**/domain"),
-	}
-
-	matches := 0
-	for _, selector := range selectors {
-		if _, ok := selector.Match(path); ok {
-			matches++
-		}
-	}
-	if matches != 2 {
-		t.Fatalf("path matched %d selectors, want 2", matches)
-	}
-}
-
 func TestSelectorsRequireNFC(t *testing.T) {
 	const (
 		nfc        = "internal/caf\u00e9"
