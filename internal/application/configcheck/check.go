@@ -3,6 +3,7 @@ package configcheck
 import (
 	"context"
 	"fmt"
+	"sort"
 	"time"
 
 	appanalysis "github.com/soulcodex/valado/internal/application/analysis"
@@ -84,7 +85,12 @@ func (c *ConfigCheck) Check(ctx context.Context, request Request) (Result, error
 	if err != nil {
 		return c.analysisIncomplete(target, plan)
 	}
-	collector := &evidenceCollector{limit: plan.Limits().MaxFindings()}
+	collector := &evidenceCollector{
+		limit:       plan.Limits().MaxFindings(),
+		sourceUnits: make(map[string]policy.LogicalPath),
+		targetUnits: make(map[string]policy.LogicalPath),
+		imports:     make(map[string]domainanalysis.DependencyID),
+	}
 	verifier, err := appanalysis.NewVerifier(
 		appanalysis.Options{QueueLimit: verifierQueueLimit},
 		collector.consume,
@@ -203,32 +209,79 @@ func (c *ConfigCheck) verifiedResult(
 	collector *evidenceCollector,
 ) (Result, error) {
 	counts := summary.Counts()
-	diagnostics := collector.diagnostics
-	if counts.Diagnostics() == 0 {
-		evaluator := domainanalysis.NewEvaluator(plan, time.Now())
-		issues := evaluator.AssessCapabilities(collector.capabilityPackages)
-		if len(issues) != 0 {
-			return c.capabilityInvalid(target, plan, summary, issues)
-		}
-		resultSummary, err := domainanalysis.NewResultSummary(
-			domainanalysis.ResultCounts{
-				Units: counts.Units(),
-				Edges: counts.DependencyEdges(),
-			},
-			false,
-		)
+	if counts.Diagnostics() != 0 {
+		return c.diagnosticsResult(target, plan, summary, collector.diagnostics)
+	}
+
+	evaluator := domainanalysis.NewEvaluator(plan, time.Now())
+	capabilityIssues := evaluator.AssessCapabilities(collector.capabilityPackages)
+	assessment := assessApplicability(
+		plan,
+		evaluator,
+		sortedSourceUnits(collector.sourceUnits),
+		sortedSourceUnits(collector.targetUnits),
+		sortedDependencyIDs(collector.imports),
+		plan.Limits().MaxFindings(),
+	)
+
+	findings := make([]Finding, 0, len(capabilityIssues)+len(assessment.issues))
+	for _, issue := range capabilityIssues {
+		code, message := capabilityIssueContent(issue.Kind())
+		finding, err := safeFinding(domainanalysis.StateInvalidPolicy, code, message, nil)
 		if err != nil {
 			return Result{}, err
 		}
-		return NewResult(ResultInput{
-			State:      domainanalysis.StatePass,
-			PolicyHash: plan.Hash(),
-			Config:     target.ConfigProvenance(),
-			Summary:    resultSummary,
-			Findings:   []Finding{},
-		})
+		findings = append(findings, finding)
+	}
+	for _, issue := range assessment.issues {
+		finding, err := safeFinding(domainanalysis.StateInvalidPolicy, issue.code, issue.message, nil)
+		if err != nil {
+			return Result{}, err
+		}
+		findings = append(findings, finding)
+	}
+	sort.Slice(findings, func(i, j int) bool {
+		return findingLess(findings[i], findings[j])
+	})
+	invalidPolicy := len(findings)
+	truncated := assessment.truncated
+	if limit := plan.Limits().MaxFindings(); len(findings) > limit {
+		findings = findings[:limit]
+		truncated = true
 	}
 
+	state := domainanalysis.StatePass
+	if invalidPolicy > 0 {
+		state = domainanalysis.StateInvalidPolicy
+	}
+	resultSummary, err := domainanalysis.NewResultSummary(
+		domainanalysis.ResultCounts{
+			Units:         counts.Units(),
+			Edges:         counts.DependencyEdges(),
+			InvalidPolicy: invalidPolicy,
+		},
+		truncated,
+	)
+	if err != nil {
+		return Result{}, err
+	}
+	return NewResult(ResultInput{
+		State:      state,
+		PolicyHash: plan.Hash(),
+		Config:     target.ConfigProvenance(),
+		Summary:    resultSummary,
+		Findings:   findings,
+		Report:     &assessment.report,
+	})
+}
+
+func (c *ConfigCheck) diagnosticsResult(
+	target policy.RepositoryTarget,
+	plan policy.PolicyPlan,
+	summary domainanalysis.AnalysisSummary,
+	diagnostics []domainanalysis.Diagnostic,
+) (Result, error) {
+	counts := summary.Counts()
 	findings := make([]Finding, 0, len(diagnostics))
 	for _, diagnostic := range diagnostics {
 		var location *Location
@@ -271,41 +324,6 @@ func (c *ConfigCheck) verifiedResult(
 	})
 }
 
-func (c *ConfigCheck) capabilityInvalid(
-	target policy.RepositoryTarget,
-	plan policy.PolicyPlan,
-	summary domainanalysis.AnalysisSummary,
-	issues []domainanalysis.CapabilityIssue,
-) (Result, error) {
-	findings := make([]Finding, 0, len(issues))
-	for _, issue := range issues {
-		code, message := capabilityIssueContent(issue.Kind())
-		finding, err := safeFinding(domainanalysis.StateInvalidPolicy, code, message, nil)
-		if err != nil {
-			return Result{}, err
-		}
-		findings = append(findings, finding)
-	}
-	resultSummary, err := domainanalysis.NewResultSummary(
-		domainanalysis.ResultCounts{
-			Units:         summary.Counts().Units(),
-			Edges:         summary.Counts().DependencyEdges(),
-			InvalidPolicy: len(issues),
-		},
-		false,
-	)
-	if err != nil {
-		return Result{}, err
-	}
-	return NewResult(ResultInput{
-		State:      domainanalysis.StateInvalidPolicy,
-		PolicyHash: plan.Hash(),
-		Config:     target.ConfigProvenance(),
-		Summary:    resultSummary,
-		Findings:   findings,
-	})
-}
-
 func capabilityRequests(plan policy.PolicyPlan) ([]domainanalysis.CapabilityRequest, error) {
 	capabilities := plan.Capabilities()
 	requests := make([]domainanalysis.CapabilityRequest, 0, len(capabilities))
@@ -328,6 +346,9 @@ type evidenceCollector struct {
 	limit              int
 	diagnostics        []domainanalysis.Diagnostic
 	capabilityPackages []domainanalysis.CapabilityPackage
+	sourceUnits        map[string]policy.LogicalPath
+	targetUnits        map[string]policy.LogicalPath
+	imports            map[string]domainanalysis.DependencyID
 }
 
 func (c *evidenceCollector) consume(ctx context.Context, record domainanalysis.AnalysisRecord) error {
@@ -335,6 +356,24 @@ func (c *evidenceCollector) consume(ctx context.Context, record domainanalysis.A
 		return err
 	}
 	switch record.Kind() {
+	case domainanalysis.RecordUnit:
+		unit, ok := record.Unit()
+		if !ok {
+			return nil
+		}
+		c.sourceUnits[unit.LogicalPath().String()] = unit.LogicalPath()
+	case domainanalysis.RecordDependencyEdge:
+		edge, ok := record.DependencyEdge()
+		if !ok {
+			return nil
+		}
+		if target, ok := edge.TargetUnit(); ok {
+			c.targetUnits[target.String()] = target
+		}
+		if edge.Dependency().Kind() == domainanalysis.DependencyExternal {
+			id := edge.Dependency().ID()
+			c.imports[id.String()] = id
+		}
 	case domainanalysis.RecordDiagnostic:
 		if len(c.diagnostics) >= c.limit {
 			return nil

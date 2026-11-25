@@ -95,6 +95,7 @@ type ResultInput struct {
 	Config     policy.LogicalPath
 	Summary    domainanalysis.ResultSummary
 	Findings   []Finding
+	Report     *Report
 }
 
 // Result is the typed baseline ConfigCheckResult envelope.
@@ -104,6 +105,7 @@ type Result struct {
 	config     policy.LogicalPath
 	summary    domainanalysis.ResultSummary
 	findings   []Finding
+	report     *Report
 }
 
 // NewResult constructs a baseline result that never claims an evaluated
@@ -143,6 +145,7 @@ func NewResult(input ResultInput) (Result, error) {
 		config:     input.Config,
 		summary:    input.Summary,
 		findings:   findings,
+		report:     cloneReport(input.Report),
 	}, nil
 }
 
@@ -160,6 +163,15 @@ func (r Result) Summary() domainanalysis.ResultSummary { return r.summary }
 
 func (r Result) Findings() []Finding {
 	return append([]Finding{}, r.findings...)
+}
+
+// Report returns the safe applicability report when verified analysis
+// completed without diagnostics.
+func (r Result) Report() (Report, bool) {
+	if r.report == nil {
+		return Report{}, false
+	}
+	return *cloneReport(r.report), true
 }
 
 func findingLess(left, right Finding) bool {

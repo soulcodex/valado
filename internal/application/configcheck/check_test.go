@@ -126,8 +126,21 @@ func testPlan(t *testing.T, maxFindings int, withCapability bool) policy.PolicyP
 	if err != nil {
 		t.Fatalf("NewLimits: %v", err)
 	}
+	ruleID, err := policy.NewRuleID("application-deps")
+	if err != nil {
+		t.Fatalf("NewRuleID: %v", err)
+	}
+	allow, err := policy.NewAllow(nil, nil, nil)
+	if err != nil {
+		t.Fatalf("NewAllow: %v", err)
+	}
+	rule, err := policy.NewRule(ruleID, componentName, 0, policy.RuleKindStandard, allow)
+	if err != nil {
+		t.Fatalf("NewRule: %v", err)
+	}
 	input := policy.PolicyPlanInput{
 		Components: []policy.Component{component},
+		Rules:      []policy.Rule{rule},
 		Limits:     limits,
 	}
 	if withCapability {
@@ -239,6 +252,9 @@ func TestCheckMapsTargetFailureToSafeCompletedResult(t *testing.T) {
 	if _, ok := result.Config(); ok {
 		t.Fatal("target failure exposed config provenance")
 	}
+	if _, ok := result.Report(); ok {
+		t.Fatal("target failure exposed a report")
+	}
 	counts := result.Summary().Counts()
 	if counts.Units != 0 || counts.Edges != 0 || counts.Incomplete != 1 || counts.InvalidPolicy != 0 {
 		t.Fatalf("summary counts = %+v, want zero units/edges and one incomplete", counts)
@@ -275,6 +291,9 @@ func TestCheckMapsManifestFailureWithSafeLocation(t *testing.T) {
 	config, ok := result.Config()
 	if !ok || config.String() != "valado.yaml" {
 		t.Fatalf("Config() = %q, %v, want valado.yaml", config, ok)
+	}
+	if _, ok := result.Report(); ok {
+		t.Fatal("manifest failure exposed a report")
 	}
 	counts := result.Summary().Counts()
 	if counts.InvalidPolicy != 1 || counts.Incomplete != 0 {
@@ -388,10 +407,10 @@ func runCapabilityConfigCheck(
 	records ...domainanalysis.AnalysisRecord,
 ) configcheck.Result {
 	t.Helper()
-	return runCapabilityConfigCheckWithPlan(t, testPlan(t, 10, true), records...)
+	return runConfigCheckWithPlan(t, testPlan(t, 10, true), records...)
 }
 
-func runCapabilityConfigCheckWithPlan(
+func runConfigCheckWithPlan(
 	t *testing.T,
 	plan policy.PolicyPlan,
 	records ...domainanalysis.AnalysisRecord,
@@ -500,7 +519,7 @@ func externalCapabilityPlan(
 
 func TestCheckAcceptsExactImportExternalCapability(t *testing.T) {
 	plan := externalCapabilityPlan(t, "library", "example.com/library")
-	result := runCapabilityConfigCheckWithPlan(t, plan,
+	result := runConfigCheckWithPlan(t, plan,
 		capabilityPackageRecord(
 			t, 1,
 			"example.com/library",
@@ -519,7 +538,7 @@ func TestCheckAcceptsExactImportExternalCapability(t *testing.T) {
 
 func TestCheckRejectsExternalCapabilityTargetMismatch(t *testing.T) {
 	plan := externalCapabilityPlan(t, "library", "example.com/other")
-	result := runCapabilityConfigCheckWithPlan(t, plan,
+	result := runConfigCheckWithPlan(t, plan,
 		capabilityPackageRecord(
 			t, 1,
 			"example.com/other",
@@ -539,7 +558,7 @@ func TestCheckRejectsExternalCapabilityTargetMismatch(t *testing.T) {
 
 func TestCheckRejectsDuplicateExternalCapabilityCandidates(t *testing.T) {
 	plan := externalCapabilityPlan(t, "library", "example.com/library")
-	result := runCapabilityConfigCheckWithPlan(t, plan,
+	result := runConfigCheckWithPlan(t, plan,
 		capabilityPackageRecord(
 			t, 1,
 			"example.com/library",
@@ -760,6 +779,9 @@ func TestCheckRetainsBoundedDiagnosticsAndExactCount(t *testing.T) {
 	}
 	if !result.Summary().Truncated() {
 		t.Fatal("Truncated() = false, want true")
+	}
+	if _, ok := result.Report(); ok {
+		t.Fatal("diagnostic result exposed a report")
 	}
 	findings := result.Findings()
 	if len(findings) != 1 || findings[0].Code().String() != "first-code" {

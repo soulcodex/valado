@@ -128,6 +128,29 @@ always an array. Capability declarations are validated against typed package ide
 target-component membership, and resolved member existence; definite mismatches are
 `invalid-policy`, while unresolved source or type evidence remains `incomplete`.
 
+A completed, diagnostic-free verified analysis carries a safe `report`. Target or manifest failures
+and results carrying analysis diagnostics omit it. The report contains only applicability evidence:
+
+- `components` lists every declared component in name order with `paths` or `imports.exact` kind,
+  distinct matching source and project-target unit counts, distinct matching exact-import identity
+  count, and the component's unique top-priority source rule when one exists;
+- `overlaps` lists the distinct source units that match more than one path component;
+- `contexts` carries `inferred` or `declared` mode, observed values, declarations, dormant
+  declarations, and undeclared observations. Inference mode sets `inferred` equal to `observed` and
+  emits no declaration lists; declared mode compares observed values to lower-kebab declarations
+  exactly, including case;
+- `coverage` carries distinct unclassified source units, distinct unclassified project target units,
+  and distinct cross-component source priority ties.
+
+Every report unit list and retained finding list is bounded by `limits.max_findings`, keeping a
+deterministic sorted subset while counts remain exact. `summary.truncated` is true when either a
+finding list or a report unit list overflows. The report is also present when capability or
+applicability checks make the result `invalid-policy`. It never exposes an accepted
+source-to-dependency pairing, dependency-identity list, edge-to-location pairing, raw adapter text,
+or absolute path, and it does not imply that source conforms to ordinary dependency policy.
+Unclassified source or target units, priority ties, undeclared contexts, and capability mismatches
+are fixed safe `invalid-policy` findings.
+
 A baseline finding carries only its safe `state`, lower-kebab `code`, fixed safe `message`, and
 optional logical `location` with a positive line and a column only when known. It deliberately has
 no `id`: a failure before semantic compilation has no policy hash from which a stable finding
@@ -153,11 +176,18 @@ A compiled result carries `policyHash`, repository-relative config provenance, a
 findings with stable `f1_` IDs and only applicable safe subject fields (`source`, `dependency`,
 `rule`, capability, or context). A capability rule authorizes only direct references to its declared
 exported package-level functions; package identity, target membership, and member-existence
-mismatches are `invalid-policy`, and unresolved source or type evidence stays `incomplete`. A target
-or manifest failure before compilation has no policy hash or finding ID. An adapter-description
-failure also has no finding ID because no adapter identity is available, so it is rendered as the
-same safe baseline incomplete result. Baseline findings carry only fixed safe state, code, message,
-and logical location. A pass has no findings and no accepted edge trace.
+mismatches are `invalid-policy`, and unresolved source or type evidence stays `incomplete`. Context
+observation uses the winning source component and its first canonical matching selector carrying
+`{context}`; a tied or absent source selection emits no context. An observed context value is a safe
+single logical-path segment that preserves its observed case and value. In declared mode, each
+distinct observed value absent from the lower-kebab declarations produces one `undeclared-context`
+violation with only a context subject and the fixed message `the observed context is not declared`;
+inference mode never fails for an undeclared context. A declared value missing from observed
+evidence is dormant and valid. A target or manifest failure before compilation has no policy hash or
+finding ID. An adapter-description failure also has no finding ID because no adapter identity is
+available, so it is rendered as the same safe baseline incomplete result. Baseline findings carry
+only fixed safe state, code, message, and logical location. A pass has no findings and no accepted
+edge trace.
 
 ## Ports
 

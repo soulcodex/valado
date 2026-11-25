@@ -5,19 +5,27 @@ import (
 )
 
 const (
-	codeCapabilityPackageMissing    = "capability-package-missing"
-	codeCapabilityPackageAmbiguous  = "capability-package-ambiguous"
-	codeCapabilityTargetMismatch    = "capability-target-mismatch"
-	codeCapabilityFunctionMissing   = "capability-function-missing"
-	codeCapabilityMemberNotFunction = "capability-member-not-function"
+	codeCapabilityPackageMissing     = "capability-package-missing"
+	codeCapabilityPackageAmbiguous   = "capability-package-ambiguous"
+	codeCapabilityTargetMismatch     = "capability-target-mismatch"
+	codeCapabilityFunctionMissing    = "capability-function-missing"
+	codeCapabilityMemberNotFunction  = "capability-member-not-function"
+	codeUnclassifiedFirstPartyUnit   = "unclassified-first-party-unit"
+	codeUnclassifiedFirstPartyTarget = "unclassified-first-party-target"
+	codePriorityTie                  = "priority-tie"
+	codeUndeclaredContext            = "undeclared-context"
 )
 
 const (
-	messageCapabilityPackageMissing    = "the capability package is not selected in the build context"
-	messageCapabilityPackageAmbiguous  = "the capability package identity is ambiguous"
-	messageCapabilityTargetMismatch    = "the capability package does not belong to its target component"
-	messageCapabilityFunctionMissing   = "a declared capability function was not found in the package"
-	messageCapabilityMemberNotFunction = "a declared capability member is not an exported package-level function"
+	messageCapabilityPackageMissing     = "the capability package is not selected in the build context"
+	messageCapabilityPackageAmbiguous   = "the capability package identity is ambiguous"
+	messageCapabilityTargetMismatch     = "the capability package does not belong to its target component"
+	messageCapabilityFunctionMissing    = "a declared capability function was not found in the package"
+	messageCapabilityMemberNotFunction  = "a declared capability member is not an exported package-level function"
+	messageUnclassifiedFirstPartyUnit   = "the first-party source unit has no selected rule"
+	messageUnclassifiedFirstPartyTarget = "the first-party dependency target has no declared component"
+	messagePriorityTie                  = "the source unit matches more than one top-priority rule"
+	messageUndeclaredContext            = "the observed context is not declared"
 )
 
 func capabilityIssueContent(kind domainanalysis.CapabilityIssueKind) (string, string) {

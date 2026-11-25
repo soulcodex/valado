@@ -19,9 +19,11 @@ const (
 
 // SourceDecision is the deterministic source-rule selection for one unit.
 type SourceDecision struct {
-	rule    policy.Rule
-	matched bool
-	tied    bool
+	rule       policy.Rule
+	context    policy.ContextValue
+	matched    bool
+	hasContext bool
+	tied       bool
 }
 
 // Rule returns the selected rule when exactly one highest-priority rule
@@ -31,6 +33,15 @@ func (d SourceDecision) Rule() (policy.Rule, bool) {
 		return policy.Rule{}, false
 	}
 	return d.rule, true
+}
+
+// Context returns the value captured by {context} in the winning source
+// component, if any.
+func (d SourceDecision) Context() (policy.ContextValue, bool) {
+	if !d.matched || d.tied || !d.hasContext {
+		return policy.ContextValue{}, false
+	}
+	return d.context, true
 }
 
 // Tied reports that more than one component supplied a top-priority rule.
@@ -112,13 +123,8 @@ func (e *Evaluator) SelectSource(unit policy.LogicalPath) SourceDecision {
 		return SourceDecision{}
 	}
 	matched := make(map[string]struct{})
-	for _, component := range e.pathComponents {
-		for _, selector := range component.Selectors() {
-			if _, ok := selector.Match(unit); ok {
-				matched[component.Name().String()] = struct{}{}
-				break
-			}
-		}
+	for _, name := range e.SourceComponents(unit) {
+		matched[name.String()] = struct{}{}
 	}
 
 	var (
@@ -149,7 +155,105 @@ func (e *Evaluator) SelectSource(unit policy.LogicalPath) SourceDecision {
 	if topMatches > 1 {
 		return SourceDecision{tied: true}
 	}
-	return SourceDecision{rule: selected, matched: true}
+	decision := SourceDecision{rule: selected, matched: true}
+	for _, component := range e.pathComponents {
+		if component.Name().String() != selected.From().String() {
+			continue
+		}
+		if context, ok := componentContext(component, unit); ok {
+			decision.context = context
+			decision.hasContext = true
+		}
+		break
+	}
+	return decision
+}
+
+// SourceComponents returns, in component-name order, the path components whose
+// selectors match the source unit.
+func (e *Evaluator) SourceComponents(unit policy.LogicalPath) []policy.ComponentName {
+	if unit.IsZero() {
+		return []policy.ComponentName{}
+	}
+	matched := make([]policy.ComponentName, 0)
+	for _, component := range e.pathComponents {
+		for _, selector := range component.Selectors() {
+			if _, ok := selector.Match(unit); ok {
+				matched = append(matched, component.Name())
+				break
+			}
+		}
+	}
+	return matched
+}
+
+// TargetComponents returns, in component-name order, the path components whose
+// selectors match a project target unit.
+func (e *Evaluator) TargetComponents(target policy.LogicalPath) []policy.ComponentName {
+	var matched []policy.ComponentName
+	for _, component := range e.pathComponents {
+		for _, selector := range component.Selectors() {
+			if _, ok := selector.Match(target); ok {
+				matched = append(matched, component.Name())
+				break
+			}
+		}
+	}
+	return matched
+}
+
+// ImportComponent returns the exact-import component whose identity matches the
+// dependency.
+func (e *Evaluator) ImportComponent(id DependencyID) (policy.ComponentName, bool) {
+	for _, component := range e.components {
+		exactImport, ok := component.ExactImport()
+		if !ok {
+			continue
+		}
+		if exactImport.String() == id.String() {
+			return component.Name(), true
+		}
+	}
+	return policy.ComponentName{}, false
+}
+
+// SourceRule returns the unique highest-priority rule declared by one
+// component. A component without a rule, or with a top-priority tie, has none.
+func (e *Evaluator) SourceRule(component policy.ComponentName) (policy.Rule, bool) {
+	var (
+		selected policy.Rule
+		found    bool
+		top      int
+		count    int
+	)
+	for _, rule := range e.rulesByComponent[component.String()] {
+		switch {
+		case !found || rule.Priority() > top:
+			selected = rule
+			found = true
+			top = rule.Priority()
+			count = 1
+		case rule.Priority() == top:
+			count++
+		}
+	}
+	if !found || count > 1 {
+		return policy.Rule{}, false
+	}
+	return selected, true
+}
+
+func componentContext(component policy.Component, unit policy.LogicalPath) (policy.ContextValue, bool) {
+	for _, selector := range component.Selectors() {
+		match, ok := selector.Match(unit)
+		if !ok {
+			continue
+		}
+		if context, ok := match.Context(); ok {
+			return context, true
+		}
+	}
+	return policy.ContextValue{}, false
 }
 
 // Evaluate classifies one verified direct dependency edge against the selected
@@ -192,7 +296,7 @@ func (e *Evaluator) evaluateOrdinary(source SourceDecision, edge DependencyEdge)
 		if !ok {
 			return EdgeDenied
 		}
-		matched := e.matchProjectTarget(targetUnit)
+		matched := e.TargetComponents(targetUnit)
 		if len(matched) == 0 {
 			return EdgeUnclassifiedTarget
 		}
@@ -200,7 +304,7 @@ func (e *Evaluator) evaluateOrdinary(source SourceDecision, edge DependencyEdge)
 			allowed = true
 		}
 	case DependencyExternal:
-		component, ok := e.matchExternalTarget(edge.Dependency().ID())
+		component, ok := e.ImportComponent(edge.Dependency().ID())
 		if ok {
 			_, permitted := e.allowedComponents[rule.ID().String()][component.String()]
 			allowed = permitted && kindFilterAllows(kinds, DependencyExternal)
@@ -255,7 +359,7 @@ func (e *Evaluator) evaluateCapabilityEdge(
 			if !ok {
 				return EdgeDenied
 			}
-			if len(e.matchProjectTarget(targetUnit)) == 0 {
+			if len(e.TargetComponents(targetUnit)) == 0 {
 				return EdgeUnclassifiedTarget
 			}
 		}
@@ -291,7 +395,7 @@ func (e *Evaluator) capabilityTargetMatchesEdge(
 		if !ok {
 			return false
 		}
-		matchedComponents := e.matchProjectTarget(targetUnit)
+		matchedComponents := e.TargetComponents(targetUnit)
 		for _, capability := range capabilities {
 			for _, component := range matchedComponents {
 				if component.String() == capability.Target().String() {
@@ -301,7 +405,7 @@ func (e *Evaluator) capabilityTargetMatchesEdge(
 		}
 		return false
 	case DependencyExternal, DependencyStandardLibrary:
-		component, ok := e.matchExternalTarget(edge.Dependency().ID())
+		component, ok := e.ImportComponent(edge.Dependency().ID())
 		if !ok {
 			return false
 		}
@@ -325,32 +429,6 @@ func capabilityDeclares(capabilities []policy.Capability, name string) bool {
 		}
 	}
 	return false
-}
-
-func (e *Evaluator) matchProjectTarget(target policy.LogicalPath) []policy.ComponentName {
-	var matched []policy.ComponentName
-	for _, component := range e.pathComponents {
-		for _, selector := range component.Selectors() {
-			if _, ok := selector.Match(target); ok {
-				matched = append(matched, component.Name())
-				break
-			}
-		}
-	}
-	return matched
-}
-
-func (e *Evaluator) matchExternalTarget(id DependencyID) (policy.ComponentName, bool) {
-	for _, component := range e.components {
-		exactImport, ok := component.ExactImport()
-		if !ok {
-			continue
-		}
-		if exactImport.String() == id.String() {
-			return component.Name(), true
-		}
-	}
-	return policy.ComponentName{}, false
 }
 
 func (e *Evaluator) targetAllowed(rule policy.Rule, matched []policy.ComponentName) bool {
@@ -453,7 +531,7 @@ func (e *Evaluator) capabilityTargetMatches(
 		if !ok {
 			return false
 		}
-		for _, component := range e.matchProjectTarget(targetUnit) {
+		for _, component := range e.TargetComponents(targetUnit) {
 			if component.String() == target.String() {
 				return true
 			}

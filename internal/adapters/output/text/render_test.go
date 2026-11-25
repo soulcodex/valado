@@ -53,6 +53,42 @@ func mustMessage(t *testing.T, value string) domainanalysis.Message {
 	return message
 }
 
+func mustComponentName(t *testing.T, value string) policy.ComponentName {
+	t.Helper()
+	name, err := policy.NewComponentName(value)
+	if err != nil {
+		t.Fatalf("NewComponentName(%q): %v", value, err)
+	}
+	return name
+}
+
+func mustRuleID(t *testing.T, value string) policy.RuleID {
+	t.Helper()
+	id, err := policy.NewRuleID(value)
+	if err != nil {
+		t.Fatalf("NewRuleID(%q): %v", value, err)
+	}
+	return id
+}
+
+func mustContextValue(t *testing.T, value string) policy.ContextValue {
+	t.Helper()
+	context, err := policy.NewContextValue(value)
+	if err != nil {
+		t.Fatalf("NewContextValue(%q): %v", value, err)
+	}
+	return context
+}
+
+func mustContextName(t *testing.T, value string) policy.ContextName {
+	t.Helper()
+	name, err := policy.NewContextName(value)
+	if err != nil {
+		t.Fatalf("NewContextName(%q): %v", value, err)
+	}
+	return name
+}
+
 func TestRenderPassFromTypedResult(t *testing.T) {
 	summary, err := domainanalysis.NewResultSummary(domainanalysis.ResultCounts{
 		Units: 2,
@@ -87,6 +123,128 @@ findings: none
 `, hash.String())
 	if output.String() != want {
 		t.Fatalf("text output =\n%s\nwant\n%s", output.String(), want)
+	}
+}
+
+func TestRenderConfigCheckReportTextIsSortedAndSafe(t *testing.T) {
+	selectedRule := mustRuleID(t, "app-deps")
+	report := &configcheck.Report{
+		Components: []configcheck.ComponentReport{{
+			Name:         mustComponentName(t, "app"),
+			Kind:         configcheck.ComponentKindPaths,
+			SourceUnits:  1,
+			TargetUnits:  1,
+			SelectedRule: &selectedRule,
+		}},
+		Overlaps: configcheck.OverlapReport{
+			Count: 1,
+			Units: []configcheck.OverlapUnit{{
+				Unit: mustLogicalPath(t, "internal/app"),
+				Components: []policy.ComponentName{
+					mustComponentName(t, "app"),
+					mustComponentName(t, "infra"),
+				},
+			}},
+		},
+		Contexts: configcheck.ContextReport{
+			Mode:       configcheck.ContextModeDeclared,
+			Inferred:   []policy.ContextValue{},
+			Declared:   []policy.ContextName{mustContextName(t, "accounts"), mustContextName(t, "identity")},
+			Observed:   []policy.ContextValue{mustContextValue(t, "accounts")},
+			Dormant:    []policy.ContextName{mustContextName(t, "identity")},
+			Undeclared: []policy.ContextValue{},
+		},
+		Coverage: configcheck.CoverageReport{
+			UnclassifiedSourceUnits: configcheck.UnitList{
+				Count: 1,
+				Units: []policy.LogicalPath{mustLogicalPath(t, "internal/other")},
+			},
+			UnclassifiedTargetUnits: configcheck.UnitList{Count: 0, Units: []policy.LogicalPath{}},
+			TiedSourceUnits:         configcheck.UnitList{Count: 0, Units: []policy.LogicalPath{}},
+		},
+	}
+	summary, err := domainanalysis.NewResultSummary(domainanalysis.ResultCounts{Units: 1, Edges: 1}, false)
+	if err != nil {
+		t.Fatalf("NewResultSummary: %v", err)
+	}
+	result, err := configcheck.NewResult(configcheck.ResultInput{
+		State:      domainanalysis.StatePass,
+		PolicyHash: testPolicyHash(t),
+		Config:     mustLogicalPath(t, "valado.yaml"),
+		Summary:    summary,
+		Findings:   []configcheck.Finding{},
+		Report:     report,
+	})
+	if err != nil {
+		t.Fatalf("NewResult: %v", err)
+	}
+	var output bytes.Buffer
+	if err := (textoutput.Renderer{}).Render(&output, result); err != nil {
+		t.Fatalf("Render: %v", err)
+	}
+	want := `report:
+  components:
+  - app kind=paths source-units=1 target-units=1 import-matches=0 selected-rule=app-deps
+  overlaps: count=1
+  - internal/app components=[app,infra]
+  contexts: mode=declared inferred=[] declared=[accounts,identity] observed=[accounts] dormant=[identity] undeclared=[]
+  coverage:
+    unclassified-source-units: count=1 units=[internal/other]
+    unclassified-target-units: count=0 units=[]
+    tied-source-units: count=0 units=[]
+`
+	if !strings.Contains(output.String(), want) {
+		t.Fatalf("text output =\n%s\nwant report section\n%s", output.String(), want)
+	}
+	if strings.Contains(output.String(), "/Users/") || strings.Contains(output.String(), "dependency") {
+		t.Fatalf("text report exposed unsafe evidence: %s", output.String())
+	}
+}
+
+func TestRenderCheckUndeclaredContextText(t *testing.T) {
+	identity, err := domainanalysis.NewAdapterIdentity("go", "v1")
+	if err != nil {
+		t.Fatalf("NewAdapterIdentity: %v", err)
+	}
+	context := mustContextValue(t, "Other")
+	subject := domainanalysis.NewSubject(domainanalysis.SubjectInput{Context: &context})
+	message := mustMessage(t, "the observed context is not declared")
+	hash := testPolicyHash(t)
+	domainFinding, err := domainanalysis.NewFinding(domainanalysis.FindingInput{
+		Adapter:    identity,
+		PolicyHash: hash,
+		State:      domainanalysis.StateViolation,
+		Code:       mustCode(t, "undeclared-context"),
+		Subject:    subject,
+		Message:    &message,
+	})
+	if err != nil {
+		t.Fatalf("NewFinding: %v", err)
+	}
+	summary, err := domainanalysis.NewResultSummary(domainanalysis.ResultCounts{
+		Units:      1,
+		Violations: 1,
+	}, false)
+	if err != nil {
+		t.Fatalf("NewResultSummary: %v", err)
+	}
+	result, err := check.NewResult(check.ResultInput{
+		State:      domainanalysis.StateViolation,
+		PolicyHash: hash,
+		Config:     mustLogicalPath(t, "valado.yaml"),
+		Summary:    summary,
+		Findings:   []check.Finding{check.NewFinding(domainFinding)},
+	})
+	if err != nil {
+		t.Fatalf("check.NewResult: %v", err)
+	}
+	var output bytes.Buffer
+	if err := (textoutput.Renderer{}).RenderCheck(&output, result); err != nil {
+		t.Fatalf("RenderCheck: %v", err)
+	}
+	if !strings.Contains(output.String(), "- violation undeclared-context: the observed context is not declared\n") ||
+		!strings.Contains(output.String(), "  context: Other\n") {
+		t.Fatalf("text output = %s", output.String())
 	}
 }
 

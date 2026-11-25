@@ -3,6 +3,7 @@ package policy
 import (
 	"fmt"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"golang.org/x/text/unicode/norm"
@@ -69,6 +70,41 @@ func NewContextName(value string) (ContextName, error) {
 func (n ContextName) String() string { return n.value }
 
 func (n ContextName) IsZero() bool { return n.value == "" }
+
+// ContextValue is one observed logical-path segment captured by a {context}
+// selector. It preserves the observed value and is not restricted to the
+// lower-kebab declaration grammar.
+type ContextValue struct {
+	value string
+}
+
+func NewContextValue(value string) (ContextValue, error) {
+	if value == "" {
+		return ContextValue{}, fmt.Errorf("context value must not be empty")
+	}
+	if !utf8.ValidString(value) {
+		return ContextValue{}, fmt.Errorf("context value must be valid UTF-8")
+	}
+	if !norm.NFC.IsNormalString(value) {
+		return ContextValue{}, fmt.Errorf("context value must be NFC")
+	}
+	if strings.ContainsAny(value, "/\\") {
+		return ContextValue{}, fmt.Errorf("context value must be one logical-path segment")
+	}
+	if value == "." || value == ".." {
+		return ContextValue{}, fmt.Errorf("context value must not be a dot segment")
+	}
+	for _, char := range value {
+		if char == 0 || unicode.IsControl(char) {
+			return ContextValue{}, fmt.Errorf("context value must not contain control characters")
+		}
+	}
+	return ContextValue{value: value}, nil
+}
+
+func (v ContextValue) String() string { return v.value }
+
+func (v ContextValue) IsZero() bool { return v.value == "" }
 
 type ExceptionID struct {
 	value string

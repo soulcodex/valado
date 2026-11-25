@@ -3,9 +3,11 @@ package textoutput
 import (
 	"fmt"
 	"io"
+	"strings"
 
 	"github.com/soulcodex/valado/internal/application/check"
 	"github.com/soulcodex/valado/internal/application/configcheck"
+	"github.com/soulcodex/valado/internal/domain/policy"
 )
 
 // Renderer writes the human-readable form of the typed ConfigCheckResult and
@@ -39,6 +41,11 @@ func (Renderer) Render(writer io.Writer, result configcheck.Result) error {
 		summary.Truncated(),
 	); err != nil {
 		return err
+	}
+	if report, ok := result.Report(); ok {
+		if err := writeReport(writer, report); err != nil {
+			return err
+		}
 	}
 	findings := result.Findings()
 	if len(findings) == 0 {
@@ -78,6 +85,114 @@ func (Renderer) Render(writer io.Writer, result configcheck.Result) error {
 		}
 	}
 	return nil
+}
+
+func writeReport(writer io.Writer, report configcheck.Report) error {
+	if err := writef(writer, "report:\n"); err != nil {
+		return err
+	}
+	if len(report.Components) == 0 {
+		if err := writef(writer, "  components: []\n"); err != nil {
+			return err
+		}
+	} else {
+		if err := writef(writer, "  components:\n"); err != nil {
+			return err
+		}
+		for _, component := range report.Components {
+			rule := ""
+			if component.SelectedRule != nil {
+				rule = " selected-rule=" + component.SelectedRule.String()
+			}
+			if err := writef(
+				writer,
+				"  - %s kind=%s source-units=%d target-units=%d import-matches=%d%s\n",
+				component.Name,
+				component.Kind,
+				component.SourceUnits,
+				component.TargetUnits,
+				component.ImportMatches,
+				rule,
+			); err != nil {
+				return err
+			}
+		}
+	}
+	if err := writef(writer, "  overlaps: count=%d\n", report.Overlaps.Count); err != nil {
+		return err
+	}
+	for _, overlap := range report.Overlaps.Units {
+		components := make([]string, 0, len(overlap.Components))
+		for _, name := range overlap.Components {
+			components = append(components, name.String())
+		}
+		if err := writef(
+			writer,
+			"  - %s components=[%s]\n",
+			overlap.Unit,
+			strings.Join(components, ","),
+		); err != nil {
+			return err
+		}
+	}
+	if err := writef(
+		writer,
+		"  contexts: mode=%s inferred=%s declared=%s observed=%s dormant=%s undeclared=%s\n",
+		report.Contexts.Mode,
+		formatContextValues(report.Contexts.Inferred),
+		formatContextNames(report.Contexts.Declared),
+		formatContextValues(report.Contexts.Observed),
+		formatContextNames(report.Contexts.Dormant),
+		formatContextValues(report.Contexts.Undeclared),
+	); err != nil {
+		return err
+	}
+	if err := writef(writer, "  coverage:\n"); err != nil {
+		return err
+	}
+	for _, list := range []struct {
+		name string
+		unit configcheck.UnitList
+	}{
+		{name: "unclassified-source-units", unit: report.Coverage.UnclassifiedSourceUnits},
+		{name: "unclassified-target-units", unit: report.Coverage.UnclassifiedTargetUnits},
+		{name: "tied-source-units", unit: report.Coverage.TiedSourceUnits},
+	} {
+		if err := writef(
+			writer,
+			"    %s: count=%d units=%s\n",
+			list.name,
+			list.unit.Count,
+			formatUnits(list.unit.Units),
+		); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func formatContextValues(values []policy.ContextValue) string {
+	rendered := make([]string, 0, len(values))
+	for _, value := range values {
+		rendered = append(rendered, value.String())
+	}
+	return "[" + strings.Join(rendered, ",") + "]"
+}
+
+func formatContextNames(values []policy.ContextName) string {
+	rendered := make([]string, 0, len(values))
+	for _, value := range values {
+		rendered = append(rendered, value.String())
+	}
+	return "[" + strings.Join(rendered, ",") + "]"
+}
+
+func formatUnits(units []policy.LogicalPath) string {
+	rendered := make([]string, 0, len(units))
+	for _, unit := range units {
+		rendered = append(rendered, unit.String())
+	}
+	return "[" + strings.Join(rendered, ",") + "]"
 }
 
 func writef(writer io.Writer, format string, arguments ...any) error {

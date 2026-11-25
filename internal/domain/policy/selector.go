@@ -208,6 +208,14 @@ func (m SelectorMatch) Capture(name string) (string, bool) {
 	return "", false
 }
 
-func (m SelectorMatch) Context() (string, bool) {
-	return m.Capture("context")
+func (m SelectorMatch) Context() (ContextValue, bool) {
+	value, ok := m.Capture("context")
+	if !ok {
+		return ContextValue{}, false
+	}
+	context, err := NewContextValue(value)
+	if err != nil {
+		return ContextValue{}, false
+	}
+	return context, true
 }

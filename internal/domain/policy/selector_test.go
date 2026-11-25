@@ -44,6 +44,8 @@ func TestSelectorMatching(t *testing.T) {
 		{name: "globstar suffix", pattern: "internal/**", path: "internal/user/domain", want: true},
 		{name: "globstar whole path", pattern: "**", path: "internal/user/domain", want: true},
 		{name: "capture binds a segment", pattern: "internal/{context}/domain", path: "internal/accounts/domain", want: true, capture: "accounts"},
+		{name: "capture preserves case", pattern: "internal/{context}/domain", path: "internal/Accounts/domain", want: true, capture: "Accounts"},
+		{name: "capture preserves NFC value", pattern: "internal/{context}/domain", path: "internal/caf\u00e9/domain", want: true, capture: "caf\u00e9"},
 		{name: "capture with kebab name", pattern: "internal/{source-ctx}/domain", path: "internal/accounts/domain", want: true},
 		{name: "capture does not cross segments", pattern: "internal/{context}/domain", path: "internal/accounts/team/domain", want: false},
 	}
@@ -65,7 +67,7 @@ func TestSelectorMatching(t *testing.T) {
 				}
 				return
 			}
-			if !hasContext || context != tt.capture {
+			if !hasContext || context.String() != tt.capture {
 				t.Fatalf("context = %q, %v; want %q, true", context, hasContext, tt.capture)
 			}
 		})

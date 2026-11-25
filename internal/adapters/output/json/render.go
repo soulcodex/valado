@@ -26,7 +26,54 @@ type resultDTO struct {
 	PolicyHash string       `json:"policyHash,omitempty"`
 	Config     *configDTO   `json:"config,omitempty"`
 	Summary    summaryDTO   `json:"summary"`
+	Report     *reportDTO   `json:"report,omitempty"`
 	Findings   []findingDTO `json:"findings"`
+}
+
+type reportDTO struct {
+	Components []componentReportDTO `json:"components"`
+	Overlaps   overlapReportDTO     `json:"overlaps"`
+	Contexts   contextReportDTO     `json:"contexts"`
+	Coverage   coverageReportDTO    `json:"coverage"`
+}
+
+type componentReportDTO struct {
+	Name          string `json:"name"`
+	Kind          string `json:"kind"`
+	SourceUnits   int    `json:"sourceUnits"`
+	TargetUnits   int    `json:"targetUnits"`
+	ImportMatches int    `json:"importMatches"`
+	SelectedRule  string `json:"selectedRule,omitempty"`
+}
+
+type overlapReportDTO struct {
+	Count int              `json:"count"`
+	Units []overlapUnitDTO `json:"units"`
+}
+
+type overlapUnitDTO struct {
+	Unit       string   `json:"unit"`
+	Components []string `json:"components"`
+}
+
+type contextReportDTO struct {
+	Mode       string   `json:"mode"`
+	Inferred   []string `json:"inferred"`
+	Declared   []string `json:"declared"`
+	Observed   []string `json:"observed"`
+	Dormant    []string `json:"dormant"`
+	Undeclared []string `json:"undeclared"`
+}
+
+type coverageReportDTO struct {
+	UnclassifiedSourceUnits unitListDTO `json:"unclassifiedSourceUnits"`
+	UnclassifiedTargetUnits unitListDTO `json:"unclassifiedTargetUnits"`
+	TiedSourceUnits         unitListDTO `json:"tiedSourceUnits"`
+}
+
+type unitListDTO struct {
+	Count int      `json:"count"`
+	Units []string `json:"units"`
 }
 
 type configDTO struct {
@@ -68,6 +115,9 @@ func (Renderer) Render(writer io.Writer, result configcheck.Result) error {
 	}
 	if config, ok := result.Config(); ok {
 		dto.Config = &configDTO{Path: config.String()}
+	}
+	if report, ok := result.Report(); ok {
+		dto.Report = reportFor(report)
 	}
 	for _, finding := range result.Findings() {
 		entry := findingDTO{
@@ -115,6 +165,77 @@ func summaryFor(result configcheck.Result) summaryDTO {
 		InvalidPolicy: counts.InvalidPolicy,
 		Truncated:     summary.Truncated(),
 	}
+}
+
+func reportFor(report configcheck.Report) *reportDTO {
+	dto := &reportDTO{
+		Components: make([]componentReportDTO, 0, len(report.Components)),
+		Overlaps: overlapReportDTO{
+			Count: report.Overlaps.Count,
+			Units: make([]overlapUnitDTO, 0, len(report.Overlaps.Units)),
+		},
+		Contexts: contextReportDTO{
+			Mode:       string(report.Contexts.Mode),
+			Inferred:   contextValues(report.Contexts.Inferred),
+			Declared:   contextNames(report.Contexts.Declared),
+			Observed:   contextValues(report.Contexts.Observed),
+			Dormant:    contextNames(report.Contexts.Dormant),
+			Undeclared: contextValues(report.Contexts.Undeclared),
+		},
+		Coverage: coverageReportDTO{
+			UnclassifiedSourceUnits: unitList(report.Coverage.UnclassifiedSourceUnits),
+			UnclassifiedTargetUnits: unitList(report.Coverage.UnclassifiedTargetUnits),
+			TiedSourceUnits:         unitList(report.Coverage.TiedSourceUnits),
+		},
+	}
+	for _, component := range report.Components {
+		entry := componentReportDTO{
+			Name:          component.Name.String(),
+			Kind:          string(component.Kind),
+			SourceUnits:   component.SourceUnits,
+			TargetUnits:   component.TargetUnits,
+			ImportMatches: component.ImportMatches,
+		}
+		if component.SelectedRule != nil {
+			entry.SelectedRule = component.SelectedRule.String()
+		}
+		dto.Components = append(dto.Components, entry)
+	}
+	for _, overlap := range report.Overlaps.Units {
+		components := make([]string, 0, len(overlap.Components))
+		for _, name := range overlap.Components {
+			components = append(components, name.String())
+		}
+		dto.Overlaps.Units = append(dto.Overlaps.Units, overlapUnitDTO{
+			Unit:       overlap.Unit.String(),
+			Components: components,
+		})
+	}
+	return dto
+}
+
+func contextValues(values []policy.ContextValue) []string {
+	rendered := make([]string, 0, len(values))
+	for _, value := range values {
+		rendered = append(rendered, value.String())
+	}
+	return rendered
+}
+
+func contextNames(values []policy.ContextName) []string {
+	rendered := make([]string, 0, len(values))
+	for _, value := range values {
+		rendered = append(rendered, value.String())
+	}
+	return rendered
+}
+
+func unitList(list configcheck.UnitList) unitListDTO {
+	units := make([]string, 0, len(list.Units))
+	for _, unit := range list.Units {
+		units = append(units, unit.String())
+	}
+	return unitListDTO{Count: list.Count, Units: units}
 }
 
 type checkResultDTO struct {

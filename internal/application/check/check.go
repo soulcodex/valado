@@ -237,6 +237,7 @@ type evaluation struct {
 	plan               policy.PolicyPlan
 	identity           domainanalysis.AdapterIdentity
 	decisions          map[string]domainanalysis.SourceDecision
+	observedContexts   map[string]struct{}
 	capabilityPackages []domainanalysis.CapabilityPackage
 	capabilityUses     map[string][]domainanalysis.CapabilityUse
 	retained           *retainedFindings
@@ -245,11 +246,12 @@ type evaluation struct {
 
 func newEvaluation(plan policy.PolicyPlan, identity domainanalysis.AdapterIdentity) *evaluation {
 	return &evaluation{
-		plan:           plan,
-		identity:       identity,
-		decisions:      make(map[string]domainanalysis.SourceDecision),
-		capabilityUses: make(map[string][]domainanalysis.CapabilityUse),
-		retained:       newRetainedFindings(plan.Limits().MaxFindings()),
+		plan:             plan,
+		identity:         identity,
+		decisions:        make(map[string]domainanalysis.SourceDecision),
+		observedContexts: make(map[string]struct{}),
+		capabilityUses:   make(map[string][]domainanalysis.CapabilityUse),
+		retained:         newRetainedFindings(plan.Limits().MaxFindings()),
 	}
 }
 
@@ -338,8 +340,40 @@ func (e *evaluation) sourceDecision(
 		}
 		e.counts.Violations++
 		e.retained.add(finding)
+		return decision, nil
+	}
+	if err := e.observeContext(decision); err != nil {
+		return domainanalysis.SourceDecision{}, err
 	}
 	return decision, nil
+}
+
+func (e *evaluation) observeContext(decision domainanalysis.SourceDecision) error {
+	value, ok := decision.Context()
+	if !ok {
+		return nil
+	}
+	key := value.String()
+	if _, observed := e.observedContexts[key]; observed {
+		return nil
+	}
+	e.observedContexts[key] = struct{}{}
+	contexts := e.plan.Contexts()
+	if !contexts.IsDeclared() || contexts.Declares(value) {
+		return nil
+	}
+	finding, err := e.violation(
+		codeUndeclaredContext,
+		messageUndeclaredContext,
+		domainanalysis.NewSubject(domainanalysis.SubjectInput{Context: &value}),
+		nil,
+	)
+	if err != nil {
+		return err
+	}
+	e.counts.Violations++
+	e.retained.add(finding)
+	return nil
 }
 
 func (e *evaluation) evaluateEdge(
@@ -367,6 +401,9 @@ func (e *evaluation) evaluateEdge(
 		SourceComponent: &sourceComponent,
 		Dependency:      &dependency,
 		Rule:            &ruleID,
+	}
+	if context, ok := source.Context(); ok {
+		subjectInput.Context = &context
 	}
 	if capability, ok := evaluator.EdgeCapability(rule, edge); ok {
 		name := capability.Name()

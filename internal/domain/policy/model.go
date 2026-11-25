@@ -553,6 +553,17 @@ func (c Contexts) Values() []ContextName {
 	return append([]ContextName(nil), c.values...)
 }
 
+// Declares reports exact, case-sensitive membership of an observed value in the
+// authoritative declaration list.
+func (c Contexts) Declares(value ContextValue) bool {
+	for _, declared := range c.values {
+		if declared.String() == value.String() {
+			return true
+		}
+	}
+	return false
+}
+
 func (c Contexts) IsZero() bool { return !c.declared && len(c.values) == 0 }
 
 type Limits struct {

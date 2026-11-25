@@ -16,7 +16,11 @@ const validManifest = `apiVersion: valado.soulcodex.link/v1alpha1
 components:
   application:
     paths: ["internal/**"]
-rules: []
+rules:
+  - id: application-deps
+    from: application
+    allow:
+      kinds: [project, external, standard-library]
 limits: {max_findings: 10}
 `
 
@@ -41,7 +45,11 @@ capabilities:
     reason: Invoke the contained entrypoint.
     owner: platform-team
     reference: ARCH-123
-rules: []
+rules:
+  - id: application-deps
+    from: application
+    allow:
+      kinds: [standard-library]
 limits: {max_findings: 10}
 `
 
@@ -74,13 +82,55 @@ type checkResult struct {
 			ID   string `json:"id"`
 			Kind string `json:"kind"`
 		} `json:"dependency"`
-		Rule     string `json:"rule"`
-		Location *struct {
+		Rule       string `json:"rule"`
+		Capability string `json:"capability"`
+		Context    string `json:"context"`
+		Location   *struct {
 			Path   string `json:"path"`
 			Line   int    `json:"line"`
 			Column int    `json:"column"`
 		} `json:"location"`
 	} `json:"findings"`
+}
+
+type decodedReport struct {
+	Components []struct {
+		Name          string `json:"name"`
+		Kind          string `json:"kind"`
+		SourceUnits   int    `json:"sourceUnits"`
+		TargetUnits   int    `json:"targetUnits"`
+		ImportMatches int    `json:"importMatches"`
+		SelectedRule  string `json:"selectedRule"`
+	} `json:"components"`
+	Overlaps struct {
+		Count int `json:"count"`
+		Units []struct {
+			Unit       string   `json:"unit"`
+			Components []string `json:"components"`
+		} `json:"units"`
+	} `json:"overlaps"`
+	Contexts struct {
+		Mode       string   `json:"mode"`
+		Inferred   []string `json:"inferred"`
+		Declared   []string `json:"declared"`
+		Observed   []string `json:"observed"`
+		Dormant    []string `json:"dormant"`
+		Undeclared []string `json:"undeclared"`
+	} `json:"contexts"`
+	Coverage struct {
+		UnclassifiedSourceUnits struct {
+			Count int      `json:"count"`
+			Units []string `json:"units"`
+		} `json:"unclassifiedSourceUnits"`
+		UnclassifiedTargetUnits struct {
+			Count int      `json:"count"`
+			Units []string `json:"units"`
+		} `json:"unclassifiedTargetUnits"`
+		TiedSourceUnits struct {
+			Count int      `json:"count"`
+			Units []string `json:"units"`
+		} `json:"tiedSourceUnits"`
+	} `json:"coverage"`
 }
 
 func run(t *testing.T, args ...string) (int, string, string) {
@@ -98,6 +148,17 @@ func decodeResult(t *testing.T, output string) checkResult {
 		t.Fatalf("decode JSON result: %v\n%s", err, output)
 	}
 	return result
+}
+
+func decodeReport(t *testing.T, output string) decodedReport {
+	t.Helper()
+	var envelope struct {
+		Report decodedReport `json:"report"`
+	}
+	if err := json.Unmarshal([]byte(output), &envelope); err != nil {
+		t.Fatalf("decode JSON report: %v\n%s", err, output)
+	}
+	return envelope.Report
 }
 
 func containedRepository(t *testing.T, manifest string) string {
@@ -154,6 +215,16 @@ func TestConfigCheckPassJSONUsesCanonicalSafeResult(t *testing.T) {
 	}
 	if !strings.Contains(stdout, `"findings":[]`) {
 		t.Fatalf("pass JSON does not contain an empty findings array: %s", stdout)
+	}
+	report := decodeReport(t, stdout)
+	if report.Contexts.Mode != "inferred" || len(report.Contexts.Inferred) != 0 ||
+		len(report.Contexts.Observed) != 0 {
+		t.Fatalf("report contexts = %+v, want empty inference", report.Contexts)
+	}
+	if len(report.Components) != 1 || report.Components[0].Name != "application" ||
+		report.Components[0].Kind != "paths" || report.Components[0].SourceUnits != 1 ||
+		report.Components[0].SelectedRule != "application-deps" {
+		t.Fatalf("report components = %+v", report.Components)
 	}
 	if strings.Contains(stdout, root) {
 		t.Fatalf("JSON exposed the absolute repository root: %s", stdout)
@@ -297,6 +368,8 @@ func TestConfigCheckTextIsRenderedFromTheSameResult(t *testing.T) {
 	if !strings.HasPrefix(stdout, "config check: pass\n") ||
 		!strings.Contains(stdout, "config: valado.yaml\n") ||
 		!strings.Contains(stdout, "summary: units=1 edges=1") ||
+		!strings.Contains(stdout, "report:\n") ||
+		!strings.Contains(stdout, "unclassified-source-units: count=0 units=[]") ||
 		!strings.Contains(stdout, "findings: none\n") {
 		t.Fatalf("text output = %s", stdout)
 	}
@@ -434,6 +507,56 @@ rules:
 limits: {max_findings: 10}
 `
 
+const undeclaredContextManifest = `apiVersion: valado.soulcodex.link/v1alpha1
+components:
+  app:
+    paths: ["internal/{context}/app/**"]
+rules:
+  - id: app-deps
+    from: app
+    allow:
+      kinds: [standard-library]
+contexts: [accounts]
+limits: {max_findings: 10}
+`
+
+const inferredContextManifest = `apiVersion: valado.soulcodex.link/v1alpha1
+components:
+  app:
+    paths: ["internal/{context}/app/**"]
+rules:
+  - id: app-deps
+    from: app
+    allow:
+      kinds: [standard-library]
+limits: {max_findings: 10}
+`
+
+const dormantContextManifest = `apiVersion: valado.soulcodex.link/v1alpha1
+components:
+  app:
+    paths: ["internal/{context}/app/**"]
+rules:
+  - id: app-deps
+    from: app
+    allow:
+      kinds: [standard-library]
+contexts: [accounts, identity]
+limits: {max_findings: 10}
+`
+
+const unclassifiedCoverageManifest = `apiVersion: valado.soulcodex.link/v1alpha1
+components:
+  command:
+    paths: ["cmd/**"]
+rules:
+  - id: command-deps
+    from: command
+    allow:
+      kinds: [standard-library]
+limits: {max_findings: 10}
+`
+
 const checkExceptionManifest = `apiVersion: valado.soulcodex.link/v1alpha1
 components:
   app:
@@ -507,6 +630,18 @@ func Run() string { return fmt.Sprint(domain.Value()) }
 	writeFile(t, filepath.Join(root, "internal", "domain", "domain.go"), `package domain
 
 func Value() string { return "domain" }
+`)
+	writeFile(t, filepath.Join(root, "valado.yaml"), manifest)
+	return root
+}
+
+func contextRepository(t *testing.T, manifest, context string) string {
+	t.Helper()
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, "go.mod"), "module example.com/app\n\ngo 1.27.4\n")
+	writeFile(t, filepath.Join(root, "internal", context, "app", "app.go"), `package app
+
+func Value() string { return "context" }
 `)
 	writeFile(t, filepath.Join(root, "valado.yaml"), manifest)
 	return root
@@ -728,6 +863,97 @@ func main() { _ = app.Other() }
 	}
 	if !strings.HasPrefix(result.Findings[0].ID, "f1_") {
 		t.Fatalf("capability finding has no ID: %+v", result.Findings[0])
+	}
+}
+
+func TestCheckUndeclaredContextViolationJSON(t *testing.T) {
+	root := contextRepository(t, undeclaredContextManifest, "other")
+	status, stdout, stderr := run(t, "check", root, "--format", "json")
+	if status != 1 {
+		t.Fatalf("status = %d, want 1; stderr=%s stdout=%s", status, stderr, stdout)
+	}
+	if stderr != "" {
+		t.Fatalf("stderr = %q, want empty", stderr)
+	}
+	result := decodeResult(t, stdout)
+	if result.Result != "violation" || result.Summary.Violations != 1 ||
+		result.Summary.Units != 1 || result.Summary.Edges != 0 {
+		t.Fatalf("result = %+v", result)
+	}
+	if len(result.Findings) != 1 {
+		t.Fatalf("findings = %+v", result.Findings)
+	}
+	finding := result.Findings[0]
+	if finding.Code != "undeclared-context" || finding.Context != "other" ||
+		finding.Source != nil || finding.Dependency != nil || finding.ID == "" {
+		t.Fatalf("finding = %+v", finding)
+	}
+	if strings.Contains(stdout, root) || strings.Contains(stdout, "accepted") {
+		t.Fatalf("JSON exposed unsafe evidence: %s", stdout)
+	}
+}
+
+func TestConfigCheckInferenceContextPasses(t *testing.T) {
+	root := contextRepository(t, inferredContextManifest, "accounts")
+	status, stdout, stderr := run(t, "config", "check", root, "--format", "json")
+	if status != 0 {
+		t.Fatalf("status = %d, want 0; stderr=%s stdout=%s", status, stderr, stdout)
+	}
+	if stderr != "" {
+		t.Fatalf("stderr = %q, want empty", stderr)
+	}
+	result := decodeResult(t, stdout)
+	if result.Result != "pass" || result.Summary.InvalidPolicy != 0 || result.Summary.Incomplete != 0 {
+		t.Fatalf("result = %+v, want pass", result)
+	}
+	report := decodeReport(t, stdout)
+	if report.Contexts.Mode != "inferred" ||
+		len(report.Contexts.Inferred) != 1 || report.Contexts.Inferred[0] != "accounts" ||
+		len(report.Contexts.Observed) != 1 || report.Contexts.Observed[0] != "accounts" ||
+		len(report.Contexts.Declared) != 0 || len(report.Contexts.Dormant) != 0 ||
+		len(report.Contexts.Undeclared) != 0 {
+		t.Fatalf("report contexts = %+v", report.Contexts)
+	}
+}
+
+func TestConfigCheckDormantContextPasses(t *testing.T) {
+	root := contextRepository(t, dormantContextManifest, "accounts")
+	status, stdout, stderr := run(t, "config", "check", root, "--format", "json")
+	if status != 0 {
+		t.Fatalf("status = %d, want 0; stderr=%s stdout=%s", status, stderr, stdout)
+	}
+	if stderr != "" {
+		t.Fatalf("stderr = %q, want empty", stderr)
+	}
+	report := decodeReport(t, stdout)
+	if report.Contexts.Mode != "declared" ||
+		len(report.Contexts.Dormant) != 1 || report.Contexts.Dormant[0] != "identity" ||
+		len(report.Contexts.Undeclared) != 0 {
+		t.Fatalf("report contexts = %+v", report.Contexts)
+	}
+}
+
+func TestConfigCheckCoverageGapExitsOne(t *testing.T) {
+	root := containedRepository(t, unclassifiedCoverageManifest)
+	status, stdout, stderr := run(t, "config", "check", root, "--format", "json")
+	if status != 1 {
+		t.Fatalf("status = %d, want 1; stderr=%s stdout=%s", status, stderr, stdout)
+	}
+	if stderr != "" {
+		t.Fatalf("stderr = %q, want empty", stderr)
+	}
+	result := decodeResult(t, stdout)
+	if result.Result != "invalid-policy" || result.Summary.InvalidPolicy != 1 {
+		t.Fatalf("result = %+v, want invalid-policy coverage gap", result)
+	}
+	if len(result.Findings) != 1 || result.Findings[0].Code != "unclassified-first-party-unit" {
+		t.Fatalf("findings = %+v", result.Findings)
+	}
+	report := decodeReport(t, stdout)
+	if report.Coverage.UnclassifiedSourceUnits.Count != 1 ||
+		len(report.Coverage.UnclassifiedSourceUnits.Units) != 1 ||
+		report.Coverage.UnclassifiedSourceUnits.Units[0] != "internal/app" {
+		t.Fatalf("coverage = %+v", report.Coverage.UnclassifiedSourceUnits)
 	}
 }
 

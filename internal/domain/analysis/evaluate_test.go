@@ -204,6 +204,128 @@ func TestEvaluatorReportsCrossComponentPriorityTie(t *testing.T) {
 	}
 }
 
+func TestEvaluatorCapturesWinningSourceContext(t *testing.T) {
+	plan := mustPlan(t,
+		[]policy.Component{
+			mustPathComponent(t, "app", "internal/**", "internal/{context}/app/**"),
+		},
+		[]policy.Rule{
+			mustRule(t, "app-deps", "app", 0, policy.RuleKindStandard, nil, nil),
+		},
+		nil,
+	)
+	decision := analysis.NewEvaluator(plan, evaluatorNow).SelectSource(
+		mustLogicalPath(t, "internal/Accounts/app"),
+	)
+	context, ok := decision.Context()
+	if !ok || context.String() != "Accounts" {
+		t.Fatalf("context = %q, %v; want Accounts, true", context, ok)
+	}
+}
+
+func TestEvaluatorUsesFirstCanonicalContextSelector(t *testing.T) {
+	plan := mustPlan(t,
+		[]policy.Component{
+			mustPathComponent(t, "app", "**/{context}/service", "internal/{context}/app/**"),
+		},
+		[]policy.Rule{
+			mustRule(t, "app-deps", "app", 0, policy.RuleKindStandard, nil, nil),
+		},
+		nil,
+	)
+	decision := analysis.NewEvaluator(plan, evaluatorNow).SelectSource(
+		mustLogicalPath(t, "internal/accounts/app/service"),
+	)
+	context, ok := decision.Context()
+	if !ok || context.String() != "app" {
+		t.Fatalf("context = %q, %v; want app, true", context, ok)
+	}
+}
+
+func TestEvaluatorContextRequiresWinningSourceComponent(t *testing.T) {
+	plan := mustPlan(t,
+		[]policy.Component{
+			mustPathComponent(t, "contextual", "internal/{context}/**"),
+			mustPathComponent(t, "unscoped", "internal/**"),
+		},
+		[]policy.Rule{
+			mustRule(t, "contextual-deps", "contextual", 10, policy.RuleKindStandard, nil, nil),
+			mustRule(t, "unscoped-deps", "unscoped", 20, policy.RuleKindStandard, nil, nil),
+		},
+		nil,
+	)
+	decision := analysis.NewEvaluator(plan, evaluatorNow).SelectSource(
+		mustLogicalPath(t, "internal/billing/app"),
+	)
+	rule, ok := decision.Rule()
+	if !ok || rule.ID().String() != "unscoped-deps" {
+		t.Fatalf("rule = %v, %v; want unscoped-deps", rule.ID(), ok)
+	}
+	if context, ok := decision.Context(); ok {
+		t.Fatalf("non-winning component supplied context %q", context)
+	}
+}
+
+func TestEvaluatorTieSuppliesNoContext(t *testing.T) {
+	plan := mustPlan(t,
+		[]policy.Component{
+			mustPathComponent(t, "alpha", "internal/{context}/**"),
+			mustPathComponent(t, "beta", "internal/**"),
+		},
+		[]policy.Rule{
+			mustRule(t, "alpha-deps", "alpha", 10, policy.RuleKindStandard, nil, nil),
+			mustRule(t, "beta-deps", "beta", 10, policy.RuleKindStandard, nil, nil),
+		},
+		nil,
+	)
+	decision := analysis.NewEvaluator(plan, evaluatorNow).SelectSource(
+		mustLogicalPath(t, "internal/billing/app"),
+	)
+	if !decision.Tied() {
+		t.Fatal("tie was not reported")
+	}
+	if context, ok := decision.Context(); ok {
+		t.Fatalf("tied source supplied context %q", context)
+	}
+}
+
+func TestEvaluatorMatchesComponentsDeterministically(t *testing.T) {
+	plan := mustPlan(t,
+		[]policy.Component{
+			mustPathComponent(t, "z-app", "internal/**"),
+			mustPathComponent(t, "a-app", "internal/app/**"),
+			mustExactComponent(t, "library", "example.com/library"),
+		},
+		[]policy.Rule{
+			mustRule(t, "a-deps", "a-app", 0, policy.RuleKindStandard, nil, nil),
+			mustRule(t, "z-deps", "z-app", 0, policy.RuleKindStandard, nil, nil),
+		},
+		nil,
+	)
+	evaluator := analysis.NewEvaluator(plan, evaluatorNow)
+	unit := mustLogicalPath(t, "internal/app")
+
+	sources := evaluator.SourceComponents(unit)
+	if len(sources) != 2 || sources[0].String() != "a-app" || sources[1].String() != "z-app" {
+		t.Fatalf("source components = %v, want [a-app z-app]", sources)
+	}
+	targets := evaluator.TargetComponents(unit)
+	if len(targets) != 2 || targets[0].String() != "a-app" || targets[1].String() != "z-app" {
+		t.Fatalf("target components = %v, want [a-app z-app]", targets)
+	}
+	id, err := analysis.NewDependencyID("example.com/library")
+	if err != nil {
+		t.Fatalf("NewDependencyID: %v", err)
+	}
+	if component, ok := evaluator.ImportComponent(id); !ok || component.String() != "library" {
+		t.Fatalf("import component = %q, %v", component, ok)
+	}
+	rule, ok := evaluator.SourceRule(mustComponentName(t, "a-app"))
+	if !ok || rule.ID().String() != "a-deps" {
+		t.Fatalf("source rule = %v, %v", rule.ID(), ok)
+	}
+}
+
 func TestEvaluatorHigherPriorityBeatsTie(t *testing.T) {
 	plan := mustPlan(t,
 		[]policy.Component{

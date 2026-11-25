@@ -10,7 +10,7 @@ type SubjectInput struct {
 	Dependency      *Dependency
 	Rule            *policy.RuleID
 	Capability      *policy.CapabilityName
-	Context         *policy.ContextName
+	Context         *policy.ContextValue
 }
 
 type Subject struct {
@@ -19,7 +19,7 @@ type Subject struct {
 	dependency      *Dependency
 	rule            *policy.RuleID
 	capability      *policy.CapabilityName
-	context         *policy.ContextName
+	context         *policy.ContextValue
 }
 
 func NewSubject(input SubjectInput) Subject {
@@ -86,9 +86,9 @@ func (s Subject) Capability() (policy.CapabilityName, bool) {
 	return *s.capability, true
 }
 
-func (s Subject) Context() (policy.ContextName, bool) {
+func (s Subject) Context() (policy.ContextValue, bool) {
 	if s.context == nil {
-		return policy.ContextName{}, false
+		return policy.ContextValue{}, false
 	}
 	return *s.context, true
 }

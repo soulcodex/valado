@@ -37,6 +37,42 @@ func mustLogicalPath(t *testing.T, value string) policy.LogicalPath {
 	return logical
 }
 
+func mustComponentName(t *testing.T, value string) policy.ComponentName {
+	t.Helper()
+	name, err := policy.NewComponentName(value)
+	if err != nil {
+		t.Fatalf("NewComponentName(%q): %v", value, err)
+	}
+	return name
+}
+
+func mustRuleID(t *testing.T, value string) policy.RuleID {
+	t.Helper()
+	id, err := policy.NewRuleID(value)
+	if err != nil {
+		t.Fatalf("NewRuleID(%q): %v", value, err)
+	}
+	return id
+}
+
+func mustContextValue(t *testing.T, value string) policy.ContextValue {
+	t.Helper()
+	context, err := policy.NewContextValue(value)
+	if err != nil {
+		t.Fatalf("NewContextValue(%q): %v", value, err)
+	}
+	return context
+}
+
+func mustContextName(t *testing.T, value string) policy.ContextName {
+	t.Helper()
+	name, err := policy.NewContextName(value)
+	if err != nil {
+		t.Fatalf("NewContextName(%q): %v", value, err)
+	}
+	return name
+}
+
 func mustCode(t *testing.T, value string) domainanalysis.Code {
 	t.Helper()
 	code, err := domainanalysis.NewCode(value)
@@ -99,6 +135,219 @@ func TestRenderPassUsesCanonicalJSON(t *testing.T) {
 			t.Fatalf("pass JSON contains accepted-edge field %q", forbidden)
 		}
 	}
+}
+
+func TestRenderConfigCheckReportUsesSortedSafeJSON(t *testing.T) {
+	selectedRule := mustRuleID(t, "app-deps")
+	report := &configcheck.Report{
+		Components: []configcheck.ComponentReport{
+			{
+				Name:         mustComponentName(t, "app"),
+				Kind:         configcheck.ComponentKindPaths,
+				SourceUnits:  1,
+				TargetUnits:  1,
+				SelectedRule: &selectedRule,
+			},
+			{
+				Name:          mustComponentName(t, "library"),
+				Kind:          configcheck.ComponentKindImportsExact,
+				ImportMatches: 1,
+			},
+		},
+		Overlaps: configcheck.OverlapReport{
+			Count: 1,
+			Units: []configcheck.OverlapUnit{{
+				Unit: mustLogicalPath(t, "internal/app"),
+				Components: []policy.ComponentName{
+					mustComponentName(t, "app"),
+					mustComponentName(t, "infra"),
+				},
+			}},
+		},
+		Contexts: configcheck.ContextReport{
+			Mode:       configcheck.ContextModeDeclared,
+			Inferred:   []policy.ContextValue{},
+			Declared:   []policy.ContextName{mustContextName(t, "accounts"), mustContextName(t, "identity")},
+			Observed:   []policy.ContextValue{mustContextValue(t, "accounts")},
+			Dormant:    []policy.ContextName{mustContextName(t, "identity")},
+			Undeclared: []policy.ContextValue{},
+		},
+		Coverage: configcheck.CoverageReport{
+			UnclassifiedSourceUnits: configcheck.UnitList{
+				Count: 1,
+				Units: []policy.LogicalPath{mustLogicalPath(t, "internal/other")},
+			},
+			UnclassifiedTargetUnits: configcheck.UnitList{Count: 0, Units: []policy.LogicalPath{}},
+			TiedSourceUnits:         configcheck.UnitList{Count: 0, Units: []policy.LogicalPath{}},
+		},
+	}
+	summary, err := domainanalysis.NewResultSummary(domainanalysis.ResultCounts{Units: 2, Edges: 1}, false)
+	if err != nil {
+		t.Fatalf("NewResultSummary: %v", err)
+	}
+	result, err := configcheck.NewResult(configcheck.ResultInput{
+		State:      domainanalysis.StatePass,
+		PolicyHash: testPolicyHash(t),
+		Config:     mustLogicalPath(t, "valado.yaml"),
+		Summary:    summary,
+		Findings:   []configcheck.Finding{},
+		Report:     report,
+	})
+	if err != nil {
+		t.Fatalf("NewResult: %v", err)
+	}
+
+	var output bytes.Buffer
+	if err := (jsonoutput.Renderer{}).Render(&output, result); err != nil {
+		t.Fatalf("Render: %v", err)
+	}
+	if strings.Contains(output.String(), "/Users/") || strings.Contains(output.String(), "dependency") {
+		t.Fatalf("report JSON exposed unsafe evidence: %s", output.String())
+	}
+	for _, emptyArray := range []string{
+		`"inferred":[]`,
+		`"undeclared":[]`,
+		`"unclassifiedTargetUnits":{"count":0,"units":[]}`,
+		`"tiedSourceUnits":{"count":0,"units":[]}`,
+	} {
+		if !strings.Contains(output.String(), emptyArray) {
+			t.Fatalf("report JSON lost %s: %s", emptyArray, output.String())
+		}
+	}
+
+	var decoded struct {
+		Report struct {
+			Components []struct {
+				Name          string `json:"name"`
+				Kind          string `json:"kind"`
+				SourceUnits   int    `json:"sourceUnits"`
+				TargetUnits   int    `json:"targetUnits"`
+				ImportMatches int    `json:"importMatches"`
+				SelectedRule  string `json:"selectedRule"`
+			} `json:"components"`
+			Overlaps struct {
+				Count int `json:"count"`
+				Units []struct {
+					Unit       string   `json:"unit"`
+					Components []string `json:"components"`
+				} `json:"units"`
+			} `json:"overlaps"`
+			Contexts struct {
+				Mode       string   `json:"mode"`
+				Inferred   []string `json:"inferred"`
+				Declared   []string `json:"declared"`
+				Observed   []string `json:"observed"`
+				Dormant    []string `json:"dormant"`
+				Undeclared []string `json:"undeclared"`
+			} `json:"contexts"`
+			Coverage struct {
+				UnclassifiedSourceUnits struct {
+					Count int      `json:"count"`
+					Units []string `json:"units"`
+				} `json:"unclassifiedSourceUnits"`
+			} `json:"coverage"`
+		} `json:"report"`
+	}
+	if err := json.Unmarshal(output.Bytes(), &decoded); err != nil {
+		t.Fatalf("decode report: %v", err)
+	}
+	components := decoded.Report.Components
+	if len(components) != 2 || components[0].Name != "app" || components[1].Name != "library" {
+		t.Fatalf("components = %+v, want sorted app then library", components)
+	}
+	if components[0].Kind != "paths" || components[0].SourceUnits != 1 ||
+		components[0].TargetUnits != 1 || components[0].SelectedRule != "app-deps" {
+		t.Fatalf("app component = %+v", components[0])
+	}
+	if components[1].Kind != "imports.exact" || components[1].ImportMatches != 1 ||
+		components[1].SelectedRule != "" {
+		t.Fatalf("library component = %+v", components[1])
+	}
+	if decoded.Report.Overlaps.Count != 1 || len(decoded.Report.Overlaps.Units) != 1 ||
+		decoded.Report.Overlaps.Units[0].Unit != "internal/app" ||
+		len(decoded.Report.Overlaps.Units[0].Components) != 2 ||
+		decoded.Report.Overlaps.Units[0].Components[0] != "app" ||
+		decoded.Report.Overlaps.Units[0].Components[1] != "infra" {
+		t.Fatalf("overlaps = %+v", decoded.Report.Overlaps)
+	}
+	if decoded.Report.Contexts.Mode != "declared" ||
+		len(decoded.Report.Contexts.Declared) != 2 ||
+		decoded.Report.Contexts.Declared[1] != "identity" ||
+		len(decoded.Report.Contexts.Observed) != 1 ||
+		decoded.Report.Contexts.Observed[0] != "accounts" ||
+		len(decoded.Report.Contexts.Dormant) != 1 ||
+		decoded.Report.Contexts.Dormant[0] != "identity" {
+		t.Fatalf("contexts = %+v", decoded.Report.Contexts)
+	}
+	if decoded.Report.Coverage.UnclassifiedSourceUnits.Count != 1 ||
+		len(decoded.Report.Coverage.UnclassifiedSourceUnits.Units) != 1 ||
+		decoded.Report.Coverage.UnclassifiedSourceUnits.Units[0] != "internal/other" {
+		t.Fatalf("coverage = %+v", decoded.Report.Coverage)
+	}
+}
+
+func TestRenderCheckFindingExposesObservedContext(t *testing.T) {
+	identity, err := domainanalysis.NewAdapterIdentity("go", "v1")
+	if err != nil {
+		t.Fatalf("NewAdapterIdentity: %v", err)
+	}
+	context := mustContextValue(t, "Other")
+	subject := domainanalysis.NewSubject(domainanalysis.SubjectInput{Context: &context})
+	message := mustMessage(t, "the observed context is not declared")
+	hash := checkPolicyHash(t)
+	domainFinding, err := domainanalysis.NewFinding(domainanalysis.FindingInput{
+		Adapter:    identity,
+		PolicyHash: hash,
+		State:      domainanalysis.StateViolation,
+		Code:       mustCode(t, "undeclared-context"),
+		Subject:    subject,
+		Message:    &message,
+	})
+	if err != nil {
+		t.Fatalf("NewFinding: %v", err)
+	}
+	result, err := check.NewResult(check.ResultInput{
+		State:      domainanalysis.StateViolation,
+		PolicyHash: hash,
+		Config:     mustLogicalPath(t, "valado.yaml"),
+		Summary: mustCheckSummary(t, domainanalysis.ResultCounts{
+			Units:      1,
+			Violations: 1,
+		}, false),
+		Findings: []check.Finding{check.NewFinding(domainFinding)},
+	})
+	if err != nil {
+		t.Fatalf("check.NewResult: %v", err)
+	}
+
+	var output bytes.Buffer
+	if err := (jsonoutput.Renderer{}).RenderCheck(&output, result); err != nil {
+		t.Fatalf("RenderCheck: %v", err)
+	}
+	var decoded struct {
+		Findings []struct {
+			Code       string  `json:"code"`
+			Context    string  `json:"context"`
+			Source     *source `json:"source"`
+			Dependency *source `json:"dependency"`
+		} `json:"findings"`
+	}
+	if err := json.Unmarshal(output.Bytes(), &decoded); err != nil {
+		t.Fatalf("decode check: %v", err)
+	}
+	if len(decoded.Findings) != 1 {
+		t.Fatalf("findings = %+v", decoded.Findings)
+	}
+	finding := decoded.Findings[0]
+	if finding.Code != "undeclared-context" || finding.Context != "Other" ||
+		finding.Source != nil || finding.Dependency != nil {
+		t.Fatalf("context finding = %+v", finding)
+	}
+}
+
+type source struct {
+	Unit      string `json:"unit"`
+	Component string `json:"component"`
 }
 
 func TestRenderOmitsUnavailablePolicyAndConfig(t *testing.T) {

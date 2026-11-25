@@ -46,13 +46,13 @@ func mustCapabilityName(t *testing.T, value string) policy.CapabilityName {
 	return name
 }
 
-func mustContextName(t *testing.T, value string) policy.ContextName {
+func mustContextValue(t *testing.T, value string) policy.ContextValue {
 	t.Helper()
-	name, err := policy.NewContextName(value)
+	context, err := policy.NewContextValue(value)
 	if err != nil {
-		t.Fatalf("NewContextName(%q): %v", value, err)
+		t.Fatalf("NewContextValue(%q): %v", value, err)
 	}
-	return name
+	return context
 }
 
 func mustPolicyHash(t *testing.T, maxFindings int) policy.PolicyHash {
@@ -135,7 +135,7 @@ func mustSubject(t *testing.T) analysis.Subject {
 	dependency := mustDependency(t, "example.com/legacy", analysis.DependencyProject)
 	rule := mustRuleID(t, "application-depends-inward")
 	capability := mustCapabilityName(t, "shared-utilities")
-	context := mustContextName(t, "accounts")
+	context := mustContextValue(t, "accounts")
 	return analysis.NewSubject(analysis.SubjectInput{
 		SourceUnit:      &sourceUnit,
 		SourceComponent: &sourceComponent,
@@ -250,7 +250,7 @@ func TestFindingIDChangesForFingerprintFields(t *testing.T) {
 			})
 		},
 		"context": func(input *analysis.FindingInput) {
-			context := mustContextName(t, "billing")
+			context := mustContextValue(t, "billing")
 			input.Subject = analysis.NewSubject(analysis.SubjectInput{
 				Context: &context,
 			})
