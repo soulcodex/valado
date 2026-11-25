@@ -1,0 +1,38 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/soulcodex/valado/v0.1.0/schemas/valado.schema.json
+apiVersion: valado.soulcodex.link/v1alpha1
+components:
+  domain:
+    paths:
+      - internal/domain
+  infrastructure:
+    paths:
+      - internal/infrastructure
+  platform:
+    paths:
+      - internal/platform
+rules:
+  - id: domain-is-pure
+    from: domain
+    allow:
+      components:
+        - same: domain
+      kinds:
+        - standard-library
+  - id: infrastructure-uses-declared-components
+    from: infrastructure
+    allow:
+      components:
+        - domain
+        - platform
+      kinds:
+        - project
+        - standard-library
+  - id: platform-is-pure
+    from: platform
+    allow:
+      components:
+        - same: platform
+      kinds:
+        - standard-library
+limits:
+  max_findings: 100
