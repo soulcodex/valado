@@ -136,20 +136,22 @@ and results carrying analysis diagnostics omit it. The report contains only appl
   count, and the component's unique top-priority source rule when one exists;
 - `overlaps` lists the distinct source units that match more than one path component;
 - `contexts` carries `inferred` or `declared` mode, observed values, declarations, dormant
-  declarations, and undeclared observations. Inference mode sets `inferred` equal to `observed` and
-  emits no declaration lists; declared mode compares observed values to lower-kebab declarations
-  exactly, including case;
+  declarations, and undeclared observations. Each context array is paired with an exact count field
+  such as `observedCount`; declaration, dormant, and undeclared semantics are computed
+  from the full sorted observed and declaration sets before output is bounded. Inference mode sets
+  `inferred` equal to `observed`, including their counts, and emits no declaration lists; declared
+  mode compares observed values to lower-kebab declarations exactly, including case;
 - `coverage` carries distinct unclassified source units, distinct unclassified project target units,
   and distinct cross-component source priority ties.
 
-Every report unit list and retained finding list is bounded by `limits.max_findings`, keeping a
-deterministic sorted subset while counts remain exact. `summary.truncated` is true when either a
-finding list or a report unit list overflows. The report is also present when capability or
-applicability checks make the result `invalid-policy`. It never exposes an accepted
-source-to-dependency pairing, dependency-identity list, edge-to-location pairing, raw adapter text,
-or absolute path, and it does not imply that source conforms to ordinary dependency policy.
-Unclassified source or target units, priority ties, undeclared contexts, and capability mismatches
-are fixed safe `invalid-policy` findings.
+Every report context list, report unit list, and retained finding list is bounded by
+`limits.max_findings`, keeping a deterministic sorted subset while counts remain exact.
+`summary.truncated` is true when a finding list or any report context or unit list overflows. The
+report is also present when capability or applicability checks make the result `invalid-policy`. It
+never exposes an accepted source-to-dependency pairing, dependency-identity list, edge-to-location
+pairing, raw adapter text, or absolute path, and it does not imply that source conforms to ordinary
+dependency policy. Unclassified source or target units, priority ties, undeclared contexts, and
+capability mismatches are fixed safe `invalid-policy` findings.
 
 A baseline finding carries only its safe `state`, lower-kebab `code`, fixed safe `message`, and
 optional logical `location` with a positive line and a column only when known. It deliberately has

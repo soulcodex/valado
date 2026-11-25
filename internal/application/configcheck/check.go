@@ -3,7 +3,6 @@ package configcheck
 import (
 	"context"
 	"fmt"
-	"sort"
 	"time"
 
 	appanalysis "github.com/soulcodex/valado/internal/application/analysis"
@@ -214,41 +213,39 @@ func (c *ConfigCheck) verifiedResult(
 	}
 
 	evaluator := domainanalysis.NewEvaluator(plan, time.Now())
+	limit := plan.Limits().MaxFindings()
+	retained := newRetainedFindings(limit)
+	addIssue := func(code, message string) error {
+		finding, err := safeFinding(domainanalysis.StateInvalidPolicy, code, message, nil)
+		if err != nil {
+			return err
+		}
+		retained.add(finding)
+		return nil
+	}
+
 	capabilityIssues := evaluator.AssessCapabilities(collector.capabilityPackages)
-	assessment := assessApplicability(
+	for _, issue := range capabilityIssues {
+		code, message := capabilityIssueContent(issue.Kind())
+		if err := addIssue(code, message); err != nil {
+			return Result{}, err
+		}
+	}
+	assessment, err := assessApplicability(
 		plan,
 		evaluator,
 		sortedSourceUnits(collector.sourceUnits),
 		sortedSourceUnits(collector.targetUnits),
 		sortedDependencyIDs(collector.imports),
-		plan.Limits().MaxFindings(),
+		limit,
+		addIssue,
 	)
-
-	findings := make([]Finding, 0, len(capabilityIssues)+len(assessment.issues))
-	for _, issue := range capabilityIssues {
-		code, message := capabilityIssueContent(issue.Kind())
-		finding, err := safeFinding(domainanalysis.StateInvalidPolicy, code, message, nil)
-		if err != nil {
-			return Result{}, err
-		}
-		findings = append(findings, finding)
+	if err != nil {
+		return Result{}, err
 	}
-	for _, issue := range assessment.issues {
-		finding, err := safeFinding(domainanalysis.StateInvalidPolicy, issue.code, issue.message, nil)
-		if err != nil {
-			return Result{}, err
-		}
-		findings = append(findings, finding)
-	}
-	sort.Slice(findings, func(i, j int) bool {
-		return findingLess(findings[i], findings[j])
-	})
-	invalidPolicy := len(findings)
-	truncated := assessment.truncated
-	if limit := plan.Limits().MaxFindings(); len(findings) > limit {
-		findings = findings[:limit]
-		truncated = true
-	}
+	findings, findingTruncated := retained.final()
+	invalidPolicy := len(capabilityIssues) + assessment.issueCount
+	truncated := assessment.truncated || findingTruncated
 
 	state := domainanalysis.StatePass
 	if invalidPolicy > 0 {

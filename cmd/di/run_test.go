@@ -110,12 +110,17 @@ type decodedReport struct {
 		} `json:"units"`
 	} `json:"overlaps"`
 	Contexts struct {
-		Mode       string   `json:"mode"`
-		Inferred   []string `json:"inferred"`
-		Declared   []string `json:"declared"`
-		Observed   []string `json:"observed"`
-		Dormant    []string `json:"dormant"`
-		Undeclared []string `json:"undeclared"`
+		Mode            string   `json:"mode"`
+		InferredCount   int      `json:"inferredCount"`
+		Inferred        []string `json:"inferred"`
+		DeclaredCount   int      `json:"declaredCount"`
+		Declared        []string `json:"declared"`
+		ObservedCount   int      `json:"observedCount"`
+		Observed        []string `json:"observed"`
+		DormantCount    int      `json:"dormantCount"`
+		Dormant         []string `json:"dormant"`
+		UndeclaredCount int      `json:"undeclaredCount"`
+		Undeclared      []string `json:"undeclared"`
 	} `json:"contexts"`
 	Coverage struct {
 		UnclassifiedSourceUnits struct {
@@ -557,6 +562,31 @@ rules:
 limits: {max_findings: 10}
 `
 
+const boundedInferenceContextManifest = `apiVersion: valado.soulcodex.link/v1alpha1
+components:
+  app:
+    paths: ["internal/{context}/app/**"]
+rules:
+  - id: app-deps
+    from: app
+    allow:
+      kinds: [standard-library]
+limits: {max_findings: 1}
+`
+
+const boundedDeclaredContextManifest = `apiVersion: valado.soulcodex.link/v1alpha1
+components:
+  app:
+    paths: ["internal/{context}/app/**"]
+rules:
+  - id: app-deps
+    from: app
+    allow:
+      kinds: [standard-library]
+contexts: [accounts]
+limits: {max_findings: 1}
+`
+
 const checkExceptionManifest = `apiVersion: valado.soulcodex.link/v1alpha1
 components:
   app:
@@ -643,6 +673,20 @@ func contextRepository(t *testing.T, manifest, context string) string {
 
 func Value() string { return "context" }
 `)
+	writeFile(t, filepath.Join(root, "valado.yaml"), manifest)
+	return root
+}
+
+func multiContextRepository(t *testing.T, manifest string, contexts ...string) string {
+	t.Helper()
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, "go.mod"), "module example.com/app\n\ngo 1.27.4\n")
+	for _, context := range contexts {
+		writeFile(t, filepath.Join(root, "internal", context, "app", "app.go"), `package app
+
+func Value() string { return "context" }
+`)
+	}
 	writeFile(t, filepath.Join(root, "valado.yaml"), manifest)
 	return root
 }
@@ -954,6 +998,61 @@ func TestConfigCheckCoverageGapExitsOne(t *testing.T) {
 		len(report.Coverage.UnclassifiedSourceUnits.Units) != 1 ||
 		report.Coverage.UnclassifiedSourceUnits.Units[0] != "internal/app" {
 		t.Fatalf("coverage = %+v", report.Coverage.UnclassifiedSourceUnits)
+	}
+}
+
+func TestConfigCheckBoundsInferenceContextReport(t *testing.T) {
+	root := multiContextRepository(t, boundedInferenceContextManifest, "alpha", "beta", "gamma")
+	status, stdout, stderr := run(t, "config", "check", root, "--format", "json")
+	if status != 0 {
+		t.Fatalf("status = %d, want 0; stderr=%s stdout=%s", status, stderr, stdout)
+	}
+	if stderr != "" {
+		t.Fatalf("stderr = %q, want empty", stderr)
+	}
+	result := decodeResult(t, stdout)
+	if result.Result != "pass" || !result.Summary.Truncated {
+		t.Fatalf("result = %+v, want pass with truncation", result)
+	}
+	report := decodeReport(t, stdout)
+	contexts := report.Contexts
+	if contexts.Mode != "inferred" || contexts.InferredCount != 3 ||
+		len(contexts.Inferred) != 1 || contexts.Inferred[0] != "alpha" ||
+		contexts.ObservedCount != 3 || len(contexts.Observed) != 1 ||
+		contexts.Observed[0] != "alpha" {
+		t.Fatalf("context report = %+v", contexts)
+	}
+	for _, value := range []string{"beta", "gamma"} {
+		if strings.Contains(stdout, value) {
+			t.Fatalf("bounded context report exposed %q: %s", value, stdout)
+		}
+	}
+}
+
+func TestConfigCheckBoundsDeclaredContextOutput(t *testing.T) {
+	root := multiContextRepository(t, boundedDeclaredContextManifest, "alpha", "beta", "gamma")
+	status, stdout, stderr := run(t, "config", "check", root, "--format", "json")
+	if status != 1 {
+		t.Fatalf("status = %d, want 1; stderr=%s stdout=%s", status, stderr, stdout)
+	}
+	if stderr != "" {
+		t.Fatalf("stderr = %q, want empty", stderr)
+	}
+	result := decodeResult(t, stdout)
+	if result.Result != "invalid-policy" || result.Summary.InvalidPolicy != 3 ||
+		!result.Summary.Truncated {
+		t.Fatalf("result = %+v, want exact three invalid-policy contexts with truncation", result)
+	}
+	if len(result.Findings) != 1 || result.Findings[0].Code != "undeclared-context" {
+		t.Fatalf("findings = %+v, want one retained undeclared-context", result.Findings)
+	}
+	report := decodeReport(t, stdout)
+	contexts := report.Contexts
+	if contexts.Mode != "declared" || contexts.DeclaredCount != 1 ||
+		contexts.ObservedCount != 3 || contexts.DormantCount != 1 ||
+		contexts.UndeclaredCount != 3 ||
+		len(contexts.Undeclared) != 1 || contexts.Undeclared[0] != "alpha" {
+		t.Fatalf("context report = %+v", contexts)
 	}
 }
 

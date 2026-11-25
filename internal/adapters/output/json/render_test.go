@@ -165,12 +165,17 @@ func TestRenderConfigCheckReportUsesSortedSafeJSON(t *testing.T) {
 			}},
 		},
 		Contexts: configcheck.ContextReport{
-			Mode:       configcheck.ContextModeDeclared,
-			Inferred:   []policy.ContextValue{},
-			Declared:   []policy.ContextName{mustContextName(t, "accounts"), mustContextName(t, "identity")},
-			Observed:   []policy.ContextValue{mustContextValue(t, "accounts")},
-			Dormant:    []policy.ContextName{mustContextName(t, "identity")},
-			Undeclared: []policy.ContextValue{},
+			Mode:            configcheck.ContextModeDeclared,
+			InferredCount:   0,
+			Inferred:        []policy.ContextValue{},
+			DeclaredCount:   2,
+			Declared:        []policy.ContextName{mustContextName(t, "accounts"), mustContextName(t, "identity")},
+			ObservedCount:   1,
+			Observed:        []policy.ContextValue{mustContextValue(t, "accounts")},
+			DormantCount:    1,
+			Dormant:         []policy.ContextName{mustContextName(t, "identity")},
+			UndeclaredCount: 0,
+			Undeclared:      []policy.ContextValue{},
 		},
 		Coverage: configcheck.CoverageReport{
 			UnclassifiedSourceUnits: configcheck.UnitList{
@@ -233,12 +238,17 @@ func TestRenderConfigCheckReportUsesSortedSafeJSON(t *testing.T) {
 				} `json:"units"`
 			} `json:"overlaps"`
 			Contexts struct {
-				Mode       string   `json:"mode"`
-				Inferred   []string `json:"inferred"`
-				Declared   []string `json:"declared"`
-				Observed   []string `json:"observed"`
-				Dormant    []string `json:"dormant"`
-				Undeclared []string `json:"undeclared"`
+				Mode            string   `json:"mode"`
+				InferredCount   int      `json:"inferredCount"`
+				Inferred        []string `json:"inferred"`
+				DeclaredCount   int      `json:"declaredCount"`
+				Declared        []string `json:"declared"`
+				ObservedCount   int      `json:"observedCount"`
+				Observed        []string `json:"observed"`
+				DormantCount    int      `json:"dormantCount"`
+				Dormant         []string `json:"dormant"`
+				UndeclaredCount int      `json:"undeclaredCount"`
+				Undeclared      []string `json:"undeclared"`
 			} `json:"contexts"`
 			Coverage struct {
 				UnclassifiedSourceUnits struct {
@@ -271,12 +281,17 @@ func TestRenderConfigCheckReportUsesSortedSafeJSON(t *testing.T) {
 		t.Fatalf("overlaps = %+v", decoded.Report.Overlaps)
 	}
 	if decoded.Report.Contexts.Mode != "declared" ||
+		decoded.Report.Contexts.InferredCount != 0 ||
+		decoded.Report.Contexts.DeclaredCount != 2 ||
 		len(decoded.Report.Contexts.Declared) != 2 ||
 		decoded.Report.Contexts.Declared[1] != "identity" ||
+		decoded.Report.Contexts.ObservedCount != 1 ||
 		len(decoded.Report.Contexts.Observed) != 1 ||
 		decoded.Report.Contexts.Observed[0] != "accounts" ||
+		decoded.Report.Contexts.DormantCount != 1 ||
 		len(decoded.Report.Contexts.Dormant) != 1 ||
-		decoded.Report.Contexts.Dormant[0] != "identity" {
+		decoded.Report.Contexts.Dormant[0] != "identity" ||
+		decoded.Report.Contexts.UndeclaredCount != 0 {
 		t.Fatalf("contexts = %+v", decoded.Report.Contexts)
 	}
 	if decoded.Report.Coverage.UnclassifiedSourceUnits.Count != 1 ||

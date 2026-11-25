@@ -137,12 +137,17 @@ func writeReport(writer io.Writer, report configcheck.Report) error {
 	}
 	if err := writef(
 		writer,
-		"  contexts: mode=%s inferred=%s declared=%s observed=%s dormant=%s undeclared=%s\n",
+		"  contexts: mode=%s inferred-count=%d inferred=%s declared-count=%d declared=%s observed-count=%d observed=%s dormant-count=%d dormant=%s undeclared-count=%d undeclared=%s\n",
 		report.Contexts.Mode,
+		report.Contexts.InferredCount,
 		formatContextValues(report.Contexts.Inferred),
+		report.Contexts.DeclaredCount,
 		formatContextNames(report.Contexts.Declared),
+		report.Contexts.ObservedCount,
 		formatContextValues(report.Contexts.Observed),
+		report.Contexts.DormantCount,
 		formatContextNames(report.Contexts.Dormant),
+		report.Contexts.UndeclaredCount,
 		formatContextValues(report.Contexts.Undeclared),
 	); err != nil {
 		return err

@@ -56,13 +56,19 @@ type OverlapUnit struct {
 }
 
 // ContextReport carries observed context values and their declaration status.
+// Every array is a deterministic, bounded subset of its exact ...Count total.
 type ContextReport struct {
-	Mode       ContextMode
-	Inferred   []policy.ContextValue
-	Declared   []policy.ContextName
-	Observed   []policy.ContextValue
-	Dormant    []policy.ContextName
-	Undeclared []policy.ContextValue
+	Mode            ContextMode
+	InferredCount   int
+	Inferred        []policy.ContextValue
+	DeclaredCount   int
+	Declared        []policy.ContextName
+	ObservedCount   int
+	Observed        []policy.ContextValue
+	DormantCount    int
+	Dormant         []policy.ContextName
+	UndeclaredCount int
+	Undeclared      []policy.ContextValue
 }
 
 // CoverageReport carries bounded source and target coverage gaps.
@@ -89,12 +95,17 @@ func cloneReport(report *Report) *Report {
 			Units: make([]OverlapUnit, len(report.Overlaps.Units)),
 		},
 		Contexts: ContextReport{
-			Mode:       report.Contexts.Mode,
-			Inferred:   append([]policy.ContextValue{}, report.Contexts.Inferred...),
-			Declared:   append([]policy.ContextName{}, report.Contexts.Declared...),
-			Observed:   append([]policy.ContextValue{}, report.Contexts.Observed...),
-			Dormant:    append([]policy.ContextName{}, report.Contexts.Dormant...),
-			Undeclared: append([]policy.ContextValue{}, report.Contexts.Undeclared...),
+			Mode:            report.Contexts.Mode,
+			InferredCount:   report.Contexts.InferredCount,
+			Inferred:        append([]policy.ContextValue{}, report.Contexts.Inferred...),
+			DeclaredCount:   report.Contexts.DeclaredCount,
+			Declared:        append([]policy.ContextName{}, report.Contexts.Declared...),
+			ObservedCount:   report.Contexts.ObservedCount,
+			Observed:        append([]policy.ContextValue{}, report.Contexts.Observed...),
+			DormantCount:    report.Contexts.DormantCount,
+			Dormant:         append([]policy.ContextName{}, report.Contexts.Dormant...),
+			UndeclaredCount: report.Contexts.UndeclaredCount,
+			Undeclared:      append([]policy.ContextValue{}, report.Contexts.Undeclared...),
 		},
 		Coverage: CoverageReport{
 			UnclassifiedSourceUnits: cloneUnitList(report.Coverage.UnclassifiedSourceUnits),

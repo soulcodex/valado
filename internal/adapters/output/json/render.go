@@ -57,12 +57,17 @@ type overlapUnitDTO struct {
 }
 
 type contextReportDTO struct {
-	Mode       string   `json:"mode"`
-	Inferred   []string `json:"inferred"`
-	Declared   []string `json:"declared"`
-	Observed   []string `json:"observed"`
-	Dormant    []string `json:"dormant"`
-	Undeclared []string `json:"undeclared"`
+	Mode            string   `json:"mode"`
+	InferredCount   int      `json:"inferredCount"`
+	Inferred        []string `json:"inferred"`
+	DeclaredCount   int      `json:"declaredCount"`
+	Declared        []string `json:"declared"`
+	ObservedCount   int      `json:"observedCount"`
+	Observed        []string `json:"observed"`
+	DormantCount    int      `json:"dormantCount"`
+	Dormant         []string `json:"dormant"`
+	UndeclaredCount int      `json:"undeclaredCount"`
+	Undeclared      []string `json:"undeclared"`
 }
 
 type coverageReportDTO struct {
@@ -175,12 +180,17 @@ func reportFor(report configcheck.Report) *reportDTO {
 			Units: make([]overlapUnitDTO, 0, len(report.Overlaps.Units)),
 		},
 		Contexts: contextReportDTO{
-			Mode:       string(report.Contexts.Mode),
-			Inferred:   contextValues(report.Contexts.Inferred),
-			Declared:   contextNames(report.Contexts.Declared),
-			Observed:   contextValues(report.Contexts.Observed),
-			Dormant:    contextNames(report.Contexts.Dormant),
-			Undeclared: contextValues(report.Contexts.Undeclared),
+			Mode:            string(report.Contexts.Mode),
+			InferredCount:   report.Contexts.InferredCount,
+			Inferred:        contextValues(report.Contexts.Inferred),
+			DeclaredCount:   report.Contexts.DeclaredCount,
+			Declared:        contextNames(report.Contexts.Declared),
+			ObservedCount:   report.Contexts.ObservedCount,
+			Observed:        contextValues(report.Contexts.Observed),
+			DormantCount:    report.Contexts.DormantCount,
+			Dormant:         contextNames(report.Contexts.Dormant),
+			UndeclaredCount: report.Contexts.UndeclaredCount,
+			Undeclared:      contextValues(report.Contexts.Undeclared),
 		},
 		Coverage: coverageReportDTO{
 			UnclassifiedSourceUnits: unitList(report.Coverage.UnclassifiedSourceUnits),

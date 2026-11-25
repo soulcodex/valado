@@ -147,12 +147,17 @@ func TestRenderConfigCheckReportTextIsSortedAndSafe(t *testing.T) {
 			}},
 		},
 		Contexts: configcheck.ContextReport{
-			Mode:       configcheck.ContextModeDeclared,
-			Inferred:   []policy.ContextValue{},
-			Declared:   []policy.ContextName{mustContextName(t, "accounts"), mustContextName(t, "identity")},
-			Observed:   []policy.ContextValue{mustContextValue(t, "accounts")},
-			Dormant:    []policy.ContextName{mustContextName(t, "identity")},
-			Undeclared: []policy.ContextValue{},
+			Mode:            configcheck.ContextModeDeclared,
+			InferredCount:   0,
+			Inferred:        []policy.ContextValue{},
+			DeclaredCount:   2,
+			Declared:        []policy.ContextName{mustContextName(t, "accounts"), mustContextName(t, "identity")},
+			ObservedCount:   1,
+			Observed:        []policy.ContextValue{mustContextValue(t, "accounts")},
+			DormantCount:    1,
+			Dormant:         []policy.ContextName{mustContextName(t, "identity")},
+			UndeclaredCount: 0,
+			Undeclared:      []policy.ContextValue{},
 		},
 		Coverage: configcheck.CoverageReport{
 			UnclassifiedSourceUnits: configcheck.UnitList{
@@ -187,7 +192,7 @@ func TestRenderConfigCheckReportTextIsSortedAndSafe(t *testing.T) {
   - app kind=paths source-units=1 target-units=1 import-matches=0 selected-rule=app-deps
   overlaps: count=1
   - internal/app components=[app,infra]
-  contexts: mode=declared inferred=[] declared=[accounts,identity] observed=[accounts] dormant=[identity] undeclared=[]
+  contexts: mode=declared inferred-count=0 inferred=[] declared-count=2 declared=[accounts,identity] observed-count=1 observed=[accounts] dormant-count=1 dormant=[identity] undeclared-count=0 undeclared=[]
   coverage:
     unclassified-source-units: count=1 units=[internal/other]
     unclassified-target-units: count=0 units=[]

@@ -7,15 +7,12 @@ import (
 	"github.com/soulcodex/valado/internal/domain/policy"
 )
 
-type applicabilityIssue struct {
-	code    string
-	message string
-}
+type issueEmitter func(code, message string) error
 
 type applicability struct {
-	report    Report
-	issues    []applicabilityIssue
-	truncated bool
+	report     Report
+	issueCount int
+	truncated  bool
 }
 
 func assessApplicability(
@@ -25,7 +22,8 @@ func assessApplicability(
 	targets []policy.LogicalPath,
 	imports []domainanalysis.DependencyID,
 	limit int,
-) applicability {
+	emit issueEmitter,
+) (applicability, error) {
 	report := Report{
 		Components: make([]ComponentReport, 0, len(plan.Components())),
 		Overlaps: OverlapReport{
@@ -111,10 +109,15 @@ func assessApplicability(
 	}
 
 	var (
-		overlapTruncated bool
-		sourceTruncated  bool
-		targetTruncated  bool
-		tiedTruncated    bool
+		overlapTruncated    bool
+		sourceTruncated     bool
+		targetTruncated     bool
+		tiedTruncated       bool
+		inferredTruncated   bool
+		declaredTruncated   bool
+		observedTruncated   bool
+		dormantTruncated    bool
+		undeclaredTruncated bool
 	)
 	report.Overlaps.Units, overlapTruncated = boundOverlaps(overlaps, limit)
 	report.Overlaps.Count = len(overlaps)
@@ -122,49 +125,61 @@ func assessApplicability(
 	report.Coverage.UnclassifiedTargetUnits, targetTruncated = boundUnits(unclassifiedTargets, limit)
 	report.Coverage.TiedSourceUnits, tiedTruncated = boundUnits(tiedSources, limit)
 
-	report.Contexts.Observed = sortedContextValues(observedContexts)
+	observed := sortedContextValues(observedContexts)
+	report.Contexts.ObservedCount, report.Contexts.Observed, observedTruncated =
+		boundContextValues(observed, limit)
+	var undeclared []policy.ContextValue
 	if plan.Contexts().IsDeclared() {
+		declared := plan.Contexts().Values()
+		dormant := dormantContexts(plan.Contexts(), observed)
+		undeclared = undeclaredContexts(plan.Contexts(), observed)
 		report.Contexts.Mode = ContextModeDeclared
-		report.Contexts.Declared = plan.Contexts().Values()
+		report.Contexts.DeclaredCount, report.Contexts.Declared, declaredTruncated =
+			boundContextNames(declared, limit)
+		report.Contexts.DormantCount, report.Contexts.Dormant, dormantTruncated =
+			boundContextNames(dormant, limit)
+		report.Contexts.UndeclaredCount, report.Contexts.Undeclared, undeclaredTruncated =
+			boundContextValues(undeclared, limit)
 		report.Contexts.Inferred = []policy.ContextValue{}
-		report.Contexts.Dormant = dormantContexts(plan.Contexts(), report.Contexts.Observed)
-		report.Contexts.Undeclared = undeclaredContexts(plan.Contexts(), report.Contexts.Observed)
 	} else {
 		report.Contexts.Mode = ContextModeInferred
-		report.Contexts.Inferred = append([]policy.ContextValue{}, report.Contexts.Observed...)
+		report.Contexts.InferredCount, report.Contexts.Inferred, inferredTruncated =
+			boundContextValues(observed, limit)
 	}
 
-	issues := make([]applicabilityIssue, 0)
+	issueCount := 0
+	emitIssue := func(code, message string) error {
+		issueCount++
+		return emit(code, message)
+	}
 	for range unclassifiedSources {
-		issues = append(issues, applicabilityIssue{
-			code:    codeUnclassifiedFirstPartyUnit,
-			message: messageUnclassifiedFirstPartyUnit,
-		})
+		if err := emitIssue(codeUnclassifiedFirstPartyUnit, messageUnclassifiedFirstPartyUnit); err != nil {
+			return applicability{}, err
+		}
 	}
 	for range unclassifiedTargets {
-		issues = append(issues, applicabilityIssue{
-			code:    codeUnclassifiedFirstPartyTarget,
-			message: messageUnclassifiedFirstPartyTarget,
-		})
+		if err := emitIssue(codeUnclassifiedFirstPartyTarget, messageUnclassifiedFirstPartyTarget); err != nil {
+			return applicability{}, err
+		}
 	}
 	for range tiedSources {
-		issues = append(issues, applicabilityIssue{
-			code:    codePriorityTie,
-			message: messagePriorityTie,
-		})
+		if err := emitIssue(codePriorityTie, messagePriorityTie); err != nil {
+			return applicability{}, err
+		}
 	}
-	for range report.Contexts.Undeclared {
-		issues = append(issues, applicabilityIssue{
-			code:    codeUndeclaredContext,
-			message: messageUndeclaredContext,
-		})
+	for range undeclared {
+		if err := emitIssue(codeUndeclaredContext, messageUndeclaredContext); err != nil {
+			return applicability{}, err
+		}
 	}
 
 	return applicability{
-		report:    report,
-		issues:    issues,
-		truncated: overlapTruncated || sourceTruncated || targetTruncated || tiedTruncated,
-	}
+		report:     report,
+		issueCount: issueCount,
+		truncated: overlapTruncated || sourceTruncated || targetTruncated || tiedTruncated ||
+			inferredTruncated || declaredTruncated || observedTruncated ||
+			dormantTruncated || undeclaredTruncated,
+	}, nil
 }
 
 func boundUnits(units []policy.LogicalPath, limit int) (UnitList, bool) {
@@ -195,6 +210,36 @@ func boundOverlaps(overlaps []OverlapUnit, limit int) ([]OverlapUnit, bool) {
 		})
 	}
 	return bounded, truncated
+}
+
+func boundContextValues(
+	values []policy.ContextValue,
+	limit int,
+) (int, []policy.ContextValue, bool) {
+	sort.Slice(values, func(i, j int) bool {
+		return values[i].String() < values[j].String()
+	})
+	total := len(values)
+	truncated := total > limit
+	if truncated {
+		values = values[:limit]
+	}
+	return total, append([]policy.ContextValue{}, values...), truncated
+}
+
+func boundContextNames(
+	values []policy.ContextName,
+	limit int,
+) (int, []policy.ContextName, bool) {
+	sort.Slice(values, func(i, j int) bool {
+		return values[i].String() < values[j].String()
+	})
+	total := len(values)
+	truncated := total > limit
+	if truncated {
+		values = values[:limit]
+	}
+	return total, append([]policy.ContextName{}, values...), truncated
 }
 
 func sortedContextValues(values map[string]policy.ContextValue) []policy.ContextValue {
