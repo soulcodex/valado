@@ -596,3 +596,58 @@ func TestEvaluatorPermutationsProduceSameVerdicts(t *testing.T) {
 		}
 	}
 }
+
+func TestEvaluatorDecisionCarriesFactsUsed(t *testing.T) {
+	plan := mustPlan(t,
+		[]policy.Component{
+			mustPathComponent(t, "app", "internal/app/**"),
+			mustPathComponent(t, "domain", "internal/domain/**"),
+			mustPathComponent(t, "infra", "internal/app/infra/**"),
+			mustExactComponent(t, "legacy", "example.com/legacy"),
+		},
+		[]policy.Rule{
+			mustRule(t, "app-deps", "app", 0, policy.RuleKindStandard, nil, nil),
+		},
+		[]policy.Exception{
+			mustExceptionWithID(t, "app-legacy", "app", "example.com/legacy", "2027-01-31"),
+		},
+	)
+	evaluator := analysis.NewEvaluator(plan, evaluatorNow)
+	source := evaluator.SelectSource(mustLogicalPath(t, "internal/app/service"))
+
+	denied := evaluator.DecideWithCapability(source, mustEdge(t,
+		"internal/app/service", analysis.DependencyProject,
+		"example.com/module/internal/app/infra/db", "internal/app/infra/db"), nil)
+	if denied.Verdict() != analysis.EdgeDenied {
+		t.Fatalf("denied verdict = %v", denied.Verdict())
+	}
+	targets := denied.MatchedTargets()
+	if len(targets) != 2 || targets[0].String() != "app" || targets[1].String() != "infra" {
+		t.Fatalf("matched targets = %v, want [app infra]", targets)
+	}
+	if _, ok := denied.Exception(); ok {
+		t.Fatal("denied decision reported an exception")
+	}
+	if _, ok := denied.Capability(); ok {
+		t.Fatal("ordinary decision reported a capability")
+	}
+
+	excepted := evaluator.DecideWithCapability(source, mustEdge(t,
+		"internal/app/service", analysis.DependencyExternal, "example.com/legacy", ""), nil)
+	if excepted.Verdict() != analysis.EdgeAllowed {
+		t.Fatalf("exception verdict = %v", excepted.Verdict())
+	}
+	exception, ok := excepted.Exception()
+	if !ok || exception.ID().String() != "app-legacy" || exception.ExpiresOn() != "2027-01-31" {
+		t.Fatalf("exception = %+v, %v", exception, ok)
+	}
+	unclassified := evaluator.DecideWithCapability(source, mustEdge(t,
+		"internal/app/service", analysis.DependencyProject,
+		"example.com/module/internal/other", "internal/other"), nil)
+	if unclassified.Verdict() != analysis.EdgeUnclassifiedTarget {
+		t.Fatalf("unclassified verdict = %v", unclassified.Verdict())
+	}
+	if targets := unclassified.MatchedTargets(); len(targets) != 0 {
+		t.Fatalf("unclassified targets = %v, want none", targets)
+	}
+}

@@ -17,6 +17,56 @@ const (
 	EdgeUnclassifiedTarget
 )
 
+func (v EdgeVerdict) String() string {
+	switch v {
+	case EdgeAllowed:
+		return "allowed"
+	case EdgeDenied:
+		return "denied"
+	case EdgeUnclassifiedTarget:
+		return "unclassified-target"
+	default:
+		return "unknown"
+	}
+}
+
+// EdgeDecision carries the verdict and the policy facts used to reach it.
+// Callers that only need the verdict may use EdgeVerdict, while explainability
+// evidence reads the same decision without re-evaluating policy.
+type EdgeDecision struct {
+	verdict        EdgeVerdict
+	matchedTargets []policy.ComponentName
+	capability     *policy.Capability
+	exception      *policy.Exception
+}
+
+func (d EdgeDecision) Verdict() EdgeVerdict { return d.verdict }
+
+// MatchedTargets returns the declared path components that classified a project
+// target, or the exact-import component that classified an external
+// dependency, in canonical component-name order.
+func (d EdgeDecision) MatchedTargets() []policy.ComponentName {
+	return append([]policy.ComponentName(nil), d.matchedTargets...)
+}
+
+// Capability returns the first capability, in canonical name order, whose
+// package governed this edge. Its presence distinguishes capability evaluation
+// from ordinary permission evaluation.
+func (d EdgeDecision) Capability() (policy.Capability, bool) {
+	if d.capability == nil {
+		return policy.Capability{}, false
+	}
+	return *d.capability, true
+}
+
+// Exception returns the active exact exception that allowed the edge.
+func (d EdgeDecision) Exception() (policy.Exception, bool) {
+	if d.exception == nil {
+		return policy.Exception{}, false
+	}
+	return *d.exception, true
+}
+
 // SourceDecision is the deterministic source-rule selection for one unit.
 type SourceDecision struct {
 	rule       policy.Rule
@@ -270,35 +320,46 @@ func (e *Evaluator) EvaluateWithCapability(
 	edge DependencyEdge,
 	uses []CapabilityUse,
 ) EdgeVerdict {
+	return e.DecideWithCapability(source, edge, uses).Verdict()
+}
+
+// DecideWithCapability classifies one edge and retains the typed facts used by
+// the verdict so callers can explain the same decision without approximating it.
+func (e *Evaluator) DecideWithCapability(
+	source SourceDecision,
+	edge DependencyEdge,
+	uses []CapabilityUse,
+) EdgeDecision {
 	rule, ok := source.Rule()
 	if !ok {
-		return EdgeDenied
+		return EdgeDecision{verdict: EdgeDenied}
 	}
 	capabilities := e.capabilitiesForEdge(rule, edge)
 	if len(capabilities) == 0 {
-		return e.evaluateOrdinary(source, edge)
+		return e.decideOrdinary(source, edge)
 	}
-	return e.evaluateCapabilityEdge(edge, capabilities, uses)
+	return e.decideCapabilityEdge(edge, capabilities, uses)
 }
 
-func (e *Evaluator) evaluateOrdinary(source SourceDecision, edge DependencyEdge) EdgeVerdict {
+func (e *Evaluator) decideOrdinary(source SourceDecision, edge DependencyEdge) EdgeDecision {
 	rule, ok := source.Rule()
 	if !ok {
-		return EdgeDenied
+		return EdgeDecision{verdict: EdgeDenied}
 	}
 	allow := rule.Allow()
 	kinds := allow.Kinds()
 	allowed := false
+	var matched []policy.ComponentName
 
 	switch edge.Dependency().Kind() {
 	case DependencyProject:
 		targetUnit, ok := edge.TargetUnit()
 		if !ok {
-			return EdgeDenied
+			return EdgeDecision{verdict: EdgeDenied}
 		}
-		matched := e.TargetComponents(targetUnit)
+		matched = e.TargetComponents(targetUnit)
 		if len(matched) == 0 {
-			return EdgeUnclassifiedTarget
+			return EdgeDecision{verdict: EdgeUnclassifiedTarget}
 		}
 		if e.targetAllowed(rule, matched) && kindFilterAllows(kinds, DependencyProject) {
 			allowed = true
@@ -306,6 +367,7 @@ func (e *Evaluator) evaluateOrdinary(source SourceDecision, edge DependencyEdge)
 	case DependencyExternal:
 		component, ok := e.ImportComponent(edge.Dependency().ID())
 		if ok {
+			matched = []policy.ComponentName{component}
 			_, permitted := e.allowedComponents[rule.ID().String()][component.String()]
 			allowed = permitted && kindFilterAllows(kinds, DependencyExternal)
 		}
@@ -314,12 +376,16 @@ func (e *Evaluator) evaluateOrdinary(source SourceDecision, edge DependencyEdge)
 	}
 
 	if allowed {
-		return EdgeAllowed
+		return EdgeDecision{verdict: EdgeAllowed, matchedTargets: matched}
 	}
-	if e.hasActiveException(rule.From(), edge.Dependency()) {
-		return EdgeAllowed
+	if exception, ok := e.activeException(rule.From(), edge.Dependency()); ok {
+		return EdgeDecision{
+			verdict:        EdgeAllowed,
+			matchedTargets: matched,
+			exception:      &exception,
+		}
 	}
-	return EdgeDenied
+	return EdgeDecision{verdict: EdgeDenied, matchedTargets: matched}
 }
 
 func (e *Evaluator) capabilitiesForEdge(rule policy.Rule, edge DependencyEdge) []policy.Capability {
@@ -348,22 +414,25 @@ func (e *Evaluator) EdgeCapability(rule policy.Rule, edge DependencyEdge) (polic
 	return matched[0], true
 }
 
-func (e *Evaluator) evaluateCapabilityEdge(
+func (e *Evaluator) decideCapabilityEdge(
 	edge DependencyEdge,
 	capabilities []policy.Capability,
 	uses []CapabilityUse,
-) EdgeVerdict {
+) EdgeDecision {
+	matched := e.edgeTargetComponents(edge)
+	capability := capabilities[0]
+	decision := EdgeDecision{
+		verdict:        EdgeDenied,
+		matchedTargets: matched,
+		capability:     &capability,
+	}
 	if !e.capabilityTargetMatchesEdge(edge, capabilities) {
-		if edge.Dependency().Kind() == DependencyProject {
-			targetUnit, ok := edge.TargetUnit()
-			if !ok {
-				return EdgeDenied
-			}
-			if len(e.TargetComponents(targetUnit)) == 0 {
-				return EdgeUnclassifiedTarget
+		if edge.Dependency().Kind() == DependencyProject && len(matched) == 0 {
+			if _, ok := edge.TargetUnit(); ok {
+				decision.verdict = EdgeUnclassifiedTarget
 			}
 		}
-		return EdgeDenied
+		return decision
 	}
 
 	qualifying := false
@@ -372,17 +441,33 @@ func (e *Evaluator) evaluateCapabilityEdge(
 			continue
 		}
 		if use.Kind() != CapabilityObjectFunction {
-			return EdgeDenied
+			return decision
 		}
 		if !capabilityDeclares(capabilities, use.Name()) {
-			return EdgeDenied
+			return decision
 		}
 		qualifying = true
 	}
 	if !qualifying {
-		return EdgeDenied
+		return decision
 	}
-	return EdgeAllowed
+	decision.verdict = EdgeAllowed
+	return decision
+}
+
+func (e *Evaluator) edgeTargetComponents(edge DependencyEdge) []policy.ComponentName {
+	switch edge.Dependency().Kind() {
+	case DependencyProject:
+		targetUnit, ok := edge.TargetUnit()
+		if ok {
+			return e.TargetComponents(targetUnit)
+		}
+	case DependencyExternal:
+		if component, ok := e.ImportComponent(edge.Dependency().ID()); ok {
+			return []policy.ComponentName{component}
+		}
+	}
+	return nil
 }
 
 func (e *Evaluator) capabilityTargetMatchesEdge(
@@ -441,16 +526,19 @@ func (e *Evaluator) targetAllowed(rule policy.Rule, matched []policy.ComponentNa
 	return false
 }
 
-func (e *Evaluator) hasActiveException(source policy.ComponentName, dependency Dependency) bool {
+func (e *Evaluator) activeException(
+	source policy.ComponentName,
+	dependency Dependency,
+) (policy.Exception, bool) {
 	for _, exception := range e.exceptions {
 		if exception.Source() != source {
 			continue
 		}
 		if exception.Dependency().String() == dependency.ID().String() {
-			return true
+			return exception, true
 		}
 	}
-	return false
+	return policy.Exception{}, false
 }
 
 func kindFilterAllows(kinds []policy.AllowedKind, dependency DependencyKind) bool {

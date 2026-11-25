@@ -8,6 +8,7 @@ import (
 
 	checkapp "github.com/soulcodex/valado/internal/application/check"
 	"github.com/soulcodex/valado/internal/application/configcheck"
+	"github.com/soulcodex/valado/internal/application/explain"
 	"github.com/soulcodex/valado/internal/application/policydiff"
 	"github.com/soulcodex/valado/internal/application/port"
 	"github.com/spf13/cobra"
@@ -43,17 +44,25 @@ type PolicyDiffRenderer interface {
 	RenderDiff(io.Writer, policydiff.Result) error
 }
 
+// ExplainRenderer renders one completed explain result.
+type ExplainRenderer interface {
+	RenderExplain(io.Writer, explain.Result) error
+}
+
 // Command adapts application use cases and rendering to the CLI.
 type Command struct {
 	configCheck *configcheck.ConfigCheck
 	check       *checkapp.Check
 	policyDiff  *policydiff.Diff
+	explain     *explain.Explain
 	configText  ConfigCheckRenderer
 	configJSON  ConfigCheckRenderer
 	checkText   CheckRenderer
 	checkJSON   CheckRenderer
 	diffText    PolicyDiffRenderer
 	diffJSON    PolicyDiffRenderer
+	explainText ExplainRenderer
+	explainJSON ExplainRenderer
 	exitCode    int
 }
 
@@ -63,20 +72,25 @@ func New(
 	configChecker *configcheck.ConfigCheck,
 	checker *checkapp.Check,
 	policyDiffer *policydiff.Diff,
+	findingExplainer *explain.Explain,
 	configText, configJSON ConfigCheckRenderer,
 	checkText, checkJSON CheckRenderer,
 	diffText, diffJSON PolicyDiffRenderer,
+	explainText, explainJSON ExplainRenderer,
 ) *Command {
 	return &Command{
 		configCheck: configChecker,
 		check:       checker,
 		policyDiff:  policyDiffer,
+		explain:     findingExplainer,
 		configText:  configText,
 		configJSON:  configJSON,
 		checkText:   checkText,
 		checkJSON:   checkJSON,
 		diffText:    diffText,
 		diffJSON:    diffJSON,
+		explainText: explainText,
+		explainJSON: explainJSON,
 	}
 }
 
@@ -136,6 +150,21 @@ func (c *Command) rootCommand() *cobra.Command {
 	dependencyCheck.Flags().String("config", "", "policy file relative to the repository root")
 	dependencyCheck.Flags().String("format", "text", "output format: text or json")
 
+	findingExplain := &cobra.Command{
+		Use:   "explain <finding-id> [root]",
+		Short: "Explain one stable finding by replaying the full analysis",
+		Long: "Re-run the complete direct-dependency analysis and explain one stable finding ID.\n\n" +
+			"The finding ID never narrows the analyzed repository, packages, or edges. " +
+			"Malformed finding IDs, an unsupported format, or bad arguments exit 2. " +
+			"A completed run that does not observe the finding returns finding-not-observed " +
+			"as incomplete and exits 1.\n\n" +
+			"For scripts and CI, use --format json. Text output is for people.",
+		Args: explainArguments,
+		RunE: c.runExplain,
+	}
+	findingExplain.Flags().String("config", "", "policy file relative to the repository root")
+	findingExplain.Flags().String("format", "text", "output format: text or json")
+
 	policy := &cobra.Command{
 		Use:   "policy",
 		Short: "Compare policy manifests",
@@ -159,6 +188,7 @@ func (c *Command) rootCommand() *cobra.Command {
 
 	root.AddCommand(config)
 	root.AddCommand(dependencyCheck)
+	root.AddCommand(findingExplain)
 	root.AddCommand(policy)
 	return root
 }
@@ -206,6 +236,42 @@ func (c *Command) runCheck(command *cobra.Command, args []string) error {
 	}
 	if err := renderer.RenderCheck(command.OutOrStdout(), result); err != nil {
 		return fmt.Errorf("%w: render check result", errOutput)
+	}
+	if result.State().IsNonPass() {
+		c.exitCode = exitNonPass
+	}
+	return nil
+}
+
+func (c *Command) runExplain(command *cobra.Command, args []string) error {
+	format, err := command.Flags().GetString("format")
+	if err != nil || (format != "text" && format != "json") {
+		return errInvalidInvocation
+	}
+	configFile, err := command.Flags().GetString("config")
+	if err != nil {
+		return errInvalidInvocation
+	}
+	request := explain.Request{
+		FindingID: args[0],
+		Config:    configFile,
+	}
+	if len(args) == 2 {
+		request.Root = args[1]
+	}
+	renderer := c.explainText
+	if format == "json" {
+		renderer = c.explainJSON
+	}
+	result, err := c.explain.Explain(command.Context(), request)
+	if err != nil {
+		if errors.Is(err, port.ErrInvalidInvocation) {
+			return errInvalidInvocation
+		}
+		return fmt.Errorf("%w: explain finding", errExecution)
+	}
+	if err := renderer.RenderExplain(command.OutOrStdout(), result); err != nil {
+		return fmt.Errorf("%w: render explain result", errOutput)
 	}
 	if result.State().IsNonPass() {
 		c.exitCode = exitNonPass
@@ -297,6 +363,16 @@ func noArguments(_ *cobra.Command, args []string) error {
 
 func checkArguments(_ *cobra.Command, args []string) error {
 	if len(args) > 1 {
+		return errInvalidInvocation
+	}
+	return nil
+}
+
+func explainArguments(_ *cobra.Command, args []string) error {
+	if len(args) < 1 || len(args) > 2 || args[0] == "" {
+		return errInvalidInvocation
+	}
+	if len(args) == 2 && args[1] == "" {
 		return errInvalidInvocation
 	}
 	return nil

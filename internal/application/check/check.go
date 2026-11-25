@@ -47,55 +47,89 @@ func New(dependencies Dependencies) (*Check, error) {
 
 // Check completes one read-only dependency policy evaluation.
 func (c *Check) Check(ctx context.Context, request port.Request) (Result, error) {
+	execution, err := c.execute(ctx, request, nil)
+	return execution.Result(), err
+}
+
+// Observe completes the same full dependency policy evaluation as Check and
+// retains the canonical observation for one requested finding ID. The finding ID
+// never narrows the target, analysis request, adapter scope, or verifier run.
+func (c *Check) Observe(
+	ctx context.Context,
+	request port.Request,
+	target domainanalysis.FindingID,
+) (Execution, error) {
+	if target.IsZero() {
+		return Execution{}, fmt.Errorf("observed finding id must not be zero")
+	}
+	return c.execute(ctx, request, &target)
+}
+
+func (c *Check) execute(
+	ctx context.Context,
+	request port.Request,
+	target *domainanalysis.FindingID,
+) (Execution, error) {
 	at := time.Now()
-	target, failure := c.targets.ResolveRead(ctx, request)
+	repositoryTarget, failure := c.targets.ResolveRead(ctx, request)
 	if failure != nil {
-		return baselineForFailure(*failure)
+		return executionForResult(baselineForFailure(*failure))
 	}
 
-	plan, failure := c.manifests.Compile(ctx, target, at)
+	plan, failure := c.manifests.Compile(ctx, repositoryTarget, at)
 	if failure != nil {
-		return baselineForFailure(*failure)
+		return executionForResult(baselineForFailure(*failure))
 	}
 
 	capabilities, err := c.adapter.Describe(ctx)
 	if err != nil {
-		return c.descriptionIncomplete(target)
+		return executionForResult(c.descriptionIncomplete(repositoryTarget))
 	}
 	identity := capabilities.Identity()
 
 	if err := ctx.Err(); err != nil {
-		return c.analysisIncomplete(target, plan, identity)
+		return executionForResult(c.analysisIncomplete(repositoryTarget, plan, identity))
 	}
 	if len(plan.Capabilities()) > 0 && !capabilities.CapabilityResolution() {
-		return c.capabilityUnavailable(target, plan, identity)
+		return executionForResult(c.capabilityUnavailable(repositoryTarget, plan, identity))
 	}
 
 	requests, err := capabilityRequests(plan)
 	if err != nil {
-		return c.analysisIncomplete(target, plan, identity)
+		return executionForResult(c.analysisIncomplete(repositoryTarget, plan, identity))
 	}
-	analysisRequest, err := domainanalysis.NewAnalysisRequest(target, plan.Hash(), requests)
+	analysisRequest, err := domainanalysis.NewAnalysisRequest(repositoryTarget, plan.Hash(), requests)
 	if err != nil {
-		return c.analysisIncomplete(target, plan, identity)
+		return executionForResult(c.analysisIncomplete(repositoryTarget, plan, identity))
 	}
 	evaluator := domainanalysis.NewEvaluator(plan, at)
-	evaluation := newEvaluation(plan, identity)
+	evaluation := newEvaluation(plan, identity, target)
 	verifier, err := appanalysis.NewVerifier(
 		appanalysis.Options{QueueLimit: verifierQueueLimit},
 		evaluation.consume(evaluator),
 	)
 	if err != nil {
-		return c.analysisIncomplete(target, plan, identity)
+		return executionForResult(c.analysisIncomplete(repositoryTarget, plan, identity))
 	}
 	summary, err := verifier.Verify(ctx, c.adapter, analysisRequest)
 	if err != nil {
-		return c.analysisIncomplete(target, plan, identity)
+		return executionForResult(c.analysisIncomplete(repositoryTarget, plan, identity))
 	}
 	if err := evaluation.assessCapabilities(evaluator); err != nil {
-		return c.analysisIncomplete(target, plan, identity)
+		return executionForResult(c.analysisIncomplete(repositoryTarget, plan, identity))
 	}
-	return evaluation.finish(target, plan, summary)
+	result, err := evaluation.finish(repositoryTarget, plan, summary)
+	if err != nil {
+		return Execution{}, err
+	}
+	return Execution{result: result, observation: evaluation.observation}, nil
+}
+
+func executionForResult(result Result, err error) (Execution, error) {
+	if err != nil {
+		return Execution{}, err
+	}
+	return Execution{result: result}, nil
 }
 
 func baselineForFailure(failure port.Failure) (Result, error) {
@@ -243,9 +277,15 @@ type evaluation struct {
 	capabilityUses     map[string][]domainanalysis.CapabilityUse
 	retained           *retainedFindings
 	counts             domainanalysis.ResultCounts
+	target             *domainanalysis.FindingID
+	observation        *Observation
 }
 
-func newEvaluation(plan policy.PolicyPlan, identity domainanalysis.AdapterIdentity) *evaluation {
+func newEvaluation(
+	plan policy.PolicyPlan,
+	identity domainanalysis.AdapterIdentity,
+	target *domainanalysis.FindingID,
+) *evaluation {
 	return &evaluation{
 		plan:             plan,
 		identity:         identity,
@@ -253,6 +293,7 @@ func newEvaluation(plan policy.PolicyPlan, identity domainanalysis.AdapterIdenti
 		observedContexts: make(map[string]struct{}),
 		capabilityUses:   make(map[string][]domainanalysis.CapabilityUse),
 		retained:         newRetainedFindings(plan.Limits().MaxFindings()),
+		target:           target,
 	}
 }
 
@@ -312,6 +353,7 @@ func (e *evaluation) sourceDecision(
 	}
 	decision := evaluator.SelectSource(unit)
 	e.decisions[key] = decision
+	explanation := e.sourceExplanation(evaluator, unit, decision)
 	if decision.Tied() {
 		sourceUnit := unit
 		finding, err := e.semantic(
@@ -325,7 +367,7 @@ func (e *evaluation) sourceDecision(
 			return domainanalysis.SourceDecision{}, err
 		}
 		e.counts.InvalidPolicy++
-		e.retained.add(finding)
+		e.add(finding, explanation)
 		return decision, nil
 	}
 	if _, ok := decision.Rule(); !ok {
@@ -340,16 +382,20 @@ func (e *evaluation) sourceDecision(
 			return domainanalysis.SourceDecision{}, err
 		}
 		e.counts.Violations++
-		e.retained.add(finding)
+		e.add(finding, explanation)
 		return decision, nil
 	}
-	if err := e.observeContext(decision); err != nil {
+	if err := e.observeContext(evaluator, unit, decision); err != nil {
 		return domainanalysis.SourceDecision{}, err
 	}
 	return decision, nil
 }
 
-func (e *evaluation) observeContext(decision domainanalysis.SourceDecision) error {
+func (e *evaluation) observeContext(
+	evaluator *domainanalysis.Evaluator,
+	unit policy.LogicalPath,
+	decision domainanalysis.SourceDecision,
+) error {
 	value, ok := decision.Context()
 	if !ok {
 		return nil
@@ -372,8 +418,11 @@ func (e *evaluation) observeContext(decision domainanalysis.SourceDecision) erro
 	if err != nil {
 		return err
 	}
+	explanation := e.sourceExplanation(evaluator, unit, decision)
+	context := contextExplanation(e.plan, value)
+	explanation.context = &context
 	e.counts.Violations++
-	e.retained.add(finding)
+	e.add(finding, explanation)
 	return nil
 }
 
@@ -406,43 +455,28 @@ func (e *evaluation) evaluateEdge(
 	if context, ok := source.Context(); ok {
 		subjectInput.Context = &context
 	}
-	if capability, ok := evaluator.EdgeCapability(rule, edge); ok {
+	uses := e.capabilityUses[capabilityUseKey(edge.SourceUnit(), edge.Dependency().ID().String())]
+	decision := evaluator.DecideWithCapability(source, edge, uses)
+	if capability, ok := decision.Capability(); ok {
 		name := capability.Name()
 		subjectInput.Capability = &name
 	}
 	subject := domainanalysis.NewSubject(subjectInput)
 
-	uses := e.capabilityUses[capabilityUseKey(edge.SourceUnit(), edge.Dependency().ID().String())]
-	switch evaluator.EvaluateWithCapability(source, edge, uses) {
-	case domainanalysis.EdgeAllowed:
-		return nil
-	case domainanalysis.EdgeUnclassifiedTarget:
-		finding, err := e.violation(
-			codeUnclassifiedFirstPartyTarget,
-			messageUnclassifiedFirstPartyTarget,
-			subject,
-			location,
-		)
-		if err != nil {
-			return err
-		}
-		e.counts.Violations++
-		e.retained.add(finding)
-		return nil
-	default:
-		finding, err := e.violation(
-			codeDependencyNotAllowed,
-			messageDependencyNotAllowed,
-			subject,
-			location,
-		)
-		if err != nil {
-			return err
-		}
-		e.counts.Violations++
-		e.retained.add(finding)
+	if decision.Verdict() == domainanalysis.EdgeAllowed {
 		return nil
 	}
+	code, message := codeDependencyNotAllowed, messageDependencyNotAllowed
+	if decision.Verdict() == domainanalysis.EdgeUnclassifiedTarget {
+		code, message = codeUnclassifiedFirstPartyTarget, messageUnclassifiedFirstPartyTarget
+	}
+	finding, err := e.violation(code, message, subject, location)
+	if err != nil {
+		return err
+	}
+	e.counts.Violations++
+	e.add(finding, e.edgeExplanation(evaluator, source, edge, decision))
+	return nil
 }
 
 func (e *evaluation) evaluateDiagnostic(diagnostic domainanalysis.Diagnostic) error {
@@ -461,7 +495,7 @@ func (e *evaluation) evaluateDiagnostic(diagnostic domainanalysis.Diagnostic) er
 		return err
 	}
 	e.counts.Incomplete++
-	e.retained.add(finding)
+	e.add(finding, Explanation{})
 	return nil
 }
 
@@ -506,6 +540,11 @@ func (e *evaluation) violation(
 	return e.semantic(domainanalysis.StateViolation, code, message, subject, location)
 }
 
+func (e *evaluation) add(finding domainanalysis.Finding, explanation Explanation) {
+	e.retained.add(finding)
+	e.observe(finding, explanation)
+}
+
 func (e *evaluation) assessCapabilities(evaluator *domainanalysis.Evaluator) error {
 	if len(e.plan.Capabilities()) == 0 || e.counts.Incomplete != 0 {
 		return nil
@@ -524,7 +563,7 @@ func (e *evaluation) assessCapabilities(evaluator *domainanalysis.Evaluator) err
 			return err
 		}
 		e.counts.InvalidPolicy++
-		e.retained.add(finding)
+		e.add(finding, Explanation{})
 	}
 	return nil
 }

@@ -242,6 +242,54 @@ available, so it is rendered as the same safe baseline incomplete result. Baseli
 only fixed safe state, code, message, and logical location. A pass has no findings and no accepted
 edge trace.
 
+## Explain result contract
+
+`valado explain <finding-id> [root] --config <file>` requires exactly `f1_` followed by 64
+lowercase hexadecimal characters. The ID is parsed before target resolution; malformed syntax,
+wrong argument counts, and unsupported formats exit `2`. The command resolves its
+`RepositoryTarget` by the same rule as `check`, including explicit-root containment and non-root
+config discovery, then calls the same full check execution path. The ID never narrows the
+`AnalysisRequest`, files, packages, edges, adapter scope, or verifier run, and no saved result or
+cache is used.
+
+`ExplainResult` uses `apiVersion` `valado.soulcodex.link/v1alpha1` and `kind` `ExplainResult`. Its
+`result` is `violation`, `incomplete`, or `invalid-policy`; `policyHash` and repository-relative
+config provenance appear only when available. `summary` carries the exact counts of the full rerun
+and its `truncated` state. A no-match result adds one explain-level `incomplete` finding, so its
+summary count includes that fixed finding. `findings` is always an array.
+
+When the run completes with only ordinary violations and the requested ID is observed, `findings`
+contains exactly that finding and `explanation` carries its safe policy evidence. Observation
+happens before bounded finding retention, so a valid ID need not be among normally rendered
+findings. Equivalent duplicate IDs choose the deterministically earliest repository-relative
+location, independent of evidence order. The explanation object contains only applicable facts
+from the same evaluator decision:
+
+- `source` carries the source unit and matching declared components, plus observed context `value`,
+  `mode` (`inferred` or `declared`), and exact `declared` membership when applicable;
+- `rule` carries the selected rule ID, source component, priority, kind, allowed target
+  descriptions, and allowed kinds;
+- `target` carries the project target unit when present, dependency kind, and matching component
+  names;
+- `decision` carries the evaluator verdict (`allowed`, `denied`, or `unclassified-target`) and the
+  capability name, target, package, and functions when a capability governed the edge, or the
+  exception ID and expiry when an active exception applied.
+
+Inapplicable evidence is omitted. Capability and exception `reason`, `owner`, and `reference` text
+is never emitted because it can contain host paths. The result contains no accepted-edge trace, no
+other source-to-dependency pairing, no raw parser or adapter text, and no absolute path.
+
+If the same full run is blocked by `invalid-policy` or `incomplete` evidence, the established
+`invalid-policy`, then `incomplete`, then `violation` precedence is preserved, the result carries
+the relevant retained blocking evidence, and no explanation is synthesized from partial or invalid
+analysis. If the run completes safely without the requested ID, including because the policy hash
+changed or the source finding disappeared, the result is `incomplete` with a fixed
+`finding-not-observed` finding that deliberately has no stable ID. Both cases exit `1`; explain
+never claims a stale finding passed.
+
+JSON is the machine contract and is written as RFC 8785 canonical JSON with one trailing newline.
+Text renders the same typed result, and help directs agents, CI, and scripts to JSON.
+
 ## Ports
 
 Ports are owned by the application and sized to the consumer. Define an interface only when

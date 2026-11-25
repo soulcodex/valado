@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -54,11 +55,12 @@ limits: {max_findings: 10}
 `
 
 type checkResult struct {
-	APIVersion string `json:"apiVersion"`
-	Kind       string `json:"kind"`
-	Result     string `json:"result"`
-	PolicyHash string `json:"policyHash"`
-	Config     *struct {
+	APIVersion  string              `json:"apiVersion"`
+	Kind        string              `json:"kind"`
+	Result      string              `json:"result"`
+	PolicyHash  string              `json:"policyHash"`
+	Explanation *decodedExplanation `json:"explanation"`
+	Config      *struct {
 		Path string `json:"path"`
 	} `json:"config"`
 	Summary struct {
@@ -91,6 +93,44 @@ type checkResult struct {
 			Column int    `json:"column"`
 		} `json:"location"`
 	} `json:"findings"`
+}
+
+type decodedExplanation struct {
+	Source *struct {
+		Unit       string   `json:"unit"`
+		Components []string `json:"components"`
+		Context    *struct {
+			Value    string `json:"value"`
+			Mode     string `json:"mode"`
+			Declared *bool  `json:"declared"`
+		} `json:"context"`
+	} `json:"source"`
+	Rule *struct {
+		ID             string   `json:"id"`
+		Component      string   `json:"component"`
+		Priority       int      `json:"priority"`
+		Kind           string   `json:"kind"`
+		AllowedTargets []string `json:"allowedTargets"`
+		AllowedKinds   []string `json:"allowedKinds"`
+	} `json:"rule"`
+	Target *struct {
+		Unit       string   `json:"unit"`
+		Kind       string   `json:"kind"`
+		Components []string `json:"components"`
+	} `json:"target"`
+	Decision *struct {
+		Verdict    string `json:"verdict"`
+		Capability *struct {
+			Name      string   `json:"name"`
+			Target    string   `json:"target"`
+			Package   string   `json:"package"`
+			Functions []string `json:"functions"`
+		} `json:"capability"`
+		Exception *struct {
+			ID        string `json:"id"`
+			ExpiresOn string `json:"expiresOn"`
+		} `json:"exception"`
+	} `json:"decision"`
 }
 
 type decodedReport struct {
@@ -1388,5 +1428,403 @@ func TestPolicyDiffTextRendersTypedSemantics(t *testing.T) {
 	}
 	if strings.Contains(stdout, base) || strings.Contains(stdout, candidate) {
 		t.Fatalf("text exposed an absolute repository root: %s", stdout)
+	}
+}
+
+func explainFindingID(t *testing.T, output string) string {
+	t.Helper()
+	result := decodeResult(t, output)
+	if len(result.Findings) != 1 || result.Findings[0].ID == "" {
+		t.Fatalf("findings = %+v, want one stable finding", result.Findings)
+	}
+	return result.Findings[0].ID
+}
+
+func TestExplainReplaysFullAnalysisAndReturnsTargetedEvidence(t *testing.T) {
+	root := checkRepository(t, checkViolationManifest)
+	checkStatus, checkOutput, checkStderr := run(t, "check", root, "--format", "json")
+	if checkStatus != 1 || checkStderr != "" {
+		t.Fatalf("check status = %d, stderr = %q", checkStatus, checkStderr)
+	}
+	checkResult := decodeResult(t, checkOutput)
+	targetID := explainFindingID(t, checkOutput)
+
+	status, stdout, stderr := run(t, "explain", targetID, root, "--format", "json")
+	if status != 1 {
+		t.Fatalf("status = %d, want 1; stderr=%s stdout=%s", status, stderr, stdout)
+	}
+	if stderr != "" {
+		t.Fatalf("stderr = %q, want empty", stderr)
+	}
+	result := decodeResult(t, stdout)
+	if result.APIVersion != "valado.soulcodex.link/v1alpha1" ||
+		result.Kind != "ExplainResult" || result.Result != "violation" {
+		t.Fatalf("result envelope = %+v", result)
+	}
+	if result.PolicyHash != checkResult.PolicyHash || result.PolicyHash == "" {
+		t.Fatalf("policyHash = %q, want the check hash %q", result.PolicyHash, checkResult.PolicyHash)
+	}
+	if result.Config == nil || result.Config.Path != "valado.yaml" {
+		t.Fatalf("config = %+v, want valado.yaml", result.Config)
+	}
+	if result.Summary != checkResult.Summary {
+		t.Fatalf("summary = %+v, want the full check summary %+v", result.Summary, checkResult.Summary)
+	}
+	if len(result.Findings) != 1 || result.Findings[0].ID != targetID ||
+		result.Findings[0].Code != "dependency-not-allowed" {
+		t.Fatalf("findings = %+v", result.Findings)
+	}
+	explanation := result.Explanation
+	if explanation == nil {
+		t.Fatal("explanation is missing")
+	}
+	if explanation.Rule == nil || explanation.Rule.ID != "app-deps" ||
+		explanation.Rule.Component != "app" || explanation.Rule.Kind != "standard" {
+		t.Fatalf("rule = %+v", explanation.Rule)
+	}
+	if len(explanation.Rule.AllowedTargets) != 0 ||
+		len(explanation.Rule.AllowedKinds) != 1 ||
+		explanation.Rule.AllowedKinds[0] != "standard-library" {
+		t.Fatalf("rule permission surface = %+v", explanation.Rule)
+	}
+	if explanation.Target == nil || explanation.Target.Unit != "internal/domain" ||
+		explanation.Target.Kind != "project" ||
+		len(explanation.Target.Components) != 1 ||
+		explanation.Target.Components[0] != "domain" {
+		t.Fatalf("target = %+v", explanation.Target)
+	}
+	if explanation.Decision == nil || explanation.Decision.Verdict != "denied" {
+		t.Fatalf("decision = %+v", explanation.Decision)
+	}
+	if explanation.Source == nil || explanation.Source.Unit != "internal/app" ||
+		len(explanation.Source.Components) != 1 || explanation.Source.Components[0] != "app" {
+		t.Fatalf("source = %+v", explanation.Source)
+	}
+	for _, forbidden := range []string{root, "accepted", "accept", "reason", "owner", "reference"} {
+		if strings.Contains(stdout, forbidden) {
+			t.Fatalf("JSON contains forbidden evidence %q: %s", forbidden, stdout)
+		}
+	}
+
+	secondStatus, secondOutput, secondStderr := run(t, "explain", targetID, root, "--format", "json")
+	if secondStatus != 1 || secondStderr != "" {
+		t.Fatalf("second status = %d, stderr = %q", secondStatus, secondStderr)
+	}
+	if secondOutput != stdout {
+		t.Fatalf("explain JSON is not deterministic:\n%s\n%s", stdout, secondOutput)
+	}
+}
+
+func TestExplainTextRendersTheSameTypedEvidence(t *testing.T) {
+	root := checkRepository(t, checkViolationManifest)
+	_, checkOutput, _ := run(t, "check", root, "--format", "json")
+	targetID := explainFindingID(t, checkOutput)
+	status, stdout, stderr := run(t, "explain", targetID, root, "--format", "text")
+	if status != 1 {
+		t.Fatalf("status = %d, want 1; stderr=%s stdout=%s", status, stderr, stdout)
+	}
+	if stderr != "" {
+		t.Fatalf("stderr = %q, want empty", stderr)
+	}
+	for _, want := range []string{
+		"explain: violation\n",
+		"config: valado.yaml\n",
+		"summary: units=2 edges=2 violations=1",
+		"findings:\n- violation dependency-not-allowed: the dependency is not allowed\n",
+		"  id: " + targetID + "\n",
+		"  source: internal/app (app)\n",
+		"  dependency: example.com/app/internal/domain (project)\n",
+		"  rule: app-deps\n",
+		"explanation:\n",
+		"  source: internal/app components=[app]\n",
+		"  target: internal/domain kind=project components=[domain]\n",
+		"  decision: denied\n",
+	} {
+		if !strings.Contains(stdout, want) {
+			t.Fatalf("text output lacks %q:\n%s", want, stdout)
+		}
+	}
+	if strings.Contains(stdout, root) || strings.Contains(stdout, "accepted") {
+		t.Fatalf("text exposed unsafe evidence: %s", stdout)
+	}
+}
+
+func TestExplainNoMatchReturnsFindingNotObserved(t *testing.T) {
+	root := checkRepository(t, checkPassManifest)
+	targetID := "f1_" + strings.Repeat("0", 64)
+	status, stdout, stderr := run(t, "explain", targetID, root, "--format", "json")
+	if status != 1 {
+		t.Fatalf("status = %d, want 1; stderr=%s stdout=%s", status, stderr, stdout)
+	}
+	if stderr != "" {
+		t.Fatalf("stderr = %q, want empty", stderr)
+	}
+	result := decodeResult(t, stdout)
+	if result.Kind != "ExplainResult" || result.Result != "incomplete" {
+		t.Fatalf("result = %+v, want incomplete ExplainResult", result)
+	}
+	if result.Explanation != nil {
+		t.Fatal("no-match result synthesized an explanation")
+	}
+	if result.PolicyHash == "" || result.Config == nil || result.Config.Path != "valado.yaml" {
+		t.Fatalf("result lacks current provenance: %+v", result)
+	}
+	if result.Summary.Incomplete != 1 {
+		t.Fatalf("summary = %+v, want one explain-level incomplete finding", result.Summary)
+	}
+	if len(result.Findings) != 1 || result.Findings[0].Code != "finding-not-observed" ||
+		result.Findings[0].ID != "" || result.Findings[0].State != "incomplete" {
+		t.Fatalf("findings = %+v, want fixed finding-not-observed", result.Findings)
+	}
+	if strings.Contains(stdout, root) {
+		t.Fatalf("JSON exposed the absolute root: %s", stdout)
+	}
+}
+
+func TestExplainMalformedFindingIDAndArgumentsExitTwo(t *testing.T) {
+	root := checkRepository(t, checkPassManifest)
+	valid := "f1_" + strings.Repeat("0", 64)
+	for _, args := range [][]string{
+		{"explain"},
+		{"explain", "f1_" + strings.Repeat("0", 63), root},
+		{"explain", "f1_" + strings.Repeat("A", 64), root},
+		{"explain", "f2_" + strings.Repeat("0", 64), root},
+		{"explain", "not-a-finding", "/Users/example/secret"},
+		{"explain", valid, root, root},
+		{"explain", valid, root, "--format", "yaml"},
+		{"explain", valid, root, "--unknown=/Users/example/secret"},
+	} {
+		status, stdout, stderr := run(t, args...)
+		if status != 2 {
+			t.Fatalf("%v status = %d, want 2; stdout=%s stderr=%s", args, status, stdout, stderr)
+		}
+		if stdout != "" {
+			t.Fatalf("%v stdout = %q, want empty", args, stdout)
+		}
+		if stderr != "valado: invalid invocation\n" {
+			t.Fatalf("%v stderr = %q, want safe invocation error", args, stderr)
+		}
+		if strings.Contains(stderr, "/Users/example") {
+			t.Fatalf("%v stderr echoed user input: %q", args, stderr)
+		}
+	}
+}
+
+func TestExplainPreservesBlockingInvalidAndIncompleteEvidence(t *testing.T) {
+	valid := "f1_" + strings.Repeat("0", 64)
+
+	t.Run("invalid policy", func(t *testing.T) {
+		root := containedRepository(t, absoluteSelectorManifest)
+		status, stdout, stderr := run(t, "explain", valid, root, "--format", "json")
+		if status != 1 {
+			t.Fatalf("status = %d, want 1; stderr=%s stdout=%s", status, stderr, stdout)
+		}
+		result := decodeResult(t, stdout)
+		if result.Result != "invalid-policy" || result.Explanation != nil {
+			t.Fatalf("result = %+v, want invalid-policy without explanation", result)
+		}
+		if len(result.Findings) != 1 || result.Findings[0].Code != "invalid-selector" {
+			t.Fatalf("findings = %+v, want blocking invalid-selector", result.Findings)
+		}
+		if strings.Contains(stdout, "/absolute/private/root") || strings.Contains(stdout, root) {
+			t.Fatalf("JSON exposed unsafe policy evidence: %s", stdout)
+		}
+	})
+
+	t.Run("incomplete analysis", func(t *testing.T) {
+		root := t.TempDir()
+		writeFile(t, filepath.Join(root, "valado.yaml"), validManifest)
+		status, stdout, stderr := run(t, "explain", valid, root, "--format", "json")
+		if status != 1 {
+			t.Fatalf("status = %d, want 1; stderr=%s stdout=%s", status, stderr, stdout)
+		}
+		result := decodeResult(t, stdout)
+		if result.Result != "incomplete" || result.Explanation != nil {
+			t.Fatalf("result = %+v, want incomplete without explanation", result)
+		}
+		if len(result.Findings) == 0 {
+			t.Fatal("incomplete run emitted no blocking evidence")
+		}
+		for _, finding := range result.Findings {
+			if finding.Code == "finding-not-observed" {
+				t.Fatal("blocked run was misreported as a missing finding")
+			}
+		}
+	})
+}
+
+func TestExplainLineMoveRetainsIDAndSemanticChangeDoesNot(t *testing.T) {
+	root := checkRepository(t, checkViolationManifest)
+	_, checkOutput, _ := run(t, "check", root, "--format", "json")
+	original := decodeResult(t, checkOutput)
+	if len(original.Findings) != 1 {
+		t.Fatalf("findings = %+v", original.Findings)
+	}
+	targetID := original.Findings[0].ID
+	originalLine := original.Findings[0].Location.Line
+
+	source := filepath.Join(root, "internal", "app", "app.go")
+	data, err := os.ReadFile(source)
+	if err != nil {
+		t.Fatalf("ReadFile: %v", err)
+	}
+	writeFile(t, source, "\n\n"+string(data))
+
+	_, movedOutput, _ := run(t, "check", root, "--format", "json")
+	moved := decodeResult(t, movedOutput)
+	if len(moved.Findings) != 1 || moved.Findings[0].ID != targetID {
+		t.Fatalf("line move changed the finding ID: %+v", moved.Findings)
+	}
+	if moved.Findings[0].Location.Line != originalLine+2 {
+		t.Fatalf("line = %d, want %d", moved.Findings[0].Location.Line, originalLine+2)
+	}
+	status, stdout, stderr := run(t, "explain", targetID, root, "--format", "json")
+	if status != 1 || stderr != "" {
+		t.Fatalf("explain after line move status = %d, stderr = %q, stdout = %s", status, stderr, stdout)
+	}
+	if result := decodeResult(t, stdout); result.Result != "violation" ||
+		result.Findings[0].ID != targetID || result.Explanation == nil {
+		t.Fatalf("result after line move = %+v", result)
+	}
+
+	writeFile(t, filepath.Join(root, "valado.yaml"),
+		strings.Replace(checkViolationManifest, "id: app-deps", "id: app-deps-v2", 1))
+	_, changedOutput, _ := run(t, "check", root, "--format", "json")
+	changed := decodeResult(t, changedOutput)
+	if len(changed.Findings) != 1 || changed.Findings[0].ID == targetID {
+		t.Fatalf("semantic policy change did not change the finding ID: %+v", changed.Findings)
+	}
+	status, stdout, stderr = run(t, "explain", targetID, root, "--format", "json")
+	if status != 1 || stderr != "" {
+		t.Fatalf("stale explain status = %d, stderr = %q, stdout = %s", status, stderr, stdout)
+	}
+	stale := decodeResult(t, stdout)
+	if stale.Result != "incomplete" || stale.Explanation != nil ||
+		len(stale.Findings) != 1 || stale.Findings[0].Code != "finding-not-observed" {
+		t.Fatalf("stale result = %+v, want finding-not-observed", stale)
+	}
+
+	writeFile(t, filepath.Join(root, "internal", "app", "app.go"),
+		"package app\n\nfunc Run() string { return \"app\" }\n")
+	_, removedOutput, _ := run(t, "check", root, "--format", "json")
+	if removed := decodeResult(t, removedOutput); removed.Result != "pass" {
+		t.Fatalf("removed source did not pass: %+v", removed)
+	}
+	status, stdout, stderr = run(t, "explain", targetID, root, "--format", "json")
+	if status != 1 || stderr != "" {
+		t.Fatalf("removed explain status = %d, stderr = %q, stdout = %s", status, stderr, stdout)
+	}
+	if removed := decodeResult(t, stdout); removed.Result != "incomplete" ||
+		len(removed.Findings) != 1 || removed.Findings[0].Code != "finding-not-observed" {
+		t.Fatalf("removed result = %+v, want finding-not-observed", removed)
+	}
+}
+
+func requireGit(t *testing.T) {
+	t.Helper()
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git is unavailable")
+	}
+}
+
+func initGitRepository(t *testing.T, dir string) {
+	t.Helper()
+	command := exec.Command("git", "init", "--quiet", dir)
+	if output, err := command.CombinedOutput(); err != nil {
+		t.Fatalf("git init %q: %v\n%s", dir, err, output)
+	}
+}
+
+func TestExplainResolvesRootAndConfigOverridesLikeCheck(t *testing.T) {
+	requireGit(t)
+	root := checkRepository(t, checkViolationManifest)
+	initGitRepository(t, root)
+	writeFile(t, filepath.Join(root, "policies", "custom.yaml"), checkViolationManifest)
+
+	_, checkOutput, _ := run(t, "check", root, "--config", "policies/custom.yaml", "--format", "json")
+	targetID := explainFindingID(t, checkOutput)
+	status, stdout, stderr := run(
+		t, "explain", targetID, root, "--config", "policies/custom.yaml", "--format", "json",
+	)
+	if status != 1 || stderr != "" {
+		t.Fatalf("explicit root status = %d, stderr = %q, stdout = %s", status, stderr, stdout)
+	}
+	result := decodeResult(t, stdout)
+	if result.Config == nil || result.Config.Path != "policies/custom.yaml" {
+		t.Fatalf("explicit config = %+v", result.Config)
+	}
+
+	t.Chdir(filepath.Join(root, "internal"))
+	status, stdout, stderr = run(
+		t, "explain", targetID, "--config", "../policies/custom.yaml", "--format", "json",
+	)
+	if status != 1 || stderr != "" {
+		t.Fatalf("discovered root status = %d, stderr = %q, stdout = %s", status, stderr, stdout)
+	}
+	result = decodeResult(t, stdout)
+	if result.Config == nil || result.Config.Path != "policies/custom.yaml" {
+		t.Fatalf("discovered config = %+v", result.Config)
+	}
+	if result.Explanation == nil {
+		t.Fatal("non-root config discovery lost the explanation")
+	}
+
+	outside := t.TempDir()
+	outsideConfig := filepath.Join(outside, "outside.yaml")
+	writeFile(t, outsideConfig, checkViolationManifest)
+	relative, err := filepath.Rel(root, outsideConfig)
+	if err != nil {
+		t.Fatalf("Rel: %v", err)
+	}
+	status, stdout, stderr = run(
+		t, "explain", targetID, root, "--config", relative, "--format", "json",
+	)
+	if status != 1 || stderr != "" {
+		t.Fatalf("escaping config status = %d, stderr = %q, stdout = %s", status, stderr, stdout)
+	}
+	escaped := decodeResult(t, stdout)
+	if escaped.Result != "incomplete" || escaped.Explanation != nil {
+		t.Fatalf("escaping config result = %+v, want incomplete without explanation", escaped)
+	}
+	if len(escaped.Findings) == 0 || escaped.Findings[0].Code != "config-outside-root" {
+		t.Fatalf("escaping findings = %+v", escaped.Findings)
+	}
+	if strings.Contains(stdout, outside) || strings.Contains(stdout, root) {
+		t.Fatalf("JSON exposed an absolute path: %s", stdout)
+	}
+}
+
+func TestExplainCapabilityEvidenceOmitsFreeText(t *testing.T) {
+	manifest := strings.Replace(checkCapabilityManifest,
+		"reason: Invoke the contained entrypoint.", "reason: Private /Users/example/secret note.", 1)
+	manifest = strings.Replace(manifest, "owner: platform-team", "owner: platform-/Users/example/secret", 1)
+	root := capabilityCheckRepository(t, manifest)
+	writeFile(t, filepath.Join(root, "cmd", "main.go"), `package main
+
+import "example.com/app/internal/app"
+
+func main() { _ = app.Other() }
+`)
+	_, checkOutput, _ := run(t, "check", root, "--format", "json")
+	targetID := explainFindingID(t, checkOutput)
+	status, stdout, stderr := run(t, "explain", targetID, root, "--format", "json")
+	if status != 1 || stderr != "" {
+		t.Fatalf("status = %d, stderr = %q, stdout = %s", status, stderr, stdout)
+	}
+	result := decodeResult(t, stdout)
+	if result.Explanation == nil || result.Explanation.Decision == nil ||
+		result.Explanation.Decision.Capability == nil {
+		t.Fatalf("capability evidence = %+v", result.Explanation)
+	}
+	capability := result.Explanation.Decision.Capability
+	if capability.Name != "run-entrypoint" ||
+		capability.Package != "example.com/app/internal/app" ||
+		len(capability.Functions) != 1 || capability.Functions[0] != "Run" {
+		t.Fatalf("capability = %+v", capability)
+	}
+	for _, forbidden := range []string{"/Users/example/secret", "Private", "platform-"} {
+		if strings.Contains(stdout, forbidden) {
+			t.Fatalf("capability explanation exposed free text %q: %s", forbidden, stdout)
+		}
 	}
 }
