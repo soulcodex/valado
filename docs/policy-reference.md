@@ -12,6 +12,7 @@ symlink resolution; an outside path is incomplete, not accepted.
 
 The v1alpha1 manifest starts with the pinned modeline used by `valado init`:
 
+<!-- x-release-please-start-version -->
 ```yaml
 # yaml-language-server: $schema=https://raw.githubusercontent.com/soulcodex/valado/v0.1.0/schemas/valado.schema.json
 apiVersion: valado.soulcodex.link/v1alpha1
@@ -20,6 +21,7 @@ rules: []
 limits:
   max_findings: 100
 ```
+<!-- x-release-please-end -->
 
 The published schema is embedded in the binary and compiled as a local Draft
 2020-12 resource. Runtime validation never fetches the URL in the modeline.

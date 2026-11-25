@@ -53,7 +53,7 @@ func (h findingHeap) Less(i, j int) bool { return findingLess(h[j], h[i]) }
 func (h findingHeap) Swap(i, j int) { h[i], h[j] = h[j], h[i] }
 
 func (h *findingHeap) Push(value any) {
-	*h = append(*h, value.(Finding))
+	*h = append(*h, value.(Finding)) //nolint:forcetypeassert // findingHeap stores only Finding values.
 }
 
 func (h *findingHeap) Pop() any {

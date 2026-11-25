@@ -71,6 +71,8 @@ fields, and exact tested output.
 - [Documentation index](docs/ui/INDEX.md)
 - [Architecture](docs/dev/ARCHITECTURE.md) and
   [Go style and guides](docs/dev/CODE_STYLE_AND_GUIDES.md) for contributors
+- [CI and release process](docs/dev/CI_AND_RELEASE.md) for validation and
+  version pull requests
 
 ## License
 

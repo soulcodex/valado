@@ -208,7 +208,7 @@ func decodeReport(t *testing.T, output string) decodedReport {
 	return envelope.Report
 }
 
-const initModeline = "# yaml-language-server: $schema=https://raw.githubusercontent.com/soulcodex/valado/v0.1.0/schemas/valado.schema.json"
+const initModeline = "# yaml-language-server: $schema=https://raw.githubusercontent.com/soulcodex/valado/v0.1.0/schemas/valado.schema.json" // x-release-please-version
 
 func repositoryFiles(t *testing.T, root string) []string {
 	t.Helper()
@@ -2140,7 +2140,7 @@ func requireGit(t *testing.T) {
 
 func initGitRepository(t *testing.T, dir string) {
 	t.Helper()
-	command := exec.Command("git", "init", "--quiet", dir)
+	command := exec.CommandContext(t.Context(), "git", "init", "--quiet", dir)
 	if output, err := command.CombinedOutput(); err != nil {
 		t.Fatalf("git init %q: %v\n%s", dir, err, output)
 	}

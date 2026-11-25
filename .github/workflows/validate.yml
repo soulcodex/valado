@@ -1,0 +1,96 @@
+name: Validate
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Repository contracts
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name != github.repository ||
+      github.event.pull_request.head.ref != 'release-please--branches--main' ||
+      github.event.pull_request.user.login != 'github-actions[bot]' ||
+      github.actor != 'github-actions[bot]'
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Go 1.27.4
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.4'
+          cache: true
+
+      - name: Verify Go toolchain
+        run: test "$(go env GOVERSION)" = "go1.27.4"
+
+      - name: Verify Go formatting
+        run: |
+          git ls-files -z '*.go' | xargs -0 -r gofmt -l > "$RUNNER_TEMP/gofmt.txt"
+          if [ -s "$RUNNER_TEMP/gofmt.txt" ]; then
+            cat "$RUNNER_TEMP/gofmt.txt"
+            exit 1
+          fi
+
+      - name: Build CLI
+        run: go build -o "$RUNNER_TEMP/valado" ./cmd/valado
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Verify embedded schema bytes
+        run: go test ./schemas
+
+      - name: Install golangci-lint v2.15.0
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        with:
+          version: v2.15.0
+          install-mode: binary
+          install-only: true
+
+      - name: Verify and run golangci-lint
+        run: |
+          golangci-lint version
+          test "$(golangci-lint version --short)" = "2.15.0"
+          golangci-lint config verify
+          golangci-lint run
+
+      - name: Install rumdl 0.3.5
+        uses: rvben/rumdl@ba563d6780c6119bd526c869a730b492c1ad54e5 # v0.3.5
+        with:
+          version: 0.3.5
+          install-only: true
+
+      - name: Verify and run rumdl
+        run: |
+          test "$(rumdl --version)" = "rumdl 0.3.5"
+          rumdl check .
+          rumdl fmt --check .
+
+      - name: Test
+        run: go test ./...
+
+      - name: Test with race detector
+        run: go test -race ./...
+
+      - name: Smoke test the Go example
+        run: |
+          if "$RUNNER_TEMP/valado" check examples/go; then
+            echo "expected the intentional example violation" >&2
+            exit 1
+          else
+            test $? -eq 1
+          fi
+          "$RUNNER_TEMP/valado" check examples/go --config valado-relaxed.yaml
+          "$RUNNER_TEMP/valado" policy diff examples/go examples/go \
+            --base-config valado.yaml \
+            --candidate-config valado-relaxed.yaml > "$RUNNER_TEMP/policy-diff.txt"
+          grep -q '^equivalent: false$' "$RUNNER_TEMP/policy-diff.txt"

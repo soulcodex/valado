@@ -1,0 +1,37 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/v17.6.0/schemas/config.json",
+  "release-type": "go",
+  "include-component-in-tag": false,
+  "skip-github-release": true,
+  "packages": {
+    ".": {
+      "initial-version": "0.1.0",
+      "extra-files": [
+        {
+          "type": "generic",
+          "path": "internal/application/init/init.go"
+        },
+        {
+          "type": "generic",
+          "path": "cmd/di/run_test.go"
+        },
+        {
+          "type": "generic",
+          "path": "examples/go/valado.yaml"
+        },
+        {
+          "type": "generic",
+          "path": "examples/go/valado-relaxed.yaml"
+        },
+        {
+          "type": "generic",
+          "path": "docs/dev/ARCHITECTURE.md"
+        },
+        {
+          "type": "generic",
+          "path": "docs/policy-reference.md"
+        }
+      ]
+    }
+  }
+}

@@ -3,7 +3,13 @@ version: "2"
 linters:
   default: standard
   enable:
+    - bodyclose
+    - errchkjson
     - errorlint
+    - forcetypeassert
+    - makezero
+    - nilnesserr
+    - noctx
     - nolintlint
   settings:
     errcheck:

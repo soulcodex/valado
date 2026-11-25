@@ -11,6 +11,7 @@ repository-relative; this index does not describe a generated or hosted site.
 | [Go example](../../examples/go/README.md) | CLI users | Offline runnable module with a deliberate violation, explanation, and policy diff. | [`examples/go/valado.yaml`](../../examples/go/valado.yaml); [`examples/go/go.mod`](../../examples/go/go.mod); smoke commands in the document. |
 | [Architecture](../dev/ARCHITECTURE.md) | Contributors | Ownership, dependency direction, and public result contracts. | [`AGENTS.md`](../../AGENTS.md); package boundaries under `internal/`. |
 | [Go style and guides](../dev/CODE_STYLE_AND_GUIDES.md) | Contributors | Go composition, errors, evidence, and required local checks. | [`AGENTS.md`](../../AGENTS.md); `.golangci.yml`; `.rumdl.toml`. |
+| [CI and release process](../dev/CI_AND_RELEASE.md) | Maintainers, release owners | Validation jobs, release pull request identity, schema URL updates, release limits. | `.github/workflows/`; `release-please-config.json`; `.release-please-manifest.json`. |
 
 ## Evidence commands
 

@@ -136,9 +136,11 @@ other file, and an invalid destination or invocation exits `2`.
 The starter manifest is valid for an empty repository, declares an explicit positive
 `limits.max_findings`, infers no architecture, and starts with the exact modeline:
 
+<!-- x-release-please-start-version -->
 ```yaml
 # yaml-language-server: $schema=https://raw.githubusercontent.com/soulcodex/valado/v0.1.0/schemas/valado.schema.json
 ```
+<!-- x-release-please-end -->
 
 Text output reports the repository-relative created path and short next steps with a link to the
 repository documentation. It never creates CI, ownership, provider, or branch artifacts.

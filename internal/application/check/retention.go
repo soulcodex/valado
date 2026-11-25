@@ -39,7 +39,7 @@ func (r *retainedFindings) add(finding domainanalysis.Finding) {
 		return
 	}
 	if key < r.items[0].ID().String() {
-		evicted := heap.Pop(&r.items).(domainanalysis.Finding)
+		evicted := heap.Pop(&r.items).(domainanalysis.Finding) //nolint:forcetypeassert // findingHeap stores only domainanalysis.Finding values.
 		delete(r.seen, evicted.ID().String())
 		heap.Push(&r.items, finding)
 		r.seen[key] = struct{}{}
@@ -73,7 +73,7 @@ func (h findingHeap) Less(i, j int) bool {
 func (h findingHeap) Swap(i, j int) { h[i], h[j] = h[j], h[i] }
 
 func (h *findingHeap) Push(value any) {
-	*h = append(*h, value.(domainanalysis.Finding))
+	*h = append(*h, value.(domainanalysis.Finding)) //nolint:forcetypeassert // findingHeap stores only domainanalysis.Finding values.
 }
 
 func (h *findingHeap) Pop() any {
