@@ -75,6 +75,9 @@ jobs:
           rumdl check .
           rumdl fmt --check .
 
+      - name: Test release verifier
+        run: python3 .github/release/test_verify.py
+
       - name: Test
         run: go test ./...
 

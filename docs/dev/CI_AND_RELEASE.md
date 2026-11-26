@@ -5,7 +5,10 @@ Valado uses two workflows:
 - `.github/workflows/validate.yml` validates pull requests and pushes to
   `main`.
 - `.github/workflows/release-please.yml` opens or updates a version pull
-  request on `main`; it does not create tags or releases.
+  request on `main`. After the version pull request merges, it creates a draft
+  GitHub release and public tag, builds and signs the four release archives,
+  retains one immutable bundle, and publishes only after every verification
+  gate passes.
 
 Validation is advisory: this repository does not configure branch protection,
 required checks, CODEOWNERS, or provider-side enforcement.
@@ -21,6 +24,7 @@ The validation workflow runs one `Repository contracts` job with
 - vet and the embedded-schema byte drift test;
 - GolangCI-Lint `v2.15.0` configuration verification and the full lint;
 - rumdl `0.3.5` version verification, Markdown checking, and formatting check;
+- the release verifier behavior tests (no network and no signatures);
 - the full test suite and race tests;
 - an offline Go-example smoke: the intentional `check` violation exits `1`,
   the relaxed policy exits `0`, and `policy diff` reports `equivalent: false`.
@@ -62,39 +66,203 @@ Main branch validation remains important. The version bump changes the schema
 URL emitted by `valado init`, which is observable CLI output, even when the
 corresponding tag is not yet published.
 
-## Release Please
+## Release workflow
+
+The release workflow runs on pushes to `main`. Workflow-level permissions are
+`contents: read`; each job requests only the permissions it needs.
+
+The workflow concurrency group is scoped to the pushed ref and does not cancel
+a running release. A newly queued run waits rather than replacing an active
+one. GitHub may retain only the most recent pending run for the same group, so
+do not depend on every rapid push producing a separate release run.
+
+| Job | Purpose | Job permissions | Environment |
+| --- | --- | --- | --- |
+| `release-please` | Open or update the version pull request; create a draft release and tag when a release pull request merges; require output SHA equality with this push; resolve the empty draft ID | `contents: write`, `issues: write`, `pull-requests: write` | none |
+| `build` | Verify the released tag and SHA; build and sign; retain one bundle | `contents: read` | `release` with `deployment: false` |
+| `publish` | Download the exact retained bundle, verify the empty draft, upload once, verify, publish | `contents: write` | none |
+
+Only the `build` job references the `release` environment and its GPG secrets.
+The environment has no implied reviewer gate. The owner must verify the current
+environment ref policy before activation. Referencing the environment does not
+prove its protections or that this workflow code is trustworthy.
+
+### Release Please
 
 Version pull requests use release-please in manifest mode for a single Go root
 package:
 
 - `release-please-config.json` sets `release-type: go`,
-  `include-component-in-tag: false`, and `skip-github-release: true`;
+  `include-component-in-tag: false`, `include-v-in-tag: true`, `draft: true`,
+  and `force-tag-creation: true`;
 - `.release-please-manifest.json` starts empty (`{}`);
 - the root package sets `initial-version: 0.1.0`, so the first proposed version
   is `0.1.0` without claiming an earlier release;
 - Conventional Commits drive SemVer and changelog changes with release-please's
   default strategy;
-- later authorized tags use the form `vX.Y.Z` with no component prefix.
+- later tags use the form `vX.Y.Z` with no component prefix.
 
 With the default strategy, `fix` proposes a patch, `feat` a minor, and a
 breaking change a major; before 1.0.0 a breaking change therefore proposes
 1.0.0 unless the owner later adopts a pre-1.0 policy. No `release-as` override
 is configured. The configuration is validated against release-please 17.6.0's
-exported config and manifest schemas.
+exported config schema. Native commit eligibility is unchanged: non-breaking
+`chore`, `docs`, `style`, `refactor`, `test`, `build`, and `ci` commits do not
+trigger a release pull request, and there is no force-release workaround.
 
-The release workflow runs on pushes to `main` with job-scoped
-`contents: write`, `issues: write`, and `pull-requests: write` permissions. The
-workflow-level permission remains `contents: read`. It uses the repository
-`GITHUB_TOKEN`, not a personal access token, and passes
-`skip-github-release: true`. The owner must confirm that repository Actions
-settings allow GitHub Actions to create pull requests; job permissions cannot
-override a repository restriction.
+The action creates a draft release and a public tag only after a release pull
+request merges. The draft release is not published. The tag is visible before
+publication, including while the build, signature, upload, or publish steps are
+still running or failing.
 
-Do not add a tag, GitHub release, signing, upload, deployment, or publishing
-step here. The release workflow creates or updates the version pull request
-only. Tagging and release assets remain a separate owner-authorized phase.
-Adding or reviewing this configuration does not authorize dispatching the
-workflow, opening a live release pull request, or creating a tag.
+The workflow consumes the action's supported `release_created`, `tag_name`, and
+`sha` outputs. The action's `sha` comes from the create-release response
+`target_commitish`, not from an independently resolved merge commit.
+Release-please v17.6.0 returns that response field, force-tag-creation ignores a
+createRef 422, and GitHub REST documents that `target_commitish` is unused when
+the tag already exists without promising response echo semantics. The
+release-please job therefore requires `steps.release.outputs.sha` to equal this
+main-push run's `github.sha` before any downstream build or sign. It then keeps
+the remote check: the strict `vX.Y.Z` tag must peel to that same SHA, the draft
+must be unique with a numeric ID and an empty asset list, and the release target
+must match. Annotated tag objects are peeled to a commit. This lookup stays in
+the write-capable release-please job because GitHub only lists draft releases
+for tokens with push access.
+
+A normal push caused directly by merging the version pull request has its event
+SHA at the release commit and can proceed. If release-please processes an older
+release pull request only after a newer push, or the output SHA or tag differs,
+the workflow stops after draft/tag creation and requires manual investigation.
+A missing, duplicated, already published, or otherwise unclear draft or tag
+identity also stops the workflow. It never guesses or proceeds with the
+downstream build. This deliberately favors safety over automatic recovery in
+queued or delayed release cases.
+
+A failed release-please run after draft or tag creation, including an
+output-SHA/event-SHA mismatch, is a manual investigation point. Do not assume
+another run will repair it, and do not silently create or delete another draft.
+
+### Build and sign
+
+The `build` job is reached only after the release-please job has required the
+output SHA to equal this push's event SHA. It checks out the released SHA,
+fetches all tags, and requires:
+
+- `HEAD` equals the release SHA;
+- the tag resolves to the release SHA, including through an annotated tag;
+- the tracked tree is clean.
+
+It imports `VALADO_GPG_SIGNING_KEY` into an isolated `GNUPGHOME` with the pinned
+GPG import action and verifies that the stored primary and signing-subkey
+variables, the repository public certificate digest and fingerprint, the
+subkey binding, and the imported secret subkey all match the expected identity.
+A matching secret value alone is not accepted.
+
+The job provisions only release-time tools: Go `1.27.4`, GoReleaser `2.20.3`,
+and go-licenses `2.0.1`. It runs `go mod download` before the offline
+GoReleaser hooks. None of the tools enters `go.mod`, `go.sum`, `vendor/`, an
+image, a committed binary, or a release archive.
+
+GoReleaser runs with `release --skip=publish`, which preserves checksum signing
+and uses the checked-out tag and SHA. The release publisher stays disabled;
+the workflow, not GoReleaser, uploads and publishes. The pinned import action
+seeds the isolated GPG agent. The signing command uses the full intended subkey
+fingerprint with `!`; the passphrase is not passed as a GoReleaser sign argument
+or placed in the GoReleaser environment. The resulting `SHA256SUMS.sig` is
+verified against the repository public certificate.
+
+The build produces one archive for each supported platform and generates the
+per-target license material. The workflow stages exactly six files:
+
+- four `valado_<version>_<os>_<arch>.tar.gz` archives;
+- `SHA256SUMS`, whose four entries are those archives;
+- `SHA256SUMS.sig`.
+
+A bundle gate checks the exact file set, regular-file and path shape, manifest
+entries, archive digests, public key identity, and detached signature. The
+verified directory is retained as one Actions artifact with an attempt-suffixed
+name, no overwrite, and a 30-day retention request. The job publishes the
+numeric artifact ID; the publish job downloads that exact ID from the same run,
+not a name or a rebuilt bundle.
+
+### Publish
+
+The `publish` job has no environment and no GPG secret access. It downloads the
+retained artifact by numeric ID and verifies the bundle again. Before upload it
+requires:
+
+- exactly one draft release for the tag and no published release for that tag;
+- the expected numeric draft release ID and the expected release SHA;
+- the remote tag resolves to that SHA;
+- no release assets at all.
+
+It then invokes one direct `gh release upload` command without `--clobber`.
+After upload it re-fetches the release identity and the complete paginated asset
+list and requires exactly the six expected names, each in `uploaded` state with
+a non-null SHA-256 digest matching the local retained bundle. It rechecks the
+signature, the tag, and the draft identity. Only then does it publish with a
+numeric REST release-ID update; publication does not create, replace, or delete
+assets. A final read verifies the published release and the same asset set.
+
+Upload and publication are separate remote operations. GitHub does not provide
+a transaction across them.
+
+### Failure, retry, and cleanup
+
+A failure before successful artifact retention needs separate investigation.
+A failed build or signing step may be rerun, but a rerun builds a new bundle;
+never treat a rebuilt bundle as the original retained bytes. If the artifact
+was uploaded and the build job still failed, inspect the run before deciding
+whether to rebuild.
+
+A failed upload normally leaves a draft release. A failed or timed-out publish
+request may have published it. Inspect the release before retrying. To retry an
+unpublished release, rerun only the failed `publish` job, and only after the
+owner has manually inspected the draft and, when separately authorized, cleared
+all draft assets. The retained artifact ID and release ID must still be
+available. The concurrency rule and the empty-draft gate make such a retry fail
+closed if assets remain or the release is already published.
+
+Do not use "re-run all jobs" as the recovery path. Upstream documents retention
+of untouched job outputs; it does not guarantee that an all-job rerun preserves
+the original retained artifact. Do not add automatic asset reconciliation,
+deletion, re-signing, or rebuilding. A partial upload, missing/expired
+artifact, missing draft ID output, ambiguous upload or publish result, or
+mismatched identity is a stop condition.
+
+GitHub operations are not transactional. Upload can partially succeed, and an
+upload or publish request can time out after the remote state changed. Inspect
+the release before retrying. There is no automatic rollback, and deleting or
+reusing a public tag is a separate owner decision.
+
+GitHub also requires workflow-modification authorization when a release target
+commit's `.github/workflows/` tree differs from the default branch. This
+workflow uses `GITHUB_TOKEN`, which cannot be granted that authorization. Keep
+`main` free of workflow changes between draft/tag creation and publication; a
+later workflow commit in that window can make release creation or publication
+fail and require manual investigation.
+
+### Trust boundary
+
+Only `SHA256SUMS` is signed. The workflow does not create a signed tag or sign
+the source commit. The owner-confirmed primary fingerprint and the
+cryptographically verified signing-subkey binding are the trust anchor. A
+recipient must independently establish the expected full primary fingerprint,
+confirm that the expected signing subkey is cryptographically bound to that
+primary, verify the detached signature over the exact checksum file, check a
+selected archive against that manifest, and inspect the extracted bundle. A
+separately sourced subkey fingerprint is additional assurance, not a
+requirement. The repository key file and its self-signature are not a substitute
+for the independent primary-fingerprint channel. Details are in
+[RELEASE_VERIFICATION.md](RELEASE_VERIFICATION.md).
+
+No local test proves real GitHub event delivery, environment access, GPG
+import, upload behavior, race behavior, or publication. The action's `sha`
+output is create-release response metadata (`target_commitish`), not an
+independently resolved commit. The workflow proceeds only when it exactly
+equals this push's `github.sha`; the remote tag must then peel to the same SHA.
+A non-SHA target, an older release pull request processed after a newer push, or
+a tag that resolves elsewhere stops the release after draft/tag creation.
 
 ### Schema URL updates
 
@@ -116,43 +284,23 @@ language server still resolves the URL. The Markdown references use block
 markers outside the fenced code, so the marker text does not render in the
 documentation.
 
-The checked-in schema reference targets `v0.1.0`. No `v0.1.0` tag is created
-by this configuration; the tag and schema path are published only by the
-separately authorized release phase.
-
-### Tag gap
-
-The URL changes when the release pull request is merged, while the matching tag
-and schema path do not exist until the separately authorized release phase
-creates the tag. The schema URL can therefore return 404 during that window.
+The checked-in schema reference targets `v0.1.0`. The tag is created by the
+release workflow after the version pull request merges. Until that run reaches
+the tag-creation step, the schema URL can return 404.
 
 The owner accepts this gap only while the release process is actively underway.
 Merge a release pull request only after the signing trust-anchor gate is
-satisfied and the owner is ready to complete the separately authorized release.
-A failed or delayed tag extends the gap until the release is completed or the
-change is reverted.
+satisfied and the owner is ready to complete the release. A failed or delayed
+tag extends the gap until the release is completed or the change is reverted.
 
 ### Pending release pull requests
 
 release-please does not open a new release pull request while a merged release
-pull request still has the pending release label and no matching tag. A merged
-but untagged release pull request can therefore block subsequent version pull
-requests. Do not add an automated label or tagging workaround. After the
-trust-anchor gate and separate authorization, complete the release phase so the
-pending pull request becomes tagged. If the release cannot be completed, stop
-and resolve the pending state before merging further release pull requests.
-
-### Manual release verification
-
-The release packaging and verification boundary is in
-[RELEASE_VERIFICATION.md](RELEASE_VERIFICATION.md). It is owner-executed, does
-not change the release-please boundary above, and is blocked by the signing
-trust anchor. The local packaging implementation is
-[`.goreleaser.yaml`](../../.goreleaser.yaml). It builds the four targets in
-snapshot mode, generates per-target dependency notices with go-licenses v2.0.1,
-and produces `SHA256SUMS`. It contains no signing or publishing configuration;
-signing, recipient signature verification, and publication are unimplemented and
-require separate owner authorization.
+pull request still has the pending release label and no matching tag. The
+release workflow creates the tag as part of the draft release. If the workflow
+fails before tag creation, or fails before release-please updates the pull
+request labels, resolve the pending state manually before merging further
+release pull requests. Do not add an automated label or tagging workaround.
 
 ## Local validation
 
@@ -161,13 +309,36 @@ command list, ordering, and tool pins are in
 [`.github/workflows/validate.yml`](../../.github/workflows/validate.yml) and
 [Go style and guides](CODE_STYLE_AND_GUIDES.md); this document does not
 duplicate them. The gates cover the exact Go version, formatting, build, vet,
-schema drift, GolangCI-Lint, rumdl, tests, and race tests.
+schema drift, GolangCI-Lint, rumdl, release-verifier behavior, tests, and race
+tests.
 
 The intentional example outcomes are part of the same validation: the
 unrelaxed `check` example exits `1`, the relaxed policy exits `0`, and
 `policy diff` reports `equivalent: false`. The runnable repository and expected
 outcomes are in [`examples/go/README.md`](../../examples/go/README.md); the CLI
 black-box tests are the source of truth for the assertions.
+
+### Local unsigned snapshot
+
+The signing configuration is present in the repository. A local snapshot that
+does not have the release key must skip signing explicitly:
+
+```sh
+goreleaser release --snapshot --skip=sign --clean
+```
+
+This produces the four archives and `SHA256SUMS` but no `SHA256SUMS.sig`. It is
+not a publishable release bundle and does not satisfy the release verifier. Do
+not add a default skip or a second packaging configuration to make snapshots
+appear signed.
+
+The verifier behavior tests use controlled `gh` responses and GPG status output
+plus the real public key. They do not contact GitHub, create signatures, or
+read secrets:
+
+```sh
+python3 .github/release/test_verify.py
+```
 
 ## Workflow validation
 
@@ -177,7 +348,15 @@ prove GitHub-hosted event delivery, approval prompts, check conclusions, or
 release-please API behavior. Those behaviors cannot be verified without an
 authorized remote workflow run.
 
-## Action pins
+## Tool and action pins
+
+| Tool | Version | Boundary |
+| --- | --- | --- |
+| Go | `1.27.4` | Build and test toolchain |
+| GoReleaser (OSS) | `2.20.3` | Release-only packaging and signing |
+| go-licenses | `2.0.1` | Release-only notice generation |
+| release-please | `17.6.0` | Bundled by the pinned action |
+| actionlint | `1.7.12` | Local workflow validation |
 
 | Action | Version | Commit SHA |
 | --- | --- | --- |
@@ -186,6 +365,9 @@ authorized remote workflow run.
 | `golangci/golangci-lint-action` | `v9.3.0` | `ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a` |
 | `rvben/rumdl` | `v0.3.5` | `ba563d6780c6119bd526c869a730b492c1ad54e5` |
 | `googleapis/release-please-action` | `v5.0.0` | `45996ed1f6d02564a971a2fa1b5860e934307cf7` |
+| `goreleaser/goreleaser-action` | `v7.3.0` | `a4f02ab5355a589de60d917a659ce617ed19b3de` |
+| `crazy-max/ghaction-import-gpg` | `v7.0.0` | `2dc316deee8e90f13e1a351ab510b4d5bc0c82cd` |
+| `actions/upload-artifact` | `v7.0.2` | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` |
+| `actions/download-artifact` | `v8.0.2` | `9000827ccba6bdab643e8b6fd33ac0654aef8333` |
 
-The release-please action bundles release-please `17.6.0`. Action updates
-require a reviewed commit-SHA change, not a floating tag.
+Action updates require a reviewed commit-SHA change, not a floating tag.
