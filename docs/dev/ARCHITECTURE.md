@@ -5,6 +5,14 @@ resolution, and reports one of four policy states: `pass`, `violation`, `incompl
 `invalid-policy`. Product behavior is defined by the tested public contracts; this document records
 the boundaries every change must preserve.
 
+## Documentation and implementation boundary
+
+Markdown MUST NOT contain Bash implementation logic. Runnable process logic belongs in its
+owning code or configuration, not in Markdown. Documentation MUST explain the context, purpose,
+boundaries, invariants, and decision points needed to understand a process, and point readers to
+the authoritative implementation and relevant checks. It MUST NOT duplicate the implementation.
+These signals guide maintainers and agents to the source of truth.
+
 ## Ownership and dependency direction
 
 Packages MUST depend inward:
