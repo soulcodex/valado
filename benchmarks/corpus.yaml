@@ -1,0 +1,256 @@
+# Data-only benchmark descriptor. The normal test suite never reads or fetches
+# this corpus; docs/dev/PERFORMANCE.md contains the manual procedure.
+descriptor: valado-benchmark-corpus
+version: 1
+status: verified
+measured_on: "2026-11-26"
+
+corpus:
+  name: goldmark
+  module: github.com/yuin/goldmark/v2
+  revision: c3f939122ba4dd6f80e05043ad195b82e77fcb41
+  tag: v2.1.16
+  tag_resolution: "refs/tags/v2.1.16 -> c3f939122ba4dd6f80e05043ad195b82e77fcb41"
+  archive:
+    url: https://codeload.github.com/yuin/goldmark/tar.gz/c3f939122ba4dd6f80e05043ad195b82e77fcb41
+    sha256: 021d27d2c9e80866b38f7de829e2ddd5ad84de84211bb6443aec72813c373da7
+    size_bytes: 356304
+    members: 188
+    extraction_root: goldmark-c3f939122ba4dd6f80e05043ad195b82e77fcb41
+    second_download_byte_identical: true
+    member_safety: no absolute paths, traversal, symlinks, hardlinks, devices, or FIFOs
+  license:
+    spdx: MIT
+    copyright: "Copyright (c) 2019 Yusuke Inuzuka"
+    license_file: LICENSE
+    license_sha256: c1d6f653c38c80294dc7994647ba0dcc508ce64a86996303c804efa2f7982bff
+    notice: >
+      Goldmark is Copyright (c) 2019 Yusuke Inuzuka and is distributed under
+      the MIT License. The benchmark leaves the original corpus source files
+      unchanged and adds only a temporary policy file at the extracted root;
+      the LICENSE file remains with that tree and is not vendored here.
+  source_scope:
+    module_root: .
+    patterns:
+      - ./...
+    selected_packages: 11
+    packages:
+      - github.com/yuin/goldmark/v2
+      - github.com/yuin/goldmark/v2/ast
+      - github.com/yuin/goldmark/v2/extension
+      - github.com/yuin/goldmark/v2/extension/ast
+      - github.com/yuin/goldmark/v2/fuzz
+      - github.com/yuin/goldmark/v2/parser
+      - github.com/yuin/goldmark/v2/renderer
+      - github.com/yuin/goldmark/v2/renderer/html
+      - github.com/yuin/goldmark/v2/testutil
+      - github.com/yuin/goldmark/v2/text
+      - github.com/yuin/goldmark/v2/util
+    nested_modules_excluded:
+      - _benchmark/go
+    module_file:
+      go_directive: "1.25"
+      requires: none
+      replaces: none
+      toolchain_directive: none
+    dependency_closure: standard library plus selected module packages only
+  validation_policy:
+    path: valado-benchmark.yaml
+    added_to_extracted_root: true
+    original_source_files_modified: false
+    sha256: f24f81bf1cd4a1bff84497dee03779197e7e5ba9ada0841fb19253643b4bd1c4
+    policy_hash: 4241cd72a88d040051f76d3d9250d57f15e6e70b9d7a852c0a6cd27ebaed904f
+    content: |
+      apiVersion: valado.soulcodex.link/v1alpha1
+      components:
+        corpus:
+          paths:
+            - "**"
+      rules:
+        - id: corpus-internal
+          from: corpus
+          allow:
+            components:
+              - same: corpus
+            kinds:
+              - project
+              - standard-library
+      limits:
+        max_findings: 100
+toolchain:
+  go_version: go1.27.4
+  goos: darwin
+  goarch: arm64
+  rumdl_version: "0.3.5"
+
+benchmark_binary:
+  valado_commit: 7171d8f5c54f9e096dfa84fbe3d0e6e1f24c4824
+  valado_commit_subject: "feat(analysis): support root Go packages"
+  source_worktree_clean_at_build: true
+  build_checkout: clean tracked and untracked worktree at the recorded commit
+  build_command: >
+    GOPROXY=off GOTOOLCHAIN=local GOFLAGS=-mod=readonly GOWORK=off
+    go build -trimpath -o <temp>/bin/valado ./cmd/valado
+  binary_sha256: 30be0a9781068811fcedc2e8fece04a8e63d522d08cf667d26d89674f5f01167
+
+host:
+  os: Darwin 25.5.0
+  arch: arm64
+  cpu: Apple M5
+  memory_bytes: 25769803776
+
+benchmark_environment:
+  process_environment:
+    GOPROXY: "off"
+    GOTOOLCHAIN: local
+    GOFLAGS: "-mod=readonly"
+    GOWORK: "off"
+  adapter_child_environment:
+    GOENV: "off"
+    GOPROXY: "off"
+    GOSUMDB: "off"
+    GOTOOLCHAIN: local
+    GOPACKAGESDRIVER: "off"
+    GOWORK: "off"
+    build_flags: -mod=readonly
+    note: >
+      The Go adapter preserves only HOME, PATH, TMPDIR, TEMP, and TMP from the
+      caller. Both GOCACHE and GOMODCACHE therefore derive from the temporary
+      HOME used for a run.
+  cache_method:
+    cold: fresh empty HOME before the first invocation of each pair
+    warm: same HOME reused immediately for the second invocation of the pair
+    pairs: 3
+    note: >
+      Goldmark has no external module requirements, so no module cache source
+      is needed. "Cold" means a fresh Go build/list cache only. The
+      operating-system page-cache state was not controlled or measured;
+      correctness runs before timing may already have warmed it.
+
+correctness_gate:
+  order: config check before check before timing
+  repeat_count: 2
+  deterministic: true
+  config_check:
+    result: pass
+    findings: 0
+    units: 11
+    edges: 125
+    source_units: 11
+    target_units: 9
+    incomplete: 0
+    invalid_policy: 0
+  check:
+    result: pass
+    findings: 0
+    units: 11
+    edges: 125
+    violations: 0
+    incomplete: 0
+    invalid_policy: 0
+    truncated: false
+  check_json_sha256: 8f832ea7a80695b6900c3bfe0c5f3f102605234e1e957ec9019899f307e44547
+
+measurement:
+  command: >
+    /usr/bin/time -l -o <time-file> <temp>/bin/valado check <corpus>
+    --config valado-benchmark.yaml --format json
+  tool: /usr/bin/time -l
+  elapsed_metric: real seconds
+  elapsed_resolution_seconds: 0.01
+  memory_metric: maximum resident set size (bytes)
+  memory_scope: >
+    wait(2) rusage summary for the timed valado process and all its waited-for
+    children. The reported value is the maximum RSS in that process tree, not
+    an additive sum across processes. It excludes unrelated host processes and
+    is not a system-wide or total-application memory measurement. Control runs
+    showed a 200 MiB descendant allocation was reflected, while two concurrent
+    120 MiB allocations reported about one allocation rather than their sum.
+  throughput_formula:
+    units_per_second: check_summary_units / real_seconds
+    edges_per_second: check_summary_edges / real_seconds
+  runs:
+    - cache: cold
+      repetition: 1
+      wall_seconds: 0.46
+      max_rss_bytes: 35454976
+      units: 11
+      edges: 125
+      result: pass
+      units_per_second: 23.91
+      edges_per_second: 271.74
+    - cache: warm
+      repetition: 1
+      wall_seconds: 0.09
+      max_rss_bytes: 36503552
+      units: 11
+      edges: 125
+      result: pass
+      units_per_second: 122.22
+      edges_per_second: 1388.89
+    - cache: cold
+      repetition: 2
+      wall_seconds: 0.22
+      max_rss_bytes: 36880384
+      units: 11
+      edges: 125
+      result: pass
+      units_per_second: 50.00
+      edges_per_second: 568.18
+    - cache: warm
+      repetition: 2
+      wall_seconds: 0.09
+      max_rss_bytes: 35897344
+      units: 11
+      edges: 125
+      result: pass
+      units_per_second: 122.22
+      edges_per_second: 1388.89
+    - cache: cold
+      repetition: 3
+      wall_seconds: 0.21
+      max_rss_bytes: 36274176
+      units: 11
+      edges: 125
+      result: pass
+      units_per_second: 52.38
+      edges_per_second: 595.24
+    - cache: warm
+      repetition: 3
+      wall_seconds: 0.09
+      max_rss_bytes: 36372480
+      units: 11
+      edges: 125
+      result: pass
+      units_per_second: 122.22
+      edges_per_second: 1388.89
+  rss_control:
+    single_descendant_200_mib_reported_bytes: 225001472
+    two_concurrent_descendants_120_mib_reported_bytes: 141131776
+    interpretation: descendants are included; concurrent maxima are not summed
+
+bounded_queue:
+  configured_capacity_records: 4096
+  capacity_kind: static fixed channel capacity
+  sources:
+    - internal/application/check/check.go
+    - internal/application/configcheck/check.go
+    - internal/application/analysis/verifier.go
+  tests:
+    - TestQueueBackPressureIsBounded
+    - TestSlowConsumerProducesIncompleteBackPressure
+  measured_peak_occupancy_records: not_measured
+  occupancy_note: >
+    No occupancy instrumentation exists in the product or this benchmark. The
+    value 4096 is a configured capacity, not observed use.
+  corpus_saturates_queue: not_measured
+  total_application_memory_bounded: not_claimed
+
+limitations:
+  - Single Apple M5 host and one local Go toolchain; results are not cross-platform.
+  - The corpus has 11 units and 125 edges; the 0.01-second timer resolution makes throughput coarse.
+  - Cold Go-cache runs varied from 0.21 to 0.46 seconds; warm runs were 0.09 seconds.
+  - Cold means only a fresh Go build/list cache; OS page-cache state was uncontrolled and unknown.
+  - Maximum RSS covers the process tree's maximum, not a sum of all process memory.
+  - Queue occupancy and saturation were not instrumented or measured.
+  - This benchmark is correctness-first evidence, not a speed target or a memory-bound proof.
