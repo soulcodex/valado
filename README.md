@@ -1,5 +1,28 @@
 # Valado
 
+<!-- markdownlint-disable MD033 -->
+<p align="center">
+  <img src="docs/assets/valado-pet.png"
+       alt="Hedgehog mascot holding a small dependency diagram"
+       width="160">
+  <img src="docs/assets/valado-name.png"
+       alt="Valado wordmark in brown lettering with green accents"
+       width="360">
+</p>
+
+<p align="center">
+  <a href="go.mod"><img
+    src="https://img.shields.io/badge/Go-1.27.4-00ADD8"
+    alt="Go 1.27.4"></a>
+  <a href="LICENSE"><img
+    src="https://img.shields.io/badge/License-Apache--2.0-blue"
+    alt="License: Apache-2.0"></a>
+  <a href="https://academia.gal/dicionario/-/termo/valado"><img
+    src="https://img.shields.io/badge/Galicia-Galego-2E7D32"
+    alt="Galicia | Galego"></a>
+</p>
+<!-- markdownlint-enable MD033 -->
+
 Valado is an advisory Go dependency-boundary CLI. It compiles a declared
 dependency policy, analyzes direct Go dependencies without network resolution,
 and reports `pass`, `violation`, `incomplete`, or `invalid-policy`. It reports;
@@ -9,7 +32,16 @@ The v1 product has a language-independent policy core and a Go adapter. It
 analyzes direct imports in the selected local Go build context, not transitive
 dependencies.
 
-![Valado mascot](docs/assets/valado-pet.png)
+## About the name
+
+In Galician, *valado* is a low wall or fence that encloses or marks out a space
+([Real Academia Galega](https://academia.gal/dicionario/-/termo/valado)). The
+[Portal das Palabras](https://portaldaspalabras.gal/lexico/palabra-do-dia/valado/)
+traces it to Latin *vallātus*, "protection" or "defense".
+
+A declared policy draws a similar line: it states which direct imports each
+component may use. Valado reports direct imports that fall outside that line; it
+does not infer architecture or enforce the policy.
 
 ## Install
 
@@ -78,5 +110,7 @@ fields, and exact tested output.
 
 Valado is licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE).
 
-The `docs/assets/valado-pet.png` asset is part of this repository and is licensed
-under the same Apache-2.0 terms.
+The mascot (`docs/assets/valado-pet.png`) and wordmark
+(`docs/assets/valado-name.png`) were generated with ChatGPT for the project
+owner and are included under the same Apache-2.0 terms, to the extent the owner
+can grant those rights. No exclusivity or copyright guarantee is made.
