@@ -15,14 +15,13 @@ required checks, CODEOWNERS, or provider-side enforcement.
 The validation workflow runs one `Repository contracts` job with
 `contents: read` permissions. It checks:
 
-- the exact Go toolchain (`go env GOVERSION` is `go1.27.4`);
-- a zero-output `gofmt -l` over tracked Go files;
-- `go build ./cmd/valado` into the runner temporary directory;
-- `go vet ./...` and the embedded-schema byte drift test;
+- the exact Go toolchain version, `go1.27.4`;
+- a zero-output formatting check over tracked Go files;
+- a build of the public CLI into the runner temporary directory;
+- vet and the embedded-schema byte drift test;
 - GolangCI-Lint `v2.15.0` configuration verification and the full lint;
-- rumdl `0.3.5` version assertion, `rumdl check .`, and
-  `rumdl fmt --check .`;
-- `go test ./...` and `go test -race ./...`;
+- rumdl `0.3.5` version verification, Markdown checking, and formatting check;
+- the full test suite and race tests;
 - an offline Go-example smoke: the intentional `check` violation exits `1`,
   the relaxed policy exits `0`, and `policy diff` reports `equivalent: false`.
 
@@ -143,34 +142,32 @@ trust-anchor gate and separate authorization, complete the release phase so the
 pending pull request becomes tagged. If the release cannot be completed, stop
 and resolve the pending state before merging further release pull requests.
 
+### Manual release verification
+
+The release packaging and verification boundary is in
+[RELEASE_VERIFICATION.md](RELEASE_VERIFICATION.md). It is owner-executed, does
+not change the release-please boundary above, and is blocked by the signing
+trust anchor. The local packaging implementation is
+[`.goreleaser.yaml`](../../.goreleaser.yaml). It builds the four targets in
+snapshot mode, generates per-target dependency notices with go-licenses v2.0.1,
+and produces `SHA256SUMS`. It contains no signing or publishing configuration;
+signing, recipient signature verification, and publication are unimplemented and
+require separate owner authorization.
+
 ## Local validation
 
-Run the same repository commands from a clean checkout:
+Run the repository quality gates from a clean checkout. The authoritative
+command list, ordering, and tool pins are in
+[`.github/workflows/validate.yml`](../../.github/workflows/validate.yml) and
+[Go style and guides](CODE_STYLE_AND_GUIDES.md); this document does not
+duplicate them. The gates cover the exact Go version, formatting, build, vet,
+schema drift, GolangCI-Lint, rumdl, tests, and race tests.
 
-```sh
-test "$(go env GOVERSION)" = "go1.27.4"
-test -z "$(gofmt -l $(git ls-files '*.go'))"
-go build -o /tmp/valado ./cmd/valado
-go vet ./...
-go test ./schemas
-golangci-lint version
-golangci-lint config verify
-golangci-lint run
-test "$(rumdl --version)" = "rumdl 0.3.5"
-rumdl check .
-rumdl fmt --check .
-go test ./...
-go test -race ./...
-```
-
-Example smoke commands:
-
-```sh
-if /tmp/valado check examples/go; then exit 1; else test $? -eq 1; fi
-/tmp/valado check examples/go --config valado-relaxed.yaml
-/tmp/valado policy diff examples/go examples/go \
-  --base-config valado.yaml --candidate-config valado-relaxed.yaml
-```
+The intentional example outcomes are part of the same validation: the
+unrelaxed `check` example exits `1`, the relaxed policy exits `0`, and
+`policy diff` reports `equivalent: false`. The runnable repository and expected
+outcomes are in [`examples/go/README.md`](../../examples/go/README.md); the CLI
+black-box tests are the source of truth for the assertions.
 
 ## Workflow validation
 

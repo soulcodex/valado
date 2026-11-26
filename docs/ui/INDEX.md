@@ -13,22 +13,15 @@ repository-relative; this index does not describe a generated or hosted site.
 | [Architecture](../dev/ARCHITECTURE.md) | Contributors | Ownership, dependency direction, and public result contracts. | [`AGENTS.md`](../../AGENTS.md); package boundaries under `internal/`. |
 | [Go style and guides](../dev/CODE_STYLE_AND_GUIDES.md) | Contributors | Go composition, errors, evidence, and required local checks. | [`AGENTS.md`](../../AGENTS.md); `.golangci.yml`; `.rumdl.toml`. |
 | [CI and release process](../dev/CI_AND_RELEASE.md) | Maintainers, release owners | Validation jobs, release pull request identity, schema URL updates, release limits. | `.github/workflows/`; `release-please-config.json`; `.release-please-manifest.json`. |
+| [Release build and verification](../dev/RELEASE_VERIFICATION.md) | Maintainers, release operators, offline recipients | GoReleaser OSS 2.20.3 snapshot packaging for four targets, go-licenses v2.0.1 notice generation, root-level archive and SHA256SUMS contract, trust boundary between source, checksums, fingerprints, and unimplemented signing and publication. | [`.goreleaser.yaml`](../../.goreleaser.yaml); [`go.mod`](../../go.mod); [`LICENSE`](../../LICENSE); [`NOTICE`](../../NOTICE); [`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md); [`third_party/licenses/golang/go-1.27.4`](../../third_party/licenses/golang/go-1.27.4); [CI and release process](../dev/CI_AND_RELEASE.md); `release/public.asc` (candidate only). |
 
-## Evidence commands
+## Evidence
 
-The user-facing examples were checked with the built CLI in the isolated
-`examples/go` root:
-
-```sh
-go build -o bin/valado ./cmd/valado
-cd examples/go
-GOPROXY=off GOTOOLCHAIN=local ../../bin/valado config check .
-GOPROXY=off GOTOOLCHAIN=local ../../bin/valado check .
-GOPROXY=off GOTOOLCHAIN=local ../../bin/valado explain f1_23792170f929c9173c8ea2eee39ad23ba48b6b0930f35ffc8e52ba03a53ed68e .
-GOPROXY=off GOTOOLCHAIN=local ../../bin/valado policy diff . . \
-  --base-config valado.yaml --candidate-config valado-relaxed.yaml
-```
-
-The schema shape is checked by `config check` and `policy diff` through the
-embedded schema and semantic compiler. Markdown is checked and formatted with
-the repository's pinned rumdl configuration.
+The user-facing examples are exercised with `valado config check`,
+`valado check`, `valado explain`, and `valado policy diff` by the CLI black-box
+tests and the example smoke checks in
+[CI and release process](../dev/CI_AND_RELEASE.md). The runnable repository and
+expected outcomes are in [`examples/go/README.md`](../../examples/go/README.md). The schema shape is
+checked by `config check` and `policy diff` through the embedded schema and
+semantic compiler. Markdown is checked and formatted with the repository's
+pinned rumdl configuration.

@@ -1,0 +1,58 @@
+version: 2
+
+project_name: valado
+
+builds:
+  - id: valado
+    main: ./cmd/valado
+    binary: valado
+    env:
+      - CGO_ENABLED=0
+      - GOENV=off
+      - GOPROXY=off
+      - GOSUMDB=off
+      - GOTOOLCHAIN=local
+      - GOFLAGS=-mod=readonly
+      - GOWORK=off
+    flags:
+      - -trimpath
+    targets:
+      - darwin_amd64
+      - darwin_arm64
+      - linux_amd64
+      - linux_arm64
+    hooks:
+      pre:
+        - cmd: go-licenses save ./cmd/valado --ignore=github.com/soulcodex/valado --save_path dist/notices/{{ .Os }}_{{ .Arch }}/licenses
+          env:
+            - GOOS={{ .Os }}
+            - GOARCH={{ .Arch }}
+            - CGO_ENABLED=0
+            - GOENV=off
+            - GOPROXY=off
+            - GOSUMDB=off
+            - GOTOOLCHAIN=local
+            - GOFLAGS=-mod=readonly
+            - GOWORK=off
+          output: true
+
+archives:
+  - id: valado
+    formats: [tar.gz]
+    files:
+      - LICENSE
+      - NOTICE
+      - THIRD_PARTY_NOTICES.md
+      - src: "dist/notices/{{ .Os }}_{{ .Arch }}/licenses/**/*"
+        dst: third_party/licenses
+      - src: third_party/licenses/golang/go-1.27.4/*
+        dst: third_party/licenses/go
+
+checksum:
+  name_template: SHA256SUMS
+
+changelog:
+  disable: true
+
+release:
+  disable: true

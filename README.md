@@ -111,10 +111,11 @@ fields, and exact tested output.
 Valado is licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE)
 for the terms and [NOTICE](NOTICE) for the project copyright notice.
 
-Third-party components in release binaries, with their full license, NOTICE,
-and patent-grant texts, are recorded in
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and
-[`third_party/licenses/`](third_party/licenses/).
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) identifies the third-party
+components in release binaries, records their known copyright attribution, and
+describes the generated release notice bundle. The source tree tracks the
+canonical Go LICENSE and PATENTS pair; the other upstream texts are generated
+per target by the local GoReleaser configuration and included with each binary.
 
 The mascot (`docs/assets/valado-pet.png`) and wordmark
 (`docs/assets/valado-name.png`) were generated with ChatGPT for the project
