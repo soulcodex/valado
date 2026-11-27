@@ -1,14 +1,12 @@
-# Valado
-
 <!-- markdownlint-disable MD033 -->
-<p align="center">
+<h1 align="center">
   <img src="docs/assets/valado-pet.png"
        alt="Hedgehog mascot holding a small dependency diagram"
        width="160">
   <img src="docs/assets/valado-name.png"
        alt="Valado wordmark in brown lettering with green accents"
        width="360">
-</p>
+</h1>
 
 <p align="center">
   <a href="go.mod"><img
@@ -25,8 +23,8 @@
 
 Valado is an advisory Go dependency-boundary CLI. It compiles a declared
 dependency policy, analyzes direct Go dependencies without network resolution,
-and reports `pass`, `violation`, `incomplete`, or `invalid-policy`. It reports;
-it does not enforce policy or modify source.
+and reports `pass`, `violation`, `incomplete`, or `invalid-policy`. It reports
+results. It does not enforce policy or modify source.
 
 The v1 product has a language-independent policy core and a Go adapter. It
 analyzes direct imports in the selected local Go build context, not transitive
@@ -40,8 +38,8 @@ In Galician, *valado* is a low wall or fence that encloses or marks out a space
 traces it to Latin *vallātus*, "protection" or "defense".
 
 A declared policy draws a similar line: it states which direct imports each
-component may use. Valado reports direct imports that fall outside that line; it
-does not infer architecture or enforce the policy.
+component may use. Valado reports direct imports that fall outside that line.
+It does not infer architecture or enforce the policy.
 
 ## Install
 
@@ -84,13 +82,13 @@ For a complete runnable repository with a deliberate violation, see the
 | `valado policy diff <base-root> <candidate-root>` | Compare two validated semantic policies. |
 
 `config check`, `check`, `explain`, and `policy diff` accept `--format text` or
-`--format json`; `text` is the default. `policy diff` also accepts
+`--format json`. `text` is the default. `policy diff` also accepts
 `--base-config` and `--candidate-config`.
 
 JSON is the machine contract: RFC 8785 canonical JSON, one trailing newline.
 Text is for people and is not a stable interface. Exit `0` means the command
 completed successfully: a policy pass, a completed policy comparison, or a
-created starter file. Exit `1` means a completed non-pass policy result; exit
+created starter file. Exit `1` means a completed non-pass policy result. Exit
 `2` means invalid invocation or a CLI-level failure. See the
 [CLI and result reference](docs/cli-reference.md) for root resolution, result
 fields, and exact tested output.
@@ -114,7 +112,7 @@ for the terms and [NOTICE](NOTICE) for the project copyright notice.
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) identifies the third-party
 components in release binaries, records their known copyright attribution, and
 describes the generated release notice bundle. The source tree tracks the
-canonical Go LICENSE and PATENTS pair; the other upstream texts are generated
+canonical Go LICENSE and PATENTS pair. The other upstream texts are generated
 per target by the local GoReleaser configuration and included with each binary.
 
 The mascot (`docs/assets/valado-pet.png`) and wordmark
