@@ -6,7 +6,8 @@ import contextlib
 import os
 import shutil
 import tempfile
-from collections.abc import Iterator
+from collections.abc import Generator
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from verification_support import fail, run_command, sha256_file
@@ -43,6 +44,14 @@ GPG_VALIDSIG_SUBKEY_FINGERPRINT_INDEX = 1
 GPG_VALIDSIG_PRIMARY_FINGERPRINT_INDEX = -1
 
 
+@dataclass
+class GpgKeyRecord:
+    kind: str
+    fields: list[str]
+    fingerprint: str | None = None
+    signatures: list[list[str]] = field(default_factory=list[list[str]])
+
+
 def require_regular_file(path: Path, label: str) -> None:
     if path.is_symlink() or not path.is_file():
         fail(f"{label} is missing, not a regular file, or a symlink: {path}")
@@ -56,7 +65,7 @@ def validate_public_key(path: Path) -> None:
 
 
 @contextlib.contextmanager
-def public_keyring(public_key: Path) -> Iterator[Path]:
+def public_keyring(public_key: Path) -> Generator[Path, None, None]:
     validate_public_key(public_key)
     home = Path(tempfile.mkdtemp(prefix="valado-gpg-", dir="/tmp"))
     try:
@@ -69,28 +78,25 @@ def public_keyring(public_key: Path) -> Iterator[Path]:
         shutil.rmtree(home, ignore_errors=True)
 
 
-def gpg_records(output: str) -> list[dict[str, object]]:
-    records: list[dict[str, object]] = []
-    current: dict[str, object] | None = None
+def gpg_records(output: str) -> list[GpgKeyRecord]:
+    records: list[GpgKeyRecord] = []
+    current: GpgKeyRecord | None = None
     for line in output.splitlines():
         fields = line.split(":")
         if not fields:
             continue
         kind = fields[GPG_RECORD_TYPE_INDEX]
         if kind in GPG_KEY_RECORD_KINDS:
-            current = {"kind": kind, "fields": fields, "fingerprint": None, "signatures": []}
+            current = GpgKeyRecord(kind=kind, fields=fields)
             records.append(current)
         elif (
             kind == GPG_FINGERPRINT_RECORD
             and current is not None
             and len(fields) > GPG_FINGERPRINT_FIELD_INDEX
         ):
-            current["fingerprint"] = fields[GPG_FINGERPRINT_FIELD_INDEX].upper()
+            current.fingerprint = fields[GPG_FINGERPRINT_FIELD_INDEX].upper()
         elif kind == GPG_SIGNATURE_RECORD and current is not None:
-            signatures = current["signatures"]
-            if not isinstance(signatures, list):
-                fail("internal GPG signature record is malformed")
-            signatures.append(fields)
+            current.signatures.append(fields)
     return records
 
 
@@ -112,16 +118,16 @@ def verify_public_key_binding(home: Path) -> None:
         record
         for record in records
         if (
-            record["kind"] == GPG_PRIMARY_KEY_RECORD
-            and record["fingerprint"] == EXPECTED_PRIMARY_FINGERPRINT
+            record.kind == GPG_PRIMARY_KEY_RECORD
+            and record.fingerprint == EXPECTED_PRIMARY_FINGERPRINT
         )
     ]
     subkeys = [
         record
         for record in records
         if (
-            record["kind"] == GPG_SUBKEY_RECORD
-            and record["fingerprint"] == EXPECTED_SIGNING_SUBKEY_FINGERPRINT
+            record.kind == GPG_SUBKEY_RECORD
+            and record.fingerprint == EXPECTED_SIGNING_SUBKEY_FINGERPRINT
         )
     ]
     if len(primaries) != 1:
@@ -131,25 +137,20 @@ def verify_public_key_binding(home: Path) -> None:
 
     primary = primaries[0]
     subkey = subkeys[0]
-    primary_fields = primary["fields"]
-    subkey_fields = subkey["fields"]
-    if not isinstance(primary_fields, list) or not isinstance(subkey_fields, list):
-        fail("GPG key records are malformed")
+    primary_fields = primary.fields
+    subkey_fields = subkey.fields
     if len(primary_fields) <= GPG_CAPABILITIES_INDEX or len(subkey_fields) <= GPG_CAPABILITIES_INDEX:
         fail("GPG key records are missing capability fields")
     if GPG_SIGNING_CAPABILITY not in subkey_fields[GPG_CAPABILITIES_INDEX]:
         fail("expected signing subkey does not advertise the signing capability")
 
-    def has_valid_primary_signature(record: dict[str, object]) -> bool:
-        signatures = record["signatures"]
-        if not isinstance(signatures, list):
-            fail("GPG signature records are malformed")
-        for signature in signatures:
-            if not isinstance(signature, list) or len(signature) <= GPG_SIGNATURE_VALIDITY_INDEX:
+    def has_valid_primary_signature(record: GpgKeyRecord) -> bool:
+        for signature in record.signatures:
+            if len(signature) <= GPG_SIGNATURE_VALIDITY_INDEX:
                 continue
             if signature[GPG_SIGNATURE_VALIDITY_INDEX] != GPG_VALID_SIGNATURE_MARKER:
                 continue
-            if any(str(field).upper() == EXPECTED_PRIMARY_FINGERPRINT for field in signature):
+            if any(field.upper() == EXPECTED_PRIMARY_FINGERPRINT for field in signature):
                 return True
         return False
 
@@ -244,24 +245,24 @@ def verify_signing_key(public_key: Path) -> None:
         record
         for record in records
         if (
-            record["kind"] == GPG_SECRET_PRIMARY_KEY_RECORD
-            and record["fingerprint"] == EXPECTED_PRIMARY_FINGERPRINT
+            record.kind == GPG_SECRET_PRIMARY_KEY_RECORD
+            and record.fingerprint == EXPECTED_PRIMARY_FINGERPRINT
         )
     ]
     subkey_secrets = [
         record
         for record in records
         if (
-            record["kind"] == GPG_SECRET_SUBKEY_RECORD
-            and record["fingerprint"] == EXPECTED_SIGNING_SUBKEY_FINGERPRINT
+            record.kind == GPG_SECRET_SUBKEY_RECORD
+            and record.fingerprint == EXPECTED_SIGNING_SUBKEY_FINGERPRINT
         )
     ]
     if len(primary_secrets) != 1:
         fail("isolated GPG home does not contain the expected primary secret key")
     if len(subkey_secrets) != 1:
         fail("isolated GPG home does not contain the expected signing secret subkey")
-    fields = subkey_secrets[0]["fields"]
-    if not isinstance(fields, list) or len(fields) <= GPG_CAPABILITIES_INDEX:
+    fields = subkey_secrets[0].fields
+    if len(fields) <= GPG_CAPABILITIES_INDEX:
         fail("GPG secret key record is malformed")
     if GPG_SIGNING_CAPABILITY not in fields[GPG_CAPABILITIES_INDEX]:
         fail("expected signing secret subkey does not advertise the signing capability")

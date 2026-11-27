@@ -6,6 +6,7 @@ import hashlib
 import os
 import subprocess
 from pathlib import Path
+from typing import NoReturn
 
 COMMAND_ERROR_DETAIL_LIMIT = 2000
 
@@ -14,7 +15,7 @@ class VerificationError(Exception):
     pass
 
 
-def fail(message: str) -> None:
+def fail(message: str) -> NoReturn:
     raise VerificationError(message)
 
 

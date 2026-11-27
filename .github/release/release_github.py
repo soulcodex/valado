@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Literal
+from typing import Literal, TypeAlias, cast
 
 from release_contract import SHA_PATTERN
 from verification_support import fail, run_command
+
+JsonObject: TypeAlias = dict[object, object]
 
 ReleasePhase = Literal["draft", "uploaded", "published"]
 DRAFT_PHASE: ReleasePhase = "draft"
@@ -42,12 +44,16 @@ def gh_json(arguments: list[str]) -> object:
 def flatten_pages(value: object) -> list[object]:
     if not isinstance(value, list):
         fail("paginated GitHub response is not a JSON array")
-    if not value:
+    pages = cast(list[object], value)
+    if not pages:
         return []
-    if all(isinstance(item, list) for item in value):
-        return [item for page in value for item in page]
-    if all(isinstance(item, dict) for item in value):
-        return list(value)
+    if all(isinstance(item, list) for item in pages):
+        flattened: list[object] = []
+        for page in pages:
+            flattened.extend(cast(list[object], page))
+        return flattened
+    if all(isinstance(item, dict) for item in pages):
+        return list(pages)
     fail("paginated GitHub response has an unexpected shape")
 
 
@@ -57,11 +63,11 @@ def list_releases(repo: str) -> list[object]:
     )
 
 
-def get_release(repo: str, release_id: int) -> dict[str, object]:
+def get_release(repo: str, release_id: int) -> JsonObject:
     value = gh_json([f"repos/{repo}/releases/{release_id}"])
     if not isinstance(value, dict):
         fail("GitHub release lookup did not return an object")
-    return value
+    return cast(JsonObject, value)
 
 
 def list_assets(repo: str, release_id: int) -> list[object]:
@@ -76,11 +82,11 @@ def list_assets(repo: str, release_id: int) -> list[object]:
     )
 
 
-def get_git_object(repo: str, path: str, kind: str) -> dict[str, object]:
+def get_git_object(repo: str, path: str, kind: str) -> JsonObject:
     value = gh_json([f"repos/{repo}/{path}"])
     if not isinstance(value, dict):
         fail(f"GitHub {kind} lookup did not return an object")
-    return value
+    return cast(JsonObject, value)
 
 
 def verify_tag_commit(repo: str, tag: str, expected_sha: str) -> None:
@@ -88,9 +94,10 @@ def verify_tag_commit(repo: str, tag: str, expected_sha: str) -> None:
     target = value.get("object")
     if not isinstance(target, dict):
         fail("tag ref does not contain an object")
+    target_object = cast(JsonObject, target)
     for _ in range(MAX_ANNOTATED_TAG_DEPTH):
-        object_type = target.get("type")
-        object_sha = target.get("sha")
+        object_type = target_object.get("type")
+        object_sha = target_object.get("sha")
         if not isinstance(object_sha, str) or not SHA_PATTERN.fullmatch(object_sha.lower()):
             fail("tag resolution returned an invalid Git object ID")
         if object_type == GIT_OBJECT_COMMIT:
@@ -103,10 +110,11 @@ def verify_tag_commit(repo: str, tag: str, expected_sha: str) -> None:
         target = value.get("object")
         if not isinstance(target, dict):
             fail("annotated tag does not contain an object")
+        target_object = cast(JsonObject, target)
     fail("release tag object nesting is too deep")
 
 
-def release_identity(release: dict[str, object], tag: str, expected_sha: str) -> tuple[int, bool]:
+def release_identity(release: JsonObject, tag: str, expected_sha: str) -> tuple[int, bool]:
     release_id = release.get("id")
     if not isinstance(release_id, int) or release_id < MIN_RELEASE_ID:
         fail("release does not have a positive numeric ID")
@@ -121,15 +129,16 @@ def release_identity(release: dict[str, object], tag: str, expected_sha: str) ->
     return release_id, draft
 
 
-def matching_releases(releases: list[object], tag: str, expected_sha: str) -> list[dict[str, object]]:
-    matches: list[dict[str, object]] = []
+def matching_releases(releases: list[object], tag: str, expected_sha: str) -> list[JsonObject]:
+    matches: list[JsonObject] = []
     for release in releases:
         if not isinstance(release, dict):
             fail("GitHub release list contains a non-object entry")
-        if release.get("tag_name") != tag:
+        candidate = cast(JsonObject, release)
+        if candidate.get("tag_name") != tag:
             continue
-        release_identity(release, tag, expected_sha)
-        matches.append(release)
+        release_identity(candidate, tag, expected_sha)
+        matches.append(candidate)
     return matches
 
 
@@ -202,9 +211,10 @@ def verify_assets(assets: list[object], digests: dict[str, str]) -> None:
     for asset in assets:
         if not isinstance(asset, dict):
             fail("release asset list contains a non-object entry")
-        name = asset.get("name")
-        state = asset.get("state")
-        digest = asset.get("digest")
+        asset_object = cast(JsonObject, asset)
+        name = asset_object.get("name")
+        state = asset_object.get("state")
+        digest = asset_object.get("digest")
         if not isinstance(name, str) or name not in expected_names:
             fail(f"release contains an unexpected asset: {name!r}")
         if name in seen:

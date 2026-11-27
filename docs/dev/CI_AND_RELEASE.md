@@ -24,6 +24,8 @@ The validation workflow runs one `Repository contracts` job with
 - vet and the embedded-schema byte drift test;
 - GolangCI-Lint `v2.15.0` configuration verification and the full lint;
 - rumdl `0.3.5` version verification, Markdown checking, and formatting check;
+- Pyright `1.1.414` strict static checking of the Python release tooling and
+  tests, using the nested `.github/release` project configuration;
 - the release verifier behavior tests (no network and no signatures);
 - the full test suite and race tests;
 - an offline Go-example smoke: the intentional `check` violation exits `1`,
@@ -31,7 +33,10 @@ The validation workflow runs one `Repository contracts` job with
 
 The workflow runs static checks before tests. It installs GolangCI-Lint with
 the official action in `binary` install mode and does not add the linter to the
-Go module graph, vendor tree, image, or release artifacts.
+Go module graph, vendor tree, image, or release artifacts. Pyright is likewise
+development- and CI-only: the pinned action downloads the official npm package,
+and the repository keeps no npm manifest or lockfile and adds no Python
+dependency to the Go module, images, or release artifacts.
 
 ### Release pull request exclusion
 
@@ -309,8 +314,8 @@ command list, ordering, and tool pins are in
 [`.github/workflows/validate.yml`](../../.github/workflows/validate.yml) and
 [Go style and guides](CODE_STYLE_AND_GUIDES.md); this document does not
 duplicate them. The gates cover the exact Go version, formatting, build, vet,
-schema drift, GolangCI-Lint, rumdl, release-verifier behavior, tests, and race
-tests.
+schema drift, GolangCI-Lint, rumdl, Pyright strict checking of the Python
+release tooling, release-verifier behavior, tests, and race tests.
 
 The intentional example outcomes are part of the same validation: the
 unrelaxed `check` example exits `1`, the relaxed policy exits `0`, and
@@ -340,6 +345,24 @@ read secrets:
 python3 .github/release/test_verify.py
 ```
 
+### Local Pyright check
+
+Pyright `1.1.414` type-checks the Python release tooling and its tests. The
+strict mode and Python 3.12 settings live in
+`.github/release/pyrightconfig.json`, so no extra type-checking flags are
+needed:
+
+```sh
+pyright --project .github/release --warnings
+```
+
+This is static checking alongside the behavior tests, not a replacement for
+them. It does not validate live GitHub responses, GPG state, signed artifacts,
+or publication. The tooling is development- and CI-only; the pinned action
+downloads the official npm package without adding a repository npm manifest or
+lockfile. Pinning the action commit and exact Pyright version limits change but
+does not verify the npm registry tarball digest.
+
 ## Workflow validation
 
 Workflow files are checked with actionlint `1.7.12` using a locally installed
@@ -357,6 +380,7 @@ authorized remote workflow run.
 | go-licenses | `2.0.1` | Release-only notice generation |
 | release-please | `17.6.0` | Bundled by the pinned action |
 | actionlint | `1.7.12` | Local workflow validation |
+| Pyright | `1.1.414` | Development- and CI-only Python static checking |
 
 | Action | Version | Commit SHA |
 | --- | --- | --- |
@@ -364,6 +388,7 @@ authorized remote workflow run.
 | `actions/setup-go` | `v7.1.0` | `d8cbb8045d7f43706b9177cceb36c1f91a6644d5` |
 | `golangci/golangci-lint-action` | `v9.3.0` | `ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a` |
 | `rvben/rumdl` | `v0.3.5` | `ba563d6780c6119bd526c869a730b492c1ad54e5` |
+| `jakebailey/pyright-action` | `v3.0.2` | `8ec14b5cfe41f26e5f41686a31eb6012758217ef` |
 | `googleapis/release-please-action` | `v5.0.0` | `45996ed1f6d02564a971a2fa1b5860e934307cf7` |
 | `goreleaser/goreleaser-action` | `v7.3.0` | `a4f02ab5355a589de60d917a659ce617ed19b3de` |
 | `crazy-max/ghaction-import-gpg` | `v7.0.0` | `2dc316deee8e90f13e1a351ab510b4d5bc0c82cd` |
