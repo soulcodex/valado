@@ -34,7 +34,7 @@ def verify_bundle(bundle: Path, tag: str, public_key: Path) -> dict[str, str]:
     with os.scandir(bundle) as iterator:
         entries = list(iterator)
     names = {entry.name for entry in entries}
-    if len(entries) != 6 or names != expected_names:
+    if len(entries) != len(expected_names) or names != expected_names:
         missing = sorted(expected_names - names)
         extra = sorted(names - expected_names)
         fail(f"bundle does not contain exactly the six expected files; missing={missing} extra={extra}")

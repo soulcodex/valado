@@ -4,16 +4,31 @@ from __future__ import annotations
 
 import json
 import re
+from typing import Literal
 
 from release_contract import SHA_PATTERN
 from verification_support import fail, run_command
 
-ASSET_DIGEST_PATTERN = re.compile(r"^sha256:([0-9a-f]{64})$")
+ReleasePhase = Literal["draft", "uploaded", "published"]
+DRAFT_PHASE: ReleasePhase = "draft"
+UPLOADED_PHASE: ReleasePhase = "uploaded"
+PUBLISHED_PHASE: ReleasePhase = "published"
+
+GIT_OBJECT_COMMIT = "commit"
+GIT_OBJECT_TAG = "tag"
+ASSET_STATE_UPLOADED = "uploaded"
+ASSET_DIGEST_PREFIX = "sha256:"
+GITHUB_API_VERSION = "2022-11-28"
+GITHUB_PAGE_SIZE = 100
+MAX_ANNOTATED_TAG_DEPTH = 10
+MIN_RELEASE_ID = 1
+
+ASSET_DIGEST_PATTERN = re.compile(rf"^{re.escape(ASSET_DIGEST_PREFIX)}([0-9a-f]{{64}})$")
 
 
 def gh_json(arguments: list[str]) -> object:
     process = run_command(
-        ["gh", "api", "-H", "X-GitHub-Api-Version: 2022-11-28", *arguments],
+        ["gh", "api", "-H", f"X-GitHub-Api-Version: {GITHUB_API_VERSION}", *arguments],
         label="GitHub API read",
     )
     if not process.stdout.strip():
@@ -37,7 +52,9 @@ def flatten_pages(value: object) -> list[object]:
 
 
 def list_releases(repo: str) -> list[object]:
-    return flatten_pages(gh_json(["--paginate", "--slurp", f"repos/{repo}/releases?per_page=100"]))
+    return flatten_pages(
+        gh_json(["--paginate", "--slurp", f"repos/{repo}/releases?per_page={GITHUB_PAGE_SIZE}"])
+    )
 
 
 def get_release(repo: str, release_id: int) -> dict[str, object]:
@@ -49,7 +66,13 @@ def get_release(repo: str, release_id: int) -> dict[str, object]:
 
 def list_assets(repo: str, release_id: int) -> list[object]:
     return flatten_pages(
-        gh_json(["--paginate", "--slurp", f"repos/{repo}/releases/{release_id}/assets?per_page=100"])
+        gh_json(
+            [
+                "--paginate",
+                "--slurp",
+                f"repos/{repo}/releases/{release_id}/assets?per_page={GITHUB_PAGE_SIZE}",
+            ]
+        )
     )
 
 
@@ -65,16 +88,16 @@ def verify_tag_commit(repo: str, tag: str, expected_sha: str) -> None:
     target = value.get("object")
     if not isinstance(target, dict):
         fail("tag ref does not contain an object")
-    for _ in range(10):
+    for _ in range(MAX_ANNOTATED_TAG_DEPTH):
         object_type = target.get("type")
         object_sha = target.get("sha")
         if not isinstance(object_sha, str) or not SHA_PATTERN.fullmatch(object_sha.lower()):
             fail("tag resolution returned an invalid Git object ID")
-        if object_type == "commit":
+        if object_type == GIT_OBJECT_COMMIT:
             if object_sha.lower() != expected_sha.lower():
                 fail("release tag does not resolve to the released commit")
             return
-        if object_type != "tag":
+        if object_type != GIT_OBJECT_TAG:
             fail(f"release tag resolves to an unsupported Git object type: {object_type!r}")
         value = get_git_object(repo, f"git/tags/{object_sha}", "tag object")
         target = value.get("object")
@@ -85,7 +108,7 @@ def verify_tag_commit(repo: str, tag: str, expected_sha: str) -> None:
 
 def release_identity(release: dict[str, object], tag: str, expected_sha: str) -> tuple[int, bool]:
     release_id = release.get("id")
-    if not isinstance(release_id, int) or release_id <= 0:
+    if not isinstance(release_id, int) or release_id < MIN_RELEASE_ID:
         fail("release does not have a positive numeric ID")
     if release.get("tag_name") != tag:
         fail("release tag does not match the expected tag")
@@ -116,7 +139,7 @@ def verify_release_state(
     sha: str,
     expected_release_id: int | None,
     *,
-    phase: str,
+    phase: ReleasePhase,
     digests: dict[str, str] | None,
 ) -> int:
     releases = list_releases(repo)
@@ -124,17 +147,17 @@ def verify_release_state(
     drafts = [release for release in matches if release.get("draft") is True]
     published = [release for release in matches if release.get("draft") is False]
 
-    if phase == "draft":
+    if phase == DRAFT_PHASE:
         if len(drafts) != 1:
             fail("expected exactly one draft release for the tag")
         if published:
             fail("a published release already exists for the tag")
-    elif phase == "uploaded":
+    elif phase == UPLOADED_PHASE:
         if len(drafts) != 1:
             fail("expected exactly one draft release for the tag")
         if published:
             fail("a published release already exists for the tag")
-    elif phase == "published":
+    elif phase == PUBLISHED_PHASE:
         if drafts:
             fail("a draft release still exists for the tag")
         if len(published) != 1:
@@ -142,27 +165,27 @@ def verify_release_state(
     else:
         fail(f"unsupported release phase: {phase}")
 
-    selected = drafts[0] if phase in {"draft", "uploaded"} else published[0]
+    selected = drafts[0] if phase in {DRAFT_PHASE, UPLOADED_PHASE} else published[0]
     selected_id, selected_draft = release_identity(selected, tag, sha)
     if expected_release_id is not None and selected_id != expected_release_id:
         fail("release ID does not match the expected retained release ID")
-    if phase == "published" and selected_draft:
+    if phase == PUBLISHED_PHASE and selected_draft:
         fail("expected a published release")
-    if phase in {"draft", "uploaded"} and not selected_draft:
+    if phase in {DRAFT_PHASE, UPLOADED_PHASE} and not selected_draft:
         fail("expected a draft release")
 
     refreshed = get_release(repo, selected_id)
     refreshed_id, refreshed_draft = release_identity(refreshed, tag, sha)
     if refreshed_id != selected_id:
         fail("release identity changed during verification")
-    if phase == "published":
+    if phase == PUBLISHED_PHASE:
         if refreshed_draft:
             fail("release identity changed to draft during verification")
     elif not refreshed_draft:
         fail("release identity changed to published during verification")
 
     assets = list_assets(repo, selected_id)
-    if phase == "draft":
+    if phase == DRAFT_PHASE:
         if assets:
             fail("draft release must have no assets before upload")
     else:
@@ -186,14 +209,14 @@ def verify_assets(assets: list[object], digests: dict[str, str]) -> None:
             fail(f"release contains an unexpected asset: {name!r}")
         if name in seen:
             fail(f"release contains a duplicate asset: {name!r}")
-        if state != "uploaded":
+        if state != ASSET_STATE_UPLOADED:
             fail(f"release asset is not uploaded: {name!r} state={state!r}")
         if not isinstance(digest, str):
             fail(f"release asset has no digest: {name!r}")
         match = ASSET_DIGEST_PATTERN.fullmatch(digest)
         if not match:
             fail(f"release asset does not have a SHA-256 digest: {name!r}")
-        expected = f"sha256:{digests[name]}"
+        expected = f"{ASSET_DIGEST_PREFIX}{digests[name]}"
         if digest.lower() != expected:
             fail(f"release asset digest does not match the retained bundle: {name!r}")
         seen[name] = digest

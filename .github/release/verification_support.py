@@ -7,6 +7,8 @@ import os
 import subprocess
 from pathlib import Path
 
+COMMAND_ERROR_DETAIL_LIMIT = 2000
+
 
 class VerificationError(Exception):
     pass
@@ -37,5 +39,5 @@ def run_command(args: list[str], *, label: str, check: bool = True) -> subproces
     )
     if check and process.returncode != 0:
         detail = process.stderr.strip() or process.stdout.strip() or "no output"
-        fail(f"{label} failed with status {process.returncode}: {detail[-2000:]}")
+        fail(f"{label} failed with status {process.returncode}: {detail[-COMMAND_ERROR_DETAIL_LIMIT:]}")
     return process

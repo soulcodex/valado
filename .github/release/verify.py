@@ -16,17 +16,21 @@ from pathlib import Path
 from release_bundle import verify_bundle
 from release_contract import validate_repo, validate_tag_sha
 from release_gpg import verify_signing_key
-from release_github import verify_release_state
+from release_github import DRAFT_PHASE, PUBLISHED_PHASE, UPLOADED_PHASE, verify_release_state
 from verification_support import VerificationError
+
+DEFAULT_PUBLIC_KEY = Path("release/public.asc")
+GITHUB_REPOSITORY_ENV = "GITHUB_REPOSITORY"
+RELEASE_ID_ERROR = "release ID must be a positive integer"
 
 
 def positive_release_id(value: str) -> int:
     try:
         parsed = int(value)
     except ValueError as error:
-        raise argparse.ArgumentTypeError("release ID must be a positive integer") from error
+        raise argparse.ArgumentTypeError(RELEASE_ID_ERROR) from error
     if parsed <= 0:
-        raise argparse.ArgumentTypeError("release ID must be a positive integer")
+        raise argparse.ArgumentTypeError(RELEASE_ID_ERROR)
     return parsed
 
 
@@ -35,35 +39,35 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     signing = subparsers.add_parser("signing-key", help="verify the isolated signing key")
-    signing.add_argument("--public-key", type=Path, default=Path("release/public.asc"))
+    signing.add_argument("--public-key", type=Path, default=DEFAULT_PUBLIC_KEY)
 
     bundle = subparsers.add_parser("bundle", help="verify the retained local bundle")
     bundle.add_argument("--bundle", type=Path, required=True)
     bundle.add_argument("--tag", required=True)
     bundle.add_argument("--sha", required=True)
-    bundle.add_argument("--public-key", type=Path, default=Path("release/public.asc"))
+    bundle.add_argument("--public-key", type=Path, default=DEFAULT_PUBLIC_KEY)
 
     draft = subparsers.add_parser("draft", help="verify the empty draft release and print its ID")
     draft.add_argument("--tag", required=True)
     draft.add_argument("--sha", required=True)
     draft.add_argument("--release-id", type=positive_release_id)
-    draft.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", ""))
+    draft.add_argument("--repo", default=os.environ.get(GITHUB_REPOSITORY_ENV, ""))
 
     uploaded = subparsers.add_parser("uploaded", help="verify uploaded draft assets")
     uploaded.add_argument("--bundle", type=Path, required=True)
     uploaded.add_argument("--tag", required=True)
     uploaded.add_argument("--sha", required=True)
     uploaded.add_argument("--release-id", type=positive_release_id, required=True)
-    uploaded.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", ""))
-    uploaded.add_argument("--public-key", type=Path, default=Path("release/public.asc"))
+    uploaded.add_argument("--repo", default=os.environ.get(GITHUB_REPOSITORY_ENV, ""))
+    uploaded.add_argument("--public-key", type=Path, default=DEFAULT_PUBLIC_KEY)
 
     published = subparsers.add_parser("published", help="verify the published release")
     published.add_argument("--bundle", type=Path, required=True)
     published.add_argument("--tag", required=True)
     published.add_argument("--sha", required=True)
     published.add_argument("--release-id", type=positive_release_id, required=True)
-    published.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", ""))
-    published.add_argument("--public-key", type=Path, default=Path("release/public.asc"))
+    published.add_argument("--repo", default=os.environ.get(GITHUB_REPOSITORY_ENV, ""))
+    published.add_argument("--public-key", type=Path, default=DEFAULT_PUBLIC_KEY)
 
     return parser
 
@@ -85,13 +89,13 @@ def main(argv: list[str] | None = None) -> int:
                 args.tag,
                 args.sha,
                 args.release_id,
-                phase="draft",
+                phase=DRAFT_PHASE,
                 digests=None,
             )
             print(release_id)
             return 0
         digests = verify_bundle(args.bundle, args.tag, args.public_key)
-        phase = "uploaded" if args.command == "uploaded" else "published"
+        phase = UPLOADED_PHASE if args.command == "uploaded" else PUBLISHED_PHASE
         verify_release_state(
             repo,
             args.tag,
