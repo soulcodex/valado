@@ -1,3 +1,7 @@
 packages:
   - public
   - documentation
+
+allowBuilds:
+  esbuild@0.28.2: true
+  workerd@1.20261127.1: true

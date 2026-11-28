@@ -1,9 +1,10 @@
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import { defaultLocale, localeIds } from '../shared/i18n/locales';
+import { project } from '../shared/site';
 
 export default defineConfig({
-  site: 'https://valado.soulcodex.link',
+  site: project.marketing,
   output: 'static',
   publicDir: './static',
   trailingSlash: 'always',

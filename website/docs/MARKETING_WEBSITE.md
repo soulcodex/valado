@@ -18,7 +18,12 @@ pnpm format:check
 pnpm --filter @valado/public preview --port 4322
 ```
 
-The standard build includes `astro check`. Astro's development command may detach its server. Use
+The standard build checks Astro and the Cloudflare video adapter. It generates Worker types from
+the production configuration into ignored `worker-configuration.d.ts`. The adapter's isolated
+TypeScript project keeps runtime types out of browser code. Local packaging and delivery checks
+are described in [website operations](OPERATIONS.md#local-cloudflare-validation).
+
+Astro's development command may detach its server. Use
 the CLI's reported `pnpm exec astro dev status`, `pnpm exec astro dev logs`, and
 `pnpm exec astro dev stop` operations from the application directory when managing that server. The
 preview command serves the built files.
@@ -73,9 +78,8 @@ canonicals. Language alternatives and the sitemap derive from registered routes.
 its own indexing/access decision before deployment.
 
 `content/site.ts` owns documentation destinations by page identity. These paths correspond to the
-documentation application. Verify the deployed destinations before publication. The private
-repository and unavailable public installers are release prerequisites. Do not restore the
-reference's placeholder commands.
+documentation application. Verify the deployed destinations, source visibility and installer
+availability before publication. Do not restore the reference's placeholder commands.
 
 The [mandatory design gate](DESIGN.md#mandatory-change-gate) applies to every public change.
 Validate emitted HTML and inspect real browser behavior. Static validators do not prove remote

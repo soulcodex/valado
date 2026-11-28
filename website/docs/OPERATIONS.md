@@ -25,10 +25,100 @@ through current official release/support evidence before changing the toolchain.
 - [Wrangler project installation](https://developers.cloudflare.com/workers/wrangler/install-and-update/)
 - [cf release-candidate announcement](https://developers.cloudflare.com/changelog/post/2026-11-17-release-candidate/)
 
-Cloudflare configuration, credentials, deployment jobs, staging and production cutover are not
-created by the local website implementation. Before deployment, pin stable Wrangler, give each
-application an owned configuration, verify asset limits, and exercise a packaging dry run. Use
-pnpm for website tooling commands. Do not install a second competing deployment toolchain.
+Each application owns a `wrangler.jsonc`. The website workspace pins Wrangler once as a development
+dependency. Documentation is assets-only. Marketing serves static HTML and assets, with a small
+video handler and one `ASSETS` binding. Keep provider configuration out of application content and
+shared domain types. Neither application uses SSR or a database.
+
+The default configurations have local Worker names and no routes. `workers_dev` and `preview_urls`
+are disabled. The explicit `production` environment owns each production name and Custom Domain:
+
+| Application | Production Worker | Custom Domain |
+| --- | --- | --- |
+| Marketing | `valado-public` | `valado.soulcodex.link` |
+| Documentation | `valado-documentation` | `docs.valado.soulcodex.link` |
+
+These are prepared destinations, not verified remote resources. No account ID or credential is
+stored in source. The account is selected with `CLOUDFLARE_ACCOUNT_ID` when a remote operation is
+authorized. Use an account-scoped `CLOUDFLARE_API_TOKEN` through the protected deployment
+environment. Never put token values in commands, committed files or chat.
+
+Cloudflare serves directory-index pages with a trailing slash, matching Astro's canonical URLs.
+Unknown paths use the built `404.html` with an HTTP 404 status. There is no SPA fallback. Native
+asset caching serves the images, fonts and search index. Workers Logs and Traces are enabled for
+Worker invocations. Direct asset requests bypass a request handler, so those settings do not
+establish static request analytics or field performance measurement.
+
+### Video delivery
+
+Marketing's `cloudflare/video.ts` streams successful MP4 responses from `ASSETS` and supplies cache
+headers. `/videos/*` runs through the handler. Existing pages and media URLs stay the same.
+Workers Caching returns byte ranges from the full response, including a cold-cache request. It owns
+range parsing and partial responses, avoiding another storage service or a custom HTTP range parser.
+Video traffic uses Worker request pricing.
+
+The browser revalidates each request. The edge caches a video for one day within its deployed
+version. Cross-version caching is disabled so replacing an asset takes effect with the new version.
+The production environment declares the `ASSETS` binding explicitly. `cloudflare:types` generates
+the binding/runtime types, then an isolated TypeScript check validates the handler.
+
+Local checks prove asset access, response headers, routing and packaging. The local simulator does
+not exercise the deployed Workers Caching layer. Before release, verify cold and warm byte-range
+requests, `206`/`Content-Range`, invalid-range handling, seeking and Safari playback on a remote
+preview. Do not report a local `200` full-file response as proof that remote range serving works.
+
+## Local Cloudflare validation
+
+Run from `website/` with the pinned Node and pnpm versions:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm cloudflare:check
+```
+
+`cloudflare:check` builds and typechecks both applications, validates their emitted HTML, then runs
+Wrangler packaging with `--env production --dry-run` for each application. It does not upload or
+activate a version. Packaging output stays in each application's ignored `.wrangler/production/`.
+Check asset count and largest-file size against the account plan before release.
+
+After building, start these in separate terminals to exercise Cloudflare's local asset runtime:
+
+```sh
+pnpm --filter @valado/public cloudflare:dev
+pnpm --filter @valado/documentation cloudflare:dev
+```
+
+Marketing uses `http://127.0.0.1:4342/`. Documentation uses `http://127.0.0.1:4343/`.
+Both commands pass `--local`, disable remote bindings and listen on loopback. They do not create
+remote previews or publish either website. Inspector ports are separate so both can run together.
+The Astro preview commands remain available for ordinary UI work.
+
+The workspace permits install scripts only for the reviewed pinned esbuild and workerd versions.
+Review their scripts and update those version approvals when updating the corresponding tools.
+
+## Remote publication
+
+Remote deployment is a separate user decision. No automatic deployment workflow is enabled. Before
+the first publication, verify the selected account, token permissions, active zone, existing DNS
+records and ownership of both prepared hostnames. Confirm Custom Domain certificate coverage for
+the exact names, including the nested documentation hostname.
+
+Run the local checks, confirm the intended commit, then inspect the target with the authenticated
+deployment identity. After the release gate and publication approval, the commands from `website/`
+are:
+
+```sh
+pnpm exec wrangler deploy --config public/wrangler.jsonc --env production
+pnpm exec wrangler deploy --config documentation/wrangler.jsonc --env production
+```
+
+These commands upload and activate each build and reconcile its Custom Domain. They are not preview
+commands. Do not run them during preparation. Remote staging needs its own explicit destination,
+indexing policy and audience decision. Do not reuse the production environment for a shared preview.
+
+Record each deployed version ID and retain the corresponding static build and committed
+configuration. Check the platform's rollback limitations before restoring a version. DNS and domain
+changes need separate verification and recovery. Do not install a second competing CLI toolchain.
 
 ## Release gate
 
@@ -36,9 +126,8 @@ Follow the [mandatory design gate](DESIGN.md#mandatory-change-gate). Build/typec
 validate HTML, locale coverage, links, metadata, schema bytes, artwork and actual interactions.
 Inspect desktop/mobile EN/ES previews with the user before publishing.
 
-Before cutover, verify anonymous source/installation access and every external CTA. The source
-repository was private and had no published release when the marketing candidate was prepared.
-Recheck availability. Never restore placeholder installers to fill the page.
+Before cutover, verify anonymous source/installation access and every external CTA. Never restore
+placeholder installers to fill the page.
 
 Stage each build separately. Check real statuses, unknown-route 404s, robots/sitemaps, canonical
 hosts, media, search, locale counterparts and certificates. Prevent staging indexing controls from
@@ -57,3 +146,13 @@ release. Field LCP, INP and CLS require real-user data after launch. Do not clai
 After authorized deployment, check remote HTTP behavior and locale links again. Search Console
 indexing/sitemap follow-up and field metrics depend on available account access and data. Keep the
 Sites reference until the user decides its post-cutover role. Do not remove it as a side effect.
+
+## Provider references
+
+- [Static site routing and 404 handling](https://developers.cloudflare.com/workers/static-assets/routing/static-site-generation/)
+- [HTML URL handling](https://developers.cloudflare.com/workers/static-assets/routing/advanced/html-handling/)
+- [Custom Domains and certificates](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/)
+- [Workers platform limits](https://developers.cloudflare.com/workers/platform/limits/)
+- [Workers Caching and range requests](https://developers.cloudflare.com/workers/cache/configuration/#range-requests)
+- [Workers Caching test limits](https://developers.cloudflare.com/workers/cache/limitations/#local-tests)
+- [Workers rollback](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/)

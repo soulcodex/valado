@@ -11,13 +11,15 @@
     "dev:docs": "pnpm --filter @valado/documentation dev",
     "build": "pnpm -r build",
     "check": "pnpm -r check",
+    "cloudflare:check": "pnpm build && pnpm validate:html && pnpm -r cloudflare:dry-run",
     "validate:html": "pnpm -r --if-present validate:html",
-    "format": "prettier --write \"{public,documentation}/src/**/*.{astro,ts,tsx,css,md,mdx}\" \"shared/**/*.{astro,ts,css}\"",
-    "format:check": "prettier --check \"{public,documentation}/src/**/*.{astro,ts,tsx,css,md,mdx}\" \"shared/**/*.{astro,ts,css}\""
+    "format": "prettier --write \"{public,documentation}/src/**/*.{astro,ts,tsx,css,md,mdx}\" \"shared/**/*.{astro,ts,css}\" \"public/cloudflare/*.{ts,json}\"",
+    "format:check": "prettier --check \"{public,documentation}/src/**/*.{astro,ts,tsx,css,md,mdx}\" \"shared/**/*.{astro,ts,css}\" \"public/cloudflare/*.{ts,json}\""
   },
   "devDependencies": {
+    "html-validate": "11.23.0",
     "prettier": "3.10.1",
     "prettier-plugin-astro": "1.1.2",
-    "html-validate": "11.23.0"
+    "wrangler": "4.169.0"
   }
 }

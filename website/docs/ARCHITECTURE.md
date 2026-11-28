@@ -140,8 +140,16 @@ applications deploy directly to Cloudflare. Do not use Sites as their production
 
 Host the two static builds independently on Workers Static Assets. Use one project-local pinned
 stable Wrangler toolchain and an owned `wrangler.jsonc` per application. Run the application's
-complete validation/build workflow before Wrangler packaging/deployment. An assets-only site
-does not need SSR, a Worker request handler, a database, or an Astro server adapter.
+complete validation/build workflow before Wrangler packaging/deployment. Documentation is
+assets-only. Marketing adds a narrow video adapter because Static Assets does not serve byte ranges.
+Its `ASSETS` binding streams the original files through Workers Caching for `/videos/*`. Cloudflare
+owns range slicing and HTTP cache behavior. Keep the adapter in `public/cloudflare/`, separate from
+Astro content and browser code. Neither application needs SSR, a database or an Astro server
+adapter.
+
+Use generated Worker types and an isolated TypeScript project for that adapter. Browser types must
+not leak into the Worker environment or Worker globals into Astro components. Keep cache entries
+scoped to the deployed version and require a remote range/cache check before release.
 
 Marketing-only or public-documentation-only changes validate/deploy their consumer. Shared
 changes validate both. Internal guidance edits run documentation checks without deploying a site.

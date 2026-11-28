@@ -6,6 +6,8 @@
     "dev": "astro dev --host 127.0.0.1 --port 4331",
     "build": "astro check && astro build",
     "check": "astro check",
+    "cloudflare:dev": "wrangler dev --local --ip 127.0.0.1 --port 4343 --inspector-port 9243",
+    "cloudflare:dry-run": "wrangler deploy --env production --dry-run --outdir .wrangler/production",
     "preview": "astro preview --host 127.0.0.1 --port 4332",
     "validate:html": "html-validate \"dist/**/*.html\""
   },
