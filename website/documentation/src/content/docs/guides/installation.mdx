@@ -1,0 +1,27 @@
+---
+title: Install Valado
+description: Install the Valado command with cURL and Bash or Homebrew, then run your first policy check.
+sidebar:
+  label: Installation
+---
+
+import Installation from '@components/Installation.astro';
+
+Choose the shell installer or Homebrew. Both install the `valado` command.
+
+<Installation />
+
+## Confirm the installation \{#confirm-the-installation\}
+
+Open a terminal where `valado` is on your `PATH`:
+
+```sh
+valado --version
+```
+
+Expected: the installed CLI version.
+If your shell cannot find the command, reopen the terminal after installation and check your `PATH`.
+
+For agent-assisted policy work, [add the optional policy skill](/guides/agent-skill/).
+
+Continue with [your first check](/guides/getting-started/).

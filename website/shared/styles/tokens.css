@@ -1,0 +1,36 @@
+:root {
+  --ink: #3d281c;
+  --cream: #f7f2e5;
+  --paper: #fffdf5;
+  --green: #9eb968;
+  --green-dark: #4f6732;
+  --sage: #e4eacb;
+  --muted: #695641;
+  --line: #d3c7ae;
+  --page-progress: 0%;
+  --gutter: 16px;
+  --body-size: 1rem;
+  --small-size: 0.875rem;
+  color: var(--ink);
+  background: var(--cream);
+  font-family: 'DM Sans', Arial, sans-serif;
+  font-synthesis: none;
+  scroll-behavior: smooth;
+  scroll-padding-top: 84px;
+}
+@media (min-width: 371px) {
+  :root {
+    --gutter: 24px;
+  }
+}
+@media (min-width: 761px) {
+  :root {
+    --gutter: clamp(24px, 5vw, 80px);
+    --body-size: 1.125rem;
+  }
+}
+@media (min-width: 1021px) {
+  :root {
+    scroll-padding-top: 100px;
+  }
+}

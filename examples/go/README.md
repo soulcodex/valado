@@ -57,9 +57,9 @@ The relaxed check passes. The diff completes with `equivalent: false` and two
 changes: the added `platform` allow target and the added `project` kind. The
 diff exits `0` because both policies validated and the comparison completed.
 
-All example outputs use repository-relative paths and no host-specific state.
-See the [CLI and result reference](../../docs/cli-reference.md) for the full
-field contract and exact output fixtures.
+All example outputs use repository-relative paths and no host-specific state. See the
+[CLI and result reference](../../website/documentation/src/content/docs/reference/cli.md) for the
+full field contract and exact output fixtures.
 
 ## Offline check
 

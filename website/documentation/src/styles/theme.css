@@ -1,0 +1,170 @@
+@import '@fontsource/dm-sans/400.css';
+@import '@fontsource/dm-sans/500.css';
+@import '@fontsource/dm-sans/600.css';
+@import '@fontsource/dm-sans/700.css';
+@import '@fontsource/dm-serif-display/400.css';
+@import '@fontsource/dm-serif-display/400-italic.css';
+
+:root,
+:root[data-theme='light'] {
+  --sl-font: 'DM Sans';
+  --sl-color-white: var(--ink);
+  --sl-color-black: var(--cream);
+  --sl-color-gray-1: var(--ink);
+  --sl-color-gray-2: #594532;
+  --sl-color-gray-3: var(--muted);
+  --sl-color-gray-4: #8e7d63;
+  --sl-color-gray-5: var(--line);
+  --sl-color-gray-6: #eee7d6;
+  --sl-color-gray-7: var(--paper);
+  --sl-color-accent-low: var(--sage);
+  --sl-color-accent: var(--green-dark);
+  --sl-color-accent-high: var(--green-dark);
+  --sl-color-text: var(--ink);
+  --sl-color-bg: var(--cream);
+  --sl-color-bg-nav: var(--cream);
+  --sl-color-bg-sidebar: var(--paper);
+  --sl-color-bg-inline-code: #eee7d6;
+  --sl-color-text-accent: var(--green-dark);
+  --sl-color-hairline-light: var(--line);
+  --sl-color-hairline: var(--line);
+  --sl-color-hairline-shade: var(--line);
+  --sl-color-backdrop-overlay: #3d281c66;
+  --sl-nav-height: 4.5rem;
+  --sl-sidebar-width: 16rem;
+  --sl-content-width: 48rem;
+  --sl-text-body: 1rem;
+  --sl-text-h1: 2.5rem;
+  --sl-text-h2: 1.8rem;
+  --sl-text-h3: 1.25rem;
+  --sl-line-height: 1.7;
+  --sl-line-height-headings: 1.15;
+  scroll-padding-top: calc(
+    var(--sl-nav-height) + var(--sl-mobile-toc-height) + 1rem
+  );
+  color-scheme: light;
+}
+::selection {
+  color: var(--ink);
+  background: #c4d699;
+}
+:focus-visible {
+  outline: 3px solid var(--green-dark);
+  outline-offset: 4px;
+}
+.site-title img {
+  width: 132px;
+  height: auto;
+}
+.site-title {
+  min-height: 44px;
+}
+.sidebar-content {
+  font-size: 0.9375rem;
+}
+.sidebar-content a {
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  border-radius: 8px;
+}
+.sidebar-content a[aria-current='page'] {
+  background: var(--sage);
+  color: var(--green-dark);
+  font-weight: 700;
+}
+.sidebar-content summary {
+  font-size: 0.9375rem;
+  color: var(--muted);
+  min-height: 44px;
+}
+h1,
+.sl-markdown-content h2 {
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+}
+.sl-markdown-content h3 {
+  color: var(--ink);
+}
+.sl-markdown-content a {
+  text-underline-offset: 0.2em;
+}
+.sl-markdown-content :is(p, li) {
+  max-width: 72ch;
+}
+.sl-markdown-content :is(table, pre) {
+  max-width: 100%;
+}
+.sl-markdown-content table {
+  display: block;
+  overflow-x: auto;
+  font-size: 0.9375rem;
+}
+.sl-markdown-content :not(pre) > code {
+  overflow-wrap: anywhere;
+}
+.sl-markdown-content blockquote {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--sage);
+  padding: 1rem;
+}
+.sl-markdown-content blockquote p {
+  color: var(--ink);
+}
+.sl-markdown-content .expressive-code {
+  margin-block: 1.5rem;
+}
+.expressive-code .frame {
+  box-shadow: 2px 3px 0 #3d281c14;
+}
+.pagination-links a {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  border-radius: 12px;
+}
+.pagination-links a:hover {
+  border-color: var(--green-dark);
+}
+.header button[data-open-modal] {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  border-radius: 10px;
+  min-height: 44px;
+}
+.header button[data-open-modal] > kbd {
+  padding: 0.2rem 0.5rem;
+  border: 1px solid var(--line);
+  background: var(--cream);
+  color: var(--ink);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.header button[data-open-modal] > kbd > kbd + kbd::before {
+  content: '+';
+  margin-inline-end: 0.3rem;
+}
+.right-sidebar-panel {
+  font-size: 0.875rem;
+}
+.right-sidebar-panel a {
+  min-height: 36px;
+}
+@media (min-width: 50rem) {
+  :root {
+    --sl-nav-height: 5.25rem;
+    --sl-text-h1: 2.75rem;
+    --sl-text-body: 1.0625rem;
+  }
+  .site-title img {
+    width: 152px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    scroll-behavior: auto;
+  }
+}

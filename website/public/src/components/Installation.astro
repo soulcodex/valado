@@ -1,0 +1,49 @@
+---
+import InstallationTabs from '@shared/components/InstallationTabs.astro';
+import { project } from '@shared/site';
+import Icon from './Icon.astro';
+import OnboardingSection from './OnboardingSection.astro';
+import type { MarketingCopy } from '@content/types';
+interface Props {
+  copy: MarketingCopy['installation'];
+}
+const { copy } = Astro.props;
+---
+
+<OnboardingSection
+  id="installation"
+  headingId="install-title"
+  title={copy.title}
+  body={copy.body}
+>
+  <a
+    class="repository-link text-link"
+    href={project.repository}
+    target="_blank"
+    rel="noreferrer"
+  >
+    <Icon name="github" />
+    {copy.github}
+    <Icon />
+  </a>
+  <InstallationTabs slot="panel" id="marketing-install" copy={copy.panel} />
+  <a slot="next" class="next-link text-link" href="#get-started">
+    {copy.next}
+    <Icon />
+  </a>
+</OnboardingSection>
+<style>
+  .repository-link {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+  }
+  .next-link {
+    max-width: 100%;
+    display: inline-flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 0.9375rem;
+  }
+</style>

@@ -1,0 +1,56 @@
+---
+title: Declare a boundary
+description: Map source units to components and declare the direct dependencies each component may use.
+sidebar:
+  label: First policy
+---
+
+import ExamplePolicy from '@components/ExamplePolicy.astro';
+
+## Start with the architectural decision \{#start-with-the-architectural-decision\}
+
+The included example declares three components. `domain` and `platform` keep their own dependencies.
+`infrastructure` may use both. These names are example choices. The same model applies to your
+services, modules, features or layers.
+
+The policy below is read directly from `examples/go/valado.yaml` at build time:
+
+<ExamplePolicy />
+
+## Read the policy \{#read-the-policy\}
+
+- **`components`** gives architectural names to source and target units. A path is relative to the
+  selected repository root. With the Go adapter, a unit is a package.
+- **`from`** chooses the component whose outgoing dependencies a rule governs.
+- **`same: domain`** allows dependencies within that component. It does not allow other components.
+- **`components: [domain, platform]`** allows infrastructure to depend on the declared targets.
+- **`kinds`** narrows dependency kinds. Standard-library dependencies always need an explicit
+  `standard-library` entry.
+- **`max_findings`** bounds retained findings, not the exact summary counts.
+
+This is an allow policy. A dependency must satisfy the selected rule. An undeclared first-party
+target is a finding, not an implicit permission.
+
+## Validate before evaluating dependencies \{#validate-before-evaluating-dependencies\}
+
+From the checkout root:
+
+```sh
+valado config check examples/go
+valado check examples/go
+```
+
+The first command passes. The second reports the deliberate boundary violation. Separate commands
+distinguish an invalid or inapplicable policy from code that violates a valid policy.
+
+## Keep ownership explicit \{#keep-ownership-explicit\}
+
+Give every source unit a selected rule. If selectors overlap, a unique highest-priority rule must
+win. Equal top priorities produce `invalid-policy`. Valado does not guess which architectural owner
+you meant.
+
+Use exact external import components when granting a specific third-party dependency. Allowing one
+import never automatically allows its subpackages or transitive dependencies.
+
+Next, [repair the finding](/guides/findings/). Use the [manifest reference](/reference/policy/) for
+selector syntax, contexts, capabilities and temporary exceptions.

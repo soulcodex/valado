@@ -1,0 +1,10 @@
+{
+  "extends": ["html-validate:recommended"],
+  "rules": {
+    "void-style": "off",
+    "valid-id": "off",
+    "no-inline-style": "off",
+    "no-implicit-button-type": "off",
+    "unique-landmark": "off"
+  }
+}

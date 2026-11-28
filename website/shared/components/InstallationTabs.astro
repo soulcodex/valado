@@ -1,0 +1,314 @@
+---
+import { installationMethods, type InstallationCopy } from '../installation';
+interface Props {
+  id: string;
+  copy: InstallationCopy;
+}
+const { id, copy } = Astro.props;
+---
+
+<valado-installation class="installation-terminal">
+  <div class="method-tabs" role="tablist" aria-label={copy.methodsLabel} hidden>
+    {installationMethods.map((method) => (
+      <button
+        type="button"
+        role="tab"
+        id={`${id}-${method.id}-tab`}
+        aria-controls={`${id}-${method.id}-panel`}
+        aria-selected="false"
+        tabindex="-1"
+        data-method={method.id}
+      >
+        {method.label}
+      </button>
+    ))}
+  </div>
+  {installationMethods.map((method) => (
+    <div id={`${id}-${method.id}-panel`} data-install-panel={method.id}>
+      <div class="method-content">
+        <p class="fallback-title">
+          <strong>{method.label}</strong>
+        </p>
+        <p class="method-description">{copy.methods[method.id]}</p>
+        <pre><code>{method.command}</code></pre>
+      </div>
+      <div class="method-footer">
+        <span>{copy.instruction}</span>
+        <button
+          type="button"
+          class="copy-command"
+          hidden
+          data-command={method.command}
+          data-copied={copy.copied}
+          data-success={copy.success}
+          data-failure={copy.failure}
+        >
+          {copy.copy}
+        </button>
+      </div>
+    </div>
+  ))}
+  <p class="copy-feedback" role="status" aria-live="polite"></p>
+</valado-installation>
+
+<script>
+  import { browserClipboard } from '../browser/clipboard';
+  const feedbackDurationMs = 2200;
+  class ValadoInstallation extends HTMLElement {
+    #controller = new AbortController();
+    #timer: ReturnType<typeof setTimeout> | undefined;
+    connectedCallback() {
+      const tabs = [...this.querySelectorAll<HTMLButtonElement>('[role=tab]')];
+      const panels = [
+        ...this.querySelectorAll<HTMLElement>('[data-install-panel]'),
+      ];
+      const tablist = this.querySelector<HTMLElement>('[role=tablist]');
+      const status = this.querySelector<HTMLElement>('[role=status]');
+      if (!tabs.length || !tablist || !status) return;
+      const copyButtons = [
+        ...this.querySelectorAll<HTMLButtonElement>('[data-command]'),
+      ];
+      const labels = new Map(
+        copyButtons.map((button) => [button, button.textContent]),
+      );
+      const resetFeedback = () => {
+        clearTimeout(this.#timer);
+        status.textContent = '';
+        labels.forEach((label, button) => {
+          button.textContent = label;
+        });
+      };
+      const activate = (selected: number, focus = false) => {
+        resetFeedback();
+        tabs.forEach((tab, index) => {
+          const active = index === selected;
+          tab.setAttribute('aria-selected', String(active));
+          tab.tabIndex = active ? 0 : -1;
+          const panel = panels[index];
+          if (!panel) return;
+          panel.inert = !active;
+          panel.setAttribute('role', 'tabpanel');
+          panel.setAttribute('aria-labelledby', tab.id);
+          panel.tabIndex = active ? 0 : -1;
+        });
+        status.textContent = '';
+        if (focus) tabs[selected]?.focus();
+      };
+      tabs.forEach((tab, index) => {
+        tab.addEventListener('click', () => activate(index), {
+          signal: this.#controller.signal,
+        });
+        tab.addEventListener(
+          'keydown',
+          (event) => {
+            let selected: number;
+            switch (event.key) {
+              case 'ArrowRight':
+                selected = (index + 1) % tabs.length;
+                break;
+              case 'ArrowLeft':
+                selected = (index - 1 + tabs.length) % tabs.length;
+                break;
+              case 'Home':
+                selected = 0;
+                break;
+              case 'End':
+                selected = tabs.length - 1;
+                break;
+              default:
+                return;
+            }
+            event.preventDefault();
+            activate(selected, true);
+          },
+          { signal: this.#controller.signal },
+        );
+      });
+      copyButtons.forEach((button) => {
+        const label = button.textContent;
+        button.hidden = false;
+        button.addEventListener(
+          'click',
+          async () => {
+            resetFeedback();
+            button.disabled = true;
+            const result = await browserClipboard.write(
+              button.dataset['command'] ?? '',
+            );
+            if (!this.isConnected) return;
+            button.disabled = false;
+            if (button.closest<HTMLElement>('[data-install-panel]')?.inert)
+              return;
+            clearTimeout(this.#timer);
+            if (result.status !== 'copied') {
+              status.textContent = button.dataset['failure'] ?? '';
+              return;
+            }
+            button.textContent = button.dataset['copied'] ?? label;
+            status.textContent = button.dataset['success'] ?? '';
+            this.#timer = setTimeout(() => {
+              button.textContent = label;
+              status.textContent = '';
+            }, feedbackDurationMs);
+          },
+          { signal: this.#controller.signal },
+        );
+      });
+      activate(0);
+      tablist.hidden = false;
+      this.setAttribute('data-enhanced', '');
+    }
+    disconnectedCallback() {
+      this.#controller.abort();
+      clearTimeout(this.#timer);
+    }
+  }
+  customElements.define('valado-installation', ValadoInstallation);
+</script>
+<style>
+  .installation-terminal {
+    display: block;
+    min-width: 0;
+    border: 2px solid var(--ink);
+    border-radius: 16px;
+    overflow: hidden;
+    background: #3d2c21;
+    color: var(--paper);
+    box-shadow: 5px 6px 0 #d8e1bc;
+  }
+  .installation-terminal[data-enhanced] {
+    display: grid;
+    grid-template-areas: 'tabs' 'panel' 'feedback';
+  }
+  [data-enhanced] .method-tabs {
+    grid-area: tabs;
+  }
+  [data-enhanced] [data-install-panel] {
+    grid-area: panel;
+    display: grid;
+    grid-template-rows: 1fr auto;
+    visibility: hidden;
+  }
+  [data-enhanced] [data-install-panel]:not([inert]) {
+    visibility: visible;
+  }
+  .copy-feedback {
+    grid-area: feedback;
+  }
+  .method-tabs {
+    display: flex;
+    gap: 8px;
+    padding: 8px 12px 0;
+    background: var(--cream);
+    border-bottom: 1px solid #77624c;
+  }
+  .method-tabs[hidden],
+  [hidden] {
+    display: none;
+  }
+  .method-tabs button {
+    margin: 0;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    background: transparent;
+    color: var(--ink);
+    padding: 12px 16px;
+    min-height: 48px;
+    font: inherit;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    line-height: 1.4;
+    cursor: pointer;
+  }
+  .method-tabs button[aria-selected='true'] {
+    background: var(--sage);
+    border-bottom-color: var(--green-dark);
+    color: var(--green-dark);
+  }
+  .method-content {
+    padding: 24px;
+  }
+  .method-description,
+  .fallback-title {
+    margin: 0 0 20px;
+    color: #e1d1b7;
+    font-size: 0.875rem;
+    line-height: 1.65;
+  }
+  [data-enhanced] .fallback-title {
+    display: none;
+  }
+  .installation-terminal pre {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    color: var(--paper);
+    border: 0;
+    font-size: 0.875rem;
+    line-height: 1.9;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .installation-terminal code {
+    background: transparent;
+    color: inherit;
+    padding: 0;
+    border: 0;
+    font-family: Menlo, monospace;
+  }
+  .method-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 24px;
+    border-top: 1px solid #77624c;
+    color: #e1d1b7;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+  }
+  .copy-command {
+    min-height: 44px;
+    border: 0;
+    border-radius: 7px;
+    background: #b8cd8f;
+    color: var(--ink);
+    padding: 10px 14px;
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .copy-command:disabled {
+    cursor: wait;
+  }
+  button:focus-visible,
+  [role='tabpanel']:focus-visible {
+    outline: 3px solid var(--green);
+    outline-offset: -4px;
+  }
+  .copy-feedback {
+    min-height: 28px;
+    margin: 0;
+    padding: 0 24px 12px;
+    color: #c7d8a6;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+  }
+  @media (max-width: 370px) {
+    .method-content {
+      padding: 20px 16px;
+    }
+    .method-footer {
+      padding: 16px;
+    }
+    .method-tabs {
+      padding-inline: 6px;
+      gap: 0;
+    }
+    .method-tabs button {
+      padding-inline: 12px;
+    }
+  }
+</style>

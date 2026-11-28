@@ -1,0 +1,47 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "valado-public-local",
+  "main": "cloudflare/video.ts",
+  "compatibility_date": "2026-11-28",
+  "send_metrics": false,
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/videos/*"],
+    "html_handling": "force-trailing-slash",
+    "not_found_handling": "404-page",
+  },
+  "cache": { "enabled": false },
+  "observability": {
+    "enabled": true,
+    "traces": { "enabled": true },
+  },
+  "env": {
+    "staging": {
+      "name": "valado-public-staging",
+      "workers_dev": true,
+      "preview_urls": false,
+      "routes": [],
+      "assets": {
+        "directory": "./dist",
+        "binding": "ASSETS",
+        "run_worker_first": ["/videos/*"],
+        "html_handling": "force-trailing-slash",
+        "not_found_handling": "404-page",
+      },
+    },
+    "production": {
+      "name": "valado-public",
+      "assets": {
+        "directory": "./dist",
+        "binding": "ASSETS",
+        "run_worker_first": ["/videos/*"],
+        "html_handling": "force-trailing-slash",
+        "not_found_handling": "404-page",
+      },
+      "routes": [{ "pattern": "valado.soulcodex.link", "custom_domain": true }],
+    },
+  },
+}

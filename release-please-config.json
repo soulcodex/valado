@@ -91,7 +91,11 @@
         },
         {
           "type": "generic",
-          "path": "docs/policy-reference.md"
+          "path": "website/documentation/src/content/docs/reference/policy.md"
+        },
+        {
+          "type": "generic",
+          "path": "website/documentation/src/content/docs/es/reference/policy.md"
         }
       ]
     }

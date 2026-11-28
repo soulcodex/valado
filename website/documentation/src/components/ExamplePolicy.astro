@@ -1,0 +1,10 @@
+---
+import { Code } from 'astro:components';
+import policy from '@examples/go/valado.yaml?raw';
+---
+
+<Code
+  code={policy.replace(' # x-release-please-version', '')}
+  lang="yaml"
+  theme="github-light"
+/>

@@ -63,10 +63,10 @@ valado config check .
 valado check .
 ```
 
-An empty repository with the starter policy passes both commands. Add components
-and rules to `valado.yaml` to describe dependency boundaries. The
-[policy reference](docs/policy-reference.md) covers the manifest fields,
-selectors, contexts, capabilities, exceptions, and the exact schema pin.
+An empty repository with the starter policy passes both commands. Add components and rules to
+`valado.yaml` to describe dependency boundaries. The
+[policy reference](website/documentation/src/content/docs/reference/policy.md) covers the manifest
+fields, selectors, contexts, capabilities, exceptions, and the exact schema pin.
 
 For a complete runnable repository with a deliberate violation, see the
 [Go example](examples/go/README.md).
@@ -85,20 +85,19 @@ For a complete runnable repository with a deliberate violation, see the
 `--format json`. `text` is the default. `policy diff` also accepts
 `--base-config` and `--candidate-config`.
 
-JSON is the machine contract: RFC 8785 canonical JSON, one trailing newline.
-Text is for people and is not a stable interface. Exit `0` means the command
-completed successfully: a policy pass, a completed policy comparison, or a
-created starter file. Exit `1` means a completed non-pass policy result. Exit
-`2` means invalid invocation or a CLI-level failure. See the
-[CLI and result reference](docs/cli-reference.md) for root resolution, result
-fields, and exact tested output.
+JSON is the machine contract: RFC 8785 canonical JSON, one trailing newline. Text is for people and
+is not a stable interface. Exit `0` means the command completed successfully: a policy pass, a
+completed policy comparison, or a created starter file. Exit `1` means a completed non-pass policy
+result. Exit `2` means invalid invocation or a CLI-level failure. See the
+[CLI and result reference](website/documentation/src/content/docs/reference/cli.md) for root
+resolution, result fields, and exact tested output.
 
 ## Documentation
 
-- [Policy reference](docs/policy-reference.md)
-- [CLI and result reference](docs/cli-reference.md)
+- [Policy reference](website/documentation/src/content/docs/reference/policy.md)
+- [CLI and result reference](website/documentation/src/content/docs/reference/cli.md)
 - [Go example](examples/go/README.md)
-- [Documentation index](docs/ui/INDEX.md)
+- [Documentation index](website/documentation/src/content/docs/index.mdx)
 - [Architecture](docs/dev/ARCHITECTURE.md) and
   [Go style and guides](docs/dev/CODE_STYLE_AND_GUIDES.md) for contributors
 - [CI and release process](docs/dev/CI_AND_RELEASE.md) for validation and

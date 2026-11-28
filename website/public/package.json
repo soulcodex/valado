@@ -1,0 +1,26 @@
+{
+  "name": "@valado/public",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "WEBSITE_DEPLOYMENT_TARGET=development astro dev --host 127.0.0.1 --port 4321",
+    "build": "pnpm check && astro build",
+    "check": "astro check && pnpm cloudflare:types && tsc --project cloudflare/tsconfig.json",
+    "cloudflare:types": "wrangler types worker-configuration.d.ts --env production --env-interface VideoEnv",
+    "cloudflare:dev": "wrangler dev --local --ip 127.0.0.1 --port 4342 --inspector-port 9242",
+    "cloudflare:dry-run": "wrangler deploy --env production --dry-run --outdir .wrangler/production",
+    "cloudflare:dry-run:staging": "wrangler deploy --env staging --dry-run --outdir .wrangler/staging",
+    "preview": "astro preview --host 127.0.0.1 --port 4322",
+    "validate:html": "html-validate \"dist/**/*.html\""
+  },
+  "dependencies": {
+    "astro": "7.4.13",
+    "@astrojs/sitemap": "3.7.6",
+    "@fontsource/dm-sans": "5.3.0",
+    "@fontsource/dm-serif-display": "5.3.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "typescript": "6.0.3"
+  }
+}

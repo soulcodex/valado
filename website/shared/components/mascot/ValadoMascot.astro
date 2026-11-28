@@ -1,0 +1,174 @@
+---
+import { faceGeometry } from './face';
+interface Props {
+  id: string;
+  image: string;
+  base: string;
+  label: string;
+}
+const { id, image, base, label } = Astro.props;
+---
+
+<valado-mascot>
+  <svg viewBox="0 0 1254 1254" role="img" aria-label={label}>
+    <image class="original" href={image} width="1254" height="1254" />
+    <g class="animated">
+      <defs>
+        <image id={`${id}-original`} href={image} width="1254" height="1254" />
+        {faceGeometry.eyes.map((eye) => (
+          <clipPath id={`${id}-${eye.name}`}>
+            <ellipse
+              cx={eye.cx}
+              cy={eye.cy}
+              rx={eye.rx}
+              ry={eye.ry}
+              transform={`rotate(${eye.rotation} ${eye.cx} ${eye.cy})`}
+            />
+          </clipPath>
+        ))}
+        <clipPath id={`${id}-mouth`}>
+          <path d={faceGeometry.mouthPatch} />
+        </clipPath>
+      </defs>
+      <image href={base} width="1254" height="1254" />
+      {faceGeometry.eyes.map((eye) => (
+        <g data-eye={eye.name} data-cx={eye.cx} data-cy={eye.cy}>
+          <g data-open>
+            <g clip-path={`url(#${id}-${eye.name})`}>
+              <use href={`#${id}-original`} />
+            </g>
+          </g>
+          <path
+            data-closed
+            d={`M${eye.cx - 46} ${eye.cy - 2}Q${eye.cx} ${eye.cy + 14} ${eye.cx + 46} ${eye.cy - 2}`}
+            fill="none"
+            stroke="#2b1b0e"
+            stroke-width="13"
+            stroke-linecap="round"
+            opacity="0"
+          />
+        </g>
+      ))}
+      <g data-mouth opacity="0">
+        <g clip-path={`url(#${id}-mouth)`}>
+          <use href={`#${id}-original`} />
+        </g>
+      </g>
+      <path
+        data-smile
+        d={faceGeometry.smile}
+        fill="none"
+        stroke="#2b1b0e"
+        stroke-width="10"
+        stroke-linecap="round"
+      />
+    </g>
+  </svg>
+</valado-mascot>
+<script>
+  import { facialPose } from './face';
+  const timing = {
+    startSeconds: 20,
+    cycleSeconds: 90,
+    frameIntervalMs: 1000 / 30,
+  } as const;
+  class ValadoMascot extends HTMLElement {
+    #controller = new AbortController();
+    #observer: IntersectionObserver | undefined;
+    #frame = 0;
+    connectedCallback() {
+      const query = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const svg = this.querySelector('svg');
+      const eyes = [...this.querySelectorAll<SVGGElement>('[data-eye]')].map(
+        (eye) => ({
+          cx: Number(eye.dataset['cx']),
+          cy: Number(eye.dataset['cy']),
+          open: eye.querySelector('[data-open]'),
+          closed: eye.querySelector('[data-closed]'),
+        }),
+      );
+      const mouth = this.querySelector('[data-mouth]');
+      const smile = this.querySelector('[data-smile]');
+      let visible = false;
+      let last = 0;
+      let elapsed = 0;
+      const tick = (now: number) => {
+        if (!visible || document.hidden || query.matches) return;
+        if (now - last >= timing.frameIntervalMs) {
+          elapsed += last
+            ? Math.min(now - last, timing.frameIntervalMs * 2)
+            : 0;
+          const time =
+            timing.startSeconds + ((elapsed / 1000) % timing.cycleSeconds);
+          const pose = facialPose(time, time % 22 > 19 && time % 22 < 20);
+          for (const eye of eyes) {
+            eye.open?.setAttribute('opacity', String(pose.eyeOpacity));
+            eye.open?.setAttribute(
+              'transform',
+              `translate(${eye.cx + pose.gazeX} ${eye.cy + pose.gazeY}) scale(1 ${pose.eyeOpen}) translate(${-eye.cx} ${-eye.cy})`,
+            );
+            eye.closed?.setAttribute('opacity', String(1 - pose.eyeOpacity));
+          }
+          mouth?.setAttribute('opacity', String(pose.mouthOpacity));
+          mouth?.setAttribute(
+            'transform',
+            `translate(627 590) scale(1 ${pose.mouthOpen}) translate(-627 -590)`,
+          );
+          smile?.setAttribute('opacity', String(1 - pose.mouthOpacity));
+          last = now;
+        }
+        this.#frame = requestAnimationFrame(tick);
+      };
+      const update = () => {
+        cancelAnimationFrame(this.#frame);
+        last = 0;
+        const active = visible && !document.hidden && !query.matches;
+        this.toggleAttribute('data-animated', !query.matches);
+        if (svg) svg.style.animationPlayState = active ? 'running' : 'paused';
+        if (active) this.#frame = requestAnimationFrame(tick);
+      };
+      this.#observer = new IntersectionObserver(([entry]) => {
+        visible = entry?.isIntersecting ?? false;
+        update();
+      });
+      this.#observer.observe(this);
+      query.addEventListener('change', update, {
+        signal: this.#controller.signal,
+      });
+      document.addEventListener('visibilitychange', update, {
+        signal: this.#controller.signal,
+      });
+      update();
+    }
+    disconnectedCallback() {
+      cancelAnimationFrame(this.#frame);
+      this.#controller.abort();
+      this.#observer?.disconnect();
+    }
+  }
+  customElements.define('valado-mascot', ValadoMascot);
+</script>
+<style>
+  valado-mascot {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .animated {
+    display: none;
+  }
+  [data-animated] .original {
+    display: none;
+  }
+  [data-animated] .animated {
+    display: initial;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-animated] .original {
+      display: initial;
+    }
+    [data-animated] .animated {
+      display: none;
+    }
+  }
+</style>
