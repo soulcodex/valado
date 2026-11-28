@@ -1,0 +1,105 @@
+---
+import { localeIds, locales, localePath } from '@shared/i18n/locales';
+const { locale, lang, entry } = Astro.locals.starlightRoute;
+const pathname =
+  entry.id === '404'
+    ? '/'
+    : locale
+      ? Astro.url.pathname.slice(locale.length + 1)
+      : Astro.url.pathname;
+---
+
+<details class="language-picker">
+  <summary aria-label={Astro.locals.t('languageSelect.accessibleLabel')}>
+    {lang.toUpperCase()}{' '}
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="m6 9 6 6 6-6"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </svg>
+  </summary>
+  <ul>
+    {localeIds.map((code) => (
+      <li>
+        <a
+          lang={code}
+          hreflang={code}
+          href={`${localePath(code)}${pathname.replace(/^\//, '')}`}
+          aria-current={code === lang ? 'page' : undefined}
+        >
+          {locales[code].name}
+        </a>
+      </li>
+    ))}
+  </ul>
+</details>
+<script>
+  document
+    .querySelectorAll<HTMLAnchorElement>('.language-picker a')
+    .forEach((link) => {
+      link.addEventListener('click', () => {
+        link.hash = window.location.hash;
+      });
+    });
+</script>
+<style>
+  .language-picker {
+    position: relative;
+    font-size: 0.875rem;
+    color: var(--ink);
+  }
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 64px;
+    min-height: 44px;
+    gap: 8px;
+    cursor: pointer;
+    list-style: none;
+    font-weight: 700;
+    border-radius: 8px;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary:hover {
+    background: var(--sage);
+  }
+  ul {
+    position: absolute;
+    right: 0;
+    top: 100%;
+    min-width: 150px;
+    padding: 6px;
+    margin: 4px 0 0;
+    list-style: none;
+    border: 2px solid var(--ink);
+    border-radius: 12px;
+    background: var(--paper);
+    box-shadow: 3px 4px 0 var(--ink);
+  }
+  a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: 12px;
+    color: var(--ink);
+    text-decoration: none;
+    border-radius: 6px;
+  }
+  a:hover,
+  a[aria-current] {
+    background: var(--sage);
+  }
+</style>

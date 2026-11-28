@@ -1,9 +1,13 @@
-# CLI and result reference
+---
+title: CLI and results
+description: Exact commands, root resolution, result envelopes and exit statuses.
+---
 
-Valado is an advisory command. It reports policy results and exits with a status
-that scripts can use; it does not enforce policy or modify the repository.
+Valado is an architectural-policy CLI with a language-independent policy core and a Go adapter.
+It is advisory. It reports policy results and exits with a status
+that scripts can use. It does not enforce policy or modify the repository.
 
-## Install
+## Install {#install}
 
 Build the CLI from a checkout with Go 1.27.4:
 
@@ -15,7 +19,7 @@ No prebuilt binary is included in this repository. Examples use the built
 `bin/valado` binary. The analysis adapter itself runs with network access
 disabled and relies on the local Go toolchain.
 
-## Invocation
+## Invocation {#invocation}
 
 ```text
 valado init [root] [--config <file>]
@@ -29,19 +33,19 @@ valado policy diff <base-root> <candidate-root> [--base-config <file>] \
 `--format` defaults to `text`. Only `text` and `json` are accepted.
 `--config` defaults to `valado.yaml` at the selected root.
 
-## Root and config resolution
+## Root and config resolution {#root-and-config-resolution}
 
 - With an explicit `[root]`, Valado resolves that directory canonically. A
-  relative `--config` resolves from the root; an absolute `--config` is accepted
+  relative `--config` resolves from the root. An absolute `--config` is accepted
   only when it resolves inside the root.
 - Without `[root]`, Valado starts at the process working directory. If
   `--config` is set, its parent directory is the starting point. If a `.git`
   marker exists at or above that start, Valado uses the Git worktree top level
-  as the root; otherwise the start directory is the root.
+  as the root. Otherwise the start directory is the root.
 - Config containment is checked after symlink resolution. For read commands, a
   missing config is `invalid-policy` and a path outside the root is
   `incomplete`. `init` creates a missing config when its parent exists and stays
-  contained; an outside path or missing parent is an invalid invocation.
+  contained. An outside path or missing parent is an invalid invocation.
 - Invalid argument counts, unsupported formats, and empty roots where a root is
   required are invalid invocations.
 
@@ -49,46 +53,47 @@ Because root discovery walks to the Git worktree top level, run the examples
 with an explicit root (`valado check .`) when the example directory sits inside
 a larger repository.
 
-## Exit status
+## Exit status {#exit-status}
 
-| Status | Meaning |
-| --- | --- |
-| `0` | Completed success: a policy pass, a completed policy comparison (even when non-equivalent), or a created `init` file. |
-| `1` | Completed non-pass policy result: `violation`, `incomplete`, or `invalid-policy`, including an unobserved explain ID or a non-pass diff side. |
-| `2` | Invalid invocation, unsupported format, malformed finding ID, any `init` target or destination failure, or CLI execution/output failure. |
+| Status | Meaning                                                                                                                                       |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`    | Completed success: a policy pass, a completed policy comparison (even when non-equivalent), or a created `init` file.                         |
+| `1`    | Completed non-pass policy result: `violation`, `incomplete`, or `invalid-policy`, including an unobserved explain ID or a non-pass diff side. |
+| `2`    | Invalid invocation, unsupported format, malformed finding ID, any `init` target or destination failure, or CLI execution/output failure.      |
 
 On status `2`, the CLI writes a short safe message to standard error, such as
 `valado: invalid invocation`. It does not print a result envelope.
 
-## Output formats
+## Output formats {#output-formats}
 
 Text is for people. It is not a machine contract and may change.
 
 JSON is the machine contract. It is RFC 8785 canonical JSON with one trailing
 newline. Field order is canonicalized, so it is not source order. Every JSON
-envelope has `apiVersion`, `kind`, `result`, `summary`, and `findings`; arrays
+envelope has `apiVersion`, `kind`, `result`, `summary`, and `findings`. Arrays
 are always present as arrays. `policyHash`, `config`, `report`, `equivalent`,
 `explanation`, and change fragments are omitted when unavailable.
 
-`summary` always has these exact-count fields:
+Analysis results (`config check`, `check`, and `explain`) use these exact-count summary fields.
+`PolicyDiffResult` instead uses `summary.changes` and `summary.truncated`.
 
-| Field | Meaning |
-| --- | --- |
-| `units` | Distinct analyzed first-party source units. |
-| `edges` | Distinct direct dependency edges. |
-| `violations` | Policy violations counted before truncation. |
-| `incomplete` | Incomplete-evidence findings counted before truncation. |
-| `invalidPolicy` | Invalid-policy findings counted before truncation. |
-| `truncated` | True when a retained list omits entries. |
+| Field           | Meaning                                                 |
+| --------------- | ------------------------------------------------------- |
+| `units`         | Distinct analyzed first-party source units.             |
+| `edges`         | Distinct direct dependency edges.                       |
+| `violations`    | Policy violations counted before truncation.            |
+| `incomplete`    | Incomplete-evidence findings counted before truncation. |
+| `invalidPolicy` | Invalid-policy findings counted before truncation.      |
+| `truncated`     | True when a retained list omits entries.                |
 
 Repository paths in output are repository-relative. The selected repository
-root is the logical unit `.` when it is an analyzed package or project target;
+root is the logical unit `.` when it is an analyzed package or project target
 it may appear in unit counts, component coverage, overlaps, findings, and
 explain target evidence. A file location never uses `.`, and output never
 contains an absolute path, environment value, raw parser text, or accepted
 dependency-edge trace.
 
-## `init`
+## `init` {#init}
 
 `valado init [root] [--config <file>]` creates one starter policy file with
 exclusive creation. The parent directory must already exist and stay inside the
@@ -107,10 +112,10 @@ Next steps:
 ```
 
 The created file is exactly the empty-repository starter shown in the
-[policy reference](policy-reference.md#manifest-location-and-schema-pin). It
+[policy reference](/reference/policy/#manifest-location-and-schema-pin). It
 passes `config check` and `check` in a repository with no source files.
 
-## `config check`
+## `config check` {#config-check}
 
 `valado config check` validates the policy, adapter compatibility, and policy
 applicability. It does not evaluate ordinary allowed or denied dependency
@@ -121,17 +126,17 @@ A completed, diagnostic-free analysis includes a `report` with applicability
 evidence. The report is also present when applicability or capability findings
 make the result `invalid-policy`.
 
-| Field | Meaning |
-| --- | --- |
+| Field        | Meaning                                                                                                                                   |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | `components` | Declared components in name order, with kind, source and target unit counts, exact-import match count, and selected top rule when unique. |
-| `overlaps` | Source units matching more than one path component, with their component names. |
-| `contexts` | `inferred` or `declared` mode with exact counts and bounded value lists. |
-| `coverage` | Unclassified source units, unclassified project target units, and cross-component top-priority ties. |
+| `overlaps`   | Source units matching more than one path component, with their component names.                                                           |
+| `contexts`   | `inferred` or `declared` mode with exact counts and bounded value lists.                                                                  |
+| `coverage`   | Unclassified source units, unclassified project target units, and cross-component top-priority ties.                                      |
 
 A pass means the policy is valid and compatible with the selected adapter. It
 does not mean that source dependencies conform to the policy.
 
-## `check`
+## `check` {#check}
 
 `valado check` evaluates verified direct dependencies against the compiled
 policy. Its `result` is `pass`, `violation`, `incomplete`, or `invalid-policy`.
@@ -144,21 +149,21 @@ adapter-description failures have no ID.
 
 A finding can carry these fields:
 
-| Field | Meaning |
-| --- | --- |
-| `state` | Finding state. |
-| `code` | Stable lower-kebab machine code. |
-| `message` | Fixed safe message. |
-| `location` | Repository-relative path with positive line and optional column. |
-| `source` | `unit` and/or `component`. |
-| `dependency` | `id` and `kind` (`project`, `external`, or `standard-library`). |
-| `rule` | Selected rule ID. |
-| `capability` | Capability name when one governed the edge. |
-| `context` | Observed context value when relevant. |
+| Field        | Meaning                                                          |
+| ------------ | ---------------------------------------------------------------- |
+| `state`      | Finding state.                                                   |
+| `code`       | Stable lower-kebab machine code.                                 |
+| `message`    | Fixed safe message.                                              |
+| `location`   | Repository-relative path with positive line and optional column. |
+| `source`     | `unit` and/or `component`.                                       |
+| `dependency` | `id` and `kind` (`project`, `external`, or `standard-library`).  |
+| `rule`       | Selected rule ID.                                                |
+| `capability` | Capability name when one governed the edge.                      |
+| `context`    | Observed context value when relevant.                            |
 
 A pass has an empty `findings` array and no accepted-edge trace.
 
-## `explain`
+## `explain` {#explain}
 
 `valado explain <finding-id> [root] --config <file>` parses the ID before target
 resolution, then reruns the same full `check` analysis. The ID never narrows the
@@ -170,24 +175,24 @@ analyzed files, packages, edges, or adapter scope, and no saved result is used.
 - A completed run without the finding returns `incomplete` with the fixed
   `finding-not-observed` finding and exits `1`.
 - A blocked run preserves `invalid-policy` or `incomplete` with its retained
-  blocking evidence; explain never claims a stale finding passed.
+  blocking evidence. Explain never claims a stale finding passed.
 
 The `explanation` object contains safe facts from the same evaluator decision:
 
-| Field | Meaning |
-| --- | --- |
-| `source` | Source unit, matching components, and context value/mode/declaration membership when applicable. |
-| `rule` | Rule ID, source component, priority, kind, allowed target descriptions, and allowed kinds. |
-| `target` | Project target unit when present, dependency kind, and matching components. |
+| Field      | Meaning                                                                                                      |
+| ---------- | ------------------------------------------------------------------------------------------------------------ |
+| `source`   | Source unit, matching components, and context value/mode/declaration membership when applicable.             |
+| `rule`     | Rule ID, source component, priority, kind, allowed target descriptions, and allowed kinds.                   |
+| `target`   | Project target unit when present, dependency kind, and matching components.                                  |
 | `decision` | `allowed`, `denied`, or `unclassified-target`, plus capability or active-exception evidence when applicable. |
 
 Capability and exception reason, owner, and reference text is never emitted.
 
-## `policy diff`
+## `policy diff` {#policy-diff}
 
 `valado policy diff <base-root> <candidate-root>` requires exactly two nonempty
 explicit roots. `--base-config` resolves from the base root and
-`--candidate-config` from the candidate root; each defaults to `valado.yaml` and
+`--candidate-config` from the candidate root. Each defaults to `valado.yaml` and
 must remain contained.
 
 The command never invokes Git, compares source code, or compares raw YAML bytes.
@@ -197,7 +202,7 @@ compares semantic policies. Comments and key ordering are irrelevant.
 A completed comparison has `result: "pass"`, both policy hashes, and
 `equivalent`. It exits `0` even when `equivalent` is `false`. A non-pass side
 produces `invalid-policy` or `incomplete` with side-labeled findings, no
-`equivalent`, and no `changes`; precedence is `invalid-policy`, then
+`equivalent`, and `changes: []`. Precedence is `invalid-policy`, then
 `incomplete`. A non-pass diff exits `1`.
 
 Changes use these entity names: `limits`, `contexts`, `component`, `rule`,
@@ -206,7 +211,7 @@ Changes use these entity names: `limits`, `contexts`, `component`, `rule`,
 `before`/`after` safe fragment. Capability and exception reason, owner, and
 reference text appears only as SHA-256 fingerprints.
 
-## Worked example: `examples/go`
+## Worked example: `examples/go` {#worked-example-examplesgo}
 
 The example has one deliberate violation. From the repository root:
 
@@ -256,7 +261,36 @@ findings:
 The canonical JSON form of the same result is:
 
 ```json
-{"apiVersion":"valado.soulcodex.link/v1alpha1","config":{"path":"valado.yaml"},"findings":[{"code":"dependency-not-allowed","dependency":{"id":"example.com/valado-example/internal/platform","kind":"project"},"id":"f1_23792170f929c9173c8ea2eee39ad23ba48b6b0930f35ffc8e52ba03a53ed68e","location":{"line":7,"path":"internal/domain/order.go"},"message":"the dependency is not allowed","rule":"domain-is-pure","source":{"component":"domain","unit":"internal/domain"},"state":"violation"}],"kind":"CheckResult","policyHash":"6ed555e0b142bd35759a58e2833e8ac49acc48db0cf0bee09ebb974ead34dc28","result":"violation","summary":{"edges":4,"incomplete":0,"invalidPolicy":0,"truncated":false,"units":3,"violations":1}}
+{
+  "apiVersion": "valado.soulcodex.link/v1alpha1",
+  "config": { "path": "valado.yaml" },
+  "findings": [
+    {
+      "code": "dependency-not-allowed",
+      "dependency": {
+        "id": "example.com/valado-example/internal/platform",
+        "kind": "project"
+      },
+      "id": "f1_23792170f929c9173c8ea2eee39ad23ba48b6b0930f35ffc8e52ba03a53ed68e",
+      "location": { "line": 7, "path": "internal/domain/order.go" },
+      "message": "the dependency is not allowed",
+      "rule": "domain-is-pure",
+      "source": { "component": "domain", "unit": "internal/domain" },
+      "state": "violation"
+    }
+  ],
+  "kind": "CheckResult",
+  "policyHash": "6ed555e0b142bd35759a58e2833e8ac49acc48db0cf0bee09ebb974ead34dc28",
+  "result": "violation",
+  "summary": {
+    "edges": 4,
+    "incomplete": 0,
+    "invalidPolicy": 0,
+    "truncated": false,
+    "units": 3,
+    "violations": 1
+  }
+}
 ```
 
 ```sh

@@ -6,15 +6,17 @@ Website guidance does not replace the CLI's architecture or Go contributor rules
 
 | When the task affects | Required context |
 | --- | --- |
+| Product positioning, reader intent, or capability claims | [Product contract](docs/PRODUCT.md). |
 | Any website ownership, dependency, content, or behavior decision | [Architecture](docs/ARCHITECTURE.md). |
 | Every public website implementation or content change | [Mandatory design/SEO/copy gate](docs/DESIGN.md#mandatory-change-gate). Run the affected checks before completion. |
+| Documentation application, public content, search, or documentation localization | [Documentation development](docs/DOCUMENTATION_WEBSITE.md), plus the affected foundation guide. |
 | Marketing application, local commands, asset ownership, or adding a language | [Marketing development](docs/MARKETING_WEBSITE.md), plus the affected foundation guide. |
 | Components, TypeScript, state, services, ports/adapters, types, constants, CSS organization, or tests | [Code style and guides](docs/CODE_STYLE_AND_GUIDES.md). |
 | Layout, mobile behavior, typography, artwork, animation, media, accessibility, or public copy | [Design](docs/DESIGN.md). |
 | EN/ES content, routing, translation, or localized metadata | [Localization contract](docs/ARCHITECTURE.md#localization), [review checks](docs/CODE_STYLE_AND_GUIDES.md#installation-and-localization-checks), and [Spanish terminology](docs/DESIGN.md#spanish-language-and-review). |
 | Semantic HTML, heading structure, copy meaning, SEO, URLs, metadata, indexing, or discovery | [HTML hierarchy](docs/DESIGN.md#semantic-html-and-hierarchy), [copy review](docs/DESIGN.md#copy-meaning-and-editorial-review), [SEO standards](docs/DESIGN.md#seo-and-discovery-standards), and [rendering contract](docs/ARCHITECTURE.md#rendering-and-seo). |
-| Astro/Starlight setup, public documentation, rollout sequence, or acceptance evidence | [Implementation plan](docs/IMPLEMENTATION_PLAN.md), then the affected foundation guide. |
-| Hosting, DNS, CI, deployment tooling, or recovery | [Deployment contract](docs/ARCHITECTURE.md#deployment-and-recovery) and [tooling decision](docs/IMPLEMENTATION_PLAN.md#deployment-tooling-decision). Verify current official provider docs. |
+| Astro/Starlight setup, public documentation, rollout sequence, or acceptance evidence | [Documentation development](docs/DOCUMENTATION_WEBSITE.md), [marketing development](docs/MARKETING_WEBSITE.md), and [operations](docs/OPERATIONS.md). |
+| Hosting, DNS, CI, deployment tooling, or recovery | [Deployment contract](docs/ARCHITECTURE.md#deployment-and-recovery) and [operations](docs/OPERATIONS.md#deployment-contract). Verify current official provider docs. |
 | Website agent instructions or these foundational guides | This router and the affected guide. Keep the root router and document links consistent. |
 
 ## Invariants
@@ -36,6 +38,6 @@ Website guidance does not replace the CLI's architecture or Go contributor rules
 - `website/docs/` contains internal agent guidance for both applications. Public product
   documentation belongs to the separate `website/documentation/` application. Repository
   contributor guides stay under root `docs/dev/`. Do not move or publish them as website content.
-- Follow the plan's stages. Documentation edits alone do not authorize migration, dependencies,
-  DNS changes, deployment, or publication. Preserve unrelated user changes and report only checks
-  actually executed.
+- Follow the owning development guide and operations release gate. Documentation edits alone do not
+  authorize migration, dependencies, DNS changes, deployment, or publication. Preserve unrelated
+  user changes and report only checks actually executed.

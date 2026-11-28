@@ -119,7 +119,7 @@ and media-language rules in [design](DESIGN.md).
 | Shared code/styles | Both applications' affected checks and visual consumers. |
 | Hosting/configuration | Builds, pinned Wrangler schema/help checks, dry run, non-production HTTP/status/asset checks, and recovery evidence before production. |
 
-Use the workspace's pinned scripts when they exist. The implementation plan must add and document
+Use the workspace's pinned scripts when they exist. The owning development guide documents
 them before they become required commands. Do not claim nonexistent scripts or unexecuted builds
 passed. Do not write tests that only repeat markup or implementation constants. Report meaningful
 warnings and validation limits.

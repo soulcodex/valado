@@ -1,0 +1,200 @@
+---
+title: CLI y resultados
+description: Comandos exactos, resolución de raíces, formatos de resultado y estados de salida.
+---
+
+Valado comprueba políticas arquitectónicas mediante un núcleo independiente del lenguaje y un
+adaptador de Go. Informa del resultado y devuelve un estado de salida. No modifica el repositorio ni
+impone la política por sí solo.
+
+## Compilación {#install}
+
+Desde una copia del repositorio, con Go 1.27.4:
+
+```sh
+go build -o bin/valado ./cmd/valado
+```
+
+El análisis utiliza la herramienta Go local y desactiva la resolución mediante red. La compilación
+de la CLI puede descargar sus dependencias.
+
+## Invocación {#invocation}
+
+```text
+valado init [root] [--config <file>]
+valado config check [root] [--config <file>] [--format text|json]
+valado check [root] [--config <file>] [--format text|json]
+valado explain <finding-id> [root] [--config <file>] [--format text|json]
+valado policy diff <base-root> <candidate-root> [--base-config <file>] \
+  [--candidate-config <file>] [--format text|json]
+```
+
+`--format` solo acepta `text` o `json`. El valor predeterminado es `text`. `--config` utiliza
+`valado.yaml` en la raíz seleccionada.
+
+## Raíz y configuración {#root-and-config-resolution}
+
+- Una raíz explícita se resuelve de forma canónica. Un `--config` relativo parte de esa raíz. Uno
+  absoluto solo se acepta si se resuelve dentro de ella.
+- Sin raíz explícita, el descubrimiento empieza en el directorio actual. Si se indica `--config`,
+  empieza en su directorio padre. Si encuentra un marcador `.git` en ese directorio o sus
+  ascendientes, usa la raíz del worktree. En otro caso, usa el directorio inicial.
+- La pertenencia a la raíz se comprueba después de resolver enlaces simbólicos. En comandos de
+  lectura, una política ausente es `invalid-policy` y una ruta fuera de la raíz es `incomplete`.
+- `init` puede crear una política ausente si su padre ya existe y queda dentro de la raíz. Una ruta
+  exterior o un padre inexistente son errores de invocación.
+- Un número incorrecto de argumentos, un formato no admitido o una raíz vacía donde es obligatoria
+  invalidan la invocación.
+
+Usa raíces explícitas para ejemplos anidados en otro repositorio Git.
+
+## Estados de salida {#exit-status}
+
+| Estado | Significado                                                                                                                                                       |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`    | Operación completada: política aprobada, comparación completada aunque no sea equivalente o archivo inicial creado.                                               |
+| `1`    | Resultado de política no aprobado: `violation`, `incomplete` o `invalid-policy`. Incluye un ID no observado por `explain` y un lado no válido de una comparación. |
+| `2`    | Invocación o formato inválidos, ID mal formado, fallo de destino de `init` o fallo de ejecución/salida de la CLI.                                                 |
+
+Con salida 2, la CLI escribe un mensaje breve y seguro en stderr, como `valado: invalid invocation`.
+No emite un sobre de resultado.
+
+## Formatos de salida {#output-formats}
+
+El texto es para personas y puede cambiar. JSON es el contrato para herramientas: JSON canónico RFC
+8785 con un salto de línea final. El orden de campos es canónico, no el del código fuente.
+
+Todo sobre contiene `apiVersion`, `kind`, `result`, `summary` y `findings`. Los arrays siempre son
+arrays. `policyHash`, `config`, `report`, `equivalent`, `explanation` y fragmentos de cambios se
+omiten cuando no están disponibles.
+
+Los resultados de análisis (`config check`, `check` y `explain`) usan estos campos de resumen.
+`PolicyDiffResult` utiliza `summary.changes` y `summary.truncated` en su lugar.
+
+| Campo           | Significado                                               |
+| --------------- | --------------------------------------------------------- |
+| `units`         | Unidades propias distintas analizadas.                    |
+| `edges`         | Dependencias directas distintas.                          |
+| `violations`    | Incumplimientos antes del truncamiento.                   |
+| `incomplete`    | Hallazgos de evidencia incompleta antes del truncamiento. |
+| `invalidPolicy` | Hallazgos de política inválida antes del truncamiento.    |
+| `truncated`     | Indica que alguna lista retenida omite entradas.          |
+
+Las rutas de salida son relativas al repositorio. La raíz puede aparecer como unidad o destino
+lógico `.`. Una ubicación de archivo nunca usa `.`. La salida no expone rutas absolutas, valores del
+entorno, texto bruto del parser ni trazas de dependencias aceptadas.
+
+## `init` {#init}
+
+Crea una política inicial mediante creación exclusiva. El padre debe existir y quedar dentro de la
+raíz. Nunca sobrescribe una ruta existente, tampoco un enlace simbólico. No crea CI, reglas de
+responsables, configuración del proveedor ni ramas.
+
+La política inicial es la de la
+[referencia del manifiesto](/es/reference/policy/#manifest-location-and-schema-pin). Pasa
+`config check` y `check` en un repositorio sin código. No clasifica por sí sola un repositorio con
+código existente.
+
+## `config check` {#config-check}
+
+Valida política, compatibilidad del adaptador y aplicabilidad. No juzga dependencias ordinarias
+permitidas o denegadas. Su resultado es `pass`, `incomplete` o `invalid-policy`, nunca `violation`.
+
+Un análisis completado sin diagnósticos incluye `report` con evidencia de aplicabilidad. También
+puede incluirlo si esa evidencia o las capacidades producen `invalid-policy`.
+
+| Campo de `report` | Contenido                                                                                                                                       |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `components`      | Componentes ordenados por nombre, tipo, recuentos de unidades de origen/destino, coincidencias de importaciones exactas y regla superior única. |
+| `overlaps`        | Unidades que coinciden con varios componentes de rutas y sus nombres.                                                                           |
+| `contexts`        | Modo `inferred` o `declared`, recuentos exactos y listas acotadas.                                                                              |
+| `coverage`        | Orígenes y destinos propios sin clasificar, y empates de prioridad máxima entre componentes.                                                    |
+
+Un pase valida la política y su compatibilidad. No demuestra que las dependencias cumplan los
+permisos.
+
+## `check` {#check}
+
+Evalúa dependencias directas verificadas según la política compilada. Puede devolver `pass`,
+`violation`, `incomplete` o `invalid-policy`. La precedencia es `invalid-policy`, después
+`incomplete` y después `violation`.
+
+Los hallazgos reciben un ID tras la compilación semántica: `f1_` y 64 caracteres hexadecimales en
+minúscula. Se deduplican y ordenan por ID. Los fallos previos de destino, manifiesto o descripción
+del adaptador no tienen ID.
+
+| Campo del hallazgo | Contenido                                                  |
+| ------------------ | ---------------------------------------------------------- |
+| `state`            | Estado del hallazgo.                                       |
+| `code`             | Código estable en lower-kebab.                             |
+| `message`          | Mensaje fijo y seguro.                                     |
+| `location`         | Ruta relativa, línea positiva y columna opcional.          |
+| `source`           | `unit`, `component` o ambos.                               |
+| `dependency`       | `id` y `kind`: `project`, `external` o `standard-library`. |
+| `rule`             | ID de la regla seleccionada.                               |
+| `capability`       | Capacidad que gobierna la dependencia, cuando corresponda. |
+| `context`          | Valor de contexto observado, cuando corresponda.           |
+
+Un pase tiene `findings: []` y no emite una traza de dependencias aceptadas.
+
+## `explain` {#explain}
+
+Valida el ID antes de resolver el destino y repite el análisis completo de `check`. El ID no
+restringe archivos, paquetes, dependencias ni alcance. No reutiliza resultados guardados.
+
+- Un ID mal formado, argumentos incorrectos o un formato no admitido producen salida 2.
+- Si el análisis completo observa el hallazgo, devuelve `violation`, un hallazgo y `explanation`.
+- Si no lo observa, devuelve `incomplete`, `finding-not-observed` y salida 1.
+- Un análisis bloqueado conserva `invalid-policy` o `incomplete` con su evidencia. Nunca convierte
+  un hallazgo antiguo en un pase.
+
+| Campo de `explanation` | Hechos seguros                                                                                             |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `source`               | Unidad, componentes coincidentes y, si procede, contexto, modo y pertenencia a la declaración.             |
+| `rule`                 | ID, componente origen, prioridad, tipo, destinos permitidos y tipos de dependencia.                        |
+| `target`               | Unidad destino propia si existe, tipo de dependencia y componentes coincidentes.                           |
+| `decision`             | `allowed`, `denied` o `unclassified-target`, con evidencia de capacidad o excepción activa si corresponde. |
+
+No se emite el texto de motivo, responsable o referencia de capacidades y excepciones.
+
+## `policy diff` {#policy-diff}
+
+Requiere dos raíces explícitas no vacías. `--base-config` parte de la raíz base y
+`--candidate-config` de la candidata. Ambos usan `valado.yaml` por defecto y deben permanecer dentro
+de su raíz.
+
+No ejecuta Git, compara código ni compara bytes YAML. Valida cada lado como `config check` y después
+compara políticas semánticas. Comentarios y orden de claves no alteran la equivalencia.
+
+Una comparación completada devuelve `result: "pass"`, ambos hashes y `equivalent`. Sale con
+**0 incluso si `equivalent` es `false`**. Un lado no aprobado produce `invalid-policy` o
+`incomplete`, hallazgos etiquetados por lado y salida 1. Omite `equivalent` y devuelve
+`changes: []`. Prevalece `invalid-policy` sobre `incomplete`.
+
+Las entidades de cambio son `limits`, `contexts`, `component`, `rule`, `allow-entry`, `capability` y
+`exception`. Cada cambio tiene `action` (`added`, `removed` o `changed`), `entity`, `identity` y
+solo los fragmentos `before`/`after` aplicables. El motivo, responsable y referencia de
+capacidades/excepciones solo aparecen como huellas SHA-256.
+
+## Ejemplo verificado {#worked-example-examplesgo}
+
+Desde la raíz del repositorio de Valado:
+
+```sh
+./bin/valado config check examples/go
+./bin/valado check examples/go
+./bin/valado check examples/go --config valado-relaxed.yaml
+./bin/valado policy diff examples/go examples/go \
+  --base-config valado.yaml --candidate-config valado-relaxed.yaml
+```
+
+La validación pasa. El segundo comando informa de un incumplimiento y sale con 1. La política
+flexibilizada pasa. La comparación devuelve `equivalent: false`, dos permisos añadidos y salida 0.
+
+El ejemplo original tiene tres unidades, cuatro dependencias y un incumplimiento en
+`internal/domain/order.go:7`. El ID del hallazgo es
+`f1_23792170f929c9173c8ea2eee39ad23ba48b6b0930f35ffc8e52ba03a53ed68e`.
+
+Consulta la [corrección paso a paso](/es/guides/findings/) y la
+[revisión de permisos](/es/guides/policy-diff/). La salida literal de la CLI conserva sus
+identificadores en inglés.

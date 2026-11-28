@@ -3,24 +3,25 @@
 The marketing application lives in `website/public/`. It uses Astro to emit static HTML and
 component-scoped CSS. Small browser enhancements own navigation, media, clipboard feedback, and
 the approved SVG facial animation. The application does not require a client framework runtime.
-Public documentation belongs to the separate, deferred `website/documentation/` application.
+Public documentation belongs to the separate `website/documentation/` application.
 
 ## Local commands
 
 Use Node `26.13.1`, recorded in `website/.node-version`. Run these commands from `website/`:
 
 ```sh
-npm ci
-npm run dev -- --port 4321
-npm run build
-npm run validate:html --workspace @valado/public
-npm run format:check
-npm run preview --workspace @valado/public -- --port 4322
+pnpm install --frozen-lockfile
+pnpm dev --port 4321
+pnpm build
+pnpm --filter @valado/public validate:html
+pnpm format:check
+pnpm --filter @valado/public preview --port 4322
 ```
 
-The standard build includes `astro check`. Astro's development command may detach its server.
-Use the CLI's reported `astro dev status`, `astro dev logs`, and `astro dev stop` operations from
-the application directory when managing that server. The preview command serves the built files.
+The standard build includes `astro check`. Astro's development command may detach its server. Use
+the CLI's reported `pnpm exec astro dev status`, `pnpm exec astro dev logs`, and
+`pnpm exec astro dev stop` operations from the application directory when managing that server. The
+preview command serves the built files.
 
 ## Components and state
 
@@ -66,14 +67,15 @@ new language is reviewed because its catalog shape passes the build.
 
 ## SEO and destinations
 
-`layouts/Page.astro` owns the document head. The configured site URL owns production canonicals.
-Language alternatives and the sitemap derive from registered routes. Error pages have `noindex`
-and no misleading homepage canonical. Development output is also `noindex`. Staging needs its
-own indexing/access decision before deployment.
+`layouts/Page.astro` owns the marketing document head. The configured site URL owns production
+canonicals. Language alternatives and the sitemap derive from registered routes. Error pages have
+`noindex` and no misleading homepage canonical. Development output is also `noindex`. Staging needs
+its own indexing/access decision before deployment.
 
-`content/site.ts` owns documentation destinations by page identity. Those paths must be verified
-against the documentation application before publication. The private repository and unavailable
-public installers are release prerequisites. Do not restore the reference's placeholder commands.
+`content/site.ts` owns documentation destinations by page identity. These paths correspond to the
+documentation application. Verify the deployed destinations before publication. The private
+repository and unavailable public installers are release prerequisites. Do not restore the
+reference's placeholder commands.
 
 The [mandatory design gate](DESIGN.md#mandatory-change-gate) applies to every public change.
 Validate emitted HTML and inspect real browser behavior. Static validators do not prove remote

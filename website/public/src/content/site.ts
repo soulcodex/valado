@@ -1,10 +1,10 @@
 import type { ChapterId } from './types';
-import { defaultLocale, type Locale } from '@shared/i18n/locales';
+import { project } from '@shared/site';
 
 export const site = {
-  github: 'https://github.com/soulcodex/valado',
-  documentation: 'https://docs.valado.soulcodex.link',
-  owner: 'soulcodex',
+  github: project.repository,
+  documentation: project.documentation,
+  owner: project.owner,
   quickStart: 'valado init .\nvalado config check .\nvalado check .',
 } as const;
 
@@ -26,18 +26,3 @@ export const storyChapters = [
 }[];
 
 export type StoryChapter = (typeof storyChapters)[number];
-export type DocumentationPage = 'start' | 'policy' | 'findings' | 'policyDiff';
-const documentationPaths: Record<DocumentationPage, string> = {
-  start: 'guides/getting-started/',
-  policy: 'guides/first-policy/',
-  findings: 'guides/findings/',
-  policyDiff: 'guides/policy-diff/',
-};
-
-export function docsLink(locale: Locale, page: DocumentationPage): string {
-  const prefix = locale === defaultLocale ? '' : `${locale}/`;
-  return new URL(
-    `${prefix}${documentationPaths[page]}`,
-    `${site.documentation}/`,
-  ).href;
-}

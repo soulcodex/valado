@@ -1,8 +1,9 @@
 # Website architecture
 
 This document defines the target architecture for the Valado website workspace. It is a design
-contract, not a claim that the applications have already been implemented. Execution and current
-rollout status belong in [the implementation plan](IMPLEMENTATION_PLAN.md).
+contract, not a claim that the applications have already been implemented. Local development and
+release boundaries belong in the application development guides and
+[website operations](OPERATIONS.md).
 
 ## Product contract
 
@@ -35,8 +36,9 @@ The application roots compose modules. They do not become containers for all UI 
 
 Dependencies flow from either application to shared modules. Shared modules never import either
 application. The applications do not import each other's internals or generated `dist/` output.
-Canonical assets have one source owner. Copying the same bytes into deployment artifacts is a
-build concern and does not create a second editable source.
+Shared artwork, mascot animation, project destinations, and locale registration have consumers in
+both apps. Canonical assets have one source owner. Copying the same bytes into deployment artifacts
+is a build concern and does not create a second editable source.
 
 Repository contributor guidance remains under root `docs/dev/`. It is not product documentation
 and must not be moved into the public Starlight collection. Select public-facing product

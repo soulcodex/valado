@@ -1,0 +1,53 @@
+---
+title: Declare your architecture.
+description: Language-independent architectural policy, deterministic dependency checks and precise findings for developers and coding agents.
+sidebar:
+  label: Overview
+---
+
+import Introduction from '@components/Introduction.astro';
+
+<Introduction>
+Valado turns your declared boundaries into deterministic dependency checks. You set the rules. Your coding agent changes the code. Valado checks the result independently.
+
+**Language-independent policy. Adapter-specific analysis.**
+
+</Introduction>
+
+## One architectural intent \{#one-architectural-intent\}
+
+Describe which components may depend on each other. Keep that intent separate from the language used
+to implement them. Adapters translate source code into the dependency facts the policy engine
+evaluates.
+
+Carry architectural intent across implementations through the same policy model. Map each
+codebase's paths and identifiers to that intent. Each adapter defines the source units and evidence
+it supplies. See the [Go adapter contract](/adapters/go/) for a concrete analysis model.
+
+## A short working loop \{#a-short-working-loop\}
+
+1. **Declare** components and dependency permissions in `valado.yaml`.
+2. **Validate** the policy with `valado config check .`.
+3. **Check** direct dependencies with `valado check .`.
+4. **Repair** the implementation, then check against the same policy.
+
+A working feature can still cross an architectural boundary. Valado makes that constraint explicit
+and returns findings a person or coding agent can act on.
+
+## Choose your next step \{#choose-your-next-step\}
+
+- [Run a first check](/guides/getting-started/) with the included example.
+- [Declare a boundary](/guides/first-policy/) and understand each policy decision.
+- [Read and repair a finding](/guides/findings/) without relaxing the rules.
+- [Review policy changes](/guides/policy-diff/) separately from code repair.
+- [Place checks in your workflow](/guides/workflow/).
+
+## What Valado does \{#what-valado-does\}
+
+Valado reports `pass`, `violation`, `incomplete` or `invalid-policy`. It does not modify source,
+choose the architecture, or block a merge by itself. A required CI check and repository protection
+supply enforcement.
+
+Use it alongside architecture tests. A standalone policy, consistent findings and semantic policy
+comparison make architectural constraints visible across agent instructions, local feedback and CI.
+Tests still cover behavior and constraints outside Valado's dependency model.

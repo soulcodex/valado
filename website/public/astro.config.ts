@@ -1,6 +1,6 @@
-import { defineConfig } from 'astro/config'
-import sitemap from '@astrojs/sitemap'
-import { defaultLocale, localeIds } from '../shared/i18n/locales'
+import { defineConfig } from 'astro/config';
+import sitemap from '@astrojs/sitemap';
+import { defaultLocale, localeIds } from '../shared/i18n/locales';
 
 export default defineConfig({
   site: 'https://valado.soulcodex.link',
@@ -14,4 +14,4 @@ export default defineConfig({
     locales: localeIds,
     routing: { prefixDefaultLocale: false },
   },
-})
+});

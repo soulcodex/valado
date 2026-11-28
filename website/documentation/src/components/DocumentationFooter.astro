@@ -1,0 +1,54 @@
+---
+import DefaultFooter from '@astrojs/starlight/components/Footer.astro';
+import { documentationCopy } from '@content/shell';
+import { localePath, isLocale } from '@shared/i18n/locales';
+import { project } from '@shared/site';
+const { lang } = Astro.locals.starlightRoute;
+if (!isLocale(lang)) throw new Error(`Unregistered locale: ${lang}`);
+const copy = documentationCopy(lang);
+---
+
+<DefaultFooter />
+<div class="brand-footer">
+  <p>{copy.mission}</p>
+  <div class="footer-row">
+    <a href={new URL(localePath(lang), project.marketing).href}>
+      {copy.home} ↗
+    </a>
+    <span>
+      © <span data-copyright-year>{new Date().getFullYear()}</span>{' '}
+      {project.owner}
+    </span>
+  </div>
+</div>
+<script>
+  document.querySelectorAll('[data-copyright-year]').forEach((element) => {
+    element.textContent = String(new Date().getFullYear());
+  });
+</script>
+<style>
+  .brand-footer {
+    border-top: 1px solid var(--line);
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+  .brand-footer p {
+    font-weight: 700;
+    color: var(--green-dark);
+  }
+  .footer-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+  }
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--ink);
+  }
+</style>

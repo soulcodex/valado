@@ -1,0 +1,90 @@
+import { defineConfig } from 'astro/config';
+import starlight from '@astrojs/starlight';
+import { unified } from '@astrojs/markdown-remark';
+import { defaultLocale, localeIds, locales } from '../shared/i18n/locales';
+import { project } from '../shared/site';
+import type { DocumentationCopy } from './src/content/shell';
+import { stableHeadings } from './src/content/stableHeadings';
+
+const catalogs = new Map(
+  await Promise.all(
+    localeIds.map(async (locale) => {
+      const module: { messages: DocumentationCopy } = await import(
+        `./src/content/shell/${locale}.ts`
+      );
+      return [locale, module.messages] as const;
+    }),
+  ),
+);
+const copy = catalogs.get(defaultLocale)!;
+const translations = (key: 'learn' | 'understand' | 'reference') =>
+  Object.fromEntries(
+    localeIds.map((locale) => [locale, catalogs.get(locale)![key]]),
+  );
+
+export default defineConfig({
+  site: project.documentation,
+  output: 'static',
+  publicDir: './static',
+  trailingSlash: 'always',
+  devToolbar: { enabled: false },
+  markdown: {
+    processor: unified({ rehypePlugins: [stableHeadings] }),
+    shikiConfig: { theme: 'github-light' },
+  },
+  integrations: [
+    starlight({
+      title: 'Valado',
+      description:
+        'Declare architectural boundaries. Check changes against your policy.',
+      logo: {
+        src: '../shared/assets/valado-name.webp',
+        alt: 'Valado',
+        replacesTitle: true,
+      },
+      defaultLocale: 'root',
+      locales: Object.fromEntries(
+        localeIds.map((locale) => [
+          locale === defaultLocale ? 'root' : locale,
+          { lang: locale, label: locales[locale].name },
+        ]),
+      ),
+      sidebar: [
+        { slug: 'index' },
+        {
+          label: copy.learn,
+          translations: translations('learn'),
+          items: [
+            { slug: 'guides/getting-started' },
+            { slug: 'guides/first-policy' },
+            { slug: 'guides/findings' },
+            { slug: 'guides/policy-diff' },
+            { slug: 'guides/workflow' },
+          ],
+        },
+        {
+          label: copy.understand,
+          translations: translations('understand'),
+          items: [{ slug: 'concepts/architecture' }, { slug: 'adapters/go' }],
+        },
+        {
+          label: copy.reference,
+          translations: translations('reference'),
+          items: [{ slug: 'reference/cli' }, { slug: 'reference/policy' }],
+        },
+      ],
+      social: [{ icon: 'github', label: 'GitHub', href: project.repository }],
+      customCss: ['../shared/styles/tokens.css', './src/styles/theme.css'],
+      components: {
+        ThemeSelect: './src/components/NoThemeSelect.astro',
+        ThemeProvider: './src/components/ThemeProvider.astro',
+        Footer: './src/components/DocumentationFooter.astro',
+        LanguageSelect: './src/components/LanguageSelect.astro',
+      },
+      routeMiddleware: './src/routeData.ts',
+      expressiveCode: false,
+      credits: false,
+      lastUpdated: false,
+    }),
+  ],
+});

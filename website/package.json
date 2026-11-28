@@ -2,18 +2,18 @@
   "name": "@valado/website",
   "private": true,
   "type": "module",
-  "workspaces": [
-    "public"
-  ],
+  "packageManager": "pnpm@12.23.0",
   "engines": {
     "node": ">=26.13.1 <27"
   },
   "scripts": {
-    "dev": "npm run dev --workspace @valado/public --",
-    "build": "npm run build --workspace @valado/public",
-    "check": "npm run check --workspace @valado/public",
-    "format": "prettier --write \"public/src/**/*.{astro,ts,tsx,css}\" \"shared/**/*.{ts,css}\"",
-    "format:check": "prettier --check \"public/src/**/*.{astro,ts,tsx,css}\" \"shared/**/*.{ts,css}\""
+    "dev": "pnpm --filter @valado/public dev",
+    "dev:docs": "pnpm --filter @valado/documentation dev",
+    "build": "pnpm -r build",
+    "check": "pnpm -r check",
+    "validate:html": "pnpm -r --if-present validate:html",
+    "format": "prettier --write \"{public,documentation}/src/**/*.{astro,ts,tsx,css,md,mdx}\" \"shared/**/*.{astro,ts,css}\"",
+    "format:check": "prettier --check \"{public,documentation}/src/**/*.{astro,ts,tsx,css,md,mdx}\" \"shared/**/*.{astro,ts,css}\""
   },
   "devDependencies": {
     "prettier": "3.10.1",

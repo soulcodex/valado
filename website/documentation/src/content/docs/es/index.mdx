@@ -1,0 +1,55 @@
+---
+title: Declara tu arquitectura.
+description: Políticas arquitectónicas independientes del lenguaje, comprobaciones deterministas y hallazgos precisos para desarrolladores y agentes.
+sidebar:
+  label: Introducción
+---
+
+import Introduction from '@components/Introduction.astro';
+
+<Introduction>
+Valado convierte tus límites declarados en comprobaciones deterministas de dependencias. Tú defines las reglas. Tu agente cambia el código. Valado comprueba el resultado de forma independiente.
+
+**Políticas independientes del lenguaje. Análisis por adaptador.**
+
+</Introduction>
+
+## Una intención arquitectónica \{#one-architectural-intent\}
+
+Describe qué componentes pueden depender de otros. Separa esa intención del lenguaje de
+implementación. Los adaptadores convierten el código en los hechos sobre dependencias que evalúa el
+núcleo de políticas.
+
+Mantén la intención arquitectónica entre implementaciones mediante el mismo modelo de políticas.
+Vincula las rutas e identificadores de cada proyecto con esa intención. Cada adaptador define las
+unidades y la evidencia que aporta. El [contrato del adaptador de Go](/es/adapters/go/) muestra un
+modelo concreto de análisis.
+
+## Un ciclo breve \{#a-short-working-loop\}
+
+1. **Declara** componentes y permisos en `valado.yaml`.
+2. **Valida** la política con `valado config check .`.
+3. **Comprueba** las dependencias directas con `valado check .`.
+4. **Corrige** el código y comprueba la misma política.
+
+Una funcionalidad operativa puede cruzar un límite arquitectónico. Valado hace explícita la
+restricción y devuelve hallazgos que una persona o un agente pueden utilizar para corregirla.
+
+## Elige el siguiente paso \{#choose-your-next-step\}
+
+- [Ejecuta tu primera comprobación](/es/guides/getting-started/) con el ejemplo incluido.
+- [Declara un límite](/es/guides/first-policy/) y entiende cada decisión de la política.
+- [Lee y corrige un hallazgo](/es/guides/findings/) sin flexibilizar las reglas.
+- [Revisa cambios de política](/es/guides/policy-diff/) por separado del código.
+- [Integra las comprobaciones](/es/guides/workflow/) en tu flujo de trabajo.
+
+## Qué hace Valado \{#what-valado-does\}
+
+Valado informa de `pass`, `violation`, `incomplete` o `invalid-policy`. No modifica el código, elige
+la arquitectura ni bloquea una integración por sí solo. Una comprobación obligatoria en CI y la
+protección del repositorio aportan ese control.
+
+Úsalo junto con las pruebas de arquitectura. Una política independiente, hallazgos coherentes y la
+comparación semántica hacen visibles las restricciones en las instrucciones al agente, las
+comprobaciones locales y CI. Las pruebas siguen cubriendo el comportamiento y los límites que quedan
+fuera del modelo de dependencias de Valado.

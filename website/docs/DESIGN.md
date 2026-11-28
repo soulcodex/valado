@@ -2,7 +2,7 @@
 
 The current approved public site defines the target design and English messaging. A framework
 migration must preserve that baseline. The captured revision and rollout checks are owned by
-[the implementation plan](IMPLEMENTATION_PLAN.md).
+[marketing development](MARKETING_WEBSITE.md) and [website operations](OPERATIONS.md).
 
 ## Mandatory change gate
 
@@ -181,11 +181,16 @@ Installation, schema, commands, result/exit semantics, and support claims need a
 release evidence. Do not imply that Valado edits code, infers architecture, or independently
 prevents every merge. Keep important limitations readable beside the relevant claim.
 
+Documentation explains durable concepts and contracts. Describe architectural intent, the shared
+policy model and each adapter's responsibility. Put concrete language inputs and limits in the
+owning adapter reference. Avoid repeating temporary adapter counts or release-status wording in
+introductions and concepts. Exact commands and support claims still require implementation evidence.
+
 The editorial pass checks intent, grammar, terminology, concise sentences, paragraph composition,
 and whether each heading and CTA accurately describes its content or destination. Eliminate
 ambiguity, contradictory promises, keyword repetition, unsupported superlatives, and generic
-filler. Use direct sentences and full stops to separate ideas. Preserve the approved English
-wording during review. Report proposed editorial changes
+filler. Use direct sentences and full stops to separate ideas. Preserve the approved marketing
+English wording during review. Report proposed editorial changes
 for a separate decision rather than silently rewriting it for SEO. Spanish must preserve the
 same meaning and pass the additional review contract below.
 

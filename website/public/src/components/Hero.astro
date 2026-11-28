@@ -1,8 +1,9 @@
 ---
 import Icon from './Icon.astro';
-import HeroPet from '@features/mascot/HeroPet.astro';
+import ValadoMascot from '@shared/components/mascot/ValadoMascot.astro';
 import { brand } from '@shared/assets/brand';
-import { docsLink, site, storyChapters } from '@content/site';
+import { site, storyChapters } from '@content/site';
+import { docsLink } from '@shared/documentation';
 import type { MarketingCopy } from '@content/types';
 import type { Locale } from '@shared/i18n/locales';
 interface Props {
@@ -64,7 +65,8 @@ const { copy, locale } = Astro.props;
         <path d="M87 160q90-20 110 45m185 122q-70 0-95-25" />
       </svg>
       <div class="pet-figure">
-        <HeroPet
+        <ValadoMascot
+          id="marketing-pet"
           image={brand.mascot.src}
           base={brand.face.src}
           label={copy.hero.mascot}

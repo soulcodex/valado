@@ -1,12 +1,12 @@
 ---
 import { faceGeometry } from './face';
 interface Props {
+  id: string;
   image: string;
   base: string;
   label: string;
 }
-const { image, base, label } = Astro.props;
-const id = 'hero-pet';
+const { id, image, base, label } = Astro.props;
 ---
 
 <valado-mascot>

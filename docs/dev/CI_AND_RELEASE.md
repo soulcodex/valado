@@ -279,7 +279,8 @@ locations through the supported generic `extra-files` updater:
 - `examples/go/valado.yaml`;
 - `examples/go/valado-relaxed.yaml`;
 - `docs/dev/ARCHITECTURE.md`;
-- `docs/policy-reference.md`.
+- `website/documentation/src/content/docs/reference/policy.md` and its Spanish counterpart
+  `website/documentation/src/content/docs/es/reference/policy.md`.
 
 The `init` starter keeps its schema URL in a Go constant with the marker in a Go
 comment outside the raw literal. Generated YAML therefore keeps the exact

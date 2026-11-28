@@ -1,18 +1,22 @@
-# Policy reference
+---
+title: Policy manifest
+description: Exact v1alpha1 fields, selectors, permissions, contexts, capabilities and exceptions.
+---
 
-This page describes the v1alpha1 policy manifest that Valado compiles. The schema remains the
-normative field shape: [`schemas/valado.schema.json`](../schemas/valado.schema.json). This page
+This page describes the **`v1alpha1`** policy API that Valado compiles. The schema remains the
+normative field shape: [policy schema](/schemas/valado.schema.json). This page
 explains the tested behavior behind those fields.
 
-## Manifest location and schema pin
+## Manifest location and schema pin {#manifest-location-and-schema-pin}
 
 By default Valado reads `valado.yaml` at the selected repository root. Pass
 `--config` to use another path. A config path must resolve inside the root after
-symlink resolution; an outside path is incomplete, not accepted.
+symlink resolution. An outside path is incomplete, not accepted.
 
 The v1alpha1 manifest starts with the pinned modeline used by `valado init`:
 
 <!-- x-release-please-start-version -->
+
 ```yaml
 # yaml-language-server: $schema=https://raw.githubusercontent.com/soulcodex/valado/v0.1.0/schemas/valado.schema.json
 apiVersion: valado.soulcodex.link/v1alpha1
@@ -21,45 +25,46 @@ rules: []
 limits:
   max_findings: 100
 ```
+
 <!-- x-release-please-end -->
 
 The published schema is embedded in the binary and compiled as a local Draft
 2020-12 resource. Runtime validation never fetches the URL in the modeline.
 
-## Strict YAML rules
+## Strict YAML rules {#strict-yaml-rules}
 
 Every read applies the same gate before schema and semantic validation:
 
-- one YAML document only;
-- mapping keys must be strings;
-- duplicate mapping keys are rejected;
-- anchors, aliases, merge keys, and detectable explicit tags are rejected;
-- unsupported scalar tags are rejected;
+- one YAML document only
+- mapping keys must be strings
+- duplicate mapping keys are rejected
+- anchors, aliases, merge keys, and detectable explicit tags are rejected
+- unsupported scalar tags are rejected
 - unknown object keys are rejected by the schema.
 
 Diagnostics report the repository-relative config path and logical line and
 column when available.
 
-## Top-level fields
+## Top-level fields {#top-level-fields}
 
-| Field | Required | Shape |
-| --- | --- | --- |
-| `apiVersion` | yes | Exactly `valado.soulcodex.link/v1alpha1`. |
-| `components` | yes | Mapping of lower-kebab names to components; may be empty. |
-| `rules` | yes | Array of rules; may be empty. |
-| `capabilities` | no | Mapping of lower-kebab names to capabilities. |
-| `exceptions` | no | Array of exceptions. |
-| `contexts` | no | Non-empty array of lower-kebab names. |
-| `limits` | yes | Object with required positive `max_findings`. |
+| Field          | Required | Shape                                                     |
+| -------------- | -------- | --------------------------------------------------------- |
+| `apiVersion`   | yes      | Exactly `valado.soulcodex.link/v1alpha1`.                 |
+| `components`   | yes      | Mapping of lower-kebab names to components. May be empty. |
+| `rules`        | yes      | Array of rules. May be empty.                             |
+| `capabilities` | no       | Mapping of lower-kebab names to capabilities.             |
+| `exceptions`   | no       | Array of exceptions.                                      |
+| `contexts`     | no       | Non-empty array of lower-kebab names.                     |
+| `limits`       | yes      | Object with required positive `max_findings`.             |
 
 Unknown keys, duplicate rule or exception IDs, duplicate component names, and
 duplicate exact imports make the manifest invalid policy.
 
-## Components
+## Components {#components}
 
 Each component has a lower-kebab name and exactly one selector form.
 
-### Path components
+### Path components {#path-components}
 
 ```yaml
 components:
@@ -72,10 +77,10 @@ Path selectors match repository-relative logical source units and project
 dependency targets. Selectors are anchored, slash-separated, case-sensitive,
 UTF-8, and NFC. They support:
 
-- the complete selector `.` for the selected repository root;
-- literal segments such as `internal/domain`;
-- `*` for exactly one segment;
-- `**` for zero or more segments;
+- the complete selector `.` for the selected repository root
+- literal segments such as `internal/domain`
+- `*` for exactly one segment
+- `**` for zero or more segments
 - `{context}` for one captured segment with a lower-kebab capture name.
 
 The root has zero path segments. `**` matches it, while `*` and captures require
@@ -90,7 +95,7 @@ Absolute paths, backslashes, `..` segments, a `.` inside a longer selector such
 as `./x` or `x/.`, partial globs, character classes, negation, and duplicate
 captures are invalid.
 
-### Exact import components
+### Exact import components {#exact-import-components}
 
 ```yaml
 components:
@@ -106,7 +111,7 @@ it is never a first-party path target. It can appear in a rule's
 prefix, or transitive meaning, and one identifier may belong to only one
 component. Approving `example.com/lib` never approves `example.com/lib/sub`.
 
-## Rules
+## Rules {#rules}
 
 A rule selects the policy for source units in one path component.
 
@@ -123,49 +128,49 @@ rules:
         - standard-library
 ```
 
-| Field | Required | Meaning |
-| --- | --- | --- |
-| `id` | yes | Unique lower-kebab rule identifier. |
-| `from` | yes | Existing path component that owns the rule. |
-| `priority` | no | Non-negative integer, default `0`. |
-| `kind` | no | `standard`, `composition`, or `technical`; default `standard`. |
-| `allow` | yes | Object with optional `components`, `capabilities`, and `kinds`. |
+| Field      | Required | Meaning                                                         |
+| ---------- | -------- | --------------------------------------------------------------- |
+| `id`       | yes      | Unique lower-kebab rule identifier.                             |
+| `from`     | yes      | Existing path component that owns the rule.                     |
+| `priority` | no       | Non-negative integer, default `0`.                              |
+| `kind`     | no       | `standard`, `composition`, or `technical`. Default `standard`.  |
+| `allow`    | yes      | Object with optional `components`, `capabilities`, and `kinds`. |
 
-### Source selection
+### Source selection {#source-selection}
 
 A source unit may match several path components. Valado selects the unique
 highest-priority rule among those components. A tie between top-priority rules
 is not guessed: it is an `invalid-policy` finding.
 
 A source unit with no selected rule produces `unclassified-first-party-unit`.
-`valado check` reports it as a violation; `valado config check` reports it as
+`valado check` reports it as a violation. `valado config check` reports it as
 `invalid-policy`. Configure a rule for every component that owns source code.
 
-### Allow targets
+### Allow targets {#allow-targets}
 
 `allow.components` accepts:
 
-- a component name, which matches that component's declared target;
-- `{same: name}`, which must name the rule's own source component;
-- `"*"`, only in a `composition` or `technical` rule; it expands to declared
+- a component name, which matches that component's declared target
+- `{same: name}`, which must name the rule's own source component
+- `"*"`, only in a `composition` or `technical` rule. It expands to declared
   path components only, never to `imports.exact` components.
 
 Allow entries are additive. An edge is allowed when its target matches at least
 one allow entry and the kind filter permits its dependency kind.
 
-### Dependency kinds
+### Dependency kinds {#dependency-kinds}
 
 `allow.kinds` filters `project`, `external`, and `standard-library` edges:
 
 - a project dependency must resolve to a logical target unit that matches a
-  declared path component;
+  declared path component
 - an external dependency is classified only by a matching `imports.exact`
-  component;
+  component
 - standard-library imports need no component, but they are allowed only when
   `standard-library` appears in `kinds`.
 
 When `kinds` is omitted or empty, project and external dependencies are not
-kind-filtered; standard-library imports are still not allowed. Add
+kind-filtered. Standard-library imports are still not allowed. Add
 `standard-library` explicitly when a rule should permit them.
 
 A project target with no declared component produces
@@ -173,13 +178,13 @@ A project target with no declared component produces
 in `config check`. In `check`, an external import with no matching exact
 component is denied, not unclassified.
 
-### Rule kinds
+### Rule kinds {#rule-kinds}
 
 `standard` rules describe ordinary permission. `composition` and `technical`
 rules exist to make the `"*"` all-first-party target explicit. A standard rule
 using `"*"` is invalid policy.
 
-## Contexts
+## Contexts {#contexts}
 
 A `{context}` segment captures the observed value from the winning source
 component's matching selector.
@@ -196,8 +201,8 @@ contexts:
 
 The `contexts` key is binary:
 
-- absent: inference mode; observed values are reported, never treated as
-  undeclared;
+- absent: inference mode. Observed values are reported, never treated as
+  undeclared
 - present: a non-empty declaration list is authoritative and compared exactly,
   including case.
 
@@ -205,10 +210,10 @@ In declared mode, an observed value not in the declaration list produces
 `undeclared-context`: a violation in `check` and `invalid-policy` in
 `config check`. A declared value that is not observed is dormant and valid.
 Declared contexts require at least one path selector carrying a `{context}`
-capture. Context values must be safe single path segments; the adapter preserves
+capture. Context values must be safe single path segments. The adapter preserves
 the observed case and value.
 
-## Capabilities
+## Capabilities {#capabilities}
 
 A capability grants a rule direct use of a documented subset of one target
 component's Go API. It is narrower than allowing the package.
@@ -246,34 +251,34 @@ rules:
 
 A capability requires:
 
-- an existing target component;
+- an existing target component
 - the exact canonical import path of exactly one package selected from that
-  component in the selected build context;
-- one or more exact exported package-level function names;
+  component in the selected build context
+- one or more exact exported package-level function names
 - non-empty `reason`, `owner`, and `reference` text.
 
 Types, methods, variables, and constants are not admitted. Wildcards are not
 allowed. A rule that names a capability must not also broadly allow the
-capability's target component, including through `"*"`; that shadowing is
+capability's target component, including through `"*"`. That shadowing is
 invalid policy.
 
 For an edge whose dependency is the capability package, the verdict is decided
 by recorded direct uses, not by ordinary component permission:
 
-- at least one direct reference to a declared function is required;
+- at least one direct reference to a declared function is required
 - every recorded reference from that source unit to the package must be a
-  declared package-level function;
+  declared package-level function
 - a blank import, an undeclared function, or a non-function member denies the
-  edge;
+  edge
 - an exception does not replace a capability decision.
 
 `config check` verifies package identity, target membership, and member
-existence. A definite mismatch is `invalid-policy`; unresolved source or type
+existence. A definite mismatch is `invalid-policy`. Unresolved source or type
 evidence remains `incomplete`. The Go adapter advertises capability resolution
-in v1. A capability grants the caller's direct use; it says nothing about the
+in v1. A capability grants the caller's direct use. It says nothing about the
 target package's own closure or implementation.
 
-## Exceptions
+## Exceptions {#exceptions}
 
 An exception is a temporary exact direct-dependency deviation.
 
@@ -291,10 +296,10 @@ exceptions:
 All fields are required. `expires_on` is a UTC calendar date. The exception is
 active through that date and becomes invalid policy at `00:00:00Z` on the
 following day. Exceptions are exact: no wildcards, groups, or transitive
-meaning. An exception can allow an otherwise denied ordinary edge; it does not
+meaning. An exception can allow an otherwise denied ordinary edge. It does not
 apply to a capability-governed edge.
 
-## Limits and policy hash
+## Limits and policy hash {#limits-and-policy-hash}
 
 `limits.max_findings` is required, positive, and at most `1000000`. It bounds
 retained findings and report context and unit lists. Counts in `summary` remain
@@ -306,26 +311,26 @@ explicit `standard` kind do not change it. Rule kind, targets, reasons, owners,
 references, expiry, contexts, allowed kinds, capabilities, exceptions, and the
 finding limit do change it.
 
-## Go adapter scope
+## Go adapter scope {#go-adapter-scope}
 
-The policy core is language-independent. The only adapter shipped in v1 is the
-Go adapter:
+Language adapters supply evidence to the language-independent policy core. The
+Go adapter uses this analysis contract:
 
 - it analyzes direct imports in packages selected from the root `go.mod` or
-  `go.work` build context, including test variants;
+  `go.work` build context, including test variants
 - a Go package at the selected repository root is the logical unit and project
-  target `.`, while its files keep ordinary locations such as `root.go`;
+  target `.`, while its files keep ordinary locations such as `root.go`
 - it resolves local replacements and workspaces only when they remain inside
-  the repository root;
+  the repository root
 - it runs with `GOPROXY=off`, `GOSUMDB=off`, `GOENV=off`, empty `GOFLAGS`, and
-  `GOTOOLCHAIN=local`; a local Go toolchain must be available;
-- it does not analyze transitive dependencies;
-- cgo imports are reported as incomplete;
+  `GOTOOLCHAIN=local`. A local Go toolchain must be available
+- it does not analyze transitive dependencies
+- cgo imports are reported as incomplete
 - a nonempty repository with no root `go.mod` or `go.work` returns
   `root-module-missing` as incomplete, including repositories whose source is
-  not Go;
+  not Go
 - the one empty-repository exception accepts only empty directories, the
-  selected policy file, and root Git metadata (`.git` directory or gitfile);
+  selected policy file, and root Git metadata (`.git` directory or gitfile)
   symlinks or any other entry fail closed.
 
 A pass means the selected Go build context conforms to the declared policy. It
