@@ -113,8 +113,14 @@ func (c *Command) Execute(ctx context.Context, args []string, stdout, stderr io.
 
 func (c *Command) rootCommand() *cobra.Command {
 	root := &cobra.Command{
-		Use:               "valado",
-		Short:             "Advisory Go dependency-boundary CLI",
+		Use:   "valado",
+		Short: "Advisory dependency-boundary CLI",
+		Long: "Valado has a language-independent policy core and adapter contract. " +
+			"It compiles a declared dependency policy into an analysis plan and checks direct " +
+			"dependencies against it. This release ships one analysis adapter, the Go adapter, " +
+			"which analyzes direct imports in the selected local Go build context without network " +
+			"resolution.\n\n" +
+			"Valado reports results. It does not enforce policy or modify source.",
 		SilenceErrors:     true,
 		SilenceUsage:      true,
 		CompletionOptions: cobra.CompletionOptions{DisableDefaultCmd: true},

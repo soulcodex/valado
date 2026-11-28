@@ -1,6 +1,7 @@
 # Valado repository guidance
 
-Valado is an advisory Go dependency-boundary CLI. Route Go changes through the two project guides
+Valado is an advisory dependency-boundary CLI with a language-independent policy core and adapter
+contract. The v1 analysis adapter is Go-specific. Route Go changes through the two project guides
 before editing:
 
 - Architecture, ownership, and boundaries: `docs/dev/ARCHITECTURE.md`

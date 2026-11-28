@@ -1,9 +1,11 @@
 # Valado architecture
 
-Valado compiles a declared dependency policy, analyzes direct Go dependencies without network
-resolution, and reports one of four policy states: `pass`, `violation`, `incomplete`, or
-`invalid-policy`. Product behavior is defined by the tested public contracts; this document records
-the boundaries every change must preserve.
+Valado has a language-independent policy core and adapter contract. It compiles a declared
+dependency policy into a plan and reports one of four policy states: `pass`, `violation`,
+`incomplete`, or `invalid-policy`. The v1 release ships one analysis adapter for Go, which analyzes
+direct Go dependencies in the selected local build context without network resolution. Product
+behavior is defined by the tested public contracts. This document records the boundaries every
+change must preserve.
 
 ## Documentation and implementation boundary
 
