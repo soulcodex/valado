@@ -39,6 +39,9 @@ pnpm format:check
 The documentation development server uses port `4331`. The built preview uses `4332`.
 `pnpm dev` starts marketing. `pnpm build` validates and builds both applications.
 Build output and Pagefind indexes stay ignored. Search works in the built preview.
+Keep Starlight's platform detection and keyboard handling: the desktop header shows `⌘ + K` on macOS
+and `Ctrl + K` on Windows/Linux. Theme the native shortcut badge and retain the compact mobile
+search control.
 
 ## Content and source ownership
 

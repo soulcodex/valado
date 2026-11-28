@@ -134,6 +134,19 @@ h1,
   border-radius: 10px;
   min-height: 44px;
 }
+.header button[data-open-modal] > kbd {
+  padding: 0.2rem 0.5rem;
+  border: 1px solid var(--line);
+  background: var(--cream);
+  color: var(--ink);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.header button[data-open-modal] > kbd > kbd + kbd::before {
+  content: '+';
+  margin-inline-end: 0.3rem;
+}
 .right-sidebar-panel {
   font-size: 0.875rem;
 }
