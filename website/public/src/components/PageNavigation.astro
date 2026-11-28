@@ -78,16 +78,18 @@ const { copy } = Astro.props;
       z-index: 15;
     }
     .chapter-rail a {
-      display: flex;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 7px;
       align-items: center;
-      justify-content: center;
       gap: 6px;
       width: 44px;
       height: 44px;
+      padding-inline-end: 7px;
       font-size: 0.8125rem;
       color: var(--muted);
     }
     .chapter-rail span {
+      justify-self: end;
       opacity: 0;
     }
     .chapter-rail a:hover span,

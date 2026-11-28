@@ -1,0 +1,87 @@
+---
+interface Props {
+  id: string;
+  headingId: string;
+  title: string;
+  body: string;
+}
+const { id, headingId, title, body } = Astro.props;
+---
+
+<section id={id} class="onboarding" aria-labelledby={headingId}>
+  <div class="section-divider" aria-hidden="true">
+    <span></span>
+  </div>
+  <div class="section-copy">
+    <h2 id={headingId}>{title}</h2>
+    <p>{body}</p>
+    <slot />
+  </div>
+  <slot name="panel" />
+  {Astro.slots.has('next') && (
+    <div class="next-step">
+      <slot name="next" />
+    </div>
+  )}
+</section>
+
+<style>
+  .onboarding {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    gap: 32px;
+    padding: 64px max(var(--gutter), calc((100vw - 1200px) / 2));
+    padding-block-start: 16px;
+  }
+  .section-divider {
+    grid-column: 1/-1;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    height: 20px;
+  }
+  .section-divider::before,
+  .section-divider::after {
+    content: '';
+    flex: 1;
+    border-top: 1px solid var(--line);
+  }
+  .section-divider span {
+    flex: none;
+    width: 12px;
+    height: 18px;
+    border-radius: 14px 0 14px 0;
+    background: var(--green-dark);
+    transform: rotate(-10deg);
+  }
+  .section-copy {
+    min-width: 0;
+  }
+  h2 {
+    margin: 0 0 24px;
+    font-size: clamp(2rem, 7vw, 3.25rem);
+    line-height: 1.1;
+  }
+  p {
+    margin: 0 0 24px;
+    max-width: 48ch;
+    font-size: var(--body-size);
+    line-height: 1.7;
+    color: var(--muted);
+  }
+  .next-step {
+    justify-self: end;
+    max-width: 100%;
+  }
+  @media (min-width: 1021px) {
+    .onboarding {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+      gap: 40px 64px;
+      padding-block: 24px 88px;
+    }
+    .next-step {
+      grid-column: 1/-1;
+    }
+  }
+</style>

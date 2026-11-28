@@ -17,6 +17,8 @@ Ejecuta los siguientes comandos desde la raíz de tu repositorio. El
 [contrato del adaptador](/es/adapters/go/) define los requisitos del análisis, como la herramienta
 local y la evidencia de dependencias.
 
+Para trabajar en la política con un agente, [añade la skill opcional](/es/guides/agent-skill/).
+
 ## Crea una política {#create-a-policy}
 
 ```sh

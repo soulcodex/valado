@@ -20,6 +20,9 @@ Report the result and any incomplete analysis.
 Instructions communicate intent. They do not prove that the command ran or that the submitted
 revision satisfies the policy.
 
+The optional [policy skill](/guides/agent-skill/) helps your agent create and review the declared
+policy.
+
 ## Use a local Git hook for early feedback {#use-a-local-git-hook-for-early-feedback}
 
 A hook can run `valado check .` before a commit. Keep the binary available and run against the

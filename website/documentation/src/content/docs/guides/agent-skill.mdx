@@ -1,0 +1,44 @@
+---
+title: Set up your coding agent
+description: Add the Valado policy skill to your coding agent and use it to declare, validate and review architectural boundaries.
+sidebar:
+  label: Agent skill
+---
+
+import AgentSkillInstallation from '@components/AgentSkillInstallation.astro';
+
+The `valado-policy` skill gives your agent guidance for creating and reviewing architectural
+policy and interpreting Valado's findings. Setup is optional. The policy model is language-independent.
+Analysis follows the adapter support of your installed Valado release.
+
+## Before you start \{#before-you-start\}
+
+[Install Valado](/guides/installation/) and confirm that `valado --version` runs in your terminal.
+You also need Node.js with `npx` available to run the skill installer.
+
+## Add the skill \{#add-the-skill\}
+
+Run this command from the project where you use your coding agent. Choose your agent when the
+installer prompts you.
+
+<AgentSkillInstallation />
+
+## Confirm setup \{#confirm-setup\}
+
+Confirm that `valado-policy` is available among your agent's skills in that project. If it is
+missing, check the selected agent and the project directory before continuing.
+
+## Use it with a declared boundary \{#use-with-a-declared-boundary\}
+
+Start with one architectural boundary:
+
+1. Describe the components and dependency permissions you intend.
+2. Ask your agent to create or review `valado.yaml` against those decisions.
+3. Have it run `valado config check .` and `valado check .`, then report findings and any
+   incomplete analysis.
+
+Review proposed policy changes as architectural decisions. The skill guides the agent. Valado
+checks dependencies against the declared policy. Repository settings determine merge enforcement.
+
+Continue with [your first policy](/guides/first-policy/) or
+[checks in the workflow](/guides/workflow/).

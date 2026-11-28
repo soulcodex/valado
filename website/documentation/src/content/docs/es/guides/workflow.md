@@ -20,6 +20,9 @@ Informa del resultado y de cualquier análisis incompleto.
 Las instrucciones comunican intención. No demuestran que se ejecutó el comando ni que la revisión
 enviada cumple la política.
 
+La [skill de políticas](/es/guides/agent-skill/) opcional ayuda a tu agente a crear y revisar la
+política declarada.
+
 ## Obtén información con un hook local {#use-a-local-git-hook-for-early-feedback}
 
 Un hook puede ejecutar `valado check .` antes de un commit. Mantén el binario disponible y comprueba

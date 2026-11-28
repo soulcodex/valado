@@ -1,0 +1,183 @@
+---
+import { agentSkill, type AgentSkillCommandCopy } from '../agentSkill';
+
+interface Props {
+  copy: AgentSkillCommandCopy;
+}
+const { copy } = Astro.props;
+---
+
+<valado-skill-command
+  class="skill-command"
+  data-command={agentSkill.installCommand}
+  data-success={copy.success}
+  data-failure={copy.failure}
+>
+  <div class="command-header">
+    <code>{agentSkill.name}</code>
+    <span class="optional">{copy.optional}</span>
+  </div>
+  <pre><code>{agentSkill.installCommand}</code></pre>
+  <div class="command-actions">
+    <span>{copy.instruction}</span>
+    <button type="button" hidden>
+      {copy.copy}
+    </button>
+  </div>
+  <p class="copy-feedback" role="status" aria-live="polite"></p>
+</valado-skill-command>
+
+<script>
+  import { browserClipboard } from '../browser/clipboard';
+
+  const feedbackDurationMs = 2200;
+  class ValadoSkillCommand extends HTMLElement {
+    #controller: AbortController | undefined;
+    #timer: ReturnType<typeof setTimeout> | undefined;
+
+    connectedCallback() {
+      this.#controller = new AbortController();
+      const button = this.querySelector('button');
+      const status = this.querySelector<HTMLElement>('[role=status]');
+      const command = this.dataset['command'];
+      if (!button || !status || !command) return;
+      button.hidden = false;
+      button.addEventListener(
+        'click',
+        async () => {
+          clearTimeout(this.#timer);
+          status.textContent = '';
+          button.disabled = true;
+          const result = await browserClipboard.write(command);
+          if (!this.isConnected) return;
+          button.disabled = false;
+          status.textContent =
+            result.status === 'copied'
+              ? (this.dataset['success'] ?? '')
+              : (this.dataset['failure'] ?? '');
+          this.#timer = setTimeout(() => {
+            status.textContent = '';
+          }, feedbackDurationMs);
+        },
+        { signal: this.#controller.signal },
+      );
+    }
+
+    disconnectedCallback() {
+      this.#controller?.abort();
+      clearTimeout(this.#timer);
+    }
+  }
+  customElements.define('valado-skill-command', ValadoSkillCommand);
+</script>
+
+<style>
+  .skill-command {
+    display: block;
+    min-width: 0;
+    border: 2px solid var(--ink);
+    border-radius: 16px;
+    overflow: hidden;
+    background: #3d2c21;
+    color: var(--paper);
+    box-shadow: 5px 6px 0 #d8e1bc;
+  }
+  .command-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 20px;
+    background: var(--cream);
+    color: var(--ink);
+    border-bottom: 1px solid #77624c;
+  }
+  .command-header code {
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+  .optional {
+    padding: 4px 10px;
+    border: 1px solid #a7b77f;
+    border-radius: 6px;
+    background: var(--sage);
+    color: var(--green-dark);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    font-weight: 600;
+  }
+  .skill-command pre {
+    margin: 0;
+    padding: 24px 20px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--paper);
+    font-size: 0.875rem;
+    line-height: 1.9;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .skill-command code {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: inherit;
+    font-family: Menlo, monospace;
+  }
+  .command-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 20px;
+    border-top: 1px solid #77624c;
+    color: #e1d1b7;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+  }
+  button {
+    min-height: 44px;
+    border: 0;
+    border-radius: 7px;
+    padding: 10px 14px;
+    background: #b8cd8f;
+    color: var(--ink);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  button[hidden] {
+    display: none;
+  }
+  button:disabled {
+    cursor: wait;
+  }
+  button:focus-visible {
+    outline: 3px solid var(--green);
+    outline-offset: 4px;
+  }
+  .copy-feedback {
+    margin: 0;
+    padding: 0 20px 16px;
+    min-block-size: calc(2lh + 16px);
+    color: #c7d8a6;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+  }
+  @media (min-width: 761px) {
+    .command-header,
+    .command-actions {
+      padding-inline: 24px;
+    }
+    .skill-command pre {
+      padding: 28px 24px;
+      font-size: 0.9375rem;
+    }
+    .copy-feedback {
+      padding-inline: 24px;
+    }
+  }
+</style>

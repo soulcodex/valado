@@ -13,6 +13,13 @@ export const messages = {
     success: 'Comando de instalación copiado.',
     failure: 'Selecciona y copia el comando anterior.',
   },
+  agentSkill: {
+    optional: 'Opcional',
+    instruction: 'Ejecuta desde tu proyecto',
+    copy: 'Copiar comando',
+    success: 'Comando de instalación de la skill copiado.',
+    failure: 'Selecciona y copia el comando anterior.',
+  },
   learn: 'Empieza a construir',
   understand: 'Entiende el modelo',
   reference: 'Referencia',

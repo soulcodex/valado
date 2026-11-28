@@ -196,6 +196,19 @@ export const messages = {
       failure: 'Selecciona y copia el comando anterior.',
     },
   },
+  agentSkill: {
+    title: 'Prepara tu agente.',
+    body: 'Da a tu agente pautas para declarar límites arquitectónicos e interpretar los hallazgos de Valado.',
+    roles: 'La skill guía a tu agente. Valado comprueba las dependencias.',
+    guide: 'Consulta la guía del agente',
+    command: {
+      optional: 'Opcional',
+      instruction: 'Ejecuta desde tu proyecto',
+      copy: 'Copiar comando',
+      success: 'Comando de instalación de la skill copiado.',
+      failure: 'Selecciona y copia el comando anterior.',
+    },
+  },
   start: {
     eyebrow: 'EMPIEZA CON UN LÍMITE DECLARADO',
     title: 'Tu arquitectura.',

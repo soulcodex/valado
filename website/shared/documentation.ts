@@ -4,6 +4,7 @@ import { project } from './site';
 export const documentationPaths = {
   overview: '',
   installation: 'guides/installation/',
+  agentSkill: 'guides/agent-skill/',
   start: 'guides/getting-started/',
   policy: 'guides/first-policy/',
   findings: 'guides/findings/',

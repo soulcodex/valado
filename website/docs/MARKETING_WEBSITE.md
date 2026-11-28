@@ -18,6 +18,13 @@ pnpm format:check
 pnpm --filter @valado/public preview --port 4322
 ```
 
+`pnpm build` prepares local links for the built previews. Use `pnpm build:staging` or
+`pnpm build:production` for remote targets. Website origins are owned by `shared/site.ts`.
+See [environment selection](OPERATIONS.md#deployment-contract) before packaging a deployment.
+Cloudflare Workers Builds uses `pnpm cloudflare:build:marketing` from the website workspace and
+deploys the production Worker on pushes to `main` after initial activation. The build command
+does not publish. Follow the [Workers Builds settings](OPERATIONS.md#workers-builds-setup).
+
 The standard build checks Astro and the Cloudflare video adapter. It generates Worker types from
 the production configuration into ignored `worker-configuration.d.ts`. The adapter's isolated
 TypeScript project keeps runtime types out of browser code. Local packaging and delivery checks
@@ -41,6 +48,11 @@ Both applications use `shared/components/InstallationTabs.astro`, `shared/instal
 `shared/browser/clipboard.ts`. Tabs support arrow keys, Home and End. Without JavaScript, both
 methods remain readable and the copy controls stay hidden. Commands wrap visually without changing
 their copied shell syntax. Do not replace installed-CLI onboarding with source-build instructions.
+
+`AgentSkillSetup.astro` adds optional agent setup after CLI installation. The supplied command
+contract lives in `shared/agentSkill.ts`. Both applications render it through
+`shared/components/AgentSkillCommand.astro` with localized controls and the existing clipboard
+capability. Skill implementation and version alignment belong to their separate work streams.
 
 Content, navigation links, language choices, and native video controls are present before JS.
 Without JS, the mascot uses its original still image. Reduced motion keeps the same complete
@@ -81,7 +93,8 @@ new language is reviewed because its catalog shape passes the build.
 `layouts/Page.astro` owns the marketing document head. The configured site URL owns production
 canonicals. Language alternatives and the sitemap derive from registered routes. Error pages have
 `noindex` and no misleading homepage canonical. Development and staging output are also `noindex`.
-The staging audience and commands are documented in [operations](OPERATIONS.md#remote-staging).
+The staging audience and commands are documented in
+[operations](OPERATIONS.md#optional-remote-staging).
 
 `content/site.ts` owns documentation destinations by page identity. These paths correspond to the
 documentation application. Verify the deployed destinations, source visibility and installer

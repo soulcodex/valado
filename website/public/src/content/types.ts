@@ -1,4 +1,5 @@
 import type { InstallationCopy } from '@shared/installation';
+import type { AgentSkillCommandCopy } from '@shared/agentSkill';
 export type ChapterId = 'story' | 'rule-repair' | 'code-policy' | 'workflow';
 export type CapabilityId = 'policy' | 'feedback' | 'decision';
 
@@ -112,6 +113,13 @@ export type MarketingCopy = {
     readonly github: string;
     readonly next: string;
     readonly panel: InstallationCopy;
+  };
+  readonly agentSkill: {
+    readonly title: string;
+    readonly body: string;
+    readonly roles: string;
+    readonly guide: string;
+    readonly command: AgentSkillCommandCopy;
   };
   readonly start: {
     eyebrow: string;

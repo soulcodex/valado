@@ -193,6 +193,19 @@ export const messages = {
       failure: 'Select and copy the command above.',
     },
   },
+  agentSkill: {
+    title: 'Set up your coding agent.',
+    body: 'Give your agent guidance for declaring architectural boundaries and interpreting Valado’s findings.',
+    roles: 'The skill guides your agent. Valado checks the dependencies.',
+    guide: 'Read the agent setup guide',
+    command: {
+      optional: 'Optional',
+      instruction: 'Run from your project directory',
+      copy: 'Copy command',
+      success: 'Skill installation command copied.',
+      failure: 'Select and copy the command above.',
+    },
+  },
   start: {
     eyebrow: 'START WITH ONE DECLARED BOUNDARY',
     title: 'Your architecture.',

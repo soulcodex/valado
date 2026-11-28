@@ -58,6 +58,7 @@ export default defineConfig({
           translations: translations('learn'),
           items: [
             { slug: 'guides/installation' },
+            { slug: 'guides/agent-skill' },
             { slug: 'guides/getting-started' },
             { slug: 'guides/first-policy' },
             { slug: 'guides/findings' },

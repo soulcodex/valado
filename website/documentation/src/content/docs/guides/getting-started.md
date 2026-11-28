@@ -17,6 +17,8 @@ The remaining commands run from your repository root. Language-specific analysis
 including the local toolchain and dependency evidence, belong to the
 [adapter contract](/adapters/go/).
 
+For agent-assisted policy work, [set up the optional policy skill](/guides/agent-skill/).
+
 ## Create a policy {#create-a-policy}
 
 ```sh

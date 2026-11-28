@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "astro dev --host 127.0.0.1 --port 4331",
+    "dev": "WEBSITE_DEPLOYMENT_TARGET=development astro dev --host 127.0.0.1 --port 4331",
     "build": "astro check && astro build",
     "check": "astro check",
     "cloudflare:dev": "wrangler dev --local --ip 127.0.0.1 --port 4343 --inspector-port 9243",

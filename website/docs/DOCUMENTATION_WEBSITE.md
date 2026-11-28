@@ -39,6 +39,12 @@ pnpm format:check
 The documentation development server uses port `4331`. The built preview uses `4332`.
 `pnpm dev` starts marketing. `pnpm build` validates and builds both applications.
 Build output and Pagefind indexes stay ignored. Search works in the built preview.
+`pnpm build` selects local built-preview links. `pnpm build:staging` and `pnpm build:production`
+select their remote origins through `shared/site.ts`. Preview does not rewrite an existing build's
+links. See [environment selection](OPERATIONS.md#deployment-contract).
+Cloudflare Workers Builds uses `pnpm cloudflare:build:docs` from the website workspace and deploys
+on pushes to `main` after initial activation. The build command does not publish. Follow the
+[Workers Builds settings](OPERATIONS.md#workers-builds-setup).
 Keep Starlight's platform detection and keyboard handling: the desktop header shows `⌘ + K` on macOS
 and `Ctrl + K` on Windows/Linux. Theme the native shortcut badge and retain the compact mobile
 search control.
@@ -64,6 +70,12 @@ The version flag is an owner-approved contract being implemented separately. Ver
 the released CLI before production without adding its implementation to website work.
 The repository fixture is optional worked-example material, not the default installation path.
 Preserve intended commands in staging. Public artifact and installer smoke checks gate production.
+
+The optional agent-skill guide uses the shared command contract and copy component. Its EN/ES pages
+explain website onboarding and link to existing policy and workflow guides. Skill structure,
+instructions, supported-language details and version alignment remain owned by the skill and
+release work streams. Use pnpm for website tooling and preserve the supplied customer-facing npx
+installation command.
 
 Use task guides for commands, expected outcomes and reasons. Use the reference for full semantics.
 Explain the policy model and adapter contract without repeating release-status snapshots. Keep
