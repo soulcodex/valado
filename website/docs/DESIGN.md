@@ -77,14 +77,33 @@ Move it into content catalogs without rewriting headlines, terminology, CTAs, or
 structure. Necessary language-selection labels and corrected production destinations are
 functional additions. Further editorial changes require a separate decision.
 
+## Layout contract for every language
+
+The approved English layout is the fixed composition for every locale. Preserve component widths,
+typography, spacing, artwork, and responsive structure. Translate into the existing content slots.
+Do not add language-specific CSS, smaller type, or different grid/mascot arrangements to make a
+translation fit. On desktop, the hero has one line for the agent action and one green line for the
+architectural outcome. Keep those two message units independently editable in each catalog.
+
+Adapt wording for natural, concise language while retaining the same intent, technical conditions,
+and actor roles. Review headline line counts, label wrapping, button size, paragraph measure, and
+sticker/face clearance against the English composition at the same viewport. A translation that
+breaks these bounds needs editorial revision before acceptance. Do not truncate text or remove a
+qualification to pass. If equivalent wording cannot fit, bring the concrete copy decision to the
+developer instead of introducing a special layout for that language.
+
 ## Mobile-first layout and accessibility
 
 Design the base CSS for narrow viewports and enhance it for larger containers. Maintain readable
 gutters, type size, line height, and content measure. Preserve the approved desktop composition
 through responsive layout rules rather than applying desktop coordinates to a smaller canvas.
 
-Longer Spanish text must wrap naturally. Adjust layout, available space, and component sizing
-instead of shortening approved English or shrinking translations into unreadable type. Do not
+Spanish wording may be adapted to fit the layout when it preserves the same meaning, technical
+conditions, and actor roles. Prefer concise, natural Spanish over literal English sentence
+structure. Review each adaptation for semantic equivalence and rendered fit. Longer text must
+still wrap naturally within the shared English composition. Revise wording instead of changing
+layout or type size for a locale. Do not rewrite approved English, omit qualifications, or shrink
+translations into unreadable type. Do not
 force headings or chips onto a single line on small screens. Keep body paragraphs start-aligned
 and avoid full justification, awkward isolated words, and excessively long lines.
 
@@ -224,6 +243,8 @@ language support where only specific adapters exist.
 | Required CI check | Comprobación obligatoria en CI |
 | Local Git hook | Hook local de Git |
 | Semantic policy diff | Comparación semántica de políticas |
+| Get started (action) | Empieza |
+| Get started with Valado | Empieza con Valado |
 
 Keep Valado, GitHub, Homebrew, CLI identifiers, flags, file paths, code, and schema keys literal.
 Adapt sentence structure and punctuation naturally while keeping the technical meaning. Translate

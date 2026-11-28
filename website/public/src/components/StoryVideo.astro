@@ -1,0 +1,297 @@
+---
+import Icon from './Icon.astro';
+import type { MarketingCopy, ChapterCopy } from '@content/types';
+import type { StoryChapter } from '@content/site';
+interface Props {
+  chapter: StoryChapter;
+  copy: ChapterCopy;
+  media: MarketingCopy['media'];
+}
+const { chapter, copy, media } = Astro.props;
+const video = `/videos/${chapter.slug}.mp4`;
+---
+
+<valado-video
+  data-watch={media.watch}
+  data-replay={media.replay}
+  data-play-label={`${media.play} ${copy.label}`}
+  data-replay-label={`${media.replayLabel} ${copy.label}`}
+>
+  <figure class="video-figure">
+    <div class="video-shell">
+      <div class="video-topline">
+        <span>
+          <i aria-hidden="true"></i>
+          {media.brand}
+        </span>
+        <span>{chapter.number} / 04</span>
+      </div>
+      <div class="video-stage">
+        <video
+          controls
+          preload="none"
+          playsinline
+          poster={`/posters/${chapter.slug}.png`}
+          aria-label={copy.label}
+          width="1280"
+          height="800"
+        >
+          <source src={video} type="video/mp4" />
+          {media.unsupported} <a href={video}>{media.download}</a>
+        </video>
+        <button
+          type="button"
+          class="video-play"
+          hidden
+          aria-label={`${media.play} ${copy.label}`}
+        >
+          <Icon name="play" />
+          <span>{media.watch}</span>
+          <small>{media.duration}</small>
+        </button>
+      </div>
+    </div>
+    <figcaption>
+      <span>{copy.label}</span>
+      <span>{media.recorded}</span>
+    </figcaption>
+  </figure>
+  <p class="video-error" role="status" hidden>
+    {media.failure} <a href={video}>{media.open}</a>.
+  </p>
+  <details class="video-summary">
+    <summary>
+      {media.summary}
+      <span>{media.language}</span>
+    </summary>
+    <p>{copy.summary}</p>
+    <p>{media.caveat}</p>
+  </details>
+</valado-video>
+<script>
+  class ValadoVideo extends HTMLElement {
+    #controller = new AbortController();
+    #observer: IntersectionObserver | undefined;
+    #video: HTMLVideoElement | null = null;
+    connectedCallback() {
+      const video = this.querySelector('video');
+      const button = this.querySelector('button');
+      const label = button?.querySelector('span');
+      const error = this.querySelector<HTMLElement>('.video-error');
+      if (!video || !button || !label || !error) return;
+      this.#video = video;
+      button.hidden = false;
+      video.controls = false;
+      const options = { signal: this.#controller.signal };
+      button.addEventListener(
+        'click',
+        async () => {
+          if (video.ended) video.currentTime = 0;
+          error.hidden = true;
+          video.controls = true;
+          try {
+            await video.play();
+          } catch {
+            error.hidden = false;
+          }
+        },
+        options,
+      );
+      video.addEventListener(
+        'play',
+        () => {
+          button.hidden = true;
+        },
+        options,
+      );
+      video.addEventListener(
+        'ended',
+        () => {
+          label.textContent = this.dataset['replay'] ?? '';
+          button.setAttribute('aria-label', this.dataset['replayLabel'] ?? '');
+          button.hidden = false;
+        },
+        options,
+      );
+      video.addEventListener(
+        'error',
+        () => {
+          video.controls = true;
+          error.hidden = false;
+        },
+        options,
+      );
+      this.#observer = new IntersectionObserver(
+        ([entry]) => {
+          if (!entry?.isIntersecting) video.pause();
+        },
+        { threshold: 0.05 },
+      );
+      this.#observer.observe(video);
+      document.addEventListener(
+        'visibilitychange',
+        () => {
+          if (document.hidden) video.pause();
+        },
+        options,
+      );
+    }
+    disconnectedCallback() {
+      this.#controller.abort();
+      this.#observer?.disconnect();
+      this.#video?.pause();
+    }
+  }
+  customElements.define('valado-video', ValadoVideo);
+</script>
+<style>
+  valado-video {
+    display: block;
+    min-width: 0;
+  }
+  .video-shell {
+    overflow: hidden;
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    border-radius: 12px;
+    box-shadow: 4px 5px 0 #b2a48535;
+  }
+  .video-topline {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    letter-spacing: 0.07em;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .video-topline > span:first-child {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--green-dark);
+  }
+  .video-stage {
+    position: relative;
+    aspect-ratio: 1.6;
+  }
+  video {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: var(--cream);
+  }
+  .video-play {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    max-width: 90%;
+    padding: 12px 14px;
+    min-height: 48px;
+    border: 2px solid var(--ink);
+    border-radius: 99px;
+    background: #fffdf5f5;
+    color: var(--ink);
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.4;
+    box-shadow: 2px 3px 0 var(--ink);
+  }
+  .video-play:hover {
+    background: var(--sage);
+  }
+  .video-play :global(svg) {
+    flex: none;
+    width: 16px;
+    height: 16px;
+  }
+  small {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    padding-left: 8px;
+    border-left: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  figcaption {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-top: 14px;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  figcaption span:first-child {
+    font-weight: 600;
+  }
+  .video-error {
+    font-size: 1rem;
+    line-height: 1.6;
+    margin-top: 12px;
+  }
+  .video-error a {
+    text-decoration: underline;
+  }
+  .video-summary {
+    margin-top: 12px;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: var(--muted);
+  }
+  summary {
+    min-height: 44px;
+    padding-block: 10px;
+  }
+  summary > span {
+    display: block;
+    font-size: 0.8125rem;
+    padding-left: 16px;
+  }
+  .video-summary p {
+    margin: 12px 0;
+    max-width: 65ch;
+  }
+  @media (min-width: 761px) {
+    .video-shell {
+      border-radius: 14px;
+      box-shadow: 6px 7px 0 #b2a48535;
+    }
+    .video-topline {
+      padding: 12px 16px;
+    }
+    .video-play {
+      padding: 14px 20px;
+      gap: 12px;
+      box-shadow: 3px 4px 0 var(--ink);
+    }
+    .video-play :global(svg) {
+      width: 20px;
+      height: 20px;
+    }
+    small {
+      font-size: 0.875rem;
+      padding-left: 12px;
+    }
+    figcaption {
+      flex-direction: row;
+      justify-content: space-between;
+      gap: 16px;
+      padding-top: 18px;
+      font-size: 0.875rem;
+    }
+  }
+</style>

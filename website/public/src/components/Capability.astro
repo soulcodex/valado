@@ -1,0 +1,410 @@
+---
+import Icon from './Icon.astro';
+import type { CapabilityId, MarketingCopy } from '@content/types';
+import { docsLink, type DocumentationPage } from '@content/site';
+import type { Locale } from '@shared/i18n/locales';
+interface Props {
+  kind: CapabilityId;
+  copy: MarketingCopy;
+  locale: Locale;
+}
+const { kind, copy, locale } = Astro.props;
+const text = copy.capabilities[kind];
+const destinations: Record<CapabilityId, DocumentationPage> = {
+  policy: 'policy',
+  feedback: 'findings',
+  decision: 'policyDiff',
+};
+---
+
+<section
+  class:list={['capability', `cta-${kind}`]}
+  aria-labelledby={`${kind}-cta-title`}
+  data-reveal
+>
+  <div class="cta-copy">
+    <div class="eyebrow">{text.eyebrow}</div>
+    <h2 id={`${kind}-cta-title`}>
+      {text.title}
+      {text.emphasis && (
+        <>
+          {' '}
+          <em>{text.emphasis}</em>
+        </>
+      )}
+    </h2>
+    <p>{text.body}</p>
+    <a
+      href={docsLink(locale, destinations[kind])}
+      class:list={[
+        'button',
+        kind === 'policy' ? 'button-cream' : 'button-green',
+      ]}
+    >
+      {text.cta}
+      <Icon />
+    </a>
+  </div>
+  {kind === 'policy' && (
+    <div class="policy-note">
+      <span>{copy.policy.title}</span>
+      {copy.policy.points.map((point) => (
+        <div>
+          <Icon name="check" />
+          {point}
+        </div>
+      ))}
+      <code>valado config check .</code>
+    </div>
+  )}
+  {kind === 'feedback' && (
+    <div class="finding-note">
+      <div class="finding-note-heading">
+        <span class="finding-icon" aria-hidden="true">
+          !
+        </span>
+        <span>{copy.finding.title}</span>
+      </div>
+      <dl>
+        <div>
+          <dt>{copy.finding.where}</dt>
+          <dd>{copy.finding.location}</dd>
+        </div>
+        <div>
+          <dt>{copy.finding.what}</dt>
+          <dd>{copy.finding.dependency}</dd>
+        </div>
+        <div>
+          <dt>{copy.finding.why}</dt>
+          <dd>{copy.finding.decision}</dd>
+        </div>
+      </dl>
+      <span class="finding-foot">{copy.finding.footer}</span>
+    </div>
+  )}
+  {kind === 'decision' && (
+    <div class="decision-stamps">
+      <div>
+        <span class="stamp-icon" aria-hidden="true">
+          <Icon name="check" />
+        </span>
+        <p>
+          {copy.stamps.repaired}
+          <br />
+          <strong>{copy.stamps.unchanged}</strong>
+        </p>
+      </div>
+      <div>
+        <span class="stamp-icon stamp-review" aria-hidden="true">
+          ↗
+        </span>
+        <p>
+          {copy.stamps.changed}
+          <br />
+          <strong>{copy.stamps.review}</strong>
+        </p>
+      </div>
+    </div>
+  )}
+</section>
+<style>
+  .capability {
+    max-width: 1200px;
+    margin: 24px var(--gutter) 8px;
+    padding: 24px 18px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+    align-items: center;
+    border-radius: 16px;
+    border: 2px solid var(--ink);
+  }
+  .cta-copy {
+    min-width: 0;
+  }
+  h2 {
+    font-size: clamp(2rem, 6.7vw, 2.625rem);
+    line-height: 1.12;
+    margin: 18px 0 20px;
+    max-width: 20ch;
+  }
+  .cta-copy > p {
+    font-size: var(--body-size);
+    line-height: 1.7;
+    max-width: 65ch;
+    margin-bottom: 24px;
+  }
+  .button {
+    width: fit-content;
+    max-width: 100%;
+    padding-inline: 14px;
+    text-align: left;
+  }
+  .cta-policy {
+    background: #493326;
+    color: var(--cream);
+  }
+  .cta-policy .eyebrow {
+    color: #e1cfaf;
+  }
+  .cta-policy em {
+    color: #c0d29a;
+  }
+  .cta-policy .cta-copy > p {
+    color: #e6d7bf;
+  }
+  .policy-note,
+  .finding-note {
+    min-width: 0;
+    width: 100%;
+    max-width: 620px;
+    border: 2px solid var(--ink);
+    border-radius: 12px;
+    background: var(--paper);
+    color: var(--ink);
+    padding: 18px;
+  }
+  .policy-note {
+    outline: 4px solid white;
+    box-shadow: 6px 7px 0 #2e2018;
+  }
+  .policy-note > span {
+    display: block;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.7;
+    letter-spacing: 0.065em;
+    color: var(--muted);
+    margin-bottom: 20px;
+  }
+  .policy-note > div {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    font-size: 1rem;
+    line-height: 1.6;
+    margin: 16px 0;
+  }
+  .policy-note :global(svg) {
+    flex: none;
+    color: var(--green-dark);
+    margin-top: 2px;
+  }
+  .policy-note code {
+    display: block;
+    font-family: Menlo, monospace;
+    font-size: 0.8125rem;
+    line-height: 1.7;
+    border-top: 1px solid var(--line);
+    padding-top: 20px;
+    margin-top: 22px;
+    color: var(--green-dark);
+    overflow-wrap: anywhere;
+  }
+  .cta-feedback {
+    background: var(--sage);
+    border-color: #a5b682;
+  }
+  .finding-note {
+    box-shadow: 5px 6px 0 #b5c298;
+  }
+  .finding-note-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.8125rem;
+    line-height: 1.6;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+  }
+  .finding-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    flex: none;
+    background: #f3e0d0;
+    border: 1.5px solid #9b5e3d;
+    color: #854b2e;
+    border-radius: 50%;
+    font-size: 20px;
+  }
+  dl {
+    margin: 16px 0;
+  }
+  dl > div {
+    padding: 16px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  dt {
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--green-dark);
+    margin-bottom: 5px;
+  }
+  dd {
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+  .finding-foot {
+    display: block;
+    font-size: 0.8125rem;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+  .cta-decision {
+    border: 0;
+    border-radius: 0;
+    border-block: 1px solid var(--line);
+    margin: 32px var(--gutter) 12px;
+    padding: 32px 0;
+  }
+  .cta-decision .cta-copy > p {
+    color: var(--muted);
+  }
+  .decision-stamps {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .decision-stamps > div {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 4px 5px 0 #d7dfbd;
+  }
+  .decision-stamps > div + div {
+    box-shadow: 4px 5px 0 #e5d9c4;
+  }
+  .decision-stamps p {
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.65;
+  }
+  strong {
+    font-weight: 600;
+  }
+  .stamp-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border: 2px solid var(--green-dark);
+    background: var(--sage);
+    color: var(--green-dark);
+    border-radius: 50%;
+    flex: none;
+  }
+  .stamp-review {
+    border-color: #8b6632;
+    background: #f1e4c9;
+    color: #805c29;
+    font-size: 24px;
+  }
+  @media (min-width: 371px) {
+    .capability {
+      padding: 28px 24px;
+    }
+    .cta-decision {
+      padding: 32px 0;
+    }
+    .policy-note,
+    .finding-note {
+      padding: 20px;
+    }
+    .policy-note > div {
+      gap: 10px;
+    }
+  }
+  @media (min-width: 761px) {
+    .capability {
+      padding: 44px;
+      gap: 32px;
+      border-radius: 22px;
+    }
+    h2 {
+      font-size: clamp(2.5rem, 3.6vw, 3.25rem);
+      margin: 20px 0 24px;
+    }
+    .cta-copy > p {
+      margin-bottom: 28px;
+    }
+    .button {
+      padding-inline: 22px;
+    }
+    .policy-note,
+    .finding-note {
+      padding: 28px;
+    }
+    .policy-note code,
+    .finding-foot {
+      font-size: 0.875rem;
+    }
+    .cta-decision {
+      margin-block: 56px 16px;
+      padding: 48px 0;
+      border-radius: 0;
+    }
+    .decision-stamps {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 22px;
+    }
+    .decision-stamps > div {
+      padding: 24px;
+      gap: 20px;
+    }
+    .decision-stamps p {
+      font-size: 1.125rem;
+    }
+  }
+  @media (min-width: 1021px) {
+    .capability {
+      grid-template-columns: 1.1fr 1fr;
+      gap: 44px;
+    }
+    .cta-copy > p {
+      max-width: 49ch;
+    }
+    .cta-feedback {
+      grid-template-columns: 1fr 1.1fr;
+    }
+    .cta-feedback .finding-note {
+      grid-row: 1;
+    }
+    .cta-feedback .cta-copy {
+      grid-column: 2;
+    }
+    .cta-decision {
+      grid-template-columns: 1.2fr 1fr;
+      gap: 72px;
+    }
+    .decision-stamps {
+      display: flex;
+      flex-direction: column;
+    }
+    .decision-stamps > div {
+      align-items: center;
+    }
+  }
+  @media (min-width: 1361px) {
+    .capability {
+      margin-inline: auto;
+      padding: 56px;
+      gap: 64px;
+    }
+    .cta-decision {
+      padding: 48px 0;
+      gap: 72px;
+    }
+  }
+</style>

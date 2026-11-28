@@ -1,0 +1,241 @@
+---
+import Icon from './Icon.astro';
+import StoryVideo from './StoryVideo.astro';
+import type { StoryChapter } from '@content/site';
+import type { MarketingCopy } from '@content/types';
+interface Props {
+  chapter: StoryChapter;
+  copy: MarketingCopy;
+}
+const { chapter, copy } = Astro.props;
+const text = copy.chapters[chapter.id];
+---
+
+<section
+  id={chapter.id}
+  tabindex="-1"
+  class:list={['chapter', `chapter-${chapter.number}`]}
+  aria-labelledby={`${chapter.id}-title`}
+  data-chapter
+  data-reveal
+>
+  <div class="chapter-inner">
+    <div class="chapter-copy">
+      <div class="eyebrow">
+        <span class="chapter-number">{chapter.number}</span>
+        {text.eyebrow}
+      </div>
+      <h2 id={`${chapter.id}-title`}>{text.title}</h2>
+      <p>{text.body}</p>
+      <div class="chapter-takeaway">
+        <Icon name="check" />
+        <span>{text.takeaway}</span>
+      </div>
+    </div>
+    <div class="chapter-media">
+      <StoryVideo chapter={chapter} copy={text} media={copy.media} />
+    </div>
+    {chapter.id === 'workflow' && (
+      <aside class="ci-notice" aria-labelledby="ci-notice-title">
+        <span class="notice-icon" aria-hidden="true">
+          i
+        </span>
+        <div>
+          <h3 id="ci-notice-title">{copy.ci.title}</h3>
+          <p>{copy.ci.body}</p>
+        </div>
+      </aside>
+    )}
+    <a class="chapter-next" href={`#${chapter.next}`}>
+      {text.nextLabel}
+      <Icon />
+    </a>
+  </div>
+</section>
+<style>
+  .chapter {
+    padding: 32px var(--gutter) 40px;
+  }
+  .chapter-03 {
+    background: #fffaf0;
+  }
+  .chapter-inner {
+    max-width: 1200px;
+    margin: auto;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 24px;
+    align-items: center;
+  }
+  .chapter-copy,
+  .chapter-media {
+    min-width: 0;
+  }
+  h2 {
+    font-size: clamp(2rem, 6.7vw, 2.625rem);
+    line-height: 1.12;
+    margin: 18px 0 20px;
+    max-width: 24ch;
+  }
+  .chapter-copy > p {
+    font-size: var(--body-size);
+    line-height: 1.7;
+    color: var(--muted);
+    max-width: 65ch;
+  }
+  .chapter-number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1px solid #92754f;
+    font-size: 0.8125rem;
+    letter-spacing: 0;
+    flex: none;
+    color: var(--ink);
+  }
+  .chapter-takeaway {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--green-dark);
+    font-weight: 600;
+    border-top: 1px solid var(--line);
+    padding-top: 18px;
+    margin-top: 20px;
+    max-width: 65ch;
+  }
+  .chapter-takeaway :global(svg) {
+    flex: none;
+    margin-top: 2px;
+  }
+  .chapter-next {
+    grid-column: 1/-1;
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 48px;
+    padding: 8px 0;
+    font-size: 1rem;
+    line-height: 1.5;
+    font-weight: 600;
+    color: var(--green-dark);
+    text-decoration: underline;
+    text-underline-offset: 6px;
+    max-width: 100%;
+    margin-right: 40px;
+  }
+  .chapter-next :global(svg) {
+    flex: none;
+  }
+  .ci-notice {
+    grid-column: 1/-1;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 18px 16px;
+    background: var(--sage);
+    border: 2px solid #a7b77f;
+    border-radius: 12px;
+  }
+  .notice-icon {
+    width: 24px;
+    height: 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    border: 1.5px solid var(--green-dark);
+    border-radius: 50%;
+    font-weight: 700;
+    color: var(--green-dark);
+  }
+  h3 {
+    font-size: 1.125rem;
+    line-height: 1.4;
+    margin-bottom: 8px;
+    font-weight: 700;
+  }
+  .ci-notice p {
+    font-size: 1rem;
+    line-height: 1.7;
+    color: var(--muted);
+    max-width: 85ch;
+  }
+  @media (min-width: 371px) {
+    .ci-notice {
+      padding: 20px;
+    }
+  }
+  @media (min-width: 761px) {
+    .chapter {
+      padding-block: 48px 64px;
+    }
+    .chapter-inner {
+      gap: 28px;
+    }
+    .chapter-03 {
+      background: #fffaf0;
+      padding-block: 64px;
+    }
+    h2 {
+      font-size: clamp(2.5rem, 3.6vw, 3.25rem);
+      margin: 20px 0 24px;
+    }
+    .chapter-number {
+      width: 36px;
+      height: 36px;
+      font-size: 0.875rem;
+    }
+    .chapter-takeaway {
+      padding-top: 20px;
+      margin-top: 24px;
+    }
+    .chapter-next {
+      justify-self: end;
+      margin-right: 0;
+    }
+    .ci-notice {
+      padding: 26px 28px;
+      gap: 16px;
+    }
+    .notice-icon {
+      width: 28px;
+      height: 28px;
+    }
+    h3 {
+      font-size: 1.25rem;
+    }
+  }
+  @media (min-width: 1021px) {
+    .chapter-inner {
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr);
+      gap: 32px 40px;
+    }
+    h2 {
+      max-width: 17ch;
+    }
+    .chapter-copy > p,
+    .chapter-takeaway {
+      max-width: 47ch;
+    }
+    .chapter-02 .chapter-inner,
+    .chapter-04 .chapter-inner {
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.9fr);
+    }
+    .chapter-02 .chapter-media,
+    .chapter-04 .chapter-media {
+      order: -1;
+    }
+  }
+  @media (min-width: 1361px) {
+    .chapter-inner {
+      gap: 32px 56px;
+    }
+  }
+</style>

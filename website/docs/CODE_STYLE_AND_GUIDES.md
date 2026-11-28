@@ -30,9 +30,9 @@ These rules apply to the website workspace, not the Go CLI implementation.
 - Keep framework/provider DTOs out of pure behavior. Convert them into the consumer's result
   shape and make optional data meaningful. Do not require fields that are valid only for a
   different variant.
-- Avoid primitive obsession where it hides a distinction. A locale is `en | es`, not arbitrary
-  `string`. A chapter reference has a chapter identity, not a hand-built URL. Preserve ordinary
-  strings/numbers where no additional invariant exists.
+- Avoid primitive obsession where it hides a distinction. A locale is derived from the supported
+  locale registry, not arbitrary `string`. A chapter reference has a chapter identity, not a
+  hand-built URL. Preserve ordinary strings/numbers where no additional invariant exists.
 
 ## Constants and content
 

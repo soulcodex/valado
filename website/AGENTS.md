@@ -8,6 +8,7 @@ Website guidance does not replace the CLI's architecture or Go contributor rules
 | --- | --- |
 | Any website ownership, dependency, content, or behavior decision | [Architecture](docs/ARCHITECTURE.md). |
 | Every public website implementation or content change | [Mandatory design/SEO/copy gate](docs/DESIGN.md#mandatory-change-gate). Run the affected checks before completion. |
+| Marketing application, local commands, asset ownership, or adding a language | [Marketing development](docs/MARKETING_WEBSITE.md), plus the affected foundation guide. |
 | Components, TypeScript, state, services, ports/adapters, types, constants, CSS organization, or tests | [Code style and guides](docs/CODE_STYLE_AND_GUIDES.md). |
 | Layout, mobile behavior, typography, artwork, animation, media, accessibility, or public copy | [Design](docs/DESIGN.md). |
 | EN/ES content, routing, translation, or localized metadata | [Localization contract](docs/ARCHITECTURE.md#localization), [review checks](docs/CODE_STYLE_AND_GUIDES.md#installation-and-localization-checks), and [Spanish terminology](docs/DESIGN.md#spanish-language-and-review). |

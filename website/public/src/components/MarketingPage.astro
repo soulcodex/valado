@@ -1,0 +1,79 @@
+---
+import Page from '@layouts/Page.astro';
+import SiteHeader from './SiteHeader.astro';
+import Hero from './Hero.astro';
+import Problem from './Problem.astro';
+import Chapter from './Chapter.astro';
+import Capability from './Capability.astro';
+import StoryConnector from './StoryConnector.astro';
+import GetStarted from './GetStarted.astro';
+import SiteFooter from './SiteFooter.astro';
+import PageNavigation from './PageNavigation.astro';
+import { getCopy } from '@content/catalog';
+import { storyChapters } from '@content/site';
+import type { CapabilityId, ChapterId } from '@content/types';
+import type { Locale } from '@shared/i18n/locales';
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const copy = getCopy(locale);
+const capabilities: Record<ChapterId, CapabilityId | null> = {
+  story: 'policy',
+  'rule-repair': 'feedback',
+  'code-policy': 'decision',
+  workflow: null,
+};
+const sections = storyChapters.map((chapter, index) => ({
+  chapter,
+  index,
+  capability: capabilities[chapter.id],
+}));
+---
+
+<Page locale={locale}>
+  <a class="skip-link" href="#main">
+    {copy.nav.skip}
+  </a>
+  <SiteHeader copy={copy} locale={locale} />
+  <valado-story>
+    <main id="main" tabindex="-1">
+      <Hero copy={copy} locale={locale} />
+      <Problem copy={copy.problem} />
+      {sections.map(({ chapter, index, capability }) => (
+        <>
+          <StoryConnector flip={index % 2 !== 0} />
+          <Chapter chapter={chapter} copy={copy} />
+          {capability && (
+            <Capability kind={capability} copy={copy} locale={locale} />
+          )}
+        </>
+      ))}
+      <GetStarted copy={copy.start} locale={locale} />
+    </main>
+    <SiteFooter copy={copy} locale={locale} />
+    <PageNavigation copy={copy} />
+  </valado-story>
+</Page>
+<script>
+  import { coordinatePlayback } from '@features/video/playback';
+  import { connectStoryNavigation } from '@features/navigation/storyNavigation';
+  class ValadoStory extends HTMLElement {
+    #controller = new AbortController();
+    #dispose: (() => void) | undefined;
+    connectedCallback() {
+      coordinatePlayback(this, this.#controller.signal);
+      this.#dispose = connectStoryNavigation(this, this.#controller.signal);
+    }
+    disconnectedCallback() {
+      this.#controller.abort();
+      this.#dispose?.();
+    }
+  }
+  customElements.define('valado-story', ValadoStory);
+</script>
+<style>
+  valado-story {
+    display: contents;
+  }
+</style>

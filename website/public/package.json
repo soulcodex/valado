@@ -1,0 +1,22 @@
+{
+  "name": "@valado/public",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev --host 127.0.0.1",
+    "build": "astro check && astro build",
+    "check": "astro check",
+    "preview": "astro preview --host 127.0.0.1",
+    "validate:html": "html-validate \"dist/**/*.html\""
+  },
+  "dependencies": {
+    "astro": "7.4.13",
+    "@astrojs/sitemap": "3.7.6",
+    "@fontsource/dm-sans": "5.3.0",
+    "@fontsource/dm-serif-display": "5.3.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "typescript": "6.0.3"
+  }
+}

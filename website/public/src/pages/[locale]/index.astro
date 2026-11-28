@@ -1,0 +1,14 @@
+---
+import MarketingPage from '@components/MarketingPage.astro';
+import { defaultLocale, localeIds, isLocale } from '@shared/i18n/locales';
+export function getStaticPaths() {
+  return localeIds
+    .filter((locale) => locale !== defaultLocale)
+    .map((locale) => ({ params: { locale } }));
+}
+const locale = Astro.params['locale'];
+if (!locale || !isLocale(locale))
+  throw new Error(`Unsupported locale: ${locale}`);
+---
+
+<MarketingPage locale={locale} />

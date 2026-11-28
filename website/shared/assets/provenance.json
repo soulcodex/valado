@@ -1,0 +1,20 @@
+{
+  "referenceCommit": "1a2fe16ba572d9e52c68f13d750d3188eefd0c4a",
+  "files": {
+    "shared/assets/valado-pet.webp": "ec152848561b4b9a6e1aac68fe8ddea67e790875f82b60367c915c97b32b547d",
+    "shared/assets/valado-face-base.webp": "5fa4a0c5b8e971278d75670d165ccc2ceeddb1dd4708ef468057cd383915d9ad",
+    "shared/assets/valado-face-base.png": "c3cfba1a797400c41431fd14cdeb857dc6c1c11e07016733294348f2436eb387",
+    "shared/assets/valado-name.webp": "8a2092e1de2e0109c29dd1ed08451edf353186fa41d4dbcffb4390fae3ac90d5",
+    "shared/assets/octicons-LICENSE.txt": "da259c8bd0de62713ccdcf88910aebca810644f98c2c912bad814fc79ea778df",
+    "shared/assets/valado-name.png": "c87863d4b2d7594c91bd1f25ccf63e87cdd8d8020f1c11e605d651dc740cdd74",
+    "shared/assets/valado-pet.png": "501f7d927d0630aea8e16eb093188f3444719f2e35828f187d57910f996eb94c",
+    "public/static/videos/02-rule-repair.mp4": "096a23b03f413f37f2a63cee5766cdd710fd2beed8453091246ba9838db14afd",
+    "public/static/videos/01-overview.mp4": "31b4a620e7bceff72336d37308ed85e22d3b37f563df72b9d6e43a30d147fd31",
+    "public/static/videos/03-code-policy.mp4": "1f1297b0cf5221e29a7f018213a7ed37b5f3ed2b9ff63d1833de96b4d6887d49",
+    "public/static/videos/04-workflow.mp4": "9924ff8b769bbdc0721c06d66d9e94c7e5551f9168bbd81954ade101bb01d310",
+    "public/static/posters/04-workflow.png": "cfc1a833236cb29c3687257b542e88a15685a0c4fc71fe7a882940cfc03de6dc",
+    "public/static/posters/03-code-policy.png": "40a09c57040aea15100105c0228bb28179509d2908bf944a40c47ec47fa0adda",
+    "public/static/posters/01-overview.png": "9b6532896e70b55cb16772d7256fda8d6bc660a55102b653fce96fce15943eb3",
+    "public/static/posters/02-rule-repair.png": "8991abb9178580ca74d6fc372bcad653d526f6ea52fbc794d4eb53feaf76ad2a"
+  }
+}

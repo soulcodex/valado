@@ -1,0 +1,338 @@
+---
+import Icon from './Icon.astro';
+import { brand } from '@shared/assets/brand';
+import {
+  locales,
+  localeIds,
+  localePath,
+  type Locale,
+} from '@shared/i18n/locales';
+import { docsLink } from '@content/site';
+import type { MarketingCopy } from '@content/types';
+interface Props {
+  copy: MarketingCopy;
+  locale: Locale;
+}
+const { copy, locale } = Astro.props;
+const navigation = [
+  { id: 'problem', label: copy.nav.problem },
+  { id: 'story', label: copy.nav.story },
+  { id: 'workflow', label: copy.nav.workflow },
+];
+---
+
+<valado-header>
+  <header class="site-header">
+    <a href="#top" class="brand" aria-label={copy.nav.home}>
+      <img src={brand.wordmark.src} alt="Valado" width="2048" height="682" />
+    </a>
+    <div class="header-tools">
+      <details class="language-switch">
+        <summary aria-label={copy.nav.language}>
+          {locales[locale].shortLabel}
+          <Icon name="chevron" size={16} />
+        </summary>
+        <ul>
+          {localeIds.map((language) => (
+            <li>
+              <a
+                data-locale-link
+                href={localePath(language)}
+                lang={language}
+                hreflang={language}
+                aria-current={language === locale ? 'page' : undefined}
+              >
+                {locales[language].name}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </details>
+      <button
+        type="button"
+        class="menu-toggle"
+        hidden
+        aria-label={copy.nav.open}
+        aria-expanded="false"
+        aria-controls="main-navigation"
+        data-open={copy.nav.open}
+        data-close={copy.nav.close}
+      >
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+    <nav id="main-navigation" aria-label={copy.nav.main}>
+      {navigation.map((item) => (
+        <a href={`#${item.id}`}>{item.label}</a>
+      ))}
+      <a href={docsLink(locale, 'start')} class="button button-small">
+        {copy.nav.getStarted}
+        <Icon />
+      </a>
+    </nav>
+    <div class="reading-progress" aria-hidden="true"></div>
+  </header>
+</valado-header>
+<script>
+  class ValadoHeader extends HTMLElement {
+    #controller = new AbortController();
+    connectedCallback() {
+      const menu = this.querySelector<HTMLButtonElement>('.menu-toggle');
+      const nav = this.querySelector<HTMLElement>('nav');
+      const language = this.querySelector<HTMLDetailsElement>('details');
+      if (!menu || !nav) return;
+      this.dataset['enhanced'] = '';
+      menu.hidden = false;
+      const close = (focus = false) => {
+        menu.setAttribute('aria-expanded', 'false');
+        menu.setAttribute('aria-label', menu.dataset['open'] ?? '');
+        nav.classList.remove('nav-open');
+        if (focus) menu.focus();
+      };
+      const options = { signal: this.#controller.signal };
+      menu.addEventListener(
+        'click',
+        () => {
+          const open = menu.getAttribute('aria-expanded') !== 'true';
+          menu.setAttribute('aria-expanded', String(open));
+          menu.setAttribute(
+            'aria-label',
+            (open ? menu.dataset['close'] : menu.dataset['open']) ?? '',
+          );
+          nav.classList.toggle('nav-open', open);
+          if (language) language.open = false;
+        },
+        options,
+      );
+      document.addEventListener(
+        'keydown',
+        (event) => {
+          if (event.key !== 'Escape') return;
+          if (menu.getAttribute('aria-expanded') === 'true') close(true);
+          if (language?.open) {
+            language.open = false;
+            language.querySelector('summary')?.focus();
+          }
+        },
+        options,
+      );
+      nav.addEventListener(
+        'click',
+        (event) => {
+          if (!(event.target instanceof Element)) return;
+          const link = event.target.closest('a');
+          if (!link) return;
+          close();
+          if (link.hash)
+            document
+              .getElementById(link.hash.slice(1))
+              ?.focus({ preventScroll: true });
+        },
+        options,
+      );
+      for (const link of this.querySelectorAll<HTMLAnchorElement>(
+        '[data-locale-link]',
+      )) {
+        link.addEventListener(
+          'click',
+          () => {
+            link.hash = window.location.hash;
+          },
+          options,
+        );
+      }
+      document.addEventListener(
+        'click',
+        (event) => {
+          if (event.target instanceof Node && !this.contains(event.target)) {
+            close();
+            if (language) language.open = false;
+          }
+        },
+        options,
+      );
+    }
+    disconnectedCallback() {
+      this.#controller.abort();
+    }
+  }
+  customElements.define('valado-header', ValadoHeader);
+</script>
+<style>
+  valado-header {
+    display: contents;
+  }
+  .site-header {
+    min-height: 72px;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px var(--gutter);
+    background: #f7f2e5f5;
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line);
+  }
+  .brand img {
+    width: 132px;
+    height: auto;
+  }
+  .header-tools {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;
+  }
+  .menu-toggle {
+    display: flex;
+    width: 44px;
+    height: 44px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 1.5px solid var(--ink);
+    border-radius: 8px;
+    background: var(--paper);
+    color: var(--ink);
+  }
+  .menu-toggle span {
+    width: 18px;
+    height: 1.5px;
+    background: currentColor;
+  }
+  nav {
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    font-size: 1rem;
+    font-weight: 600;
+    padding: 8px 0 16px;
+  }
+  nav > a:not(.button) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 10px 0;
+    border-bottom: 2px solid transparent;
+  }
+  nav > a:not(.button):hover {
+    border-bottom-color: var(--green-dark);
+  }
+  nav > .button {
+    width: fit-content;
+    margin-top: 8px;
+  }
+  [data-enhanced] nav {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    padding: 20px var(--gutter) 28px;
+    background: var(--cream);
+    border-bottom: 2px solid var(--ink);
+    box-shadow: 0 12px 20px #3d281c12;
+  }
+  [data-enhanced] nav.nav-open {
+    display: flex;
+  }
+  .reading-progress {
+    position: absolute;
+    left: 0;
+    bottom: -1px;
+    height: 3px;
+    width: var(--page-progress);
+    background: var(--green-dark);
+    pointer-events: none;
+  }
+  .language-switch {
+    position: relative;
+    font-size: 0.875rem;
+    font-weight: 700;
+  }
+  .language-switch summary {
+    list-style: none;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 8px;
+    border-radius: 8px;
+  }
+  .language-switch summary::-webkit-details-marker {
+    display: none;
+  }
+  .language-switch summary:hover {
+    background: var(--sage);
+  }
+  .language-switch ul {
+    position: absolute;
+    right: 0;
+    top: 100%;
+    list-style: none;
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    border-radius: 10px;
+    padding: 8px;
+    margin: 6px 0 0;
+    min-width: 150px;
+    box-shadow: 3px 4px 0 #3d281c26;
+  }
+  .language-switch a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px 12px;
+    border-radius: 6px;
+  }
+  .language-switch a[aria-current],
+  .language-switch a:hover {
+    background: var(--sage);
+  }
+  @media (min-width: 1021px) {
+    .site-header {
+      height: 84px;
+      flex-wrap: nowrap;
+      gap: 24px;
+      padding: 0 max(var(--gutter), calc((100vw - 1240px) / 2));
+    }
+    .brand img {
+      width: 152px;
+    }
+    .header-tools {
+      order: 3;
+      margin-left: 0;
+    }
+    .menu-toggle {
+      display: none;
+    }
+    nav,
+    [data-enhanced] nav {
+      display: flex;
+      position: static;
+      width: auto;
+      flex-direction: row;
+      align-items: center;
+      gap: 28px;
+      padding: 0;
+      margin-left: auto;
+      border: 0;
+      box-shadow: none;
+      background: none;
+    }
+    nav > a:not(.button) {
+      padding: 0;
+    }
+    nav > .button {
+      margin-top: 0;
+    }
+  }
+</style>

@@ -1,8 +1,16 @@
 # Website implementation plan
 
-Status: the approved Sites design reference is published. The repository migration to
-Astro/Starlight, Spanish translation, website dependency installation, Cloudflare configuration,
-and production-domain cutover have not started. Sites is not the final production hosting path.
+Status: guidance committed as `287ee88`. The Astro marketing application is implemented locally and
+ready for visual review. English and Spanish routes, static content, native browser enhancements,
+and generated metadata are present. Builds, type checks, and emitted-HTML validation have passed.
+The documentation application is deferred until the marketing website is reviewed. Cloudflare
+configuration and production cutover have not started. Sites remains the published design reference
+and is not the final production hosting path.
+
+The current slice is the marketing application plus its shared foundations. Keep public
+documentation content and `docs/ui/` retirement for the later documentation slice. Documentation
+CTA paths are proposed destinations until that application exists and is verified. Do not publish
+the marketing candidate while its external destinations or production prerequisites are unresolved.
 
 This is an ephemeral execution document. Delete it when the repository implementation is
 complete, repair every reference to it, and retain steady-state architecture, style, design, and
@@ -44,7 +52,7 @@ Checked on 2026-11-28:
 | Reference source | `/Users/soulcodex/Documents/Codex/2026-11-26/referenced-chatgpt-conversation-this-is-an/work/valado-website-v5/.sites-checkout` |
 | Reference implementation | React/TypeScript + Vite. Source material for migration, not the target application structure. |
 | Reference publication | Sites deployment `appgdep_6b0af20ae47c8191ab00cf00ed71f174` succeeded on 2026-11-28. This does not verify Cloudflare account access, DNS, or future Astro builds. |
-| Repository worktree | `/Users/soulcodex/Code/Personal/.worktrees/valado/website-foundations`, branch `docs/website-foundations`, base `41acabb27433c7331fe55185662ace60d601a829`. Foundational guidance remains uncommitted. |
+| Repository worktree | `/Users/soulcodex/Code/Personal/.worktrees/valado/website-foundations`, branch `docs/website-foundations`. Foundation guidance committed as `287ee88`. Marketing implementation follows that commit. |
 | Existing content | `docs/ui/INDEX.md` is a repository index, not an implemented website. Root `docs/dev/` is internal CLI contributor guidance. |
 
 The reference build and TypeScript checks passed. Its normalized rendered English text matched
@@ -61,8 +69,21 @@ copy, and 152 px desktop/132 px mobile header wordmark widths.
 
 These are reference checks, not migration acceptance. Browser QA used Chromium. Native 200%
 zoom and reduced-motion preference emulation were not exercised. A 640 px reflow check and
-retained fallback code are not substitutes. Spanish pages have not been implemented or reviewed.
+retained fallback code are not substitutes. The Sites reference has no Spanish pages.
 Playback checks do not establish that every command shown in a video was executed live.
+
+The local Astro candidate has EN/ES desktop and mobile previews. Its latest checks cover all eight
+widths above with no horizontal overflow, sticker collisions, or mascot-face occlusion. Spanish
+headings match the English line counts at 390 px and 1440 px. Both languages use the same styles.
+Spanish wording was reviewed for meaning and natural language, then shortened to fit those slots.
+Adding a temporary third locale required only registry and catalog inputs in an isolated build.
+The fixture reused English text for routing validation and is not a shipped French translation.
+
+Local evidence also covers generated metadata, fragment links, real preview-server 404 status,
+keyboard navigation, quick-start copy, four video starts, replay, playback coordination, and
+useful content/native media with application scripts blocked. Native 200% zoom, preference-level
+reduced-motion emulation, repeatable performance lab reports, Cloudflare packaging/deployment,
+and remote destination checks remain outstanding. Do not treat this local review as launch approval.
 
 Reference deliverables are retained under:
 
@@ -265,7 +286,9 @@ Resolve these at the named stage. Do not guess or ask the user to repeat settled
    from verified CLI/schema/example behavior, update consumers, and retire `docs/ui/`. Keep
    internal guidance separate. Configure native Starlight navigation/search and narrow brand
    overrides. Ordinary navigation/content remains available if search JS is absent.
-5. **Complete localization and destinations.** Keep English stable and add complete typed EN/ES
+5. **Complete localization and destinations.** Keep the English composition fixed for all locales.
+   Adapt translated wording without losing intent or technical conditions. Do not add per-language
+   CSS, typography, or layout variants. Keep English stable and add complete typed EN/ES
    catalogs and documentation through built-in Astro/Starlight i18n. Review meaning and natural
    Spanish separately against recorded source revisions, then inspect rendered pages. Include
    controls, metadata, accessible names, feedback, and video summaries/transcripts. Wire

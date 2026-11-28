@@ -108,6 +108,12 @@ Spanish must pass both a technical-meaning review against the unchanged English 
 separate natural-language review. Record those passes per translation unit, then inspect the
 rendered text for truncation and layout defects. [Design](DESIGN.md) owns terminology and tone.
 
+The English composition is the layout contract for every language. Adapt translated wording to
+fit its slots while preserving intent, conditions, and actor roles. Do not introduce locale-specific
+CSS, smaller fonts, or alternative layouts. Marketing locale types, routes, language choices, and
+metadata derive from one locale registry. Adding a language requires a registry entry and a complete
+typed catalog, without component or route branches.
+
 ## Rendering and SEO
 
 Pre-render page headings, prose, navigation, documentation, installation instructions, and native

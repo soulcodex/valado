@@ -1,0 +1,80 @@
+# Marketing website development
+
+The marketing application lives in `website/public/`. It uses Astro to emit static HTML and
+component-scoped CSS. Small browser enhancements own navigation, media, clipboard feedback, and
+the approved SVG facial animation. The application does not require a client framework runtime.
+Public documentation belongs to the separate, deferred `website/documentation/` application.
+
+## Local commands
+
+Use Node `26.13.1`, recorded in `website/.node-version`. Run these commands from `website/`:
+
+```sh
+npm ci
+npm run dev -- --port 4321
+npm run build
+npm run validate:html --workspace @valado/public
+npm run format:check
+npm run preview --workspace @valado/public -- --port 4322
+```
+
+The standard build includes `astro check`. Astro's development command may detach its server.
+Use the CLI's reported `astro dev status`, `astro dev logs`, and `astro dev stop` operations from
+the application directory when managing that server. The preview command serves the built files.
+
+## Components and state
+
+`MarketingPage.astro` composes sections. `content/site.ts` owns chapter identity, media paths,
+literal quick-start commands, and destination configuration. Localized text stays in catalogs.
+The page owns video coordination and chapter activity. Each enhanced element owns its event
+listeners, observers, animation frames, and cleanup. Browser clipboard access implements the
+clipboard feature's typed capability and returns explicit outcomes.
+
+Content, navigation links, language choices, and native video controls are present before JS.
+Without JS, the mascot uses its original still image. Reduced motion keeps the same complete
+character and disables nonessential movement. The facial animation reuses the reference rig's
+geometry, clipping paths, and timing equations without changing the original image assets.
+
+Canonical website artwork lives in `website/shared/assets/`. `provenance.json` records the
+approved reference revision and SHA-256 hashes of its images, posters, and four videos. Delivery
+WebPs preserve the reference's decoded pixels. Repository README artwork is a separate existing
+consumer and has not been overwritten during the marketing migration.
+
+## Add a language
+
+There are two inputs. No component, route, sitemap, or metadata branch needs to be added:
+
+1. Register the language code, native name, and short control label in
+   `website/shared/i18n/locales.ts`.
+2. Add `website/public/src/content/locales/<code>.ts`. Export `messages` satisfying
+   `MarketingCopy`. Start from the catalog shape, then translate every message and metadata field.
+
+The registry drives Astro i18n configuration, static routes, language choices, and alternate URLs.
+English remains unprefixed. Other registered languages use their code as the path prefix. Catalogs
+are discovered at build time. A missing catalog fails with its expected path. Missing typed fields
+fail the standard build's type check. There is no silent English fallback at another language URL.
+
+Review the translation for technical meaning and natural language separately, then inspect its
+rendered desktop/mobile layout and font coverage. Every locale must fit the approved English
+composition. Adapt wording while preserving the same intent, conditions, and actor roles. Do not add
+language-specific CSS, smaller fonts, or alternate layouts. Translate the action `Get started` as
+`Empieza`, not the section name `Primeros pasos`. The longer CTA is `Empieza con Valado`.
+
+Keep commands, flags, rule IDs, and media filenames literal. Existing footage is English. Each
+story has localized controls, an accurate language label, and a localized summary. Do not claim a
+new language is reviewed because its catalog shape passes the build.
+
+## SEO and destinations
+
+`layouts/Page.astro` owns the document head. The configured site URL owns production canonicals.
+Language alternatives and the sitemap derive from registered routes. Error pages have `noindex`
+and no misleading homepage canonical. Development output is also `noindex`. Staging needs its
+own indexing/access decision before deployment.
+
+`content/site.ts` owns documentation destinations by page identity. Those paths must be verified
+against the documentation application before publication. The private repository and unavailable
+public installers are release prerequisites. Do not restore the reference's placeholder commands.
+
+The [mandatory design gate](DESIGN.md#mandatory-change-gate) applies to every public change.
+Validate emitted HTML and inspect real browser behavior. Static validators do not prove remote
+HTTP status, keyboard usability, natural translations, or real-user Core Web Vitals.
