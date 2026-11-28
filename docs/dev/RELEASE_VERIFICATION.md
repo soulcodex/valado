@@ -11,8 +11,9 @@ The CI and retry procedure is in [CI_AND_RELEASE.md](CI_AND_RELEASE.md).
 [`go.mod`](../../go.mod) defines the module and dependency pins.
 [`LICENSE`](../../LICENSE) and [`NOTICE`](../../NOTICE) carry the project terms
 and copyright notice; [`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md)
-records third-party attribution and known gaps. The source tree retains the
-shared Go texts under `third_party/licenses/golang/go-1.27.4/`.
+records third-party attribution and known gaps. The source tree does not track
+third-party texts. The release build stages the shared Go pair from the pinned
+`golang.org/x/mod` module and verifies its digests.
 [`release/public.asc`](../../release/public.asc) is the public signing
 certificate.
 
@@ -35,7 +36,7 @@ bytes, and does not prove compliance.
 | GoReleaser OSS 2.20.3 | The packaging and signing implementation is written for this release line. |
 | go-licenses v2.0.1 | The notice hook is written for this tool. |
 | GnuPG | Release signing and recipient verification use the host `gpg`. |
-| Existing module cache | Packaging is offline; every pinned module must already be available. The release job runs `go mod download` before the offline hooks. |
+| Existing module cache | Packaging is offline. Every pinned module must already be available. The release job runs `go mod download` before the offline hooks. The shared Go texts are read from the cached `golang.org/x/mod` module. |
 | Owned disposable output | Output is written under `dist`. A nonempty `dist` makes a rerun refuse unless cleaned. |
 
 The release workflow pins and verifies Go, GoReleaser, and go-licenses. The
@@ -55,8 +56,17 @@ goreleaser release --snapshot --skip=sign --clean
 Snapshot mode does not upload, publish, create a tag, or create a GitHub
 release. It produces the four archives and `SHA256SUMS` but no `SHA256SUMS.sig`.
 A local unsigned snapshot is not a publishable bundle and does not satisfy the
-release verifier. Do not add a default skip or a second packaging
-configuration to make snapshots appear signed.
+signed bundle gate. The `snapshot` verifier checks the same archive layout and
+notice digests without requiring or fabricating a signature. Do not add a
+default skip or a second packaging configuration to make snapshots appear
+signed.
+
+Stage the four archives and `SHA256SUMS` into a clean directory, then verify the
+unsigned result:
+
+```sh
+python3 .github/release/verify.py snapshot --bundle ./snapshot-bundle
+```
 
 The build covers four targets:
 
@@ -81,7 +91,8 @@ GoReleaser writes archive entries at the archive root. The archive layout is:
 - `third_party/licenses/`, containing the per-target generated module license
   and NOTICE files at the paths chosen by the generator;
 - `third_party/licenses/go/LICENSE` and `third_party/licenses/go/PATENTS`, the
-  shared Go texts mapped from `third_party/licenses/golang/go-1.27.4/`.
+  shared Go texts staged from the pinned `golang.org/x/mod` module under
+  `dist/go-texts/<os>_<arch>/`.
 
 There is no wrapping top-level directory in the current configuration. Do not
 assume one when inspecting or extracting an archive.
@@ -117,7 +128,10 @@ The workflow verifies the bundle before retaining it as one immutable Actions
 artifact. The publish job downloads that exact artifact ID and verifies it
 again before uploading. It verifies exactly the same six names, uploaded state,
 and non-null SHA-256 GitHub asset digest against the local files after upload,
-and again after publication. The verifier never uploads, deletes, or publishes.
+and again after publication. The bundle gate also opens every archive and
+requires exactly one `third_party/licenses/go/LICENSE` and
+`third_party/licenses/go/PATENTS` with the pinned SHA-256 digests. The verifier
+never uploads, deletes, or publishes.
 
 `SHA256SUMS` fixes archive bytes but does not authenticate who produced them.
 The detached signature connects the checksum file to the expected signing
@@ -210,7 +224,9 @@ python3 .github/release/verify.py bundle \
 
 It rejects extra or missing files, duplicate or malformed manifest entries,
 tampered archives, a wrong tag form, a bad signature, or a signature from the
-wrong subkey or primary. It does not create signatures or modify the bundle.
+wrong subkey or primary. It also rejects a missing, duplicated, or modified
+shared Go text in any archive. It does not create signatures or modify the
+bundle.
 
 ## Release gates and recovery
 
@@ -250,23 +266,31 @@ under `dist/notices/<os>_<arch>/licenses`, with the target's `GOOS` and `GOARCH`
 and the same offline settings as the build. GoReleaser stops the build if the
 hook exits nonzero.
 
-The hook is generation, not a compliance gate. The configuration does not run
-go-licenses' license check and does not enforce the tool version. The generator
-can miss the Go standard library, patent grants, copyright notices that appear
-only in compiled source headers, embedded third-party material, and other data.
-Check the generated output for known major omissions and for the current target
-set: the Go standard library `LICENSE`/`PATENTS`, the shared Go pair used for
-`golang.org/x/*` patent attribution, the YAML `NOTICE`, and source-header
-attribution called out in the supplement. This is a proportionate review of
-known risks, not a per-file maintenance obligation or a claim of complete legal
-coverage. Do not ignore a generator error, accept partial output, invent a
-missing text, or claim the tree is exhaustive.
+A second per-target hook runs `scripts/release/stage-go-texts.sh`. The script
+resolves `golang.org/x/mod` with `go list`, requires exactly Go 1.27.4, checks
+the source `LICENSE` and `PATENTS` against the pinned SHA-256 digests, and writes
+verified copies under `dist/go-texts/<os>_<arch>/`. Each target has its own
+destination, so the parallel hooks do not share files. The archive step maps
+those copies to `third_party/licenses/go/`.
 
-For third-party texts, the source tree tracks only the shared Go `LICENSE` and
-`PATENTS` pair. The per-dependency copies are generated at release time; do not
-reintroduce a manually maintained per-file tree. The supplement records the
-YAML file-scoped license and NOTICE, known source-header attribution, artwork
-provenance, and known gaps.
+The go-licenses hook is generation, not a compliance gate. The configuration
+does not run go-licenses' license check and does not enforce the tool version.
+The staging hook is a fail-closed integrity gate and stops on a missing module,
+a different toolchain, or changed bytes. The generator can miss the Go standard
+library, patent grants, copyright notices that appear only in compiled source
+headers, embedded third-party material, and other data. Check the generated
+output for known major omissions and for the current target set: the Go standard
+library `LICENSE`/`PATENTS`, the shared Go pair used for `golang.org/x/*` patent
+attribution, the YAML `NOTICE`, and source-header attribution called out in the
+supplement. This is a proportionate review of known risks, not a per-file
+maintenance obligation or a claim of complete legal coverage. Do not ignore a
+generator error, accept partial output, invent a missing text, or claim the tree
+is exhaustive.
+
+For third-party texts, the source tree tracks no shared copy. The per-dependency
+copies and the shared Go pair are produced at release time. Do not reintroduce a
+manually maintained per-file tree. The supplement records the YAML file-scoped
+license and NOTICE, known source-header attribution, and known gaps.
 
 ## Unverified behavior
 

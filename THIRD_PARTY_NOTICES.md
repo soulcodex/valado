@@ -10,10 +10,10 @@ This is an attribution record, not legal advice.
 
 ## Source tree and release packaging
 
-The source tree tracks `LICENSE`, `NOTICE`, this file, and the two canonical Go
-texts at `third_party/licenses/golang/go-1.27.4/`. It does not track the
-per-dependency copies. Those copies required recurring manual reconciliation,
-so release packaging generates them per target instead.
+The source tree tracks `LICENSE`, `NOTICE`, and this file. It does not track any
+third-party license texts. The per-dependency copies required recurring manual
+reconciliation, so release packaging generates them per target. The shared Go
+texts are staged from the pinned `golang.org/x/mod` module at release time.
 
 The committed `.goreleaser.yaml` is the authoritative local packaging
 configuration. It builds the four targets and emits four target archives plus
@@ -28,14 +28,22 @@ binaries.
 The generator covers module-level license and NOTICE files only. It does not
 emit the Go runtime and standard library LICENSE and PATENTS, the
 `golang.org/x/*` PATENTS files, or copyright notices that appear only in
-compiled source headers. The release bundle therefore adds the tracked Go pair
+compiled source headers. The release bundle therefore adds the staged Go pair
 and the curated attribution below. No release archive has been published from
 this configuration.
 
+Before each target archive is written, `scripts/release/stage-go-texts.sh`
+resolves the pinned `golang.org/x/mod v0.43.0` module with `go list`, requires Go
+1.27.4, and copies `LICENSE` and `PATENTS` only after checking their exact
+SHA-256 digests. The release verifier checks the same digests inside every
+archive. A missing module, a different toolchain, or changed bytes stops the
+build.
+
 For source attribution, `NOTICE` points to this file. Binary release archives
-add the generated dependency texts under `third_party/licenses/` and the
-tracked Go pair under `third_party/licenses/go/`. The source checkout keeps only
-the two Go texts, not the generated per-dependency copies.
+add the generated dependency texts under `third_party/licenses/` and the staged
+Go pair under `third_party/licenses/go/`. The source checkout keeps no
+third-party texts. Release packaging stages the shared pair and generates the
+per-dependency copies.
 
 ## Components in the release build
 
@@ -52,12 +60,12 @@ information; this supplement does not duplicate them.
 | `github.com/spf13/pflag` | BSD-3-Clause | Generated module LICENSE |
 | `go.yaml.in/yaml/v3` | MIT and Apache-2.0, file-scoped | Generated module LICENSE and NOTICE |
 | `golang.org/x/mod`, `x/sync`, `x/text`, `x/tools` | BSD-3-Clause | Generated module LICENSE; PATENTS from the shared Go pair |
-| Go runtime, standard library, and vendored `x/net/dns/dnsmessage` | BSD-3-Clause | Tracked Go LICENSE and PATENTS |
+| Go runtime, standard library, and vendored `x/net/dns/dnsmessage` | BSD-3-Clause | Staged Go LICENSE and PATENTS |
 
 For the current pinned versions, every `golang.org/x/*` LICENSE and PATENTS
-file is byte-identical to the tracked Go pair. The shared pair is therefore the
-canonical copy in each archive; the generated per-target module LICENSE copies
-remain for direct attribution.
+file is byte-identical to the shared Go texts staged from `golang.org/x/mod
+v0.43.0`. The staged pair is therefore the canonical copy in each archive. The
+generated per-target module LICENSE copies remain for direct attribution.
 
 The Go source tree vendors `golang.org/x/net/dns/dnsmessage`; it is not the
 separate `golang.org/x/net` module version present in the module graph.
@@ -117,11 +125,6 @@ terms. The generated YAML NOTICE supplies the upstream attribution notice.
   human contributors and no copied third-party project source other than the
   dependencies above. These are owner-provided facts, not an independent audit
   or warranty of title.
-- Artwork: the mascot and wordmark were generated with ChatGPT for the project
-  owner, with no image inputs the owner lacked permission to use, and are
-  included under Apache-2.0 to the extent the owner can grant those rights.
-  `README.md` records the same statement. No originality, copyrightability,
-  exclusivity, or non-infringement guarantee is made.
 
 ## Scope
 

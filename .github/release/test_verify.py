@@ -6,7 +6,7 @@ from __future__ import annotations
 import sys
 import unittest
 
-from verify_test_bundle import BundleTests
+from verify_test_bundle import BundleTests, SnapshotTests
 from verify_test_draft import DraftTests
 from verify_test_published import PublishedTests
 from verify_test_signing_key import SigningKeyTests
@@ -14,6 +14,7 @@ from verify_test_uploaded import UploadedTests
 
 TEST_CASES = (
     BundleTests,
+    SnapshotTests,
     SigningKeyTests,
     DraftTests,
     UploadedTests,

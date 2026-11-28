@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Read-only release verification gate.
+"""Read-only release and snapshot verification gate.
 
 The release workflow calls this script before retaining a build bundle, before
-uploading draft assets, after uploading, and after publishing. It never writes
+uploading draft assets, after uploading, and after publishing. A local operator
+can verify an unsigned snapshot with the same archive gate. It never writes
 to GitHub, never obtains secrets, and fails closed on ambiguous input.
 """
 
@@ -13,7 +14,7 @@ import os
 import sys
 from pathlib import Path
 
-from release_bundle import verify_bundle
+from release_bundle import verify_bundle, verify_snapshot
 from release_contract import validate_repo, validate_tag_sha
 from release_gpg import verify_signing_key
 from release_github import DRAFT_PHASE, PUBLISHED_PHASE, UPLOADED_PHASE, verify_release_state
@@ -47,6 +48,9 @@ def build_parser() -> argparse.ArgumentParser:
     bundle.add_argument("--sha", required=True)
     bundle.add_argument("--public-key", type=Path, default=DEFAULT_PUBLIC_KEY)
 
+    snapshot = subparsers.add_parser("snapshot", help="verify an unsigned local snapshot directory")
+    snapshot.add_argument("--bundle", type=Path, required=True)
+
     draft = subparsers.add_parser("draft", help="verify the empty draft release and print its ID")
     draft.add_argument("--tag", required=True)
     draft.add_argument("--sha", required=True)
@@ -77,6 +81,9 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "signing-key":
             verify_signing_key(args.public_key)
+            return 0
+        if args.command == "snapshot":
+            verify_snapshot(args.bundle)
             return 0
         validate_tag_sha(args.tag, args.sha)
         if args.command == "bundle":

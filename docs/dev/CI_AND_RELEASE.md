@@ -176,19 +176,20 @@ fingerprint with `!`; the passphrase is not passed as a GoReleaser sign argument
 or placed in the GoReleaser environment. The resulting `SHA256SUMS.sig` is
 verified against the repository public certificate.
 
-The build produces one archive for each supported platform and generates the
-per-target license material. The workflow stages exactly six files:
+The build produces one archive for each supported platform, stages the shared Go
+texts, and generates the per-target license material. The workflow stages
+exactly six files:
 
 - four `valado_<version>_<os>_<arch>.tar.gz` archives;
 - `SHA256SUMS`, whose four entries are those archives;
 - `SHA256SUMS.sig`.
 
 A bundle gate checks the exact file set, regular-file and path shape, manifest
-entries, archive digests, public key identity, and detached signature. The
-verified directory is retained as one Actions artifact with an attempt-suffixed
-name, no overwrite, and a 30-day retention request. The job publishes the
-numeric artifact ID; the publish job downloads that exact ID from the same run,
-not a name or a rebuilt bundle.
+entries, archive digests, the shared Go texts inside every archive, public key
+identity, and detached signature. The verified directory is retained as one
+Actions artifact with an attempt-suffixed name, no overwrite, and a 30-day
+retention request. The job publishes the numeric artifact ID. The publish job
+downloads that exact ID from the same run, not a name or a rebuilt bundle.
 
 ### Publish
 
@@ -333,9 +334,14 @@ goreleaser release --snapshot --skip=sign --clean
 ```
 
 This produces the four archives and `SHA256SUMS` but no `SHA256SUMS.sig`. It is
-not a publishable release bundle and does not satisfy the release verifier. Do
-not add a default skip or a second packaging configuration to make snapshots
-appear signed.
+not a publishable release bundle and does not satisfy the signed bundle gate.
+Do not add a default skip or a second packaging configuration to make snapshots
+appear signed. Stage the four archives and `SHA256SUMS` into a clean directory
+and verify the unsigned result with the same archive gate:
+
+```sh
+python3 .github/release/verify.py snapshot --bundle ./snapshot-bundle
+```
 
 The verifier behavior tests use controlled `gh` responses and GPG status output
 plus the real public key. They do not contact GitHub, create signatures, or

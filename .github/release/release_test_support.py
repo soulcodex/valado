@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import os
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import unittest
 from pathlib import Path
@@ -19,6 +21,10 @@ VERIFY = Path(__file__).with_name("verify.py")
 PUBLIC_KEY = ROOT / "release/public.asc"
 
 REAL_GPG = shutil.which("gpg")
+
+GO_LICENSE = "third_party/licenses/go/LICENSE"
+GO_PATENTS = "third_party/licenses/go/PATENTS"
+GO_TEXT_PATHS = (GO_LICENSE, GO_PATENTS)
 
 SHA = "a" * 40
 
@@ -100,6 +106,33 @@ def file_digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def load_go_texts() -> dict[str, bytes]:
+    go = shutil.which("go")
+    if go is None:
+        raise unittest.SkipTest("go is required to build release archive fixtures")
+    result = subprocess.run(
+        [go, "list", "-m", "-f", "{{.Dir}}", "golang.org/x/mod"],
+        cwd=ROOT,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0:
+        raise unittest.SkipTest("golang.org/x/mod module cache is required for release archive fixtures")
+    directory = Path(result.stdout.strip())
+    return {name: (directory / Path(name).name).read_bytes() for name in GO_TEXT_PATHS}
+
+
+def make_tar_gz(entries: list[tuple[str, bytes]]) -> bytes:
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode="w:gz") as archive:
+        for name, content in entries:
+            info = tarfile.TarInfo(name)
+            info.size = len(content)
+            archive.addfile(info, io.BytesIO(content))
+    return buffer.getvalue()
+
+
 def write_executable(path: Path, content: str) -> None:
     path.write_text(content, encoding="utf-8")
     path.chmod(0o755)
@@ -139,6 +172,7 @@ class ReleaseVerificationTest(unittest.TestCase):
         self.responses.write_text("{}", encoding="utf-8")
         self.gnupg_home = self.root / "gnupg"
         self.gnupg_home.mkdir(mode=0o700)
+        self._go_texts: dict[str, bytes] | None = None
 
     def tearDown(self) -> None:
         self.temporary.cleanup()
@@ -173,12 +207,39 @@ class ReleaseVerificationTest(unittest.TestCase):
         bundle = self.root / "bundle"
         bundle.mkdir()
         names = [f"valado_{version}_{target}.tar.gz" for target in TARGETS]
+        texts = self.go_texts()
         for name in names:
-            (bundle / name).write_bytes(f"archive:{name}".encode())
+            entries = [("valado", f"binary:{name}".encode()), *texts.items()]
+            (bundle / name).write_bytes(make_tar_gz(entries))
         lines = [f"{file_digest(bundle / name)}  {name}" for name in names]
         (bundle / "SHA256SUMS").write_text("\n".join(lines) + "\n", encoding="utf-8")
         (bundle / "SHA256SUMS.sig").write_bytes(b"public-fixture-placeholder")
         return bundle
+
+    def go_texts(self) -> dict[str, bytes]:
+        if self._go_texts is None:
+            self._go_texts = load_go_texts()
+        return self._go_texts
+
+    def archive_entries(self, *, omit: str | None = None) -> list[tuple[str, bytes]]:
+        return [
+            ("valado", b"binary"),
+            *((name, content) for name, content in self.go_texts().items() if name != omit),
+        ]
+
+    def set_archive(self, bundle: Path, name: str, entries: list[tuple[str, bytes]]) -> None:
+        archive = bundle / name
+        archive.write_bytes(make_tar_gz(entries))
+        manifest = bundle / "SHA256SUMS"
+        lines = manifest.read_text(encoding="utf-8").splitlines()
+        manifest.write_text(
+            "\n".join(
+                f"{file_digest(archive)}  {name}" if line.endswith(f"  {name}") else line
+                for line in lines
+            )
+            + "\n",
+            encoding="utf-8",
+        )
 
     def bundle_digests(self, bundle: Path) -> dict[str, str]:
         return {

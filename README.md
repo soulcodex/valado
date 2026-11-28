@@ -111,11 +111,7 @@ for the terms and [NOTICE](NOTICE) for the project copyright notice.
 
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) identifies the third-party
 components in release binaries, records their known copyright attribution, and
-describes the generated release notice bundle. The source tree tracks the
-canonical Go LICENSE and PATENTS pair. The other upstream texts are generated
-per target by the local GoReleaser configuration and included with each binary.
-
-The mascot (`docs/assets/valado-pet.png`) and wordmark
-(`docs/assets/valado-name.png`) were generated with ChatGPT for the project
-owner and are included under the same Apache-2.0 terms, to the extent the owner
-can grant those rights. No exclusivity or copyright guarantee is made.
+describes the generated release notice bundle. The source tree does not vendor
+third-party texts. The release build stages the canonical Go LICENSE and PATENTS
+pair from the pinned golang.org/x/mod module, verifies their SHA-256 digests, and
+generates the other upstream texts per target for inclusion with each binary.

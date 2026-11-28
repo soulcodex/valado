@@ -8,5 +8,7 @@ to the extent the owner can grant those rights. See LICENSE.
 This distribution also contains third-party software under separate licenses.
 See THIRD_PARTY_NOTICES.md for component and source attribution. Binary release
 archives add generated dependency license, NOTICE, and patent-grant texts under
-third_party/licenses/, using the two Go texts tracked in this source tree.
-Those upstream notices are not part of the Valado copyright notice.
+third_party/licenses/. The release build stages the shared Go LICENSE and
+PATENTS from the pinned golang.org/x/mod module and verifies their SHA-256
+digests before archiving. Those upstream notices are not part of the Valado
+copyright notice.
