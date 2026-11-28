@@ -3,6 +3,7 @@ import starlight from '@astrojs/starlight';
 import { unified } from '@astrojs/markdown-remark';
 import { defaultLocale, localeIds, locales } from '../shared/i18n/locales';
 import { project } from '../shared/site';
+import { deploymentHeaders } from '../shared/hosting';
 import type { DocumentationCopy } from './src/content/shell';
 import { stableHeadings } from './src/content/stableHeadings';
 
@@ -33,6 +34,7 @@ export default defineConfig({
     shikiConfig: { theme: 'github-light' },
   },
   integrations: [
+    deploymentHeaders(),
     starlight({
       title: 'Valado',
       description:
@@ -55,6 +57,7 @@ export default defineConfig({
           label: copy.learn,
           translations: translations('learn'),
           items: [
+            { slug: 'guides/installation' },
             { slug: 'guides/getting-started' },
             { slug: 'guides/first-policy' },
             { slug: 'guides/findings' },

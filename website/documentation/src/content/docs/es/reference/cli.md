@@ -9,14 +9,9 @@ impone la política por sí solo.
 
 ## Compilación {#install}
 
-Desde una copia del repositorio, con Go 1.27.4:
-
-```sh
-go build -o bin/valado ./cmd/valado
-```
-
-El análisis utiliza la herramienta Go local y desactiva la resolución mediante red. La compilación
-de la CLI puede descargar sus dependencias.
+[Instala Valado con cURL o Homebrew](/es/guides/installation/). Los ejemplos utilizan el comando
+`valado` disponible en `PATH`. El análisis necesita la herramienta local y su evidencia de
+dependencias.
 
 ## Invocación {#invocation}
 
@@ -181,10 +176,10 @@ capacidades/excepciones solo aparecen como huellas SHA-256.
 Desde la raíz del repositorio de Valado:
 
 ```sh
-./bin/valado config check examples/go
-./bin/valado check examples/go
-./bin/valado check examples/go --config valado-relaxed.yaml
-./bin/valado policy diff examples/go examples/go \
+valado config check examples/go
+valado check examples/go
+valado check examples/go --config valado-relaxed.yaml
+valado policy diff examples/go examples/go \
   --base-config valado.yaml --candidate-config valado-relaxed.yaml
 ```
 

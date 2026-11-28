@@ -15,6 +15,17 @@
     "traces": { "enabled": true },
   },
   "env": {
+    "staging": {
+      "name": "valado-documentation-staging",
+      "workers_dev": true,
+      "preview_urls": false,
+      "routes": [],
+      "assets": {
+        "directory": "./dist",
+        "html_handling": "force-trailing-slash",
+        "not_found_handling": "404-page"
+      }
+    },
     "production": {
       "name": "valado-documentation",
       "routes": [

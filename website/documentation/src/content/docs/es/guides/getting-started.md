@@ -1,62 +1,56 @@
 ---
 title: Empieza con Valado
-description: Compila Valado desde el código fuente y ejecuta el ejemplo con un incumplimiento arquitectónico intencional.
+description: Crea una política arquitectónica y comprueba tu repositorio con el comando Valado instalado.
 sidebar:
   label: Empieza
 ---
 
-## Compila desde el código fuente {#build-from-a-checkout}
+## Empieza con Valado instalado {#check-installation}
 
-Necesitas acceso a una copia del repositorio de Valado y **Go 1.27.4**. Desde su raíz:
-
-```sh
-go build -o bin/valado ./cmd/valado
-```
-
-El binario queda en `bin/valado`. Esta guía lo usa directamente, sin cambiar `PATH`. La compilación
-puede descargar dependencias de la CLI. El análisis posterior desactiva la resolución de Go mediante
-red y necesita las dependencias disponibles localmente.
-
-## Valida la política del ejemplo {#validate-the-example-policy}
-
-Desde la misma raíz:
+[Instala con cURL o Homebrew](/es/guides/installation/) y comprueba que tu terminal puede ejecutar:
 
 ```sh
-./bin/valado config check examples/go
+valado --version
 ```
 
-Resultado esperado: `config check: pass`, salida **0**. Los componentes y la política son aplicables
-al contexto de compilación seleccionado. Eso no significa que las dependencias estén permitidas.
+Ejecuta los siguientes comandos desde la raíz de tu repositorio. El
+[contrato del adaptador](/es/adapters/go/) define los requisitos del análisis, como la herramienta
+local y la evidencia de dependencias.
 
-## Detecta el límite cruzado {#detect-the-crossed-boundary}
-
-```sh
-./bin/valado check examples/go
-```
-
-Resultado esperado: `check: violation`, salida **1**. El ejemplo importa `internal/platform` desde
-`internal/domain` de forma intencional. La regla `domain-is-pure` lo prohíbe. El hallazgo señala
-`internal/domain/order.go:7`.
-
-La salida 1 es el resultado esperado de la política, no un fallo de instalación.
-
-## Empieza en tu repositorio {#start-in-your-repository}
-
-Con el binario compilado disponible en `PATH`, ejecuta desde tu repositorio:
+## Crea una política {#create-a-policy}
 
 ```sh
 valado init .
+```
+
+`init` crea un `valado.yaml` inicial sin sobrescribir una ruta existente. Ábrelo y declara tus
+componentes y permisos de dependencia. La política vacía no clasifica una base de código existente.
+Consulta [tu primera política](/es/guides/first-policy/) para entender los selectores y las reglas.
+
+## Valida y comprueba {#validate-and-check}
+
+```sh
 valado config check .
 valado check .
 ```
 
-`init` crea un `valado.yaml` inicial sin sobrescribir una ruta existente. Declara componentes y
-reglas antes de comprobar un repositorio con código. La política vacía no clasifica una base de
-código existente.
+`config check` valida la declaración según el contexto de código seleccionado. `check` evalúa las
+dependencias directas según esa política. Corrige los límites cruzados y repite la comprobación.
 
-Usa una raíz explícita para un ejemplo dentro de otro repositorio Git. Sin ella, el descubrimiento
-puede seleccionar la raíz del worktree.
+Un pase termina con **0**. Un incumplimiento, análisis incompleto o política inválida termina con
+**1**. Una invocación inválida termina con **2**.
+[Lee los hallazgos](/es/guides/findings/#handle-every-result) antes de decidir si un cambio puede
+continuar.
 
-Continúa con [tu primera política](/es/guides/first-policy/). Consulta el
-[adaptador de Go](/es/adapters/go/) para el contexto de compilación y la
+Usa una raíz explícita para un proyecto dentro de otro repositorio Git. Sin ella, el descubrimiento
+puede seleccionar la raíz del worktree exterior.
+
+## Sigue un ejemplo concreto {#follow-a-concrete-example}
+
+Las guías usan `examples/go` del
+[repositorio de Valado](https://github.com/soulcodex/valado/tree/main/examples/go). Usa ese ejemplo
+con el comando instalado. Importa `internal/platform` desde `internal/domain` de forma intencional,
+por lo que `valado check examples/go` informa de un incumplimiento.
+
+Continúa con [tu primera política](/es/guides/first-policy/) o consulta la
 [referencia de la CLI](/es/reference/cli/) para la resolución de rutas y los estados de salida.

@@ -177,6 +177,25 @@ export const messages = {
     summary: 'Leer el resumen en español',
     caveat: 'Estos ejemplos grabados no ejecutan Valado en tu repositorio.',
   },
+  installation: {
+    title: 'Instala Valado.',
+    body: 'Elige el instalador o Homebrew. Después, declara tu primer límite arquitectónico.',
+    github: 'Ver el proyecto en GitHub',
+    next: 'Siguiente: declara tu primer límite',
+    panel: {
+      methodsLabel: 'Método de instalación',
+      methods: {
+        curl: 'Descarga el instalador de GitHub y ejecútalo con Bash.',
+        homebrew:
+          'Instala la fórmula de Valado del tap de Homebrew de Soulcodex.',
+      },
+      instruction: 'Ejecuta en tu terminal',
+      copy: 'Copiar comando',
+      copied: 'Copiado',
+      success: 'Comando de instalación copiado.',
+      failure: 'Selecciona y copia el comando anterior.',
+    },
+  },
   start: {
     eyebrow: 'EMPIEZA CON UN LÍMITE DECLARADO',
     title: 'Tu arquitectura.',

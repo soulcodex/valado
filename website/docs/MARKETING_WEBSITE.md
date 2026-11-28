@@ -36,6 +36,12 @@ The page owns video coordination and chapter activity. Each enhanced element own
 listeners, observers, animation frames, and cleanup. Browser clipboard access implements the
 clipboard feature's typed capability and returns explicit outcomes.
 
+`Installation.astro` preserves the approved two-column installation section before `GetStarted`.
+Both applications use `shared/components/InstallationTabs.astro`, `shared/installation.ts`, and
+`shared/browser/clipboard.ts`. Tabs support arrow keys, Home and End. Without JavaScript, both
+methods remain readable and the copy controls stay hidden. Commands wrap visually without changing
+their copied shell syntax. Do not replace installed-CLI onboarding with source-build instructions.
+
 Content, navigation links, language choices, and native video controls are present before JS.
 Without JS, the mascot uses its original still image. Reduced motion keeps the same complete
 character and disables nonessential movement. The facial animation reuses the reference rig's
@@ -74,12 +80,12 @@ new language is reviewed because its catalog shape passes the build.
 
 `layouts/Page.astro` owns the marketing document head. The configured site URL owns production
 canonicals. Language alternatives and the sitemap derive from registered routes. Error pages have
-`noindex` and no misleading homepage canonical. Development output is also `noindex`. Staging needs
-its own indexing/access decision before deployment.
+`noindex` and no misleading homepage canonical. Development and staging output are also `noindex`.
+The staging audience and commands are documented in [operations](OPERATIONS.md#remote-staging).
 
 `content/site.ts` owns documentation destinations by page identity. These paths correspond to the
 documentation application. Verify the deployed destinations, source visibility and installer
-availability before publication. Do not restore the reference's placeholder commands.
+availability before production. Intended cURL + Bash and Homebrew commands remain in staging.
 
 The [mandatory design gate](DESIGN.md#mandatory-change-gate) applies to every public change.
 Validate emitted HTML and inspect real browser behavior. Static validators do not prove remote

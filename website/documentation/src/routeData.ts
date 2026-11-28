@@ -1,6 +1,6 @@
 import { defineRouteMiddleware } from '@astrojs/starlight/route-data';
 import { brand } from '@shared/assets/brand';
-import { project } from '@shared/site';
+import { project, deployment } from '@shared/site';
 import { isLocale } from '@shared/i18n/locales';
 
 export const onRequest = defineRouteMiddleware(({ locals }) => {
@@ -28,7 +28,11 @@ export const onRequest = defineRouteMiddleware(({ locals }) => {
       content: new URL(brand.mascot.src, project.documentation).href,
     },
   });
-  if (import.meta.env.DEV || route.entry.id.endsWith('404')) {
+  if (
+    !deployment.indexable ||
+    import.meta.env.DEV ||
+    route.entry.id.endsWith('404')
+  ) {
     route.head.push({
       tag: 'meta',
       attrs: { name: 'robots', content: 'noindex, nofollow' },

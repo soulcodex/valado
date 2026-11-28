@@ -2,6 +2,7 @@ import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import { defaultLocale, localeIds } from '../shared/i18n/locales';
 import { project } from '../shared/site';
+import { deploymentHeaders } from '../shared/hosting';
 
 export default defineConfig({
   site: project.marketing,
@@ -9,7 +10,7 @@ export default defineConfig({
   publicDir: './static',
   trailingSlash: 'always',
   devToolbar: { enabled: false },
-  integrations: [sitemap({ filter: (page) => !page.endsWith('/404/') })],
+  integrations: [deploymentHeaders(), sitemap({ filter: (page) => !page.endsWith('/404/') })],
   i18n: {
     defaultLocale,
     locales: localeIds,

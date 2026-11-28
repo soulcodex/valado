@@ -10,7 +10,7 @@ sidebar:
 From the checkout root:
 
 ```sh
-./bin/valado check examples/go --format json
+valado check examples/go --format json
 ```
 
 The example returns one `dependency-not-allowed` finding. Read these fields together:
@@ -32,7 +32,7 @@ rule.
 Copy the full ID from the current result. The included example uses:
 
 ```sh
-./bin/valado explain f1_23792170f929c9173c8ea2eee39ad23ba48b6b0930f35ffc8e52ba03a53ed68e examples/go
+valado explain f1_23792170f929c9173c8ea2eee39ad23ba48b6b0930f35ffc8e52ba03a53ed68e examples/go
 ```
 
 Expected: `decision: denied`, rule `domain-is-pure`, source `internal/domain`, target
@@ -66,7 +66,7 @@ supply it through an allowed boundary instead of silently dropping the requireme
 Leave `valado.yaml` unchanged and run:
 
 ```sh
-./bin/valado check examples/go
+valado check examples/go
 ```
 
 Expected: `pass`, exit **0**, no findings. Valado reports whether the dependency policy is

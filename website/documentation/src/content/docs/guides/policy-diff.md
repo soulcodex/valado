@@ -11,7 +11,7 @@ The example's `valado-relaxed.yaml` adds two permissions to `domain-is-pure`: ta
 `platform` and dependency kind `project`. The same code then passes:
 
 ```sh
-./bin/valado check examples/go --config valado-relaxed.yaml
+valado check examples/go --config valado-relaxed.yaml
 ```
 
 Expected: `pass`, exit **0**. No implementation repair happened. The policy changed.
@@ -21,7 +21,7 @@ Expected: `pass`, exit **0**. No implementation repair happened. The policy chan
 From the checkout root, with the original example source:
 
 ```sh
-./bin/valado policy diff examples/go examples/go   --base-config valado.yaml   --candidate-config valado-relaxed.yaml
+valado policy diff examples/go examples/go   --base-config valado.yaml   --candidate-config valado-relaxed.yaml
 ```
 
 Expected: `equivalent: false`, two added `allow-entry` changes, exit **0**.

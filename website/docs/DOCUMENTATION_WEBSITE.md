@@ -9,8 +9,8 @@ The content distinguishes architectural intent, policy evaluation and language-s
 navigation and search serve reading. Keep the mascot on the introduction, without decorative motion
 competing with instructions.
 
-**Reading path:** overview, first check, first policy, findings and repair, policy comparison,
-workflow integration, concepts, adapter scope, then exact CLI and manifest references.
+**Reading path:** overview, installation, first check, first policy, findings and repair, policy
+comparison, workflow integration, concepts, adapter scope, then exact CLI and manifest references.
 
 **First viewport:** the same wordmark header, a compact sidebar, a clear serif page title, and a
 readable article. The introduction pairs the purpose with the canonical hedgehog and a direct guide
@@ -57,6 +57,13 @@ has been retired. Repository contributor guidance stays under root `docs/dev/`.
 normative `schemas/valado.schema.json` bytes. Do not maintain another editable example or schema.
 The guide's repair was exercised in an isolated copy, with the policy unchanged. The library's
 source, dependencies and Go tooling were not changed for the website migration.
+
+Installation offers cURL + Bash and Homebrew through the shared installation component and method
+contract. Task guides assume `valado` is installed on `PATH` and confirm it with `valado --version`.
+The version flag is an owner-approved contract being implemented separately. Verify it against
+the released CLI before production without adding its implementation to website work.
+The repository fixture is optional worked-example material, not the default installation path.
+Preserve intended commands in staging. Public artifact and installer smoke checks gate production.
 
 Use task guides for commands, expected outcomes and reasons. Use the reference for full semantics.
 Explain the policy model and adapter contract without repeating release-status snapshots. Keep

@@ -175,6 +175,24 @@ export const messages = {
     summary: 'Read the story summary',
     caveat: 'These recorded examples do not run Valado on your repository.',
   },
+  installation: {
+    title: 'Install Valado.',
+    body: 'Choose the shell installer or Homebrew. Then declare your first architectural boundary.',
+    github: 'View the project on GitHub',
+    next: 'Next: declare your first boundary',
+    panel: {
+      methodsLabel: 'Installation method',
+      methods: {
+        curl: 'Download the installer from GitHub and run it with Bash.',
+        homebrew: 'Install the Valado formula from the Soulcodex Homebrew tap.',
+      },
+      instruction: 'Run in your terminal',
+      copy: 'Copy command',
+      copied: 'Copied',
+      success: 'Installation command copied.',
+      failure: 'Select and copy the command above.',
+    },
+  },
   start: {
     eyebrow: 'START WITH ONE DECLARED BOUNDARY',
     title: 'Your architecture.',

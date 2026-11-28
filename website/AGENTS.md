@@ -27,8 +27,10 @@ Website guidance does not replace the CLI's architecture or Go contributor rules
 - Preserve canonical mascot/wordmark/video assets and the approved facial animation.
 - English is default. Spanish ships under `/es/`. Review every Spanish translation for technical
   meaning and natural language, then inspect it in the rendered layout.
-- Preserve English copy except for authorized installation-placeholder removal and necessary
-  locale-control or destination changes. Publish only verified installation instructions.
+- Preserve English copy except for authorized installation updates, verified product-alignment
+  corrections, and necessary locale-control or destination changes. Review corresponding EN/ES
+  changes together. Keep cURL + Bash and Homebrew onboarding in both staging applications.
+  Production requires verified public installers. Guides assume `valado` is installed on `PATH`.
 - Use mobile-first, component-owned CSS and shared brand tokens. Preserve the floating-sticker
   hero and unobstructed mascot face at all widths and in both languages.
 - Apply SRP and useful Ports and Adapters boundaries, explicit types, and owned configuration.

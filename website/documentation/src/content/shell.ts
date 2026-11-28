@@ -1,6 +1,8 @@
 import { isLocale } from '@shared/i18n/locales';
+import type { InstallationCopy } from '@shared/installation';
 
 export type DocumentationCopy = {
+  readonly installation: InstallationCopy;
   readonly learn: string;
   readonly understand: string;
   readonly reference: string;

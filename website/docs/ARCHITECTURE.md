@@ -13,9 +13,11 @@ language-independent policy-core and whole-architecture positioning. Document ac
 support separately. Valado checks declared policy and reports findings. The developer owns
 architectural decisions, the agent changes code, and repository settings own merge enforcement.
 
-Installation placeholders are an explicit exception to copy preservation. Remove placeholder
-labels and unverified executable instructions together. A planned installer or package is not a
-supported installation method until its publication and behavior have been verified.
+Installation is an explicit exception to copy preservation. Both applications present cURL + Bash
+and Homebrew using the shared installation contract. Staging retains those intended commands while
+the installers are prepared. Production requires anonymous installer and package smoke checks.
+Public task guides assume `valado` is installed on `PATH`, rather than building the CLI from source.
+Do not add Windows instructions until a Windows installation path is supported.
 
 ## Applications and ownership
 
@@ -27,6 +29,7 @@ supported installation method until its publication and behavior have been verif
 | `website/shared/styles/` | Brand tokens, fonts, minimal reset/base styles, and explicitly shared primitives. | Styles and licensed font assets. |
 | `website/shared/components/` | UI primitives and reused mascot/media components with explicit inputs. | Shared content/types/styles and their UI framework. |
 | `website/shared/i18n/` | Supported locales, shared UI-message types/catalogs, and locale-aware route contracts. | Pure shared utilities/types. |
+| `website/shared/browser/` | Reused browser capability adapters, including clipboard access. | Browser APIs and owned capability/result types. |
 | `website/shared/lib/` | Pure behavior genuinely reused by both applications. | Other pure owned modules. No browser, Astro, React, or Cloudflare APIs. |
 | `website/docs/` | Internal agent guidance for the marketing and documentation applications. | Repository-relative references. Never published as website content. |
 
@@ -142,14 +145,22 @@ Host the two static builds independently on Workers Static Assets. Use one proje
 stable Wrangler toolchain and an owned `wrangler.jsonc` per application. Run the application's
 complete validation/build workflow before Wrangler packaging/deployment. Documentation is
 assets-only. Marketing adds a narrow video adapter because Static Assets does not serve byte ranges.
-Its `ASSETS` binding streams the original files through Workers Caching for `/videos/*`. Cloudflare
-owns range slicing and HTTP cache behavior. Keep the adapter in `public/cloudflare/`, separate from
-Astro content and browser code. Neither application needs SSR, a database or an Astro server
-adapter.
+Its `ASSETS` binding supplies the original files for `/videos/*`. Full responses stream through.
+Single byte-range requests receive explicit partial responses from a Blob of the short bundled
+clip. Keep the adapter in `public/cloudflare/`, separate from Astro content and browser code.
+Neither application needs SSR, a database or an Astro server adapter.
 
 Use generated Worker types and an isolated TypeScript project for that adapter. Browser types must
-not leak into the Worker environment or Worker globals into Astro components. Keep cache entries
-scoped to the deployed version and require a remote range/cache check before release.
+not leak into the Worker environment or Worker globals into Astro components. Worker response
+caching is disabled so range requests reach the adapter. The static asset binding retains its
+native caching. Require remote byte-range and Safari playback checks before release. Reassess the
+buffering strategy if the four short clips grow beyond their current size, under 3.5 MB each.
+
+`shared/site.ts` selects production or staging at build time. Both applications consume the same
+target for canonical URLs and cross-site links. The build integration in `shared/hosting.ts` emits
+Cloudflare headers. Staging adds `noindex, nofollow`, blocks robots, and uses separate Workers with
+no custom-domain routes. It is publicly reachable and unlisted, not private. Production builds must
+not inherit those indexing restrictions. Build for the same explicit target used at deployment.
 
 Marketing-only or public-documentation-only changes validate/deploy their consumer. Shared
 changes validate both. Internal guidance edits run documentation checks without deploying a site.

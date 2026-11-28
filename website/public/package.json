@@ -9,6 +9,7 @@
     "cloudflare:types": "wrangler types worker-configuration.d.ts --env production --env-interface VideoEnv",
     "cloudflare:dev": "wrangler dev --local --ip 127.0.0.1 --port 4342 --inspector-port 9242",
     "cloudflare:dry-run": "wrangler deploy --env production --dry-run --outdir .wrangler/production",
+    "cloudflare:dry-run:staging": "wrangler deploy --env staging --dry-run --outdir .wrangler/staging",
     "preview": "astro preview --host 127.0.0.1",
     "validate:html": "html-validate \"dist/**/*.html\""
   },

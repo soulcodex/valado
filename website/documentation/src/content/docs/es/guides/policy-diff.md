@@ -11,7 +11,7 @@ sidebar:
 tipo de dependencia `project`. El mismo código pasa:
 
 ```sh
-./bin/valado check examples/go --config valado-relaxed.yaml
+valado check examples/go --config valado-relaxed.yaml
 ```
 
 Resultado esperado: `pass`, salida **0**. No se corrigió la implementación. Cambió la política.
@@ -21,7 +21,7 @@ Resultado esperado: `pass`, salida **0**. No se corrigió la implementación. Ca
 Desde la raíz del repositorio de Valado, con el código original del ejemplo:
 
 ```sh
-./bin/valado policy diff examples/go examples/go   --base-config valado.yaml   --candidate-config valado-relaxed.yaml
+valado policy diff examples/go examples/go   --base-config valado.yaml   --candidate-config valado-relaxed.yaml
 ```
 
 Resultado esperado: `equivalent: false`, dos cambios `allow-entry` añadidos, salida **0**.

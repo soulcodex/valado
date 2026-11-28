@@ -10,8 +10,10 @@
     "dev": "pnpm --filter @valado/public dev",
     "dev:docs": "pnpm --filter @valado/documentation dev",
     "build": "pnpm -r build",
+    "build:staging": "WEBSITE_DEPLOYMENT_TARGET=staging pnpm build",
     "check": "pnpm -r check",
     "cloudflare:check": "pnpm build && pnpm validate:html && pnpm -r cloudflare:dry-run",
+    "cloudflare:check:staging": "pnpm build:staging && pnpm validate:html && pnpm -r cloudflare:dry-run:staging",
     "validate:html": "pnpm -r --if-present validate:html",
     "format": "prettier --write \"{public,documentation}/src/**/*.{astro,ts,tsx,css,md,mdx}\" \"shared/**/*.{astro,ts,css}\" \"public/cloudflare/*.{ts,json}\"",
     "format:check": "prettier --check \"{public,documentation}/src/**/*.{astro,ts,tsx,css,md,mdx}\" \"shared/**/*.{astro,ts,css}\" \"public/cloudflare/*.{ts,json}\""

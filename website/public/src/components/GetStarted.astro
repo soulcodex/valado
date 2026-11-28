@@ -64,7 +64,7 @@ const { copy, locale } = Astro.props;
   import {
     browserClipboard,
     type ClipboardPort,
-  } from '@features/clipboard/clipboard';
+  } from '@shared/browser/clipboard';
   const feedbackDurationMs = 2200;
   class ValadoCopy extends HTMLElement {
     #controller = new AbortController();

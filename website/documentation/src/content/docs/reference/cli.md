@@ -9,15 +9,8 @@ that scripts can use. It does not enforce policy or modify the repository.
 
 ## Install {#install}
 
-Build the CLI from a checkout with Go 1.27.4:
-
-```sh
-go build -o bin/valado ./cmd/valado
-```
-
-No prebuilt binary is included in this repository. Examples use the built
-`bin/valado` binary. The analysis adapter itself runs with network access
-disabled and relies on the local Go toolchain.
+[Install Valado with cURL or Homebrew](/guides/installation/). Examples assume the `valado` command
+is on your `PATH`. The analysis adapter relies on its local toolchain and dependency evidence.
 
 ## Invocation {#invocation}
 
@@ -216,9 +209,8 @@ reference text appears only as SHA-256 fingerprints.
 The example has one deliberate violation. From the repository root:
 
 ```sh
-go build -o bin/valado ./cmd/valado
 cd examples/go
-../../bin/valado config check .
+valado config check .
 ```
 
 ```text
@@ -241,7 +233,7 @@ findings: none
 ```
 
 ```sh
-../../bin/valado check .
+valado check .
 ```
 
 ```text
@@ -294,7 +286,7 @@ The canonical JSON form of the same result is:
 ```
 
 ```sh
-../../bin/valado explain f1_23792170f929c9173c8ea2eee39ad23ba48b6b0930f35ffc8e52ba03a53ed68e .
+valado explain f1_23792170f929c9173c8ea2eee39ad23ba48b6b0930f35ffc8e52ba03a53ed68e .
 ```
 
 ```text
@@ -320,7 +312,7 @@ The example also carries `valado-relaxed.yaml`, which allows `domain` to use
 `platform`. Compare the two policies from the same explicit root:
 
 ```sh
-../../bin/valado policy diff . . --base-config valado.yaml \
+valado policy diff . . --base-config valado.yaml \
   --candidate-config valado-relaxed.yaml
 ```
 

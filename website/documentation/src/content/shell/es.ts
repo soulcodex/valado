@@ -1,5 +1,18 @@
 import type { DocumentationCopy } from '../shell';
 export const messages = {
+  installation: {
+    methodsLabel: 'Método de instalación',
+    methods: {
+      curl: 'Descarga el instalador de GitHub y ejecútalo con Bash.',
+      homebrew:
+        'Instala la fórmula de Valado del tap de Homebrew de Soulcodex.',
+    },
+    instruction: 'Ejecuta en tu terminal',
+    copy: 'Copiar comando',
+    copied: 'Copiado',
+    success: 'Comando de instalación copiado.',
+    failure: 'Selecciona y copia el comando anterior.',
+  },
   learn: 'Empieza a construir',
   understand: 'Entiende el modelo',
   reference: 'Referencia',

@@ -51,21 +51,23 @@ establish static request analytics or field performance measurement.
 
 ### Video delivery
 
-Marketing's `cloudflare/video.ts` streams successful MP4 responses from `ASSETS` and supplies cache
-headers. `/videos/*` runs through the handler. Existing pages and media URLs stay the same.
-Workers Caching returns byte ranges from the full response, including a cold-cache request. It owns
-range parsing and partial responses, avoiding another storage service or a custom HTTP range parser.
-Video traffic uses Worker request pricing.
+`/videos/*` runs through marketing's `cloudflare/video.ts`. It fetches the original MP4 from
+`ASSETS`. Full responses stream through. Single byte-range requests buffer the bundled clip as a
+Blob and return its requested slice with `206`, `Accept-Ranges` and `Content-Range`. The four
+approved clips are under 3.5 MB each. Reassess buffering and hosting before introducing larger
+media. Existing pages and media URLs stay the same. No separate storage resource is required.
 
-The browser revalidates each request. The edge caches a video for one day within its deployed
-version. Cross-version caching is disabled so replacing an asset takes effect with the new version.
-The production environment declares the `ASSETS` binding explicitly. `cloudflare:types` generates
-the binding/runtime types, then an isolated TypeScript check validates the handler.
+Unsatisfiable ranges return `416`. Malformed or multiple ranges receive the full response.
+A matching strong ETag in `If-Range` permits slicing. Other validators receive the full response.
+`HEAD` keeps normal asset semantics. The browser revalidates video responses. Worker response
+caching is disabled so every range reaches the adapter. Static Assets retains its native cache.
+The deployed native Workers Caching configuration returned full `200` responses during staging
+verification, so it is not the implementation's range-serving mechanism.
 
-Local checks prove asset access, response headers, routing and packaging. The local simulator does
-not exercise the deployed Workers Caching layer. Before release, verify cold and warm byte-range
-requests, `206`/`Content-Range`, invalid-range handling, seeking and Safari playback on a remote
-preview. Do not report a local `200` full-file response as proof that remote range serving works.
+Video traffic uses Worker request pricing. Staging and production declare the `ASSETS` binding
+explicitly. `cloudflare:types` generates binding/runtime types, then an isolated TypeScript check
+validates the handler. Verify first and repeated ranges, interior/suffix requests, validators,
+full-file bytes, seeking and native Safari playback on a remote preview before release.
 
 ## Local Cloudflare validation
 
@@ -96,7 +98,38 @@ The Astro preview commands remain available for ordinary UI work.
 The workspace permits install scripts only for the reviewed pinned esbuild and workerd versions.
 Review their scripts and update those version approvals when updating the corresponding tools.
 
-## Remote publication
+## Remote staging
+
+The approved staging audience is public and unlisted. Both sites exclude indexing with a
+`noindex, nofollow` response header, page metadata and disallowing robots. This is not sign-in
+protection. The staging environments have no custom-domain routes and cannot reconcile production
+DNS through their deployment configuration.
+
+| Application | Staging Worker | Staging origin |
+| --- | --- | --- |
+| Marketing | `valado-public-staging` | `https://valado-public-staging.robertojosegn55.workers.dev/` |
+| Documentation | `valado-documentation-staging` | `https://valado-documentation-staging.robertojosegn55.workers.dev/` |
+
+After confirming the account and authorization, run from `website/`:
+
+```sh
+pnpm cloudflare:check:staging
+pnpm exec wrangler deploy --config public/wrangler.jsonc --env staging
+pnpm exec wrangler deploy --config documentation/wrangler.jsonc --env staging
+```
+
+The first command builds with `WEBSITE_DEPLOYMENT_TARGET=staging`, validates HTML and dry-runs both
+staging configurations. The next commands upload and activate those builds. Staging origins,
+canonicals, locale alternatives and cross-site links are selected together by `shared/site.ts`.
+`shared/hosting.ts` emits `_headers` after each build. Check both target and emitted artifacts
+before uploading. Do not deploy a production build to staging or a staging build to production.
+
+Verify remote HTTPS, noindex headers, robots, sitemaps, unknown-route status, cross-site links,
+installation tabs, Pagefind search and video delivery. Record deployed version IDs and evidence.
+Installer endpoints and Homebrew publication are separate release checks. Their intended commands
+remain in staging so the approved onboarding can be reviewed before the CLI release.
+
+## Production publication
 
 Remote deployment is a separate user decision. No automatic deployment workflow is enabled. Before
 the first publication, verify the selected account, token permissions, active zone, existing DNS
@@ -113,8 +146,9 @@ pnpm exec wrangler deploy --config documentation/wrangler.jsonc --env production
 ```
 
 These commands upload and activate each build and reconcile its Custom Domain. They are not preview
-commands. Do not run them during preparation. Remote staging needs its own explicit destination,
-indexing policy and audience decision. Do not reuse the production environment for a shared preview.
+commands. Do not run them during preparation. Rebuild with `pnpm cloudflare:check` immediately
+before production packaging to restore production origins and remove staging indexing restrictions.
+Do not reuse the production environment for a shared preview.
 
 Record each deployed version ID and retain the corresponding static build and committed
 configuration. Check the platform's rollback limitations before restoring a version. DNS and domain
@@ -126,8 +160,10 @@ Follow the [mandatory design gate](DESIGN.md#mandatory-change-gate). Build/typec
 validate HTML, locale coverage, links, metadata, schema bytes, artwork and actual interactions.
 Inspect desktop/mobile EN/ES previews with the user before publishing.
 
-Before cutover, verify anonymous source/installation access and every external CTA. Never restore
-placeholder installers to fill the page.
+Before cutover, verify anonymous source access, both installer commands and every external CTA.
+Keep the approved cURL + Bash and Homebrew experience. Missing public installer artifacts block
+production rather than triggering another onboarding redesign. Website work does not authorize
+publishing the CLI, implementing its installer or creating a Homebrew tap.
 
 Stage each build separately. Check real statuses, unknown-route 404s, robots/sitemaps, canonical
 hosts, media, search, locale counterparts and certificates. Prevent staging indexing controls from
@@ -153,6 +189,7 @@ Sites reference until the user decides its post-cutover role. Do not remove it a
 - [HTML URL handling](https://developers.cloudflare.com/workers/static-assets/routing/advanced/html-handling/)
 - [Custom Domains and certificates](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/)
 - [Workers platform limits](https://developers.cloudflare.com/workers/platform/limits/)
-- [Workers Caching and range requests](https://developers.cloudflare.com/workers/cache/configuration/#range-requests)
-- [Workers Caching test limits](https://developers.cloudflare.com/workers/cache/limitations/#local-tests)
+- [Static Assets range limitation and Worker delivery](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/#range-requests)
+- [Worker response caching configuration](https://developers.cloudflare.com/workers/cache/configuration/)
+- [Static Assets headers](https://developers.cloudflare.com/workers/static-assets/headers/)
 - [Workers rollback](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/)

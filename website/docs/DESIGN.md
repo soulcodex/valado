@@ -72,10 +72,12 @@ surface relationships. Relocating styles into modules is not a redesign.
   Copyright remains soulcodex with the current year. Render a useful year in static HTML and
   maintain the calendar-year behavior without introducing a backend.
 
-English copy is preserved verbatim except for the authorized installation-placeholder removal.
+English copy is preserved verbatim except for authorized installation updates and verified
+product-alignment corrections under the root repository guidance.
 Move it into content catalogs without rewriting headlines, terminology, CTAs, or paragraph
 structure. Necessary language-selection labels and corrected production destinations are
-functional additions. Further editorial changes require a separate decision.
+functional additions. Update affected EN/ES wording together when product behavior changes.
+Further editorial changes require a separate decision.
 
 ## Layout contract for every language
 
@@ -263,16 +265,22 @@ aid. It does not establish that the full site's translations have been reviewed.
 
 ## Installation integrity
 
-Remove the prototype's "Preview command" label and placeholder notice together with unverified
-shell/Homebrew commands and claims that depend on them. Merely removing the notice must not
-make a fake command appear supported. Keep the installation section's visual treatment, populated
-only by methods whose public source and smoke checks have been verified at implementation time.
-Use existing verified repository instructions when applicable. Do not add "coming soon" filler,
-invent release dates, or promise installation methods because their implementation is planned.
+Preserve the approved installation section: a clear introduction, GitHub link, tabbed dark terminal,
+copy action, and onward link before the first-policy CTA. Stack the columns on mobile. Keep the
+terminal, tabs and feedback usable at narrow widths without horizontal page overflow. Switching
+methods must preserve terminal height and the positions of its controls and following content.
+Size from the tallest method at the current width rather than a fixed pixel height per language.
 
-The verified method data and literal command are shared across EN/ES. Translate the explanation,
-controls, and feedback. Do not translate executable syntax. Adding installers or packages is
-separate product work.
+Both applications show cURL + Bash and Homebrew from one shared method contract. The user explicitly
+requested this intended installation experience in staging while installer publication is pending.
+Do not substitute source-building instructions or remove the section because a release is pending.
+Record unavailable artifacts as a production release blocker. Never report installer smoke checks
+as passed without executing them against publicly reachable artifacts.
+
+Translate explanations, controls and feedback. Keep executable syntax literal and copied commands
+on one valid shell line even when they wrap visually. Public task guides assume the `valado`
+command is installed on `PATH`. Windows instructions require a supported Windows installation path.
+Adding installers, publishing packages and releasing the CLI remain separate product work.
 
 ## Documentation appearance
 

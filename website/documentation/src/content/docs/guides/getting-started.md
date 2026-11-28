@@ -1,61 +1,56 @@
 ---
 title: Run your first check
-description: Build Valado from a checkout and verify the included example with a deliberate architectural violation.
+description: Create an architectural policy and check your repository with an installed Valado command.
 sidebar:
   label: Get started
 ---
 
-## Build from a checkout {#build-from-a-checkout}
+## Start with Valado installed {#check-installation}
 
-You need access to a Valado source checkout and **Go 1.27.4**. From its root:
-
-```sh
-go build -o bin/valado ./cmd/valado
-```
-
-The binary is `bin/valado`. This guide uses it directly, so no `PATH` change is needed. Building can
-download the CLI's Go dependencies. Subsequent analysis disables network-backed Go resolution and
-needs dependencies available locally.
-
-## Validate the example policy {#validate-the-example-policy}
-
-From the same checkout root:
+[Install with cURL or Homebrew](/guides/installation/), then confirm that your terminal can run:
 
 ```sh
-./bin/valado config check examples/go
+valado --version
 ```
 
-Expected: `config check: pass`, exit **0**. The components and policy are applicable to the selected
-Go build context. This does not mean its dependencies are allowed.
+The remaining commands run from your repository root. Language-specific analysis requirements,
+including the local toolchain and dependency evidence, belong to the
+[adapter contract](/adapters/go/).
 
-## Detect the crossed boundary {#detect-the-crossed-boundary}
-
-```sh
-./bin/valado check examples/go
-```
-
-Expected: `check: violation`, exit **1**. The example deliberately imports `internal/platform` from
-`internal/domain`. Its `domain-is-pure` rule denies that dependency. The finding points to
-`internal/domain/order.go:7`.
-
-Exit 1 is the expected policy result here, not a failed installation.
-
-## Start in your repository {#start-in-your-repository}
-
-After putting the built binary on your `PATH`, run these commands from your repository:
+## Create a policy {#create-a-policy}
 
 ```sh
 valado init .
+```
+
+`init` creates a starter `valado.yaml` without overwriting an existing path. Open it and declare
+your components and dependency permissions. The empty starter does not classify an existing
+codebase. Use [your first policy](/guides/first-policy/) to understand the selectors and rule
+decisions.
+
+## Validate and check {#validate-and-check}
+
+```sh
 valado config check .
 valado check .
 ```
 
-`init` creates a starter `valado.yaml` without overwriting an existing path. Declare your components
-and rules before checking a repository with source. The empty starter does not classify an existing
-codebase.
+`config check` validates the declaration against the selected source context. `check` evaluates
+direct dependencies against that policy. Repair crossed boundaries and run the same check again.
 
-Use an explicit root when checking an example nested inside another Git repository. Without one,
-discovery can select the worktree root.
+A pass exits **0**. A policy violation, incomplete analysis or invalid policy exits **1**. An
+invalid invocation exits **2**. [Read the findings](/guides/findings/#handle-every-result) before
+deciding whether a change can proceed.
 
-Continue with [your first policy](/guides/first-policy/). See [Go adapter scope](/adapters/go/) for
-build-context requirements and [CLI reference](/reference/cli/) for resolution and exit details.
+Use an explicit root when checking a project nested inside another Git repository. Without one,
+discovery can select the outer worktree root.
+
+## Follow a concrete example {#follow-a-concrete-example}
+
+The walkthroughs use `examples/go` from the
+[Valado repository](https://github.com/soulcodex/valado/tree/main/examples/go). Use that fixture
+with your installed command. It deliberately imports `internal/platform` from `internal/domain`, so
+`valado check examples/go` reports a violation rather than a pass.
+
+Continue with [your first policy](/guides/first-policy/), or inspect the
+[CLI reference](/reference/cli/) for exact resolution and exit behavior.

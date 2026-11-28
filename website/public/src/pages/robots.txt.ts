@@ -1,7 +1,10 @@
 import type { APIRoute } from 'astro';
+import { deployment } from '@shared/site';
 
 export const GET: APIRoute = ({ site }) =>
   new Response(
-    `User-agent: *\nAllow: /\nSitemap: ${new URL('sitemap-index.xml', site).href}\n`,
+    deployment.indexable
+      ? `User-agent: *\nAllow: /\nSitemap: ${new URL('sitemap-index.xml', site).href}\n`
+      : 'User-agent: *\nDisallow: /\n',
     { headers: { 'Content-Type': 'text/plain; charset=utf-8' } },
   );

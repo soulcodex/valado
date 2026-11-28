@@ -10,7 +10,7 @@ sidebar:
 Desde la raíz del repositorio de Valado:
 
 ```sh
-./bin/valado check examples/go --format json
+valado check examples/go --format json
 ```
 
 El ejemplo devuelve un hallazgo `dependency-not-allowed`. Lee estos campos juntos:
@@ -32,7 +32,7 @@ arquitectónica.
 Copia el ID completo del resultado actual. El ejemplo incluido utiliza:
 
 ```sh
-./bin/valado explain f1_23792170f929c9173c8ea2eee39ad23ba48b6b0930f35ffc8e52ba03a53ed68e examples/go
+valado explain f1_23792170f929c9173c8ea2eee39ad23ba48b6b0930f35ffc8e52ba03a53ed68e examples/go
 ```
 
 Resultado esperado: `decision: denied`, regla `domain-is-pure`, origen `internal/domain` y destino
@@ -67,7 +67,7 @@ revisarlo.
 Mantén `valado.yaml` sin cambios y ejecuta:
 
 ```sh
-./bin/valado check examples/go
+valado check examples/go
 ```
 
 Resultado esperado: `pass`, salida **0**, sin hallazgos. Valado informa de si se cumple la política

@@ -9,6 +9,7 @@ import '@shared/styles/tokens.css';
 import '@shared/styles/base.css';
 import '@shared/styles/primitives.css';
 import { brand } from '@shared/assets/brand';
+import { deployment } from '@shared/site';
 import {
   defaultLocale,
   localeIds,
@@ -24,7 +25,7 @@ const { locale, errorPage = false } = Astro.props;
 const copy = getCopy(locale);
 const canonical = new URL(localePath(locale), Astro.site);
 const image = new URL(brand.mascot.src, Astro.site).href;
-const indexable = !import.meta.env.DEV && !errorPage;
+const indexable = deployment.indexable && !import.meta.env.DEV && !errorPage;
 ---
 
 <!doctype html>

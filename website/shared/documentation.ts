@@ -3,6 +3,7 @@ import { project } from './site';
 
 export const documentationPaths = {
   overview: '',
+  installation: 'guides/installation/',
   start: 'guides/getting-started/',
   policy: 'guides/first-policy/',
   findings: 'guides/findings/',

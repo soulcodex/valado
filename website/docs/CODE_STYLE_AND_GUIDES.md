@@ -92,10 +92,12 @@ positioning or generic card replacements are not a responsiveness strategy.
 
 ## Installation and localization checks
 
-Installation data includes a method only after its public artifact, documented command, and
-smoke-check evidence exist. Remove the prototype's copyable placeholder shell/tap commands and
-preview notices together. Show supported methods from the same typed data in both languages.
-Do not implement installers or create availability claims as part of a website refactor.
+Keep cURL + Bash and Homebrew commands in `shared/installation.ts`. The shared installation panel
+has real consumers in both applications. Translate explanations, controls and feedback while
+keeping executable syntax literal. Preserve this intended onboarding in staging. Require public
+artifacts and anonymous smoke-check evidence before production, without claiming staging proves
+installer availability. Public guides use the installed `valado` command on `PATH`.
+Do not implement installers, release the library, or add Windows commands during website work.
 
 Preserve English copy outside the authorized exceptions. For each Spanish page/message:
 

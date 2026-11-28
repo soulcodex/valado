@@ -1,3 +1,4 @@
+import type { InstallationCopy } from '@shared/installation';
 export type ChapterId = 'story' | 'rule-repair' | 'code-policy' | 'workflow';
 export type CapabilityId = 'policy' | 'feedback' | 'decision';
 
@@ -104,6 +105,13 @@ export type MarketingCopy = {
     language: string;
     summary: string;
     caveat: string;
+  };
+  readonly installation: {
+    readonly title: string;
+    readonly body: string;
+    readonly github: string;
+    readonly next: string;
+    readonly panel: InstallationCopy;
   };
   readonly start: {
     eyebrow: string;
