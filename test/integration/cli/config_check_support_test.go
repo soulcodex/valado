@@ -36,17 +36,31 @@ type checkResult struct {
 	Summary struct {
 		Units         int  `json:"units"`
 		Edges         int  `json:"edges"`
+		Violations    int  `json:"violations"`
 		Incomplete    int  `json:"incomplete"`
 		InvalidPolicy int  `json:"invalidPolicy"`
 		Truncated     bool `json:"truncated"`
 	} `json:"summary"`
-	Findings []struct {
-		Code     string `json:"code"`
-		Location *struct {
-			Path string `json:"path"`
-			Line int    `json:"line"`
-		} `json:"location"`
-	} `json:"findings"`
+	Findings []checkFinding `json:"findings"`
+}
+
+type checkFinding struct {
+	ID     string `json:"id"`
+	State  string `json:"state"`
+	Code   string `json:"code"`
+	Source *struct {
+		Unit      string `json:"unit"`
+		Component string `json:"component"`
+	} `json:"source"`
+	Dependency *struct {
+		ID   string `json:"id"`
+		Kind string `json:"kind"`
+	} `json:"dependency"`
+	Rule     string `json:"rule"`
+	Location *struct {
+		Path string `json:"path"`
+		Line int    `json:"line"`
+	} `json:"location"`
 }
 
 func decodeResult(t *testing.T, output string) checkResult {
