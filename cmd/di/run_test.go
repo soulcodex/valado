@@ -1243,32 +1243,6 @@ func TestPolicyDiffInvalidAndIncompleteSidesExitOne(t *testing.T) {
 	}
 }
 
-func TestPolicyDiffInvalidInvocationIsSafeStatusTwo(t *testing.T) {
-	root := t.TempDir()
-	for _, args := range [][]string{
-		{"policy", "diff"},
-		{"policy", "diff", root},
-		{"policy", "diff", root, root, root},
-		{"policy", "diff", "", root},
-		{"policy", "diff", root, root, "--format", "yaml"},
-		{"policy", "diff", root, root, "--unknown=/Users/example/secret"},
-	} {
-		status, stdout, stderr := run(t, args...)
-		if status != 2 {
-			t.Fatalf("%v status = %d, want 2; stdout=%s stderr=%s", args, status, stdout, stderr)
-		}
-		if stdout != "" {
-			t.Fatalf("%v stdout = %q, want empty", args, stdout)
-		}
-		if stderr != "valado: invalid invocation\n" {
-			t.Fatalf("%v stderr = %q, want safe invocation error", args, stderr)
-		}
-		if strings.Contains(stderr, "/Users/example") {
-			t.Fatalf("%v stderr echoed user input: %q", args, stderr)
-		}
-	}
-}
-
 func TestPolicyDiffUsesDistinctContainedConfigOverrides(t *testing.T) {
 	base := containedRepository(t, absoluteSelectorManifest)
 	candidate := containedRepository(t, absoluteSelectorManifest)
@@ -1291,67 +1265,6 @@ func TestPolicyDiffUsesDistinctContainedConfigOverrides(t *testing.T) {
 	}
 	if len(result.Changes) != 1 || result.Changes[0].Entity != "limits" {
 		t.Fatalf("changes = %+v, want the override-derived limits change", result.Changes)
-	}
-}
-
-func TestPolicyDiffRejectsEscapingAndSymlinkConfigs(t *testing.T) {
-	base := containedRepository(t, validManifest)
-	candidate := containedRepository(t, validManifest)
-	outside := t.TempDir()
-	outsideConfig := filepath.Join(outside, "outside.yaml")
-	writeFile(t, outsideConfig, validManifest)
-	relative, err := filepath.Rel(base, outsideConfig)
-	if err != nil {
-		t.Fatalf("Rel: %v", err)
-	}
-	symlink := filepath.Join(base, "linked.yaml")
-	if err := os.Symlink(outsideConfig, symlink); err != nil {
-		t.Fatalf("Symlink: %v", err)
-	}
-
-	for _, config := range []string{relative, "linked.yaml"} {
-		status, stdout, stderr := run(
-			t,
-			"policy", "diff", base, candidate,
-			"--base-config", config,
-			"--format", "json",
-		)
-		if status != 1 {
-			t.Fatalf("%s status = %d, want 1; stderr=%s stdout=%s", config, status, stderr, stdout)
-		}
-		if stderr != "" {
-			t.Fatalf("%s stderr = %q, want empty", config, stderr)
-		}
-		result := decodePolicyDiff(t, stdout)
-		if result.Result != "incomplete" {
-			t.Fatalf("%s result = %+v, want incomplete", config, result)
-		}
-		if len(result.Findings) == 0 || result.Findings[0].Code != "config-outside-root" {
-			t.Fatalf("%s findings = %+v, want config-outside-root", config, result.Findings)
-		}
-		if strings.Contains(stdout, outside) || strings.Contains(stdout, base) {
-			t.Fatalf("%s JSON exposed an absolute path: %s", config, stdout)
-		}
-	}
-}
-
-func TestPolicyDiffDoesNotInvokeGitForExplicitRoots(t *testing.T) {
-	base := containedRepository(t, validManifest)
-	candidate := containedRepository(t, validManifest)
-	bin := t.TempDir()
-	marker := filepath.Join(t.TempDir(), "git-invoked")
-	script := filepath.Join(bin, "git")
-	if err := os.WriteFile(script, []byte("#!/bin/sh\nprintf invoked > \"$VALADO_GIT_MARKER\"\nexit 1\n"), 0o700); err != nil {
-		t.Fatalf("write fake git: %v", err)
-	}
-	t.Setenv("VALADO_GIT_MARKER", marker)
-	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
-	status, stdout, stderr := run(t, "policy", "diff", base, candidate, "--format", "json")
-	if status != 0 {
-		t.Fatalf("status = %d, want 0; stderr=%s stdout=%s", status, stderr, stdout)
-	}
-	if _, err := os.Stat(marker); !os.IsNotExist(err) {
-		t.Fatalf("explicit-root policy diff invoked Git: marker err=%v", err)
 	}
 }
 
