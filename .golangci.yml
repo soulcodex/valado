@@ -39,10 +39,6 @@ linters:
         linters:
           - revive
         text: 'file-length-limit'
-      - path: '^internal/domain/analysis/record\.go$'
-        linters:
-          - revive
-        text: 'file-length-limit'
       - path: '^internal/domain/policy/model\.go$'
         linters:
           - revive
