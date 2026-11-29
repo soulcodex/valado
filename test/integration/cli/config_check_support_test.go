@@ -74,10 +74,11 @@ type decodedExplanation struct {
 }
 
 type checkFinding struct {
-	ID     string `json:"id"`
-	State  string `json:"state"`
-	Code   string `json:"code"`
-	Source *struct {
+	ID      string `json:"id"`
+	State   string `json:"state"`
+	Code    string `json:"code"`
+	Message string `json:"message"`
+	Source  *struct {
 		Unit      string `json:"unit"`
 		Component string `json:"component"`
 	} `json:"source"`
@@ -85,10 +86,13 @@ type checkFinding struct {
 		ID   string `json:"id"`
 		Kind string `json:"kind"`
 	} `json:"dependency"`
-	Rule     string `json:"rule"`
-	Location *struct {
-		Path string `json:"path"`
-		Line int    `json:"line"`
+	Rule       string `json:"rule"`
+	Capability string `json:"capability"`
+	Context    string `json:"context"`
+	Location   *struct {
+		Path   string `json:"path"`
+		Line   int    `json:"line"`
+		Column int    `json:"column"`
 	} `json:"location"`
 }
 
@@ -103,16 +107,47 @@ func decodeResult(t *testing.T, output string) checkResult {
 
 type decodedReport struct {
 	Components []struct {
-		Name         string `json:"name"`
-		Kind         string `json:"kind"`
-		SourceUnits  int    `json:"sourceUnits"`
-		SelectedRule string `json:"selectedRule"`
+		Name          string `json:"name"`
+		Kind          string `json:"kind"`
+		SourceUnits   int    `json:"sourceUnits"`
+		TargetUnits   int    `json:"targetUnits"`
+		ImportMatches int    `json:"importMatches"`
+		SelectedRule  string `json:"selectedRule"`
 	} `json:"components"`
+	Overlaps struct {
+		Count int `json:"count"`
+		Units []struct {
+			Unit       string   `json:"unit"`
+			Components []string `json:"components"`
+		} `json:"units"`
+	} `json:"overlaps"`
 	Contexts struct {
-		Mode     string   `json:"mode"`
-		Inferred []string `json:"inferred"`
-		Observed []string `json:"observed"`
+		Mode            string   `json:"mode"`
+		InferredCount   int      `json:"inferredCount"`
+		Inferred        []string `json:"inferred"`
+		DeclaredCount   int      `json:"declaredCount"`
+		Declared        []string `json:"declared"`
+		ObservedCount   int      `json:"observedCount"`
+		Observed        []string `json:"observed"`
+		DormantCount    int      `json:"dormantCount"`
+		Dormant         []string `json:"dormant"`
+		UndeclaredCount int      `json:"undeclaredCount"`
+		Undeclared      []string `json:"undeclared"`
 	} `json:"contexts"`
+	Coverage struct {
+		UnclassifiedSourceUnits struct {
+			Count int      `json:"count"`
+			Units []string `json:"units"`
+		} `json:"unclassifiedSourceUnits"`
+		UnclassifiedTargetUnits struct {
+			Count int      `json:"count"`
+			Units []string `json:"units"`
+		} `json:"unclassifiedTargetUnits"`
+		TiedSourceUnits struct {
+			Count int      `json:"count"`
+			Units []string `json:"units"`
+		} `json:"tiedSourceUnits"`
+	} `json:"coverage"`
 }
 
 func decodeReport(t *testing.T, output string) decodedReport {
