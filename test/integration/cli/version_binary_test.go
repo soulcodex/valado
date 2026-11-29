@@ -1,4 +1,4 @@
-package main_test
+package cli_test
 
 import (
 	"bytes"
@@ -107,7 +107,7 @@ func repositoryRoot(t *testing.T) string {
 	if _, err := exec.LookPath("go"); err != nil {
 		t.Skip("go toolchain is unavailable")
 	}
-	repoRoot, err := filepath.Abs("../..")
+	repoRoot, err := filepath.Abs("../../..")
 	if err != nil {
 		t.Fatalf("repository root: %v", err)
 	}
