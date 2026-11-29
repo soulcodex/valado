@@ -1,6 +1,10 @@
 #!/bin/sh
 set -eu
 
+# ---------------------------------------------------------------------------
+# Configuration
+# ---------------------------------------------------------------------------
+
 DEFAULT_VERSION="v0.1.0" # x-release-please-version
 EXPECTED_PRIMARY_FINGERPRINT="1FB33621EA1E320CB534E4EF0CDE73F1F87D01DB"
 EXPECTED_SIGNING_SUBKEY_FINGERPRINT="F9CD055DC254F2154F47AF4FA23DAFF82D91392D"
@@ -9,6 +13,10 @@ REPOSITORY_URL="https://github.com/soulcodex/valado"
 RAW_SOURCE_URL="https://raw.githubusercontent.com/soulcodex/valado"
 MANIFEST_NAME="SHA256SUMS"
 SIGNATURE_NAME="SHA256SUMS.sig"
+
+# ---------------------------------------------------------------------------
+# Diagnostics
+# ---------------------------------------------------------------------------
 
 die() {
   printf 'install.sh: %s\n' "$*" >&2
@@ -20,6 +28,10 @@ usage_error() {
   printf "Try 'install.sh --help' for usage.\n" >&2
   exit 2
 }
+
+# ---------------------------------------------------------------------------
+# Help
+# ---------------------------------------------------------------------------
 
 usage() {
   cat <<EOF
@@ -53,126 +65,156 @@ sudo, edits shell startup files, or writes global caches.
 EOF
 }
 
+# ---------------------------------------------------------------------------
+# Option parsing
+# ---------------------------------------------------------------------------
+
 version=$DEFAULT_VERSION
 bin_dir=
 strict_signature=0
 force=0
 
-while [ "$#" -gt 0 ]; do
-  case $1 in
-    --version)
-      [ "$#" -ge 2 ] || usage_error "--version requires a value"
-      version=$2
-      shift 2
-      ;;
-    --version=*)
-      version=${1#*=}
-      shift
-      ;;
-    --bin-dir)
-      [ "$#" -ge 2 ] || usage_error "--bin-dir requires a value"
-      bin_dir=$2
-      shift 2
-      ;;
-    --bin-dir=*)
-      bin_dir=${1#*=}
-      shift
-      ;;
-    --strict-signature)
-      strict_signature=1
-      shift
-      ;;
-    --force)
-      force=1
-      shift
-      ;;
-    -h | --help)
-      usage
-      exit 0
-      ;;
-    --)
-      shift
-      [ "$#" -eq 0 ] || usage_error "unexpected argument: $1"
-      ;;
-    -*)
-      usage_error "unknown option: $1"
-      ;;
-    *)
-      usage_error "unexpected argument: $1"
-      ;;
+parse_options() {
+  while [ "$#" -gt 0 ]; do
+    case $1 in
+      --version)
+        [ "$#" -ge 2 ] || usage_error "--version requires a value"
+        version=$2
+        shift 2
+        ;;
+      --version=*)
+        version=${1#*=}
+        shift
+        ;;
+      --bin-dir)
+        [ "$#" -ge 2 ] || usage_error "--bin-dir requires a value"
+        bin_dir=$2
+        shift 2
+        ;;
+      --bin-dir=*)
+        bin_dir=${1#*=}
+        shift
+        ;;
+      --strict-signature)
+        strict_signature=1
+        shift
+        ;;
+      --force)
+        force=1
+        shift
+        ;;
+      -h | --help)
+        usage
+        exit 0
+        ;;
+      --)
+        shift
+        [ "$#" -eq 0 ] || usage_error "unexpected argument: $1"
+        ;;
+      -*)
+        usage_error "unknown option: $1"
+        ;;
+      *)
+        usage_error "unexpected argument: $1"
+        ;;
+    esac
+  done
+}
+
+# ---------------------------------------------------------------------------
+# Version and destination
+# ---------------------------------------------------------------------------
+
+validate_version() {
+  case $version in
+    v*) ;;
+    *) usage_error "version must be a vX.Y.Z release tag: $version" ;;
   esac
-done
 
-case $version in
-  v*) ;;
-  *) usage_error "version must be a vX.Y.Z release tag: $version" ;;
-esac
+  version_number=${version#v}
+  major=${version_number%%.*}
+  remainder=${version_number#*.}
+  minor=${remainder%%.*}
+  patch=${remainder#*.}
+  [ "$remainder" != "$version_number" ] || usage_error "version must be a vX.Y.Z release tag: $version"
+  [ "$patch" != "$remainder" ] || usage_error "version must be a vX.Y.Z release tag: $version"
+  case $major in
+    '' | *[!0-9]*) usage_error "version must be a vX.Y.Z release tag: $version" ;;
+  esac
+  case $minor in
+    '' | *[!0-9]*) usage_error "version must be a vX.Y.Z release tag: $version" ;;
+  esac
+  case $patch in
+    '' | *[!0-9]*) usage_error "version must be a vX.Y.Z release tag: $version" ;;
+  esac
+}
 
-version_number=${version#v}
-major=${version_number%%.*}
-remainder=${version_number#*.}
-minor=${remainder%%.*}
-patch=${remainder#*.}
-[ "$remainder" != "$version_number" ] || usage_error "version must be a vX.Y.Z release tag: $version"
-[ "$patch" != "$remainder" ] || usage_error "version must be a vX.Y.Z release tag: $version"
-case $major in
-  '' | *[!0-9]*) usage_error "version must be a vX.Y.Z release tag: $version" ;;
-esac
-case $minor in
-  '' | *[!0-9]*) usage_error "version must be a vX.Y.Z release tag: $version" ;;
-esac
-case $patch in
-  '' | *[!0-9]*) usage_error "version must be a vX.Y.Z release tag: $version" ;;
-esac
+resolve_bin_dir() {
+  if [ -z "$bin_dir" ]; then
+    [ -n "${HOME:-}" ] || die "HOME is not set; pass --bin-dir"
+    bin_dir=$HOME/.local/bin
+  fi
+}
 
-if [ -z "$bin_dir" ]; then
-  [ -n "${HOME:-}" ] || die "HOME is not set; pass --bin-dir"
-  bin_dir=$HOME/.local/bin
-fi
+# ---------------------------------------------------------------------------
+# Host platform
+# ---------------------------------------------------------------------------
 
-unset TAR_OPTIONS
+select_platform() {
+  uname_system=$(uname -s 2>/dev/null) || die "cannot determine the operating system with uname"
+  uname_machine=$(uname -m 2>/dev/null) || die "cannot determine the architecture with uname"
 
-for required_tool in awk tr wc; do
-  command -v "$required_tool" >/dev/null 2>&1 || die "$required_tool is required"
-done
-command -v curl >/dev/null 2>&1 || die "curl is required"
-command -v tar >/dev/null 2>&1 || die "tar is required"
-command -v mktemp >/dev/null 2>&1 || die "mktemp is required"
+  case $uname_system in
+    Darwin) target_os=darwin ;;
+    Linux) target_os=linux ;;
+    *) die "unsupported operating system: $uname_system (supported: Darwin, Linux)" ;;
+  esac
 
-if ! command -v sha256sum >/dev/null 2>&1 \
-  && ! command -v shasum >/dev/null 2>&1 \
-  && ! command -v openssl >/dev/null 2>&1; then
-  die "no SHA-256 tool found; install sha256sum, shasum, or openssl"
-fi
+  case $uname_machine in
+    x86_64 | amd64) target_arch=amd64 ;;
+    arm64 | aarch64) target_arch=arm64 ;;
+    *) die "unsupported architecture: $uname_machine (supported: x86_64, amd64, arm64, aarch64)" ;;
+  esac
+}
 
-if [ "$strict_signature" -eq 1 ]; then
-  command -v gpg >/dev/null 2>&1 || die "gpg is required for --strict-signature"
-fi
+# ---------------------------------------------------------------------------
+# Release archive names
+# ---------------------------------------------------------------------------
 
-uname_system=$(uname -s 2>/dev/null) || die "cannot determine the operating system with uname"
-uname_machine=$(uname -m 2>/dev/null) || die "cannot determine the architecture with uname"
+set_archive_names() {
+  archive_name="valado_${version_number}_${target_os}_${target_arch}.tar.gz"
+  expected_names="valado_${version_number}_darwin_amd64.tar.gz|"
+  expected_names="${expected_names}valado_${version_number}_darwin_arm64.tar.gz|"
+  expected_names="${expected_names}valado_${version_number}_linux_amd64.tar.gz|"
+  expected_names="${expected_names}valado_${version_number}_linux_arm64.tar.gz"
+}
 
-case $uname_system in
-  Darwin) target_os=darwin ;;
-  Linux) target_os=linux ;;
-  *) die "unsupported operating system: $uname_system (supported: Darwin, Linux)" ;;
-esac
+# ---------------------------------------------------------------------------
+# Required tools
+# ---------------------------------------------------------------------------
 
-case $uname_machine in
-  x86_64 | amd64) target_arch=amd64 ;;
-  arm64 | aarch64) target_arch=arm64 ;;
-  *) die "unsupported architecture: $uname_machine (supported: x86_64, amd64, arm64, aarch64)" ;;
-esac
+require_tools() {
+  for required_tool in awk tr wc; do
+    command -v "$required_tool" >/dev/null 2>&1 || die "$required_tool is required"
+  done
+  command -v curl >/dev/null 2>&1 || die "curl is required"
+  command -v tar >/dev/null 2>&1 || die "tar is required"
+  command -v mktemp >/dev/null 2>&1 || die "mktemp is required"
 
-archive_name="valado_${version_number}_${target_os}_${target_arch}.tar.gz"
-expected_names="valado_${version_number}_darwin_amd64.tar.gz|"
-expected_names="${expected_names}valado_${version_number}_darwin_arm64.tar.gz|"
-expected_names="${expected_names}valado_${version_number}_linux_amd64.tar.gz|"
-expected_names="${expected_names}valado_${version_number}_linux_arm64.tar.gz"
+  if ! command -v sha256sum >/dev/null 2>&1 \
+    && ! command -v shasum >/dev/null 2>&1 \
+    && ! command -v openssl >/dev/null 2>&1; then
+    die "no SHA-256 tool found; install sha256sum, shasum, or openssl"
+  fi
 
-work_dir=
-stage_dir=
-gpg_home=
+  if [ "$strict_signature" -eq 1 ]; then
+    command -v gpg >/dev/null 2>&1 || die "gpg is required for --strict-signature"
+  fi
+}
+
+# ---------------------------------------------------------------------------
+# Temporary state and cleanup
+# ---------------------------------------------------------------------------
 
 cleanup() {
   if [ -n "${gpg_home:-}" ] && [ -d "$gpg_home" ]; then
@@ -189,10 +231,9 @@ cleanup() {
   fi
 }
 
-trap cleanup 0
-trap 'cleanup; exit 1' 1 2 3 15
-
-work_dir=$(mktemp -d "${TMPDIR:-/tmp}/valado-install.XXXXXX") || die "cannot create a temporary directory"
+# ---------------------------------------------------------------------------
+# Downloads and checksums
+# ---------------------------------------------------------------------------
 
 fetch() {
   fetch_url=$1
@@ -284,6 +325,10 @@ validate_manifest() {
   [ "${#checksum_digest}" -eq 64 ] || die "checksum manifest contains an unexpected digest"
   printf '%s\n' "$checksum_digest"
 }
+
+# ---------------------------------------------------------------------------
+# Optional signature verification
+# ---------------------------------------------------------------------------
 
 gpg_run() {
   LC_ALL=C gpg --homedir "$gpg_home" --batch --no-tty \
@@ -416,6 +461,10 @@ verify_signature() {
   verify_gpg_status "$signature_path" "$manifest_path"
 }
 
+# ---------------------------------------------------------------------------
+# Archive validation and installation
+# ---------------------------------------------------------------------------
+
 validate_archive() {
   archive_path=$1
   if ! archive_listing=$(LC_ALL=C tar -tzf "$archive_path" 2>"$work_dir/tar-list.err"); then
@@ -499,6 +548,29 @@ install_archive() {
   rm -rf "$stage_dir" 2>/dev/null || :
   stage_dir=
 }
+
+# ---------------------------------------------------------------------------
+# Installer run
+# ---------------------------------------------------------------------------
+
+parse_options "$@"
+validate_version
+resolve_bin_dir
+
+unset TAR_OPTIONS
+
+require_tools
+select_platform
+set_archive_names
+
+work_dir=
+stage_dir=
+gpg_home=
+
+trap cleanup 0
+trap 'cleanup; exit 1' 1 2 3 15
+
+work_dir=$(mktemp -d "${TMPDIR:-/tmp}/valado-install.XXXXXX") || die "cannot create a temporary directory"
 
 manifest_path=$work_dir/$MANIFEST_NAME
 fetch "$REPOSITORY_URL/releases/download/$version/$MANIFEST_NAME" "$manifest_path"
