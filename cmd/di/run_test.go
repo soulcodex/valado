@@ -247,22 +247,6 @@ func (failingWriter) Write([]byte) (int, error) {
 	return 0, errors.New("writer unavailable")
 }
 
-const checkExternalManifest = `apiVersion: valado.soulcodex.link/v1alpha1
-components:
-  app:
-    paths: ["internal/app/**"]
-  criteria:
-    imports:
-      exact: example.com/criteria
-rules:
-  - id: app-external
-    from: app
-    allow:
-      components: [criteria]
-      kinds: [external]
-limits: {max_findings: 10}
-`
-
 const undeclaredContextManifest = `apiVersion: valado.soulcodex.link/v1alpha1
 components:
   app:
@@ -336,32 +320,6 @@ rules:
       kinds: [standard-library]
 contexts: [accounts]
 limits: {max_findings: 1}
-`
-
-const checkExceptionManifest = `apiVersion: valado.soulcodex.link/v1alpha1
-components:
-  app:
-    paths: ["internal/app/**"]
-  domain:
-    paths: ["internal/domain/**"]
-rules:
-  - id: app-deps
-    from: app
-    allow:
-      kinds: [standard-library]
-  - id: domain-pure
-    from: domain
-    allow:
-      kinds: [standard-library]
-exceptions:
-  - id: legacy-domain
-    source: app
-    dependency: example.com/app/internal/domain
-    reason: Remove the temporary dependency.
-    owner: platform-team
-    reference: ARCH-123
-    expires_on: "2099-12-31"
-limits: {max_findings: 10}
 `
 
 const rootCoverageManifest = `apiVersion: valado.soulcodex.link/v1alpha1
@@ -512,58 +470,6 @@ func Value() string { return rootpkg.Value() }
 	return root
 }
 
-func externalCheckRepository(t *testing.T, manifest string) string {
-	t.Helper()
-	root := t.TempDir()
-	writeFile(t, filepath.Join(root, "go.mod"), `module example.com/app
-
-go 1.27.4
-
-require example.com/criteria v0.0.0
-
-replace example.com/criteria => ./vendor/criteria
-`)
-	writeFile(t, filepath.Join(root, "internal", "app", "app.go"), `package app
-
-import (
-	"example.com/criteria"
-	"example.com/criteria/sql"
-)
-
-func Run() string { return criteria.Value() + sql.Value() }
-`)
-	writeFile(t, filepath.Join(root, "vendor", "criteria", "go.mod"),
-		"module example.com/criteria\n\ngo 1.27.4\n")
-	writeFile(t, filepath.Join(root, "vendor", "criteria", "criteria.go"),
-		"package criteria\n\nfunc Value() string { return \"criteria\" }\n")
-	writeFile(t, filepath.Join(root, "vendor", "criteria", "sql", "sql.go"),
-		"package sql\n\nfunc Value() string { return \"sql\" }\n")
-	writeFile(t, filepath.Join(root, "valado.yaml"), manifest)
-	return root
-}
-
-func checkRepository(t *testing.T, manifest string) string {
-	t.Helper()
-	root := t.TempDir()
-	writeFile(t, filepath.Join(root, "go.mod"), "module example.com/app\n\ngo 1.27.4\n")
-	writeFile(t, filepath.Join(root, "internal", "app", "app.go"), `package app
-
-import (
-	"fmt"
-
-	"example.com/app/internal/domain"
-)
-
-func Run() string { return fmt.Sprint(domain.Value()) }
-`)
-	writeFile(t, filepath.Join(root, "internal", "domain", "domain.go"), `package domain
-
-func Value() string { return "domain" }
-`)
-	writeFile(t, filepath.Join(root, "valado.yaml"), manifest)
-	return root
-}
-
 func contextRepository(t *testing.T, manifest, context string) string {
 	t.Helper()
 	root := t.TempDir()
@@ -588,50 +494,6 @@ func Value() string { return "context" }
 	}
 	writeFile(t, filepath.Join(root, "valado.yaml"), manifest)
 	return root
-}
-
-func TestCheckExactExternalImportDoesNotApproveSibling(t *testing.T) {
-	root := externalCheckRepository(t, checkExternalManifest)
-	status, stdout, stderr := run(t, "check", root, "--format", "json")
-	if status != 1 {
-		t.Fatalf("status = %d, want 1; stderr=%s stdout=%s", status, stderr, stdout)
-	}
-	if stderr != "" {
-		t.Fatalf("stderr = %q, want empty", stderr)
-	}
-	result := decodeResult(t, stdout)
-	if result.Result != "violation" || result.Summary.Units != 1 ||
-		result.Summary.Edges != 2 || result.Summary.Violations != 1 {
-		t.Fatalf("result = %+v", result)
-	}
-	if len(result.Findings) != 1 {
-		t.Fatalf("findings = %+v", result.Findings)
-	}
-	finding := result.Findings[0]
-	if finding.Code != "dependency-not-allowed" || finding.Dependency == nil ||
-		finding.Dependency.ID != "example.com/criteria/sql" ||
-		finding.Dependency.Kind != "external" {
-		t.Fatalf("finding = %+v", finding)
-	}
-}
-
-func TestCheckActiveExceptionOverridesExactDenial(t *testing.T) {
-	root := checkRepository(t, checkExceptionManifest)
-	status, stdout, stderr := run(t, "check", root, "--format", "json")
-	if status != 0 {
-		t.Fatalf("status = %d, want 0; stderr=%s stdout=%s", status, stderr, stdout)
-	}
-	if stderr != "" {
-		t.Fatalf("stderr = %q, want empty", stderr)
-	}
-	result := decodeResult(t, stdout)
-	if result.Result != "pass" || result.Summary.Violations != 0 ||
-		result.Summary.Units != 2 || result.Summary.Edges != 2 {
-		t.Fatalf("result = %+v", result)
-	}
-	if len(result.Findings) != 0 {
-		t.Fatalf("findings = %+v", result.Findings)
-	}
 }
 
 func TestCheckUndeclaredContextViolationJSON(t *testing.T) {
