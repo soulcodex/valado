@@ -20,7 +20,7 @@
     alt="Galicia | Galego"></a>
   <img src="docs/assets/galicia-flag.svg"
        alt="Civil flag of Galicia: white field with a blue diagonal band"
-       width="24" height="16">
+       width="30" height="20">
 </p>
 <!-- markdownlint-enable MD033 -->
 
