@@ -47,10 +47,6 @@ linters:
         linters:
           - revive
         text: 'file-length-limit'
-      - path: '^internal/application/configcheck/report_test\.go$'
-        linters:
-          - revive
-        text: 'file-length-limit'
       - path: '^internal/application/explain/explain_test\.go$'
         linters:
           - revive
