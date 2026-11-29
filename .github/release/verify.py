@@ -116,10 +116,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     except VerificationError as error:
         print(f"verify.py: {error}", file=sys.stderr)
-        return 1
     except OSError as error:
         print(f"verify.py: required command or file failed: {error}", file=sys.stderr)
-        return 1
+    return 1
 
 
 if __name__ == "__main__":
