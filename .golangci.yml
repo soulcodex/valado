@@ -27,10 +27,6 @@ linters:
       # Temporary M7.1 baseline. Each entry is an exact file that already
       # exceeds 300 lines and suppresses only revive file-length-limit for it.
       # Remove entries as the corresponding file is split below the limit.
-      - path: '^internal/adapters/manifest/compile_test\.go$'
-        linters:
-          - revive
-        text: 'file-length-limit'
       - path: '^internal/adapters/output/json/render\.go$'
         linters:
           - revive
