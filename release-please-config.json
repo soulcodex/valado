@@ -71,6 +71,10 @@
       "extra-files": [
         {
           "type": "generic",
+          "path": "install.sh"
+        },
+        {
+          "type": "generic",
           "path": "internal/application/init/init.go"
         },
         {
