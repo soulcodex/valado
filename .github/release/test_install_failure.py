@@ -56,16 +56,13 @@ class InstallTests(InstallerTestSupport):
                 *base_lines[1:],
             ],
             "uppercase-digest": [
-                f"{base_lines[0][:64].upper()}  "
-                f"{self.archive_name(version, 'darwin_amd64')}",
+                f"{base_lines[0][:64].upper()}  {self.archive_name(version, 'darwin_amd64')}",
                 *base_lines[1:],
             ],
             "single-space": [base_lines[0].replace("  ", " "), *base_lines[1:]],
             "three-spaces": [base_lines[0].replace("  ", "   "), *base_lines[1:]],
             "unexpected-name": [
-                base_lines[0].replace(
-                    self.archive_name(version, "darwin_amd64"), "evil.tar.gz"
-                ),
+                base_lines[0].replace(self.archive_name(version, "darwin_amd64"), "evil.tar.gz"),
                 *base_lines[1:],
             ],
             "three-lines": base_lines[:3],
@@ -118,9 +115,7 @@ class InstallTests(InstallerTestSupport):
         cases = {
             "corrupt": b"not a tar archive",
             "truncated": valid[: len(valid) // 2],
-            "symlink": make_archive(
-                [TarEntry("valado", kind="symlink", linkname="/etc/passwd")]
-            ),
+            "symlink": make_archive([TarEntry("valado", kind="symlink", linkname="/etc/passwd")]),
             "hardlink": make_archive(
                 [
                     TarEntry("target", data=b"target"),
@@ -305,9 +300,7 @@ class InstallTests(InstallerTestSupport):
     def test_sha256_tool_fallbacks_and_absence(self) -> None:
         version = self.default_version
         self.make_release(version)
-        available = tuple(
-            tool for tool in ("sha256sum", "shasum", "openssl") if shutil.which(tool)
-        )
+        available = tuple(tool for tool in ("sha256sum", "shasum", "openssl") if shutil.which(tool))
         self.assertTrue(available)
         for index, tool in enumerate(available):
             with self.subTest(tool=tool):
@@ -338,9 +331,7 @@ class InstallTests(InstallerTestSupport):
         version = self.default_version
         self.make_release(version)
         digest_tool = next(
-            tool
-            for tool in ("sha256sum", "shasum", "openssl")
-            if shutil.which(tool)
+            tool for tool in ("sha256sum", "shasum", "openssl") if shutil.which(tool)
         )
         environment = self.restricted_environment(
             "no-gpg",

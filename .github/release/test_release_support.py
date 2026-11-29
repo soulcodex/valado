@@ -118,7 +118,9 @@ def load_go_texts() -> dict[str, bytes]:
         text=True,
     )
     if result.returncode != 0:
-        raise unittest.SkipTest("golang.org/x/mod module cache is required for release archive fixtures")
+        raise unittest.SkipTest(
+            "golang.org/x/mod module cache is required for release archive fixtures"
+        )
     directory = Path(result.stdout.strip())
     return {name: (directory / Path(name).name).read_bytes() for name in GO_TEXT_PATHS}
 
@@ -142,7 +144,9 @@ def release(release_id: int, tag: str, draft: bool, sha: str) -> dict[str, objec
     return {"id": release_id, "tag_name": tag, "draft": draft, "target_commitish": sha}
 
 
-def asset(name: str, digest: str, *, state: str = "uploaded", digest_value: str | None = None) -> dict[str, object]:
+def asset(
+    name: str, digest: str, *, state: str = "uploaded", digest_value: str | None = None
+) -> dict[str, object]:
     return {
         "name": name,
         "state": state,
@@ -242,11 +246,7 @@ class ReleaseVerificationTest(unittest.TestCase):
         )
 
     def bundle_digests(self, bundle: Path) -> dict[str, str]:
-        return {
-            path.name: file_digest(path)
-            for path in sorted(bundle.iterdir())
-            if path.is_file()
-        }
+        return {path.name: file_digest(path) for path in sorted(bundle.iterdir()) if path.is_file()}
 
     def standard_responses(self, bundle: Path, **changes: object) -> dict[str, object]:
         digests = self.bundle_digests(bundle)

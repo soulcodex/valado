@@ -9,8 +9,8 @@ from test_release_support import (
     GO_PATENTS,
     PUBLIC_KEY,
     SHA,
-    TARGETS,
     TAG,
+    TARGETS,
     VALID_STATUS,
     ReleaseVerificationTest,
 )

@@ -96,7 +96,9 @@ def verify_bundle(bundle: Path, tag: str, public_key: Path) -> dict[str, str]:
     expected_archives = expected_archive_names(tag)
     expected_names = set(expected_archives) | {MANIFEST_NAME, SIGNATURE_NAME}
     entries = bundle_entries(bundle)
-    require_entry_set(entries, expected_names, "bundle does not contain exactly the six expected files")
+    require_entry_set(
+        entries, expected_names, "bundle does not contain exactly the six expected files"
+    )
     verify_detached_signature(
         public_key,
         bundle / MANIFEST_NAME,
@@ -128,7 +130,9 @@ def verify_snapshot(bundle: Path) -> None:
     if len(versions) != 1:
         fail("snapshot archives do not share one version")
     expected_names = set(archives.values()) | {MANIFEST_NAME}
-    require_entry_set(entries, expected_names, "snapshot does not contain exactly the five expected files")
+    require_entry_set(
+        entries, expected_names, "snapshot does not contain exactly the five expected files"
+    )
     expected_archives = [archives[target] for target in ARCHIVE_TARGETS]
     manifest_digests = verify_manifest(bundle, expected_archives)
     verify_archives(bundle, expected_archives, manifest_digests)

@@ -206,9 +206,7 @@ class UploadedTests(ReleaseVerificationTest):
     def test_uploaded_rejects_published_release(self) -> None:
         bundle = self.make_bundle()
         responses = self.standard_responses(bundle)
-        responses[f"repos/{REPO}/releases?per_page=100"] = [
-            [release(RELEASE_ID, TAG, False, SHA)]
-        ]
+        responses[f"repos/{REPO}/releases?per_page=100"] = [[release(RELEASE_ID, TAG, False, SHA)]]
         self.set_responses(responses)
         result = self.run_verify(
             "uploaded",

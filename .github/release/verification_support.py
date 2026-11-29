@@ -27,7 +27,9 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def run_command(args: list[str], *, label: str, check: bool = True) -> subprocess.CompletedProcess[str]:
+def run_command(
+    args: list[str], *, label: str, check: bool = True
+) -> subprocess.CompletedProcess[str]:
     environment = dict(os.environ)
     environment["GH_PROMPT_DISABLED"] = "1"
     environment["NO_COLOR"] = "1"
@@ -40,5 +42,7 @@ def run_command(args: list[str], *, label: str, check: bool = True) -> subproces
     )
     if check and process.returncode != 0:
         detail = process.stderr.strip() or process.stdout.strip() or "no output"
-        fail(f"{label} failed with status {process.returncode}: {detail[-COMMAND_ERROR_DETAIL_LIMIT:]}")
+        fail(
+            f"{label} failed with status {process.returncode}: {detail[-COMMAND_ERROR_DETAIL_LIMIT:]}"
+        )
     return process

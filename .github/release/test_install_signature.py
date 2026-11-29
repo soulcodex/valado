@@ -424,16 +424,13 @@ class SignatureInstallTests(InstallerTestSupport):
             "duplicate-validsig": (valid_status(subkey, primary) * 2, "0", False),
             "wrong-primary": (valid_status(subkey, "0" * 40), "0", False),
             "forbidden-status": (
-                "[GNUPG:] NO_PUBKEY 0CDE73F1F87D01DB\n"
-                + valid_status(subkey, primary),
+                "[GNUPG:] NO_PUBKEY 0CDE73F1F87D01DB\n" + valid_status(subkey, primary),
                 "0",
                 False,
             ),
             "no-validsig": ("[GNUPG:] NEWSIG\n", "0", False),
         }
-        for index, (name, (status, exit_code, should_succeed)) in enumerate(
-            cases.items()
-        ):
+        for index, (name, (status, exit_code, should_succeed)) in enumerate(cases.items()):
             with self.subTest(case=name):
                 self.reset_curl_log()
                 status_file.write_text(status, encoding="utf-8")

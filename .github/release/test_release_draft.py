@@ -104,7 +104,9 @@ class DraftTests(ReleaseVerificationTest):
                 f"repos/{REPO}/releases?per_page=100": [[release(RELEASE_ID, TAG, True, SHA)]],
                 f"repos/{REPO}/releases/{RELEASE_ID}": release(RELEASE_ID, TAG, True, SHA),
                 f"repos/{REPO}/releases/{RELEASE_ID}/assets?per_page=100": [[]],
-                f"repos/{REPO}/git/ref/tags/{TAG}": {"object": {"type": "commit", "sha": OTHER_SHA}},
+                f"repos/{REPO}/git/ref/tags/{TAG}": {
+                    "object": {"type": "commit", "sha": OTHER_SHA}
+                },
             }
         )
         result = self.run_verify("draft", "--tag", TAG, "--sha", SHA)

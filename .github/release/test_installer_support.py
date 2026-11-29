@@ -154,10 +154,7 @@ class InstallerTestSupport(unittest.TestCase):
         self.curl_log = self.root / "curl.log"
         self.install_script = INSTALL
         self.default_version = read_default_version()
-        self.rc_files = {
-            name: f"sentinel {name}\n"
-            for name in (".bashrc", ".profile", ".zshrc")
-        }
+        self.rc_files = {name: f"sentinel {name}\n" for name in (".bashrc", ".profile", ".zshrc")}
         for name, content in self.rc_files.items():
             (self.home / name).write_text(content, encoding="utf-8")
         self.write_executable(self.fake_bin / "curl", FAKE_CURL)

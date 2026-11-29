@@ -139,7 +139,10 @@ def verify_public_key_binding(home: Path) -> None:
     subkey = subkeys[0]
     primary_fields = primary.fields
     subkey_fields = subkey.fields
-    if len(primary_fields) <= GPG_CAPABILITIES_INDEX or len(subkey_fields) <= GPG_CAPABILITIES_INDEX:
+    if (
+        len(primary_fields) <= GPG_CAPABILITIES_INDEX
+        or len(subkey_fields) <= GPG_CAPABILITIES_INDEX
+    ):
         fail("GPG key records are missing capability fields")
     if GPG_SIGNING_CAPABILITY not in subkey_fields[GPG_CAPABILITIES_INDEX]:
         fail("expected signing subkey does not advertise the signing capability")
