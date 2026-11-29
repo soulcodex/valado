@@ -26,11 +26,12 @@ limits: {max_findings: 10}
 `
 
 type checkResult struct {
-	APIVersion string `json:"apiVersion"`
-	Kind       string `json:"kind"`
-	Result     string `json:"result"`
-	PolicyHash string `json:"policyHash"`
-	Config     *struct {
+	APIVersion  string              `json:"apiVersion"`
+	Kind        string              `json:"kind"`
+	Result      string              `json:"result"`
+	PolicyHash  string              `json:"policyHash"`
+	Explanation *decodedExplanation `json:"explanation"`
+	Config      *struct {
 		Path string `json:"path"`
 	} `json:"config"`
 	Summary struct {
@@ -42,6 +43,28 @@ type checkResult struct {
 		Truncated     bool `json:"truncated"`
 	} `json:"summary"`
 	Findings []checkFinding `json:"findings"`
+}
+
+type decodedExplanation struct {
+	Source *struct {
+		Unit       string   `json:"unit"`
+		Components []string `json:"components"`
+	} `json:"source"`
+	Rule *struct {
+		ID             string   `json:"id"`
+		Component      string   `json:"component"`
+		Kind           string   `json:"kind"`
+		AllowedTargets []string `json:"allowedTargets"`
+		AllowedKinds   []string `json:"allowedKinds"`
+	} `json:"rule"`
+	Target *struct {
+		Unit       string   `json:"unit"`
+		Kind       string   `json:"kind"`
+		Components []string `json:"components"`
+	} `json:"target"`
+	Decision *struct {
+		Verdict string `json:"verdict"`
+	} `json:"decision"`
 }
 
 type checkFinding struct {
