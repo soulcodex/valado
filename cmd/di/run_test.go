@@ -34,27 +34,6 @@ rules: []
 limits: {max_findings: 10}
 `
 
-const capabilityManifest = `apiVersion: valado.soulcodex.link/v1alpha1
-components:
-  application:
-    paths: ["internal/**"]
-capabilities:
-  run-entrypoint:
-    target: application
-    go:
-      package: example.com/app/internal/app
-      functions: [Run]
-    reason: Invoke the contained entrypoint.
-    owner: platform-team
-    reference: ARCH-123
-rules:
-  - id: application-deps
-    from: application
-    allow:
-      kinds: [standard-library]
-limits: {max_findings: 10}
-`
-
 type checkResult struct {
 	APIVersion  string              `json:"apiVersion"`
 	Kind        string              `json:"kind"`
@@ -283,143 +262,10 @@ func writeFile(t *testing.T, name, content string) {
 	}
 }
 
-func TestConfigCheckPassJSONUsesCanonicalSafeResult(t *testing.T) {
-	root := containedRepository(t, validManifest)
-	status, stdout, stderr := run(t, "config", "check", root, "--format", "json")
-	if status != 0 {
-		t.Fatalf("status = %d, want 0; stderr=%s stdout=%s", status, stderr, stdout)
-	}
-	if stderr != "" {
-		t.Fatalf("stderr = %q, want empty", stderr)
-	}
-	result := decodeResult(t, stdout)
-	if result.APIVersion != "valado.soulcodex.link/v1alpha1" ||
-		result.Kind != "ConfigCheckResult" || result.Result != "pass" {
-		t.Fatalf("result envelope = %+v", result)
-	}
-	if len(result.PolicyHash) != 64 {
-		t.Fatalf("policyHash = %q, want a sha256", result.PolicyHash)
-	}
-	if result.Config == nil || result.Config.Path != "valado.yaml" {
-		t.Fatalf("config = %+v, want valado.yaml", result.Config)
-	}
-	if result.Summary.Units != 1 || result.Summary.Edges != 1 ||
-		result.Summary.Incomplete != 0 || result.Summary.InvalidPolicy != 0 ||
-		result.Summary.Truncated {
-		t.Fatalf("summary = %+v, want one unit and one edge", result.Summary)
-	}
-	if result.Findings == nil || len(result.Findings) != 0 {
-		t.Fatalf("findings = %+v, want an empty array", result.Findings)
-	}
-	if !strings.Contains(stdout, `"findings":[]`) {
-		t.Fatalf("pass JSON does not contain an empty findings array: %s", stdout)
-	}
-	report := decodeReport(t, stdout)
-	if report.Contexts.Mode != "inferred" || len(report.Contexts.Inferred) != 0 ||
-		len(report.Contexts.Observed) != 0 {
-		t.Fatalf("report contexts = %+v, want empty inference", report.Contexts)
-	}
-	if len(report.Components) != 1 || report.Components[0].Name != "application" ||
-		report.Components[0].Kind != "paths" || report.Components[0].SourceUnits != 1 ||
-		report.Components[0].SelectedRule != "application-deps" {
-		t.Fatalf("report components = %+v", report.Components)
-	}
-	if strings.Contains(stdout, root) {
-		t.Fatalf("JSON exposed the absolute repository root: %s", stdout)
-	}
-
-	secondStatus, secondOutput, secondStderr := run(t, "config", "check", root, "--format", "json")
-	if secondStatus != 0 || secondStderr != "" {
-		t.Fatalf("second run status = %d, stderr = %q", secondStatus, secondStderr)
-	}
-	if secondOutput != stdout {
-		t.Fatalf("JSON output is not deterministic:\n%s\n%s", stdout, secondOutput)
-	}
-}
-
-func TestConfigCheckAcceptsZeroPositionalRoots(t *testing.T) {
-	root := containedRepository(t, validManifest)
-	t.Chdir(root)
-	status, stdout, stderr := run(t, "config", "check", "--format", "json")
-	if status != 0 {
-		t.Fatalf("status = %d, want 0; stderr=%s stdout=%s", status, stderr, stdout)
-	}
-	result := decodeResult(t, stdout)
-	if result.Result != "pass" || result.Config == nil || result.Config.Path != "valado.yaml" {
-		t.Fatalf("result = %+v, want pass with valado.yaml", result)
-	}
-}
-
-func TestConfigCheckValidatesDeclaredCapabilityPackageAndFunctions(t *testing.T) {
-	root := containedRepository(t, capabilityManifest)
-	status, stdout, stderr := run(t, "config", "check", root, "--format", "json")
-	if status != 0 {
-		t.Fatalf("status = %d, want 0; stderr=%s stdout=%s", status, stderr, stdout)
-	}
-	if stderr != "" {
-		t.Fatalf("stderr = %q, want empty", stderr)
-	}
-	result := decodeResult(t, stdout)
-	if result.Result != "pass" || result.Summary.Units != 1 || result.Summary.Edges != 1 ||
-		result.Summary.InvalidPolicy != 0 || result.Summary.Incomplete != 0 ||
-		result.PolicyHash == "" {
-		t.Fatalf("result = %+v, want a validated capability pass", result)
-	}
-	if result.Findings == nil || len(result.Findings) != 0 {
-		t.Fatalf("findings = %+v, want an empty array", result.Findings)
-	}
-	if strings.Contains(stdout, root) {
-		t.Fatalf("JSON exposed the absolute repository root: %s", stdout)
-	}
-}
-
-func TestConfigCheckTextIsRenderedFromTheSameResult(t *testing.T) {
-	root := containedRepository(t, validManifest)
-	status, stdout, stderr := run(t, "config", "check", root, "--format", "text")
-	if status != 0 {
-		t.Fatalf("status = %d, want 0; stderr=%s stdout=%s", status, stderr, stdout)
-	}
-	if stderr != "" {
-		t.Fatalf("stderr = %q, want empty", stderr)
-	}
-	if !strings.HasPrefix(stdout, "config check: pass\n") ||
-		!strings.Contains(stdout, "config: valado.yaml\n") ||
-		!strings.Contains(stdout, "summary: units=1 edges=1") ||
-		!strings.Contains(stdout, "report:\n") ||
-		!strings.Contains(stdout, "unclassified-source-units: count=0 units=[]") ||
-		!strings.Contains(stdout, "findings: none\n") {
-		t.Fatalf("text output = %s", stdout)
-	}
-	if strings.Contains(stdout, root) {
-		t.Fatalf("text exposed the absolute repository root: %s", stdout)
-	}
-}
-
 type failingWriter struct{}
 
 func (failingWriter) Write([]byte) (int, error) {
 	return 0, errors.New("writer unavailable")
-}
-
-func TestConfigCheckOutputWriteFailureIsSafeStatusTwo(t *testing.T) {
-	root := containedRepository(t, validManifest)
-	var stderr bytes.Buffer
-	status := di.Run(
-		t.Context(),
-		[]string{"config", "check", root, "--format", "json"},
-		failingWriter{},
-		&stderr,
-		testVersion,
-	)
-	if status != 2 {
-		t.Fatalf("status = %d, want 2", status)
-	}
-	if stderr.String() != "valado: output could not be written\n" {
-		t.Fatalf("stderr = %q, want safe output error", stderr.String())
-	}
-	if strings.Contains(stderr.String(), root) {
-		t.Fatalf("stderr exposed the absolute repository root: %s", stderr.String())
-	}
 }
 
 const checkPassManifest = `apiVersion: valado.soulcodex.link/v1alpha1

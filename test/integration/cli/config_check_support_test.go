@@ -26,16 +26,19 @@ limits: {max_findings: 10}
 `
 
 type checkResult struct {
+	APIVersion string `json:"apiVersion"`
+	Kind       string `json:"kind"`
 	Result     string `json:"result"`
 	PolicyHash string `json:"policyHash"`
 	Config     *struct {
 		Path string `json:"path"`
 	} `json:"config"`
 	Summary struct {
-		Units         int `json:"units"`
-		Edges         int `json:"edges"`
-		Incomplete    int `json:"incomplete"`
-		InvalidPolicy int `json:"invalidPolicy"`
+		Units         int  `json:"units"`
+		Edges         int  `json:"edges"`
+		Incomplete    int  `json:"incomplete"`
+		InvalidPolicy int  `json:"invalidPolicy"`
+		Truncated     bool `json:"truncated"`
 	} `json:"summary"`
 	Findings []struct {
 		Code     string `json:"code"`
@@ -53,4 +56,29 @@ func decodeResult(t *testing.T, output string) checkResult {
 		t.Fatalf("decode JSON result: %v\n%s", err, output)
 	}
 	return result
+}
+
+type decodedReport struct {
+	Components []struct {
+		Name         string `json:"name"`
+		Kind         string `json:"kind"`
+		SourceUnits  int    `json:"sourceUnits"`
+		SelectedRule string `json:"selectedRule"`
+	} `json:"components"`
+	Contexts struct {
+		Mode     string   `json:"mode"`
+		Inferred []string `json:"inferred"`
+		Observed []string `json:"observed"`
+	} `json:"contexts"`
+}
+
+func decodeReport(t *testing.T, output string) decodedReport {
+	t.Helper()
+	var envelope struct {
+		Report decodedReport `json:"report"`
+	}
+	if err := json.Unmarshal([]byte(output), &envelope); err != nil {
+		t.Fatalf("decode JSON report: %v\n%s", err, output)
+	}
+	return envelope.Report
 }
