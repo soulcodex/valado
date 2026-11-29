@@ -33,7 +33,8 @@ includes a Go adapter, which analyzes direct imports in the selected local Go
 build context without network resolution. It does not analyze transitive
 dependencies.
 
-The Go adapter requires a local Go toolchain and a root `go.mod` or `go.work`.
+The Go adapter requires a local Go toolchain. A nonempty repository also needs
+a root `go.mod` or `go.work`; an empty repository is accepted without one.
 Dependencies must already be present locally because analysis does not download
 modules.
 
@@ -108,7 +109,7 @@ guides.
 
 ## Development
 
-Run `go vet ./...` and `go test ./...`; concurrency changes also require
+Run `go vet ./...` and `go test ./...`. Concurrency changes also require
 `go test -race ./...`. Markdown changes must pass `rumdl check .` and
 `rumdl fmt --check .`. See [Go style and guides](docs/dev/CODE_STYLE_AND_GUIDES.md)
 and the [CI and release process](docs/dev/CI_AND_RELEASE.md).
