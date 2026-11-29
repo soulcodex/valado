@@ -1,0 +1,93 @@
+package analysis
+
+import "github.com/soulcodex/valado/internal/domain/policy"
+
+// EdgeVerdict is the evaluator's typed decision for one verified direct
+// dependency edge.
+type EdgeVerdict uint8
+
+const (
+	EdgeAllowed EdgeVerdict = iota + 1
+	EdgeDenied
+	EdgeUnclassifiedTarget
+)
+
+func (v EdgeVerdict) String() string {
+	switch v {
+	case EdgeAllowed:
+		return "allowed"
+	case EdgeDenied:
+		return "denied"
+	case EdgeUnclassifiedTarget:
+		return "unclassified-target"
+	default:
+		return "unknown"
+	}
+}
+
+// EdgeDecision carries the verdict and the policy facts used to reach it.
+// Callers that only need the verdict may use EdgeVerdict, while explainability
+// evidence reads the same decision without re-evaluating policy.
+type EdgeDecision struct {
+	verdict        EdgeVerdict
+	matchedTargets []policy.ComponentName
+	capability     *policy.Capability
+	exception      *policy.Exception
+}
+
+func (d EdgeDecision) Verdict() EdgeVerdict { return d.verdict }
+
+// MatchedTargets returns the declared path components that classified a project
+// target, or the exact-import component that classified an external
+// dependency, in canonical component-name order.
+func (d EdgeDecision) MatchedTargets() []policy.ComponentName {
+	return append([]policy.ComponentName(nil), d.matchedTargets...)
+}
+
+// Capability returns the first capability, in canonical name order, whose
+// package governed this edge. Its presence distinguishes capability evaluation
+// from ordinary permission evaluation.
+func (d EdgeDecision) Capability() (policy.Capability, bool) {
+	if d.capability == nil {
+		return policy.Capability{}, false
+	}
+	return *d.capability, true
+}
+
+// Exception returns the active exact exception that allowed the edge.
+func (d EdgeDecision) Exception() (policy.Exception, bool) {
+	if d.exception == nil {
+		return policy.Exception{}, false
+	}
+	return *d.exception, true
+}
+
+// SourceDecision is the deterministic source-rule selection for one unit.
+type SourceDecision struct {
+	rule       policy.Rule
+	context    policy.ContextValue
+	matched    bool
+	hasContext bool
+	tied       bool
+}
+
+// Rule returns the selected rule when exactly one highest-priority rule
+// matched.
+func (d SourceDecision) Rule() (policy.Rule, bool) {
+	if !d.matched || d.tied {
+		return policy.Rule{}, false
+	}
+	return d.rule, true
+}
+
+// Context returns the value captured by {context} in the winning source
+// component, if any.
+func (d SourceDecision) Context() (policy.ContextValue, bool) {
+	if !d.matched || d.tied || !d.hasContext {
+		return policy.ContextValue{}, false
+	}
+	return d.context, true
+}
+
+// Tied reports that more than one component supplied a top-priority rule.
+func (d SourceDecision) Tied() bool { return d.tied }
