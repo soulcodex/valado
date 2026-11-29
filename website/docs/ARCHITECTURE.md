@@ -14,8 +14,8 @@ support separately. Valado checks declared policy and reports findings. The deve
 architectural decisions, the agent changes code, and repository settings own merge enforcement.
 
 Installation is an explicit exception to copy preservation. Both applications present cURL + Bash
-and Homebrew using the shared installation contract. Staging retains those intended commands while
-the installers are prepared. Production requires anonymous installer and package smoke checks.
+and Homebrew using the shared installation contract. Local previews retain those intended commands
+while the installers are prepared. Production requires anonymous installer and package smoke checks.
 Public task guides assume `valado` is installed on `PATH`, rather than building the CLI from source.
 Do not add Windows instructions until a Windows installation path is supported.
 
@@ -157,35 +157,35 @@ Neither application needs SSR, a database or an Astro server adapter.
 Use generated Worker types and an isolated TypeScript project for that adapter. Browser types must
 not leak into the Worker environment or Worker globals into Astro components. Worker response
 caching is disabled so range requests reach the adapter. The static asset binding retains its
-native caching. Require remote byte-range and Safari playback checks before release. Reassess the
-buffering strategy if the four short clips grow beyond their current size, under 3.5 MB each.
+native caching. Check byte ranges and Safari playback in the local Worker runtime before launch,
+then repeat against production after the approved publication. Reassess the buffering strategy if
+the four short clips grow beyond their current size, under 3.5 MB each.
 
-`shared/site.ts` selects local development, local built preview, staging or production origins at
-build time. Both applications consume the same target for canonical URLs and cross-site links. The
-build integration in `shared/hosting.ts` emits Cloudflare headers. Staging adds `noindex, nofollow`,
-blocks robots, and uses separate Workers with no custom-domain routes. It is publicly reachable and
-unlisted, not private. Production builds must not inherit those indexing restrictions. Build for the
-same explicit target used at deployment.
+`shared/site.ts` selects local development, local built preview or production origins at build time.
+Both applications consume the same target for canonical URLs and cross-site links. The build
+integration in `shared/hosting.ts` emits Cloudflare headers. Local builds add `noindex, nofollow`
+and block robots. Production builds must not inherit those indexing restrictions. Build for the same
+explicit target used at deployment.
 
 `main` is the source of truth for both websites. Cloudflare Workers Builds connects each production
 Worker to that branch and owns automatic builds and deployment. Both build roots are `website/`,
 where the pinned Node version, pnpm version and workspace lockfile live. Each Worker invokes its
 own build-and-HTML-validation command, then the pinned Wrangler production deploy command.
-No GitHub Actions deployment workflow or mandatory staging-promotion stage is needed. Website
+There is no staging environment or GitHub Actions deployment workflow. Website
 deployment is independent of library release tags and version alignment.
 
 After first activation, merging to `main` is the release decision. Record the exact commit shown
 in each Cloudflare build and its resulting deployment ID. Initially every push to `main` builds
 both Workers without watch-path filters. This includes shared files and documentation inputs
-outside `website/`. Branch previews stay disabled unless separately configured. Staging remains
-available for optional checks, with explicit staging origins and no production routes.
+outside `website/`. Review changes in local previews. Staging Workers and remote branch previews
+are not part of this workflow. Adding another remote environment requires an explicit decision.
 
 Local validation stays proportionate to the change. Shared changes validate both consumers.
 Store credentials in Cloudflare's integration settings, outside source. The exact dashboard
 settings and activation sequence are in [operations](OPERATIONS.md#workers-builds-setup).
 
-A packaging dry run proves neither DNS nor remote serving. Use local previews and optional staging
-before launch, then verify HTTP/media behavior and certificates for both production hostnames after
+A packaging dry run proves neither DNS nor remote serving. Use local previews before launch,
+then verify HTTP/media behavior and certificates for both production hostnames after
 the first approved publication. Keep a documented recovery path and retain the current live site
 until the replacement is verified. Releasing a known-good build restores site files/configuration.
 Any future external data needs its own recovery contract. CLI changes require their own reviewed

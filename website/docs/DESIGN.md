@@ -211,7 +211,7 @@ FAQs, arbitrary word counts, or repeated terms to chase a search score.
 | URLs and navigation | Keep stable descriptive paths, working fragments, ordinary crawlable links, meaningful anchors, and locale-preserving cross-site CTAs. No orphaned launch pages. Use breadcrumbs where they reflect the documentation hierarchy. Do not split the approved one-page story into artificial keyword routes. |
 | Status and redirects | Indexable pages return `200`. Unknown routes return real `404`. Use direct permanent redirects for intentionally moved public URLs. Avoid loops, chains, soft 404s, and redirecting every missing page to the homepage. Keep HTTPS, hostname, and trailing-slash policies consistent. |
 | Canonical and locale URLs | Use the verified production hostname and a self-canonical per localized page. Link actual EN/ES counterparts reciprocally, including self-references and English `x-default`. Do not canonicalize Spanish to English or advertise missing/redirected translations. |
-| Robots and sitemaps | Production content must not inherit staging `noindex` or accidental crawl blocks. Generate hostname-specific sitemaps from actual canonical, indexable routes. Exclude redirects, 404s, search/filter pages, internal guidance, drafts, and fragment-only sections. Keep modification dates truthful and make the sitemap discoverable. Robots rules and `noindex` are not access controls. |
+| Robots and sitemaps | Production content must not inherit local-preview `noindex` or accidental crawl blocks. Generate hostname-specific sitemaps from actual canonical, indexable routes. Exclude redirects, 404s, search/filter pages, internal guidance, drafts, and fragment-only sections. Keep modification dates truthful and make the sitemap discoverable. Robots rules and `noindex` are not access controls. |
 | Structured data | Add JSON-LD only for a suitable page/entity with verified, visible facts. Validate syntax, vocabulary, and any applicable search-feature rules. Do not invent ratings, prices, releases, author credentials, or organization facts, and do not promise rich-result eligibility. |
 | Images and video | Preserve canonical artwork and decoded delivery fidelity. Reserve dimensions/aspect ratios, use suitable responsive image sizes, and keep meaningful text outside images. Do not lazy-load the principal above-the-fold image or eagerly download every video. Use truthful media metadata and contextual captions/transcripts. |
 | Performance | Hydrate only required islands, minimize blocking work, load fonts deliberately, preserve stable layout, and coordinate/pause media. Measure representative marketing and documentation pages in both locales with repeatable mobile/desktop lab settings. Record asset/JS budgets from the proven implementation and investigate regressions against them. |
@@ -222,12 +222,12 @@ and scripted interactions help find regressions. They do not prove field INP or 
 Core Web Vitals pass. Record the environment and distinguish measured results from targets or
 unavailable data. Do not make an unavailable field dataset a pre-launch requirement.
 
-Validate all emitted public routes for metadata, links, locale relationships, and indexing
-policy. Inspect representative templates and changed interactive regions with maintained HTML,
-accessibility, and performance tools plus manual review. Check remote HTTP responses after
-staging. Source configuration alone does not prove the deployed behavior. Search Console URL
-inspection, indexing, sitemap, and field-performance follow-up belong after deployment when
-authorized account access exists. Crawlability, valid markup, and high audit scores do not
+Validate all emitted public routes for metadata, links, locale relationships, and indexing policy.
+Inspect representative templates and changed interactive regions with maintained HTML,
+accessibility, and performance tools plus manual review. Check remote HTTP responses after the
+approved production launch. Source configuration alone does not prove deployed behavior. Search
+Console URL inspection, indexing, sitemap, and field-performance follow-up belong after deployment
+when authorized account access exists. Crawlability, valid markup, and high audit scores do not
 guarantee indexing, rankings, or rich results.
 
 ## Spanish language and review
@@ -272,10 +272,10 @@ methods must preserve terminal height and the positions of its controls and foll
 Size from the tallest method at the current width rather than a fixed pixel height per language.
 
 Both applications show cURL + Bash and Homebrew from one shared method contract. The user explicitly
-requested this intended installation experience in staging while installer publication is pending.
-Do not substitute source-building instructions or remove the section because a release is pending.
-Record unavailable artifacts as a production release blocker. Never report installer smoke checks
-as passed without executing them against publicly reachable artifacts.
+requested this intended installation experience in local previews while installer publication is
+pending. Do not substitute source-building instructions or remove the section because a release is
+pending. Record unavailable artifacts as a production release blocker. Never report installer smoke
+checks as passed without executing them against publicly reachable artifacts.
 
 Translate explanations, controls and feedback. Keep executable syntax literal and copied commands
 on one valid shell line even when they wrap visually. Public task guides assume the `valado`

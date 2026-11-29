@@ -25,12 +25,11 @@ Same-site navigation uses relative paths. External repository and installer URLs
 | --- | --- | --- | --- |
 | `pnpm dev` and `pnpm dev:docs` | Local development | `4321` | `4331` |
 | `pnpm build` | Local built preview | `4322` | `4332` |
-| `pnpm build:staging` | Staging origins | — | — |
 | `pnpm build:production` | Production origins | — | — |
 
-`WEBSITE_DEPLOYMENT_TARGET` selects `development`, `local`, `staging` or `production`. Invalid
+`WEBSITE_DEPLOYMENT_TARGET` selects `development`, `local` or `production`. Invalid
 values stop the build. Only production is indexable. Preview serves the URLs embedded by the build,
-so run `pnpm build` before local preview instead of reusing a staging or production artifact. The
+so run `pnpm build` before local preview instead of reusing a production artifact. The
 existing `cloudflare:check` explicitly builds for production before packaging. Neither command
 publishes.
 
@@ -74,24 +73,26 @@ Blob and return its requested slice with `206`, `Accept-Ranges` and `Content-Ran
 approved clips are under 3.5 MB each. Reassess buffering and hosting before introducing larger
 media. Existing pages and media URLs stay the same. No separate storage resource is required.
 
-Unsatisfiable ranges return `416`. Malformed or multiple ranges receive the full response.
-A matching strong ETag in `If-Range` permits slicing. Other validators receive the full response.
+Unsatisfiable ranges return `416`. Malformed or multiple ranges receive the full response. A
+matching strong ETag in `If-Range` permits slicing. Other validators receive the full response.
 `HEAD` keeps normal asset semantics. The browser revalidates video responses. Worker response
-caching is disabled so every range reaches the adapter. Static Assets retains its native cache.
-The deployed native Workers Caching configuration returned full `200` responses during staging
+caching is disabled so every range reaches the adapter. Static Assets retains its native cache. The
+deployed native Workers Caching configuration returned full `200` responses during earlier remote
 verification, so it is not the implementation's range-serving mechanism.
 
-Video traffic uses Worker request pricing. Staging and production declare the `ASSETS` binding
-explicitly. `cloudflare:types` generates binding/runtime types, then an isolated TypeScript check
-validates the handler. Verify first and repeated ranges, interior/suffix requests, validators,
-full-file bytes, seeking and native Safari playback on a remote preview before release.
+Video traffic uses Worker request pricing. Local development and production declare the `ASSETS`
+binding explicitly. `cloudflare:types` generates binding/runtime types, then an isolated TypeScript
+check validates the handler. Verify first and repeated ranges, interior/suffix requests, validators,
+full-file bytes, seeking and native Safari playback in the local Worker runtime before launch.
+Repeat against production after the approved publication.
 
 ## Workers Builds setup
 
 The normal release flow is `main` -> Cloudflare build and validation -> production. Connect
 `soulcodex/valado` to both production Workers. A merge to `main` is the release decision after
-initial activation. No custom GitHub Actions deployment pipeline, release tag or staging-promotion
-workflow is required. Library release automation and version alignment keep their existing owners.
+initial activation. There is no staging environment, staging-promotion workflow or custom GitHub
+Actions deployment pipeline. Library release automation and version alignment keep their existing
+owners.
 
 ### Shared dashboard settings
 
@@ -131,7 +132,7 @@ install before that explicit command. Install scripts remain limited by `pnpm-wo
 
 The `production` Wrangler environment must appear in each deploy command. The default Wrangler
 configuration has a local Worker name and no routes. Do not use the dashboard's default deploy
-command or let a local/staging build supply production HTML.
+command or let a local build supply production HTML.
 
 Workers Builds settings live in Cloudflare, not in Wrangler's `build` field. The commands they
 invoke live in the repository. When a command changes, reconcile its dashboard setting with this
@@ -183,37 +184,15 @@ input build. Use the Astro previews for cross-site local navigation on ports 432
 The workspace permits install scripts only for the reviewed pinned esbuild and workerd versions.
 Review their scripts and update those version approvals when updating the corresponding tools.
 
-## Optional remote staging
+## Review before production
 
-Staging is available for optional remote checks. It is not a required promotion step for each merge
-to `main`. The approved staging audience is public and unlisted. Both sites exclude indexing with a
-`noindex, nofollow` response header, page metadata and disallowing robots. This is not sign-in
-protection. The staging environments have no custom-domain routes and cannot reconcile production
-DNS through their deployment configuration.
+Review changes through local Astro previews and the local Wrangler runtime above. No staging
+Workers, staging build targets or remote branch previews are maintained. Adding another remote
+environment requires an explicit decision.
 
-| Application | Staging Worker | Staging origin |
-| --- | --- | --- |
-| Marketing | `valado-public-staging` | `https://valado-public-staging.robertojosegn55.workers.dev/` |
-| Documentation | `valado-documentation-staging` | `https://valado-documentation-staging.robertojosegn55.workers.dev/` |
-
-After confirming the account and authorization, run from `website/`:
-
-```sh
-pnpm cloudflare:check:staging
-pnpm exec wrangler deploy --config public/wrangler.jsonc --env staging
-pnpm exec wrangler deploy --config documentation/wrangler.jsonc --env staging
-```
-
-The first command builds with `WEBSITE_DEPLOYMENT_TARGET=staging`, validates HTML and dry-runs both
-staging configurations. The next commands upload and activate those builds. Staging origins,
-canonicals, locale alternatives and cross-site links are selected together by `shared/site.ts`.
-`shared/hosting.ts` emits `_headers` after each build. Check both target and emitted artifacts
-before uploading. Do not deploy a production build to staging or a staging build to production.
-
-Verify remote HTTPS, noindex headers, robots, sitemaps, unknown-route status, cross-site links,
-installation tabs, Pagefind search and video delivery. Record deployed version IDs and evidence.
-Installer endpoints and Homebrew publication are separate release checks. Their intended commands
-remain in staging so the approved onboarding can be reviewed before the CLI release.
+Local previews retain the intended installation experience while public artifacts are prepared.
+Anonymous installer and Homebrew smoke checks remain production launch gates. A local build or
+preview does not prove remote serving, public installer availability, DNS or certificate coverage.
 
 ## Production bootstrap and recovery
 
@@ -234,7 +213,7 @@ pnpm exec wrangler deploy --config documentation/wrangler.jsonc --env production
 
 These commands upload and activate each build and reconcile its Custom Domain. Do not run them
 during preparation. Rebuild with `pnpm cloudflare:check` immediately before manual production
-packaging to restore production origins and remove staging indexing restrictions. Do not reuse
+packaging to select production origins and remove local-preview indexing restrictions. Do not reuse
 the production environment for a shared preview.
 
 Record each deployed version ID and retain the corresponding static build and committed
@@ -258,10 +237,9 @@ Keep the approved cURL + Bash and Homebrew experience. Missing public installer 
 production rather than triggering another onboarding redesign. Website work does not authorize
 publishing the CLI, implementing its installer or creating a Homebrew tap.
 
-Use local previews and optional staging to check real statuses, unknown-route 404s, robots/sitemaps,
-canonical hosts, media, search, locale counterparts and certificates before first launch. Prevent
-staging indexing controls from reaching production. Agree on the preview audience before making
-a remote preview accessible.
+Use local previews to check statuses, unknown-route 404s, robots/sitemaps, canonical hosts, media,
+search and locale counterparts before first launch. Prevent local-preview indexing controls from
+reaching production. Verify remote HTTP behavior and certificates after the approved launch.
 
 Retain a known-good deployment and verify the recovery path before cutover. For ongoing work,
 review and validate affected changes before merging. Cloudflare independently runs each site's

@@ -29,7 +29,7 @@ Website guidance does not replace the CLI's architecture or Go contributor rules
   meaning and natural language, then inspect it in the rendered layout.
 - Preserve English copy except for authorized installation updates, verified product-alignment
   corrections, and necessary locale-control or destination changes. Review corresponding EN/ES
-  changes together. Keep cURL + Bash and Homebrew onboarding in both staging applications.
+  changes together. Keep cURL + Bash and Homebrew onboarding in both local application previews.
   Production requires verified public installers. Guides assume `valado` is installed on `PATH`.
 - Use mobile-first, component-owned CSS and shared brand tokens. Preserve the floating-sticker
   hero and unobstructed mascot face at all widths and in both languages.
@@ -41,9 +41,9 @@ Website guidance does not replace the CLI's architecture or Go contributor rules
 - Production deployment uses pinned stable Wrangler with Workers Static Assets. A switch to `cf`
   requires a separate evidence-based decision. Do not create both toolchains' configurations.
 - Cloudflare Workers Builds owns automatic website deployment from `main`. Merging is the ongoing
-  release decision after initial activation. Do not add a GitHub Actions deployment pipeline or a
-  required staging-promotion step. Preparing settings does not authorize the first production
-  deploy.
+  release decision after initial activation. Review changes through local previews. Do not add
+  staging Workers, remote branch previews or a GitHub Actions deployment pipeline. Preparing
+  settings does not authorize the first production deploy.
 - `website/docs/` contains internal agent guidance for both applications. Public product
   documentation belongs to the separate `website/documentation/` application. Repository
   contributor guides stay under root `docs/dev/`. Do not move or publish them as website content.

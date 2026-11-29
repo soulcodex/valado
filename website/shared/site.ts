@@ -22,14 +22,6 @@ const environments = {
     },
     indexable: true,
   },
-  staging: {
-    origins: {
-      marketing: 'https://valado-public-staging.robertojosegn55.workers.dev',
-      documentation:
-        'https://valado-documentation-staging.robertojosegn55.workers.dev',
-    },
-    indexable: false,
-  },
 } as const;
 type DeploymentTarget = keyof typeof environments;
 const defaultDeploymentTarget: DeploymentTarget = 'local';

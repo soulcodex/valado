@@ -19,19 +19,6 @@
     "traces": { "enabled": true },
   },
   "env": {
-    "staging": {
-      "name": "valado-public-staging",
-      "workers_dev": true,
-      "preview_urls": false,
-      "routes": [],
-      "assets": {
-        "directory": "./dist",
-        "binding": "ASSETS",
-        "run_worker_first": ["/videos/*"],
-        "html_handling": "force-trailing-slash",
-        "not_found_handling": "404-page",
-      },
-    },
     "production": {
       "name": "valado-public",
       "assets": {

@@ -44,8 +44,8 @@ Build output and Pagefind indexes stay ignored. Search works in the built previe
 Both application builds run ESLint with zero warnings and check shared TypeScript before Astro.
 The shared ESLint configuration enforces the 300-line authored source limit. Use
 `pnpm --filter @valado/documentation lint` for documentation and shared source only.
-`pnpm build` selects local built-preview links. `pnpm build:staging` and `pnpm build:production`
-select their remote origins through `shared/site.ts`. Preview does not rewrite an existing build's
+`pnpm build` selects local built-preview links. `pnpm build:production` selects production origins
+through `shared/site.ts`. Preview does not rewrite an existing build's
 links. See [environment selection](OPERATIONS.md#deployment-contract).
 Cloudflare Workers Builds uses `pnpm cloudflare:build:docs` from the website workspace and deploys
 on pushes to `main` after initial activation. The build command does not publish. Follow the
@@ -71,10 +71,10 @@ source, dependencies and Go tooling were not changed for the website migration.
 
 Installation offers cURL + Bash and Homebrew through the shared installation component and method
 contract. Task guides assume `valado` is installed on `PATH` and confirm it with `valado --version`.
-The version flag is an owner-approved contract being implemented separately. Verify it against
-the released CLI before production without adding its implementation to website work.
-The repository fixture is optional worked-example material, not the default installation path.
-Preserve intended commands in staging. Public artifact and installer smoke checks gate production.
+The version flag is an owner-approved contract being implemented separately. Verify it against the
+released CLI before production without adding its implementation to website work. The repository
+fixture is optional worked-example material, not the default installation path. Preserve intended
+commands in local previews. Public artifact and installer smoke checks gate production.
 
 The optional agent-skill guide uses the shared command contract and copy component. Its EN/ES pages
 explain website onboarding and link to existing policy and workflow guides. Skill structure,

@@ -113,11 +113,11 @@ positioning or generic card replacements are not a responsiveness strategy.
 ## Installation and localization checks
 
 Keep cURL + Bash and Homebrew commands in `shared/installation.ts`. The shared installation panel
-has real consumers in both applications. Translate explanations, controls and feedback while
-keeping executable syntax literal. Preserve this intended onboarding in staging. Require public
-artifacts and anonymous smoke-check evidence before production, without claiming staging proves
-installer availability. Public guides use the installed `valado` command on `PATH`.
-Do not implement installers, release the library, or add Windows commands during website work.
+has real consumers in both applications. Translate explanations, controls and feedback while keeping
+executable syntax literal. Preserve this intended onboarding in local previews. Require public
+artifacts and anonymous smoke-check evidence before production, without claiming a local preview
+proves installer availability. Public guides use the installed `valado` command on `PATH`. Do not
+implement installers, release the library, or add Windows commands during website work.
 
 Preserve English copy outside the authorized exceptions. For each Spanish page/message:
 

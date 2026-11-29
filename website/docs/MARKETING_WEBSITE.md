@@ -20,8 +20,8 @@ pnpm format:check
 pnpm --filter @valado/public preview --port 4322
 ```
 
-`pnpm build` prepares local links for the built previews. Use `pnpm build:staging` or
-`pnpm build:production` for remote targets. Website origins are owned by `shared/site.ts`.
+`pnpm build` prepares local links for the built previews. Use `pnpm build:production` for
+production origins. Website origins are owned by `shared/site.ts`.
 See [environment selection](OPERATIONS.md#deployment-contract) before packaging a deployment.
 Cloudflare Workers Builds uses `pnpm cloudflare:build:marketing` from the website workspace and
 deploys the production Worker on pushes to `main` after initial activation. The build command
@@ -98,13 +98,13 @@ new language is reviewed because its catalog shape passes the build.
 
 `layouts/Page.astro` owns the marketing document head. The configured site URL owns production
 canonicals. Language alternatives and the sitemap derive from registered routes. Error pages have
-`noindex` and no misleading homepage canonical. Development and staging output are also `noindex`.
-The staging audience and commands are documented in
-[operations](OPERATIONS.md#optional-remote-staging).
+`noindex` and no misleading homepage canonical. Development and local-preview output are also
+`noindex`. The local review and production workflow is documented in
+[operations](OPERATIONS.md#deployment-contract).
 
 `content/site.ts` owns documentation destinations by page identity. These paths correspond to the
 documentation application. Verify the deployed destinations, source visibility and installer
-availability before production. Intended cURL + Bash and Homebrew commands remain in staging.
+availability before production. Intended cURL + Bash and Homebrew commands remain in local previews.
 
 The [mandatory design gate](DESIGN.md#mandatory-change-gate) applies to every public change.
 Validate emitted HTML and inspect real browser behavior. Static validators do not prove remote
