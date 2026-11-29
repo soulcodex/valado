@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import glob
 import hashlib
 import os
 import re
@@ -18,7 +17,7 @@ from test_release_support import PUBLIC_KEY
 
 GPG_FINGERPRINT_FIELD_INDEX = 9
 
-INSTALLER_GPG_TEMP_GLOB = "/tmp/valado-gpg.*"  # noqa: S108 - install.sh path; TMPDIR differs
+INSTALLER_GPG_TEMP_DIR = Path("/tmp")  # noqa: S108 - install.sh uses this path
 
 FAKE_GPG = """\
 #!/usr/bin/env python3
@@ -252,7 +251,7 @@ class SignatureInstallTests(InstallerTestSupport):
 
     def test_valid_strict_signature_with_disposable_anchor(self) -> None:
         script = self.prepare_signed_release(key=self.first_key)
-        existing_gpg_homes = set(glob.glob(INSTALLER_GPG_TEMP_GLOB))
+        existing_gpg_homes = set(INSTALLER_GPG_TEMP_DIR.glob("valado-gpg.*"))
         result = self.run_install(
             "--version",
             self.default_version,
@@ -260,7 +259,9 @@ class SignatureInstallTests(InstallerTestSupport):
             script=script,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(set(glob.glob(INSTALLER_GPG_TEMP_GLOB)) - existing_gpg_homes, set())
+        self.assertEqual(
+            set(INSTALLER_GPG_TEMP_DIR.glob("valado-gpg.*")) - existing_gpg_homes, set()
+        )
         self.assertEqual(
             self.destination().read_bytes(),
             f"binary:{self.default_version}:darwin_arm64\n".encode(),
@@ -287,7 +288,7 @@ class SignatureInstallTests(InstallerTestSupport):
         script = self.prepare_signed_release(key=self.first_key)
         with (self.fixtures / "SHA256SUMS").open("a", encoding="utf-8") as manifest:
             manifest.write("tampered\n")
-        existing_gpg_homes = set(glob.glob(INSTALLER_GPG_TEMP_GLOB))
+        existing_gpg_homes = set(INSTALLER_GPG_TEMP_DIR.glob("valado-gpg.*"))
         result = self.run_install(
             "--version",
             self.default_version,
@@ -295,7 +296,9 @@ class SignatureInstallTests(InstallerTestSupport):
             script=script,
         )
         self.assert_failed(result, "GPG")
-        self.assertEqual(set(glob.glob(INSTALLER_GPG_TEMP_GLOB)) - existing_gpg_homes, set())
+        self.assertEqual(
+            set(INSTALLER_GPG_TEMP_DIR.glob("valado-gpg.*")) - existing_gpg_homes, set()
+        )
         self.assertNotIn(
             self.archive_name(self.default_version, "darwin_arm64"),
             "\n".join(self.curl_lines()),
