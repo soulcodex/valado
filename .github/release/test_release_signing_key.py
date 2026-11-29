@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 from test_release_support import (
-    PUBLIC_KEY,
     GPG_KEY_LISTING_WITHOUT_SUBKEY,
+    PUBLIC_KEY,
     ReleaseVerificationTest,
 )
 
