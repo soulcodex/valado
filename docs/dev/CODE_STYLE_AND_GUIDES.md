@@ -48,6 +48,15 @@ These rules are specific to Valado. Use ordinary Go style for everything they do
 - A test MUST be changed only when its contract changes or is retired, and only after replacement
   evidence proves the new contract. Do not update goldens blindly or keep obsolete assertions green.
 
+## File size
+
+Go source and test files MUST stay at or below 300 physical lines, including comments and blank
+lines. `revive`'s `file-length-limit` rule enforces this through `golangci-lint`. The gate is
+provisional while existing oversized files are split: `.golangci.yml` lists exact temporary
+exceptions for files that were already over the limit, and each exception suppresses only
+`file-length-limit`. Remove an exception when its file is split; do not add one for new or growing
+files.
+
 ## Required checks
 
 Once Go code exists, a functional slice MUST pass its focused package tests, a zero-output
