@@ -371,9 +371,11 @@ python3 .github/release/verify.py snapshot --bundle ./snapshot-bundle
 ```
 
 The verifier behavior tests use controlled `gh` responses and GPG status output
-plus the real public key. They do not contact GitHub, create signatures, or
-read secrets. The archive fixtures call `go list` for `golang.org/x/mod`, so Go
-`1.27.4`, Python 3.12, and a downloaded module cache are prerequisites:
+plus the real public key. They do not contact GitHub or read production
+credentials, but they create disposable GPG signing keys and signatures locally;
+no published signatures are produced. The archive fixtures call `go list` for
+`golang.org/x/mod`, so Go `1.27.4`, Python 3.12, and a downloaded module cache
+are prerequisites:
 
 ```sh
 go mod download

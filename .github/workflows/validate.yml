@@ -128,6 +128,27 @@ jobs:
           uvx --from pymaxlines==0.7.0 pymaxlines --version > "$RUNNER_TEMP/pymaxlines-version.txt"
           test "$(cat "$RUNNER_TEMP/pymaxlines-version.txt")" = "pymaxlines 0.7.0"
           test "$(go env GOVERSION)" = "go1.27.4"
+          command -v gpg
+          gpg --version >/dev/null
+
+      - name: Verify Python discovery
+        run: |
+          uvx --from ruff==0.17.6 ruff check --no-cache --config pyproject.toml \
+            --show-files .github/release . > "$RUNNER_TEMP/ruff-files.txt"
+          test -s "$RUNNER_TEMP/ruff-files.txt"
+          grep -q '/\.github/release/' "$RUNNER_TEMP/ruff-files.txt"
+          test "$(sort -u "$RUNNER_TEMP/ruff-files.txt" | wc -l)" -eq \
+            "$(wc -l < "$RUNNER_TEMP/ruff-files.txt")"
+          uvx --from pymaxlines==0.7.0 pymaxlines --config pyproject.toml \
+            --show-sizes .github/release . > "$RUNNER_TEMP/pymaxlines-sizes.txt"
+          test -s "$RUNNER_TEMP/pymaxlines-sizes.txt"
+          grep -q '^\.github/release/' "$RUNNER_TEMP/pymaxlines-sizes.txt"
+          grep -E '^[^ ].*\.py: [0-9]+/[0-9]+ code lines!?$' \
+            "$RUNNER_TEMP/pymaxlines-sizes.txt" \
+            | sed 's/: .*//' > "$RUNNER_TEMP/pymaxlines-files.txt"
+          test -s "$RUNNER_TEMP/pymaxlines-files.txt"
+          test "$(sort -u "$RUNNER_TEMP/pymaxlines-files.txt" | wc -l)" -eq \
+            "$(wc -l < "$RUNNER_TEMP/pymaxlines-files.txt")"
 
       - name: Check Python formatting
         run: >-
