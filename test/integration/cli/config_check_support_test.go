@@ -63,7 +63,13 @@ type decodedExplanation struct {
 		Components []string `json:"components"`
 	} `json:"target"`
 	Decision *struct {
-		Verdict string `json:"verdict"`
+		Verdict    string `json:"verdict"`
+		Capability *struct {
+			Name      string   `json:"name"`
+			Target    string   `json:"target"`
+			Package   string   `json:"package"`
+			Functions []string `json:"functions"`
+		} `json:"capability"`
 	} `json:"decision"`
 }
 
