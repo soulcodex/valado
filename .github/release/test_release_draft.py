@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from release_test_support import (
+from test_release_support import (
     OTHER_SHA,
     RELEASE_ID,
     REPO,

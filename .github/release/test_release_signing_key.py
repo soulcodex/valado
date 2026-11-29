@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from release_test_support import (
+from test_release_support import (
     PUBLIC_KEY,
     SECRET_LISTING_WITHOUT_SUBKEY,
     ReleaseVerificationTest,

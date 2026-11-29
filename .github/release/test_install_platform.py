@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import stat
 
-from installer_test_support import InstallerTestSupport
+from test_installer_support import InstallerTestSupport
 
 
 class InstallPlatformTests(InstallerTestSupport):

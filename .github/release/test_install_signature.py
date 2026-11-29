@@ -12,8 +12,8 @@ import unittest
 from dataclasses import dataclass
 from pathlib import Path
 
-from installer_test_support import INSTALL, REAL_GPG, InstallerTestSupport
-from release_test_support import PUBLIC_KEY
+from test_installer_support import INSTALL, REAL_GPG, InstallerTestSupport
+from test_release_support import PUBLIC_KEY
 
 FAKE_GPG = """\
 #!/usr/bin/env python3

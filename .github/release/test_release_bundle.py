@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from release_test_support import (
+from test_release_support import (
     GO_LICENSE,
     GO_PATENTS,
     PUBLIC_KEY,

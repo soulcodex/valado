@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import cast
 
-from release_test_support import (
+from test_release_support import (
     RELEASE_ID,
     REPO,
     SHA,

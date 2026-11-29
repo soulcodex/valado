@@ -6,7 +6,7 @@ import os
 import shutil
 import unittest
 
-from installer_test_support import BASE_TOOLS, InstallerTestSupport, TarEntry, make_archive
+from test_installer_support import BASE_TOOLS, InstallerTestSupport, TarEntry, make_archive
 
 
 class InstallTests(InstallerTestSupport):
