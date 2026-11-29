@@ -15,10 +15,21 @@ import (
 	"github.com/soulcodex/valado/internal/application/explain"
 	initapp "github.com/soulcodex/valado/internal/application/init"
 	"github.com/soulcodex/valado/internal/application/policydiff"
+	"github.com/soulcodex/valado/internal/pkg/buildversion"
+)
+
+const (
+	buildVersionFailure = "valado: invalid build version\n"
+	compositionFailure  = "valado: command could not be completed\n"
 )
 
 // Run composes the CLI and executes one invocation.
-func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
+func Run(ctx context.Context, args []string, stdout, stderr io.Writer, rawVersion string) int {
+	version, err := buildversion.Parse(rawVersion)
+	if err != nil {
+		writeSafe(stderr, buildVersionFailure)
+		return 2
+	}
 	checker, err := configcheck.New(configcheck.Dependencies{
 		Targets:   target.ConfigResolver{},
 		Manifests: manifest.ConfigCompiler{},
@@ -66,12 +77,17 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		jsonoutput.Renderer{},
 		textoutput.Renderer{},
 		jsonoutput.Renderer{},
+		version,
 	)
 	return command.Execute(ctx, args, stdout, stderr)
 }
 
-func writeCompositionFailure(stderr io.Writer) {
-	if _, err := io.WriteString(stderr, "valado: command could not be completed\n"); err != nil {
+func writeSafe(stderr io.Writer, message string) {
+	if _, err := io.WriteString(stderr, message); err != nil {
 		return
 	}
+}
+
+func writeCompositionFailure(stderr io.Writer) {
+	writeSafe(stderr, compositionFailure)
 }

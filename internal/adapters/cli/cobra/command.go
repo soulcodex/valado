@@ -12,6 +12,7 @@ import (
 	initapp "github.com/soulcodex/valado/internal/application/init"
 	"github.com/soulcodex/valado/internal/application/policydiff"
 	"github.com/soulcodex/valado/internal/application/port"
+	"github.com/soulcodex/valado/internal/pkg/buildversion"
 	"github.com/spf13/cobra"
 )
 
@@ -65,6 +66,7 @@ type Command struct {
 	diffJSON    PolicyDiffRenderer
 	explainText ExplainRenderer
 	explainJSON ExplainRenderer
+	version     buildversion.Version
 	exitCode    int
 }
 
@@ -80,6 +82,7 @@ func New(
 	checkText, checkJSON CheckRenderer,
 	diffText, diffJSON PolicyDiffRenderer,
 	explainText, explainJSON ExplainRenderer,
+	version buildversion.Version,
 ) *Command {
 	return &Command{
 		configCheck: configChecker,
@@ -95,6 +98,7 @@ func New(
 		diffJSON:    diffJSON,
 		explainText: explainText,
 		explainJSON: explainJSON,
+		version:     version,
 	}
 }
 
@@ -103,7 +107,7 @@ func (c *Command) Execute(ctx context.Context, args []string, stdout, stderr io.
 	c.exitCode = exitSuccess
 	root := c.rootCommand()
 	root.SetArgs(args)
-	root.SetOut(stdout)
+	root.SetOut(&outputWriter{writer: stdout})
 	root.SetErr(stderr)
 	if err := root.ExecuteContext(ctx); err != nil {
 		return c.reportError(stderr, err)
@@ -111,10 +115,30 @@ func (c *Command) Execute(ctx context.Context, args []string, stdout, stderr io.
 	return c.exitCode
 }
 
+// Cobra writes version output directly and echoes a failed write, so the first
+// error also suppresses later writes to stdout.
+type outputWriter struct {
+	writer io.Writer
+	err    error
+}
+
+func (w *outputWriter) Write(p []byte) (int, error) {
+	if w.err != nil {
+		return 0, w.err
+	}
+	n, err := w.writer.Write(p)
+	if err != nil {
+		w.err = fmt.Errorf("%w: write output", errOutput)
+		return n, w.err
+	}
+	return n, nil
+}
+
 func (c *Command) rootCommand() *cobra.Command {
 	root := &cobra.Command{
-		Use:   "valado",
-		Short: "Advisory dependency-boundary CLI",
+		Use:     "valado",
+		Short:   "Advisory dependency-boundary CLI",
+		Version: c.version.Display(),
 		Long: "Valado has a language-independent policy core and adapter contract. " +
 			"It compiles a declared dependency policy into an analysis plan and checks direct " +
 			"dependencies against it. This release ships one analysis adapter, the Go adapter, " +

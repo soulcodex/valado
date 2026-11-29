@@ -3,10 +3,44 @@ package main
 import (
 	"context"
 	"os"
+	"runtime/debug"
 
 	"github.com/soulcodex/valado/cmd/di"
 )
 
+// version is injected by GoReleaser for release builds.
+var version string
+
 func main() {
-	os.Exit(di.Run(context.Background(), os.Args[1:], os.Stdout, os.Stderr))
+	info, ok := debug.ReadBuildInfo()
+	os.Exit(di.Run(
+		context.Background(),
+		os.Args[1:],
+		os.Stdout,
+		os.Stderr,
+		buildVersion(version, info, ok),
+	))
+}
+
+func buildVersion(linkerVersion string, info *debug.BuildInfo, ok bool) string {
+	if linkerVersion != "" {
+		return linkerVersion
+	}
+	if !ok || vcsStamped(info) {
+		return ""
+	}
+	if info.Main.Version != "" && info.Main.Version != "(devel)" {
+		return info.Main.Version
+	}
+	return ""
+}
+
+// vcsStamped reports a build from a local working tree rather than a module version.
+func vcsStamped(info *debug.BuildInfo) bool {
+	for _, setting := range info.Settings {
+		if setting.Key == "vcs" {
+			return true
+		}
+	}
+	return false
 }

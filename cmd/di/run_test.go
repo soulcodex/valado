@@ -180,11 +180,13 @@ type decodedReport struct {
 	} `json:"coverage"`
 }
 
+const testVersion = "v0.1.0"
+
 func run(t *testing.T, args ...string) (int, string, string) {
 	t.Helper()
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
-	status := di.Run(t.Context(), args, &stdout, &stderr)
+	status := di.Run(t.Context(), args, &stdout, &stderr, testVersion)
 	return status, stdout.String(), stderr.String()
 }
 
@@ -546,7 +548,7 @@ func TestInitCanceledContextDoesNotCreateFile(t *testing.T) {
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
 
-	status := di.Run(ctx, []string{"init", root}, &stdout, &stderr)
+	status := di.Run(ctx, []string{"init", root}, &stdout, &stderr, testVersion)
 	if status != 2 {
 		t.Fatalf("status = %d, want 2", status)
 	}
@@ -564,7 +566,7 @@ func TestInitCanceledContextDoesNotCreateFile(t *testing.T) {
 func TestInitOutputWriteFailureIsSafeStatusTwo(t *testing.T) {
 	root := t.TempDir()
 	var stderr bytes.Buffer
-	status := di.Run(t.Context(), []string{"init", root}, failingWriter{}, &stderr)
+	status := di.Run(t.Context(), []string{"init", root}, failingWriter{}, &stderr, testVersion)
 	if status != 2 {
 		t.Fatalf("status = %d, want 2", status)
 	}
@@ -888,6 +890,7 @@ func TestConfigCheckOutputWriteFailureIsSafeStatusTwo(t *testing.T) {
 		[]string{"config", "check", root, "--format", "json"},
 		failingWriter{},
 		&stderr,
+		testVersion,
 	)
 	if status != 2 {
 		t.Fatalf("status = %d, want 2", status)
