@@ -276,7 +276,7 @@ A release pull request updates the release-pinned schema URL in exactly these
 locations through the supported generic `extra-files` updater:
 
 - `internal/application/init/init.go`;
-- `cmd/di/run_test.go`;
+- `test/integration/cli/init_test.go`;
 - `examples/go/valado.yaml`;
 - `examples/go/valado-relaxed.yaml`;
 - `docs/dev/ARCHITECTURE.md`;

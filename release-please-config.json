@@ -79,7 +79,7 @@
         },
         {
           "type": "generic",
-          "path": "cmd/di/run_test.go"
+          "path": "test/integration/cli/init_test.go"
         },
         {
           "type": "generic",
