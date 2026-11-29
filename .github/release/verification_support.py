@@ -33,7 +33,7 @@ def run_command(
     environment = dict(os.environ)
     environment["GH_PROMPT_DISABLED"] = "1"
     environment["NO_COLOR"] = "1"
-    process = subprocess.run(
+    process = subprocess.run(  # noqa: S603 - fixed gh/gpg executables; structured argv, no shell
         args,
         check=False,
         capture_output=True,
