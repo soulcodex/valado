@@ -34,7 +34,7 @@ build context without network resolution. It does not analyze transitive
 dependencies.
 
 The Go adapter requires a local Go toolchain. A nonempty repository also needs
-a root `go.mod` or `go.work`; an empty repository is accepted without one.
+a root `go.mod` or `go.work`. An empty repository is accepted without one.
 Dependencies must already be present locally because analysis does not download
 modules.
 
