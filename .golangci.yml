@@ -31,10 +31,6 @@ linters:
         linters:
           - revive
         text: 'file-length-limit'
-      - path: '^internal/adapters/analysis/go/adapter_test\.go$'
-        linters:
-          - revive
-        text: 'file-length-limit'
       - path: '^internal/adapters/manifest/compile\.go$'
         linters:
           - revive
