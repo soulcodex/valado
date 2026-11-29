@@ -16,7 +16,13 @@ from pathlib import Path
 
 from release_bundle import verify_bundle, verify_snapshot
 from release_contract import validate_repo, validate_tag_sha
-from release_github import DRAFT_PHASE, PUBLISHED_PHASE, UPLOADED_PHASE, verify_release_state
+from release_github import (
+    DRAFT_PHASE,
+    PUBLISHED_PHASE,
+    UPLOADED_PHASE,
+    ReleaseIdentity,
+    verify_release_state,
+)
 from release_gpg import verify_signing_key
 from verification_support import VerificationError
 
@@ -93,9 +99,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "draft":
             release_id = verify_release_state(
                 repo,
-                args.tag,
-                args.sha,
-                args.release_id,
+                ReleaseIdentity(args.tag, args.sha, args.release_id),
                 phase=DRAFT_PHASE,
                 digests=None,
             )
@@ -105,9 +109,7 @@ def main(argv: list[str] | None = None) -> int:
         phase = UPLOADED_PHASE if args.command == "uploaded" else PUBLISHED_PHASE
         verify_release_state(
             repo,
-            args.tag,
-            args.sha,
-            args.release_id,
+            ReleaseIdentity(args.tag, args.sha, args.release_id),
             phase=phase,
             digests=digests,
         )

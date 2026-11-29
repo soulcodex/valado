@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+from dataclasses import dataclass
 from typing import Literal, TypeAlias, cast
 
 from release_contract import SHA_PATTERN
@@ -26,6 +27,30 @@ MAX_ANNOTATED_TAG_DEPTH = 10
 MIN_RELEASE_ID = 1
 
 ASSET_DIGEST_PATTERN = re.compile(rf"^{re.escape(ASSET_DIGEST_PREFIX)}([0-9a-f]{{64}})$")
+
+
+@dataclass(frozen=True, slots=True)
+class ReleaseIdentity:
+    """Expected remote release identity for one verification phase."""
+
+    tag: str
+    sha: str
+    release_id: int | None
+
+
+@dataclass(frozen=True, slots=True)
+class PhasePolicy:
+    """Release state and asset rules owned by one verification phase."""
+
+    draft: bool
+    requires_digests: bool
+
+
+PHASE_POLICIES: dict[ReleasePhase, PhasePolicy] = {
+    DRAFT_PHASE: PhasePolicy(draft=True, requires_digests=False),
+    UPLOADED_PHASE: PhasePolicy(draft=True, requires_digests=True),
+    PUBLISHED_PHASE: PhasePolicy(draft=False, requires_digests=True),
+}
 
 
 def gh_json(arguments: list[str]) -> object:
@@ -114,7 +139,7 @@ def verify_tag_commit(repo: str, tag: str, expected_sha: str) -> None:
     fail("release tag object nesting is too deep")
 
 
-def release_identity(release: JsonObject, tag: str, expected_sha: str) -> tuple[int, bool]:
+def read_release_identity(release: JsonObject, tag: str, expected_sha: str) -> tuple[int, bool]:
     release_id = release.get("id")
     if not isinstance(release_id, int) or release_id < MIN_RELEASE_ID:
         fail("release does not have a positive numeric ID")
@@ -137,72 +162,87 @@ def matching_releases(releases: list[object], tag: str, expected_sha: str) -> li
         candidate = cast(JsonObject, release)
         if candidate.get("tag_name") != tag:
             continue
-        release_identity(candidate, tag, expected_sha)
+        read_release_identity(candidate, tag, expected_sha)
         matches.append(candidate)
     return matches
 
 
+def phase_policy(phase: ReleasePhase) -> PhasePolicy:
+    policy = PHASE_POLICIES.get(phase)
+    if policy is None:
+        fail(f"unsupported release phase: {phase}")
+    return policy
+
+
+def select_release(matches: list[JsonObject], policy: PhasePolicy) -> JsonObject:
+    drafts = [release for release in matches if release.get("draft") is True]
+    published = [release for release in matches if release.get("draft") is False]
+    if policy.draft:
+        if len(drafts) != 1:
+            fail("expected exactly one draft release for the tag")
+        if published:
+            fail("a published release already exists for the tag")
+        return drafts[0]
+    if drafts:
+        fail("a draft release still exists for the tag")
+    if len(published) != 1:
+        fail("expected exactly one published release for the tag")
+    return published[0]
+
+
+def verified_release_id(release: JsonObject, identity: ReleaseIdentity, policy: PhasePolicy) -> int:
+    release_id, draft = read_release_identity(release, identity.tag, identity.sha)
+    if identity.release_id is not None and release_id != identity.release_id:
+        fail("release ID does not match the expected retained release ID")
+    if draft != policy.draft:
+        expected = "draft" if policy.draft else "published"
+        fail(f"expected a {expected} release")
+    return release_id
+
+
+def recheck_release_identity(
+    repo: str, release_id: int, identity: ReleaseIdentity, policy: PhasePolicy
+) -> None:
+    refreshed = get_release(repo, release_id)
+    refreshed_id, refreshed_draft = read_release_identity(refreshed, identity.tag, identity.sha)
+    if refreshed_id != release_id:
+        fail("release identity changed during verification")
+    if refreshed_draft != policy.draft:
+        changed_to = "draft" if refreshed_draft else "published"
+        fail(f"release identity changed to {changed_to} during verification")
+
+
+def verify_release_assets(
+    repo: str,
+    release_id: int,
+    policy: PhasePolicy,
+    digests: dict[str, str] | None,
+) -> None:
+    assets = list_assets(repo, release_id)
+    if not policy.requires_digests:
+        if assets:
+            fail("draft release must have no assets before upload")
+        return
+    if digests is None:
+        fail("uploaded and published verification require the local bundle digests")
+    verify_assets(assets, digests)
+
+
 def verify_release_state(
     repo: str,
-    tag: str,
-    sha: str,
-    expected_release_id: int | None,
+    identity: ReleaseIdentity,
     *,
     phase: ReleasePhase,
     digests: dict[str, str] | None,
 ) -> int:
-    releases = list_releases(repo)
-    matches = matching_releases(releases, tag, sha)
-    drafts = [release for release in matches if release.get("draft") is True]
-    published = [release for release in matches if release.get("draft") is False]
-
-    if phase == DRAFT_PHASE:
-        if len(drafts) != 1:
-            fail("expected exactly one draft release for the tag")
-        if published:
-            fail("a published release already exists for the tag")
-    elif phase == UPLOADED_PHASE:
-        if len(drafts) != 1:
-            fail("expected exactly one draft release for the tag")
-        if published:
-            fail("a published release already exists for the tag")
-    elif phase == PUBLISHED_PHASE:
-        if drafts:
-            fail("a draft release still exists for the tag")
-        if len(published) != 1:
-            fail("expected exactly one published release for the tag")
-    else:
-        fail(f"unsupported release phase: {phase}")
-
-    selected = drafts[0] if phase in {DRAFT_PHASE, UPLOADED_PHASE} else published[0]
-    selected_id, selected_draft = release_identity(selected, tag, sha)
-    if expected_release_id is not None and selected_id != expected_release_id:
-        fail("release ID does not match the expected retained release ID")
-    if phase == PUBLISHED_PHASE and selected_draft:
-        fail("expected a published release")
-    if phase in {DRAFT_PHASE, UPLOADED_PHASE} and not selected_draft:
-        fail("expected a draft release")
-
-    refreshed = get_release(repo, selected_id)
-    refreshed_id, refreshed_draft = release_identity(refreshed, tag, sha)
-    if refreshed_id != selected_id:
-        fail("release identity changed during verification")
-    if phase == PUBLISHED_PHASE:
-        if refreshed_draft:
-            fail("release identity changed to draft during verification")
-    elif not refreshed_draft:
-        fail("release identity changed to published during verification")
-
-    assets = list_assets(repo, selected_id)
-    if phase == DRAFT_PHASE:
-        if assets:
-            fail("draft release must have no assets before upload")
-    else:
-        if digests is None:
-            fail("uploaded and published verification require the local bundle digests")
-        verify_assets(assets, digests)
-    verify_tag_commit(repo, tag, sha)
-    return selected_id
+    matches = matching_releases(list_releases(repo), identity.tag, identity.sha)
+    policy = phase_policy(phase)
+    selected = select_release(matches, policy)
+    release_id = verified_release_id(selected, identity, policy)
+    recheck_release_identity(repo, release_id, identity, policy)
+    verify_release_assets(repo, release_id, policy, digests)
+    verify_tag_commit(repo, identity.tag, identity.sha)
+    return release_id
 
 
 def verify_assets(assets: list[object], digests: dict[str, str]) -> None:
