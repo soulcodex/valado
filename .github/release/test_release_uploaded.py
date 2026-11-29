@@ -36,10 +36,10 @@ class UploadedTests(ReleaseVerificationTest):
         bundle = self.make_bundle()
         responses = self.standard_responses(bundle)
         assets = responses[f"repos/{REPO}/releases/{RELEASE_ID}/assets?per_page=100"]
-        assert isinstance(assets, list)
+        self.assertIsInstance(assets, list)
         pages = cast(list[list[dict[str, object]]], assets)
         flat = pages[0]
-        assert isinstance(flat, list)
+        self.assertIsInstance(flat, list)
         responses[f"repos/{REPO}/releases/{RELEASE_ID}/assets?per_page=100"] = [
             flat[:2],
             flat[2:4],
@@ -63,10 +63,10 @@ class UploadedTests(ReleaseVerificationTest):
         bundle = self.make_bundle()
         responses = self.standard_responses(bundle)
         assets = responses[f"repos/{REPO}/releases/{RELEASE_ID}/assets?per_page=100"]
-        assert isinstance(assets, list)
+        self.assertIsInstance(assets, list)
         pages = cast(list[list[dict[str, object]]], assets)
         flat = pages[0]
-        assert isinstance(flat, list)
+        self.assertIsInstance(flat, list)
         pages[0] = flat[:-1]
         self.set_responses(responses)
         result = self.run_verify(
@@ -87,10 +87,10 @@ class UploadedTests(ReleaseVerificationTest):
         bundle = self.make_bundle()
         responses = self.standard_responses(bundle)
         assets = responses[f"repos/{REPO}/releases/{RELEASE_ID}/assets?per_page=100"]
-        assert isinstance(assets, list)
+        self.assertIsInstance(assets, list)
         pages = cast(list[list[dict[str, object]]], assets)
         flat = pages[0]
-        assert isinstance(flat, list)
+        self.assertIsInstance(flat, list)
         flat.append(asset("extra.tar.gz", "0" * 64))
         self.set_responses(responses)
         result = self.run_verify(
@@ -111,10 +111,10 @@ class UploadedTests(ReleaseVerificationTest):
         bundle = self.make_bundle()
         responses = self.standard_responses(bundle)
         assets = responses[f"repos/{REPO}/releases/{RELEASE_ID}/assets?per_page=100"]
-        assert isinstance(assets, list)
+        self.assertIsInstance(assets, list)
         pages = cast(list[list[dict[str, object]]], assets)
         flat = pages[0]
-        assert isinstance(flat, list)
+        self.assertIsInstance(flat, list)
         flat.append(flat[0])
         self.set_responses(responses)
         result = self.run_verify(
@@ -135,10 +135,10 @@ class UploadedTests(ReleaseVerificationTest):
         bundle = self.make_bundle()
         responses = self.standard_responses(bundle)
         assets = responses[f"repos/{REPO}/releases/{RELEASE_ID}/assets?per_page=100"]
-        assert isinstance(assets, list)
+        self.assertIsInstance(assets, list)
         pages = cast(list[list[dict[str, object]]], assets)
         flat = pages[0]
-        assert isinstance(flat, list)
+        self.assertIsInstance(flat, list)
         flat[0]["state"] = "starter"
         self.set_responses(responses)
         result = self.run_verify(
@@ -159,10 +159,10 @@ class UploadedTests(ReleaseVerificationTest):
         bundle = self.make_bundle()
         responses = self.standard_responses(bundle)
         assets = responses[f"repos/{REPO}/releases/{RELEASE_ID}/assets?per_page=100"]
-        assert isinstance(assets, list)
+        self.assertIsInstance(assets, list)
         pages = cast(list[list[dict[str, object]]], assets)
         flat = pages[0]
-        assert isinstance(flat, list)
+        self.assertIsInstance(flat, list)
         flat[0]["digest"] = None
         self.set_responses(responses)
         result = self.run_verify(
@@ -183,10 +183,10 @@ class UploadedTests(ReleaseVerificationTest):
         bundle = self.make_bundle()
         responses = self.standard_responses(bundle)
         assets = responses[f"repos/{REPO}/releases/{RELEASE_ID}/assets?per_page=100"]
-        assert isinstance(assets, list)
+        self.assertIsInstance(assets, list)
         pages = cast(list[list[dict[str, object]]], assets)
         flat = pages[0]
-        assert isinstance(flat, list)
+        self.assertIsInstance(flat, list)
         flat[0]["digest"] = f"sha256:{'0' * 64}"
         self.set_responses(responses)
         result = self.run_verify(
