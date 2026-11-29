@@ -1,0 +1,188 @@
+package cobracli
+
+import (
+	"errors"
+	"fmt"
+	"io"
+
+	"github.com/soulcodex/valado/internal/application/explain"
+	initapp "github.com/soulcodex/valado/internal/application/init"
+	"github.com/soulcodex/valado/internal/application/policydiff"
+	"github.com/soulcodex/valado/internal/application/port"
+	"github.com/spf13/cobra"
+)
+
+func (c *Command) runConfigCheck(command *cobra.Command, args []string) error {
+	format, request, err := commandRequest(command, args)
+	if err != nil {
+		return err
+	}
+	renderer := c.configText
+	if format == "json" {
+		renderer = c.configJSON
+	}
+	result, err := c.configCheck.Check(command.Context(), request)
+	if err != nil {
+		if errors.Is(err, port.ErrInvalidInvocation) {
+			return errInvalidInvocation
+		}
+		return fmt.Errorf("%w: check configuration", errExecution)
+	}
+	if err := renderer.Render(command.OutOrStdout(), result); err != nil {
+		return fmt.Errorf("%w: render configuration result", errOutput)
+	}
+	if result.State().IsNonPass() {
+		c.exitCode = exitNonPass
+	}
+	return nil
+}
+
+func (c *Command) runCheck(command *cobra.Command, args []string) error {
+	format, request, err := commandRequest(command, args)
+	if err != nil {
+		return err
+	}
+	renderer := c.checkText
+	if format == "json" {
+		renderer = c.checkJSON
+	}
+	result, err := c.check.Check(command.Context(), request)
+	if err != nil {
+		if errors.Is(err, port.ErrInvalidInvocation) {
+			return errInvalidInvocation
+		}
+		return fmt.Errorf("%w: check dependencies", errExecution)
+	}
+	if err := renderer.RenderCheck(command.OutOrStdout(), result); err != nil {
+		return fmt.Errorf("%w: render check result", errOutput)
+	}
+	if result.State().IsNonPass() {
+		c.exitCode = exitNonPass
+	}
+	return nil
+}
+
+func (c *Command) runExplain(command *cobra.Command, args []string) error {
+	format, err := command.Flags().GetString("format")
+	if err != nil || (format != "text" && format != "json") {
+		return errInvalidInvocation
+	}
+	configFile, err := command.Flags().GetString("config")
+	if err != nil {
+		return errInvalidInvocation
+	}
+	request := explain.Request{
+		FindingID: args[0],
+		Config:    configFile,
+	}
+	if len(args) == 2 {
+		request.Root = args[1]
+	}
+	renderer := c.explainText
+	if format == "json" {
+		renderer = c.explainJSON
+	}
+	result, err := c.explain.Explain(command.Context(), request)
+	if err != nil {
+		if errors.Is(err, port.ErrInvalidInvocation) {
+			return errInvalidInvocation
+		}
+		return fmt.Errorf("%w: explain finding", errExecution)
+	}
+	if err := renderer.RenderExplain(command.OutOrStdout(), result); err != nil {
+		return fmt.Errorf("%w: render explain result", errOutput)
+	}
+	if result.State().IsNonPass() {
+		c.exitCode = exitNonPass
+	}
+	return nil
+}
+
+func (c *Command) runInit(command *cobra.Command, args []string) error {
+	configFile, err := command.Flags().GetString("config")
+	if err != nil {
+		return errInvalidInvocation
+	}
+	request := initapp.Request{Config: configFile}
+	if len(args) == 1 {
+		request.Root = args[0]
+	}
+	result, err := c.initializer.Run(command.Context(), request)
+	if err != nil {
+		if errors.Is(err, port.ErrInvalidInvocation) {
+			return errInvalidInvocation
+		}
+		return fmt.Errorf("%w: initialize policy", errExecution)
+	}
+	if err := writeInitGuidance(command.OutOrStdout(), result.Config().String()); err != nil {
+		return fmt.Errorf("%w: render init result", errOutput)
+	}
+	return nil
+}
+
+func writeInitGuidance(writer io.Writer, config string) error {
+	_, err := fmt.Fprintf(
+		writer,
+		"created: %s\n\nNext steps:\n"+
+			"  - Declare components and rules in %s.\n"+
+			"  - Run: valado config check\n"+
+			"  - Commands and policy format: https://github.com/soulcodex/valado#readme\n",
+		config,
+		config,
+	)
+	return err
+}
+
+func (c *Command) runPolicyDiff(command *cobra.Command, args []string) error {
+	format, err := command.Flags().GetString("format")
+	if err != nil || (format != "text" && format != "json") {
+		return errInvalidInvocation
+	}
+	baseConfig, err := command.Flags().GetString("base-config")
+	if err != nil {
+		return errInvalidInvocation
+	}
+	candidateConfig, err := command.Flags().GetString("candidate-config")
+	if err != nil {
+		return errInvalidInvocation
+	}
+	renderer := c.diffText
+	if format == "json" {
+		renderer = c.diffJSON
+	}
+	result, err := c.policyDiff.Compare(command.Context(), policydiff.Request{
+		BaseRoot:        args[0],
+		CandidateRoot:   args[1],
+		BaseConfig:      baseConfig,
+		CandidateConfig: candidateConfig,
+	})
+	if err != nil {
+		if errors.Is(err, port.ErrInvalidInvocation) {
+			return errInvalidInvocation
+		}
+		return fmt.Errorf("%w: compare policies", errExecution)
+	}
+	if err := renderer.RenderDiff(command.OutOrStdout(), result); err != nil {
+		return fmt.Errorf("%w: render policy diff result", errOutput)
+	}
+	if result.State().IsNonPass() {
+		c.exitCode = exitNonPass
+	}
+	return nil
+}
+
+func commandRequest(command *cobra.Command, args []string) (string, port.Request, error) {
+	format, err := command.Flags().GetString("format")
+	if err != nil || (format != "text" && format != "json") {
+		return "", port.Request{}, errInvalidInvocation
+	}
+	configFile, err := command.Flags().GetString("config")
+	if err != nil {
+		return "", port.Request{}, errInvalidInvocation
+	}
+	request := port.Request{Config: configFile}
+	if len(args) == 1 {
+		request.Root = args[0]
+	}
+	return format, request, nil
+}
