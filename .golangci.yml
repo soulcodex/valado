@@ -22,12 +22,3 @@ linters:
             - max: 300
               skip-comments: false
               skip-blank-lines: false
-  exclusions:
-    rules:
-      # Temporary M7.1 baseline. Each entry is an exact file that already
-      # exceeds 300 lines and suppresses only revive file-length-limit for it.
-      # Remove entries as the corresponding file is split below the limit.
-      - path: '^internal/domain/policy/plan_test\.go$'
-        linters:
-          - revive
-        text: 'file-length-limit'

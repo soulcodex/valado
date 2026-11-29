@@ -1,0 +1,212 @@
+package policy_test
+
+import (
+	"testing"
+	"time"
+
+	"github.com/soulcodex/valado/internal/domain/policy"
+)
+
+func TestNewPolicyPlanRejectsInvalidSemantics(t *testing.T) {
+	tests := []struct {
+		name   string
+		mutate func(*policy.PolicyPlanInput)
+	}{
+		{
+			name: "duplicate component",
+			mutate: func(input *policy.PolicyPlanInput) {
+				input.Components = append(input.Components, input.Components[0])
+			},
+		},
+		{
+			name: "rule from missing component",
+			mutate: func(input *policy.PolicyPlanInput) {
+				input.Rules[0] = mustRule(t, mustRuleID(t, "domain-is-pure"),
+					mustComponentName(t, "missing"), 20, input.Rules[0].Kind(), input.Rules[0].Allow())
+			},
+		},
+		{
+			name: "top priority tie",
+			mutate: func(input *policy.PolicyPlanInput) {
+				input.Rules = append(input.Rules, mustRule(t, mustRuleID(t, "domain-duplicate"),
+					mustComponentName(t, "domain"), 20, input.Rules[0].Kind(), input.Rules[0].Allow()))
+			},
+		},
+		{
+			name: "capability target missing",
+			mutate: func(input *policy.PolicyPlanInput) {
+				input.Capabilities[0] = mustCapability(t,
+					mustCapabilityName(t, "shared-utilities"), mustComponentName(t, "missing"),
+					"example.com/service/pkg/shared", []string{"IsAlphaNumeric"},
+					"Deterministic value transformations.", "platform-team", "ARCH-123")
+			},
+		},
+		{
+			name: "exception source missing",
+			mutate: func(input *policy.PolicyPlanInput) {
+				input.Exceptions[0] = mustException(t,
+					mustExceptionID(t, "legacy-import"), mustComponentName(t, "missing"),
+					mustDependencyRef(t, "example.com/legacy"), "2027-01-31")
+			},
+		},
+		{
+			name: "duplicate exact import",
+			mutate: func(input *policy.PolicyPlanInput) {
+				exact, err := policy.NewExactImportComponent(mustComponentName(t, "other-import"),
+					mustDependencyRef(t, "example.com/library"))
+				if err != nil {
+					t.Fatalf("NewExactImportComponent: %v", err)
+				}
+				duplicate, err := policy.NewExactImportComponent(mustComponentName(t, "duplicate-import"),
+					mustDependencyRef(t, "example.com/library"))
+				if err != nil {
+					t.Fatalf("NewExactImportComponent: %v", err)
+				}
+				input.Components = append(input.Components, exact, duplicate)
+			},
+		},
+		{
+			name: "authoritative contexts without capture",
+			mutate: func(input *policy.PolicyPlanInput) {
+				app := input.Components[0].Name()
+				domain := input.Components[1].Name()
+				infra := input.Components[2].Name()
+				appComponent, err := policy.NewPathComponent(app, []policy.Selector{mustSelector(t, "internal/app/**")})
+				if err != nil {
+					t.Fatalf("NewPathComponent: %v", err)
+				}
+				domainComponent, err := policy.NewPathComponent(domain, []policy.Selector{mustSelector(t, "internal/domain/**")})
+				if err != nil {
+					t.Fatalf("NewPathComponent: %v", err)
+				}
+				infraComponent, err := policy.NewPathComponent(infra, []policy.Selector{mustSelector(t, "internal/infrastructure/**")})
+				if err != nil {
+					t.Fatalf("NewPathComponent: %v", err)
+				}
+				sharedComponent, err := policy.NewPathComponent(mustComponentName(t, "shared"),
+					[]policy.Selector{mustSelector(t, "pkg/shared/**")})
+				if err != nil {
+					t.Fatalf("NewPathComponent: %v", err)
+				}
+				input.Components = []policy.Component{appComponent, domainComponent, infraComponent, sharedComponent}
+			},
+		},
+		{
+			name: "capability shadowed by broad allow",
+			mutate: func(input *policy.PolicyPlanInput) {
+				app := input.Components[0].Name()
+				domain := input.Components[1].Name()
+				shared := mustComponentName(t, "shared")
+				input.Rules[1] = mustRule(t, mustRuleID(t, "application-depends-inward"), app, 10, policy.RuleKindStandard,
+					mustAllow(t, []policy.TargetRef{
+						policy.NewComponentTargetRef(domain),
+						policy.NewComponentTargetRef(shared),
+					}, []policy.CapabilityName{mustCapabilityName(t, "shared-utilities")}, nil))
+			},
+		},
+		{
+			name: "capability shadowed by wildcard",
+			mutate: func(input *policy.PolicyPlanInput) {
+				app := input.Components[0].Name()
+				input.Rules[1] = mustRule(t, mustRuleID(t, "application-depends-inward"), app, 10,
+					policy.RuleKindComposition,
+					mustAllow(t, []policy.TargetRef{policy.NewAllFirstPartyTargetRef()},
+						[]policy.CapabilityName{mustCapabilityName(t, "shared-utilities")}, nil))
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			input := basePlanInput(t)
+			tt.mutate(&input)
+			if _, err := policy.NewPolicyPlan(input); err == nil {
+				t.Fatal("NewPolicyPlan succeeded")
+			}
+		})
+	}
+}
+
+func TestExceptionExpiryIsInclusiveThroughUTCDate(t *testing.T) {
+	exception := mustException(t, mustExceptionID(t, "legacy-import"),
+		mustComponentName(t, "application"), mustDependencyRef(t, "example.com/legacy"), "2027-01-31")
+
+	if !exception.ActiveAt(time.Date(2027, 1, 31, 23, 59, 59, 0, time.UTC)) {
+		t.Fatal("exception was inactive on its final UTC date")
+	}
+	if exception.ActiveAt(time.Date(2027, 2, 1, 0, 0, 0, 0, time.UTC)) {
+		t.Fatal("exception remained active after its final UTC date")
+	}
+}
+
+func TestRuleKindParsing(t *testing.T) {
+	for _, value := range []string{"standard", "composition", "technical"} {
+		kind, err := policy.ParseRuleKind(value)
+		if err != nil {
+			t.Fatalf("ParseRuleKind(%q): %v", value, err)
+		}
+		if kind.String() != value {
+			t.Fatalf("ParseRuleKind(%q).String() = %q", value, kind)
+		}
+	}
+	if _, err := policy.ParseRuleKind(""); err == nil {
+		t.Fatal("empty rule kind succeeded")
+	}
+	if _, err := policy.ParseRuleKind("compose"); err == nil {
+		t.Fatal("unknown rule kind succeeded")
+	}
+}
+
+func TestWildcardTargetRequiresCompositionOrTechnicalRule(t *testing.T) {
+	allowed := []policy.RuleKind{policy.RuleKindComposition, policy.RuleKindTechnical}
+	t.Run(string(policy.RuleKindStandard), func(t *testing.T) {
+		if _, err := policy.NewPolicyPlan(wildcardPlanInput(t, policy.RuleKindStandard)); err == nil {
+			t.Fatal("policy with a standard wildcard rule succeeded")
+		}
+	})
+	for _, kind := range allowed {
+		t.Run(string(kind), func(t *testing.T) {
+			plan := mustPlan(t, wildcardPlanInput(t, kind))
+			if plan.Hash().IsZero() {
+				t.Fatal("wildcard plan has no policy hash")
+			}
+		})
+	}
+}
+
+func TestFirstPartyComponentsExcludeExactImports(t *testing.T) {
+	plan := mustPlan(t, wildcardPlanInput(t, policy.RuleKindComposition))
+
+	names := make(map[string]bool)
+	for _, component := range plan.Components() {
+		if component.IsExactImport() {
+			continue
+		}
+		names[component.Name().String()] = true
+	}
+	firstParty := plan.FirstPartyComponents()
+	if len(firstParty) != len(names) {
+		t.Fatalf("FirstPartyComponents() = %v, want %d path components", firstParty, len(names))
+	}
+	for _, name := range firstParty {
+		if !names[name.String()] {
+			t.Fatalf("FirstPartyComponents() includes non-first-party %q", name)
+		}
+		if name.String() == "external" {
+			t.Fatal("FirstPartyComponents() includes an exact-import component")
+		}
+	}
+}
+
+func TestContextsAndLimitsRejectInvalidValues(t *testing.T) {
+	if _, err := policy.DeclareContexts(nil); err == nil {
+		t.Fatal("empty declared contexts succeeded")
+	}
+	duplicate := mustContextName(t, "accounts")
+	if _, err := policy.DeclareContexts([]policy.ContextName{duplicate, duplicate}); err == nil {
+		t.Fatal("duplicate declared contexts succeeded")
+	}
+	if _, err := policy.NewLimits(0); err == nil {
+		t.Fatal("zero findings limit succeeded")
+	}
+}
