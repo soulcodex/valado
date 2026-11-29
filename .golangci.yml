@@ -31,10 +31,6 @@ linters:
         linters:
           - revive
         text: 'file-length-limit'
-      - path: '^internal/application/policydiff/result\.go$'
-        linters:
-          - revive
-        text: 'file-length-limit'
       - path: '^internal/domain/analysis/analysis_test\.go$'
         linters:
           - revive
