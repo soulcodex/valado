@@ -22,10 +22,12 @@
        alt="Civil flag of Galicia: white field with a blue diagonal band"
        width="30" height="20">
 </p>
-<!-- markdownlint-enable MD033 -->
 
-[Website](https://valado.soulcodex.link) ·
-[Documentation](https://docs.valado.soulcodex.link)
+<p align="center">
+  <a href="https://valado.soulcodex.link">Website</a> ·
+  <a href="https://docs.valado.soulcodex.link">Documentation</a>
+</p>
+<!-- markdownlint-enable MD033 -->
 
 Valado is an advisory dependency-boundary CLI. A language-independent policy
 core evaluates a declared policy for components and their allowed dependencies.
