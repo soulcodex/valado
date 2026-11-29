@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import unittest
 
 from installer_test_support import BASE_TOOLS, InstallerTestSupport, TarEntry, make_archive
 
