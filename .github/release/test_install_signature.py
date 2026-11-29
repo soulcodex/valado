@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import glob
 import hashlib
 import os
 import re
@@ -16,6 +17,8 @@ from test_installer_support import INSTALL, REAL_GPG, InstallerTestSupport
 from test_release_support import PUBLIC_KEY
 
 GPG_FINGERPRINT_FIELD_INDEX = 9
+
+INSTALLER_GPG_TEMP_GLOB = "/tmp/valado-gpg.*"  # noqa: S108 - install.sh path; TMPDIR differs
 
 FAKE_GPG = """\
 #!/usr/bin/env python3
@@ -54,7 +57,7 @@ def gpg_environment(home: Path) -> dict[str, str]:
 
 
 def run_gpg(home: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
+    return subprocess.run(  # noqa: S603 - local gpg from test PATH; test-owned args
         [
             require_real_gpg(),
             "--homedir",
@@ -106,7 +109,7 @@ def generate_test_key(home: Path, uid: str, *, signing: bool) -> TestKey:
         if result.returncode != 0:
             raise RuntimeError(result.stderr)
     primary, subkey = gpg_fingerprints(home, primary)
-    exported = subprocess.run(
+    exported = subprocess.run(  # noqa: S603 - local gpg; generated key ID, temp home
         [
             require_real_gpg(),
             "--homedir",
@@ -183,7 +186,7 @@ class SignatureInstallTests(InstallerTestSupport):
     def tearDownClass(cls) -> None:
         gpgconf = shutil.which("gpgconf")
         if gpgconf is not None:
-            subprocess.run(
+            subprocess.run(  # noqa: S603 - local gpgconf; fixed args, temp home
                 [gpgconf, "--homedir", str(cls.gpg_home), "--kill", "all"],
                 check=False,
                 capture_output=True,
@@ -249,7 +252,7 @@ class SignatureInstallTests(InstallerTestSupport):
 
     def test_valid_strict_signature_with_disposable_anchor(self) -> None:
         script = self.prepare_signed_release(key=self.first_key)
-        existing_gpg_homes = set(Path("/tmp").glob("valado-gpg.*"))
+        existing_gpg_homes = set(glob.glob(INSTALLER_GPG_TEMP_GLOB))
         result = self.run_install(
             "--version",
             self.default_version,
@@ -257,7 +260,7 @@ class SignatureInstallTests(InstallerTestSupport):
             script=script,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(set(Path("/tmp").glob("valado-gpg.*")) - existing_gpg_homes, set())
+        self.assertEqual(set(glob.glob(INSTALLER_GPG_TEMP_GLOB)) - existing_gpg_homes, set())
         self.assertEqual(
             self.destination().read_bytes(),
             f"binary:{self.default_version}:darwin_arm64\n".encode(),
@@ -284,7 +287,7 @@ class SignatureInstallTests(InstallerTestSupport):
         script = self.prepare_signed_release(key=self.first_key)
         with (self.fixtures / "SHA256SUMS").open("a", encoding="utf-8") as manifest:
             manifest.write("tampered\n")
-        existing_gpg_homes = set(Path("/tmp").glob("valado-gpg.*"))
+        existing_gpg_homes = set(glob.glob(INSTALLER_GPG_TEMP_GLOB))
         result = self.run_install(
             "--version",
             self.default_version,
@@ -292,7 +295,7 @@ class SignatureInstallTests(InstallerTestSupport):
             script=script,
         )
         self.assert_failed(result, "GPG")
-        self.assertEqual(set(Path("/tmp").glob("valado-gpg.*")) - existing_gpg_homes, set())
+        self.assertEqual(set(glob.glob(INSTALLER_GPG_TEMP_GLOB)) - existing_gpg_homes, set())
         self.assertNotIn(
             self.archive_name(self.default_version, "darwin_arm64"),
             "\n".join(self.curl_lines()),

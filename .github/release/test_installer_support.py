@@ -191,7 +191,7 @@ class InstallerTestSupport(unittest.TestCase):
         selected_environment = (
             environment if environment is not None else self.environment(**overrides)
         )
-        return subprocess.run(
+        return subprocess.run(  # noqa: S603 - /bin/sh runs repo/test-owned installer
             ["/bin/sh", str(script or self.install_script), *arguments],
             cwd=self.root,
             env=selected_environment,

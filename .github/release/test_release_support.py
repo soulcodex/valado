@@ -116,7 +116,7 @@ def load_go_texts() -> dict[str, bytes]:
     go = shutil.which("go")
     if go is None:
         raise unittest.SkipTest("go is required to build release archive fixtures")
-    result = subprocess.run(
+    result = subprocess.run(  # noqa: S603 - local go toolchain; fixed module query
         [go, "list", "-m", "-f", "{{.Dir}}", "golang.org/x/mod"],
         cwd=ROOT,
         check=False,
@@ -201,7 +201,7 @@ class ReleaseVerificationTest(unittest.TestCase):
         return environment
 
     def run_verify(self, *arguments: str, **overrides: str) -> subprocess.CompletedProcess[str]:
-        return subprocess.run(
+        return subprocess.run(  # noqa: S603 - current interpreter runs repo verifier
             [sys.executable, str(VERIFY), *arguments],
             cwd=ROOT,
             env=self.environment(**overrides),
