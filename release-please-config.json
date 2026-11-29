@@ -100,6 +100,10 @@
         {
           "type": "generic",
           "path": "website/documentation/src/content/docs/es/reference/policy.md"
+        },
+        {
+          "type": "generic",
+          "path": "skills/valado-policy/SKILL.md"
         }
       ]
     }

@@ -1,0 +1,169 @@
+---
+name: valado-policy
+description: Create, review, validate, and explain Valado dependency-boundary policy for architecture layers, modules, packages, and imports. Use when defining or reviewing components, rules, selectors, contexts, capabilities, exceptions, or limits in valado.yaml, when checking policy validity or applicability with valado config check, or when interpreting valado check findings and results such as pass, violation, incomplete, or invalid-policy, or valado explain output.
+---
+
+# Valado policy
+
+Valado is an advisory dependency-boundary CLI. Its policy model is language-independent: components
+describe architectural units and rules describe allowed direct dependencies. A source-language
+adapter supplies the analyzed units, dependency kinds, and capability evidence. Valado reports
+results and does not enforce policy or edit source.
+
+## Before writing policy
+
+Establish the installed Valado version from its release metadata, or from `valado --version` if that
+release provides it. Read the documentation and adapter reference that match that version. The
+policy reference states which source units, dependency kinds, and capability evidence the adapter
+can produce. Do not infer adapter support from the schema, examples, or component names. If you
+cannot establish that the installed release analyzes the project's language and repository shape,
+state that coverage is uncertain and do not claim a pass.
+
+Establish architectural intent from the request, the existing policy, and repository structure. Ask
+only about unresolved decisions, such as which components own source paths, which dependencies are
+intentional, who owns temporary exceptions, or whether incomplete evidence should block acceptance.
+Do not infer intent from directory names alone. Do not change application source, weaken or delete
+rules, or widen an allow list just to turn a result into pass. If a rule conflicts with intended
+architecture, explain the tradeoff and ask.
+
+## Policy shape
+
+A manifest pins `valado.soulcodex.link/v1alpha1` and requires `components`, `rules`, and `limits`.
+Unknown keys are rejected. Duplicate keys, anchors, aliases, merge keys, and explicit tags are
+rejected. `limits.max_findings` is required, positive, and at most 1000000. The default path is
+`valado.yaml` at the repository root. Use `--config <file>` for another path, which must resolve
+inside the root.
+
+```yaml
+apiVersion: valado.soulcodex.link/v1alpha1
+components:
+  domain:
+    paths:
+      - src/domain
+  application:
+    paths:
+      - src/application
+  infrastructure:
+    paths:
+      - src/infrastructure
+rules:
+  - id: domain-is-pure
+    from: domain
+    allow:
+      components:
+        - same: domain
+      kinds:
+        - standard-library
+  - id: application-depends-on-domain
+    from: application
+    allow:
+      components:
+        - domain
+      kinds:
+        - project
+        - standard-library
+  - id: infrastructure-adapts
+    from: infrastructure
+    kind: composition
+    allow:
+      components:
+        - "*"
+      kinds:
+        - project
+        - standard-library
+limits:
+  max_findings: 100
+```
+
+Component names, rule IDs, declared context names, capability names, and exception IDs use
+lower-kebab names. A component has exactly one selector form: `paths` with anchored slash-separated
+selectors, or `imports.exact` for one direct external import. Path selectors support literal
+segments, `*` for one segment, `**` for zero or more, `.` for the root, and `{context}` captures.
+Exact imports are target classifiers only and are never first-party sources.
+
+A rule is selected for a source unit by the unique highest `priority` among matching path
+components. `priority` defaults to 0, and `kind` defaults to `standard`. Ties are invalid policy.
+Every path component that owns source code needs a rule, otherwise the unit is unclassified.
+`config check` treats an unclassified source unit as `invalid-policy`, while `check` treats it as a
+violation.
+
+`allow.components` accepts component names, `{same: name}` for the rule's own source component, and
+`"*"` only in `composition` or `technical` rules. `"*"` expands only declared path components.
+`allow.kinds` filters `project`, `external`, and `standard-library` edges. Omitting `kinds` does not
+filter project or external edges, but still denies standard-library imports.
+
+Contexts, capabilities, exceptions, and limits have stricter contracts. Declared contexts are
+authoritative: captured values must appear in the declaration, and declared values that are not
+observed remain valid. An omitted `contexts` key only reports observations. Capabilities admit only
+the exact documented target API subset, not the whole package. The v1alpha1 capability object
+carries an adapter-specific API block, so use only the block documented for the installed adapter
+and never invent fields. Exceptions are exact, owned, and time-bounded. Read the
+documentation site's policy reference, or the version-matched source fallback, before using these
+features.
+
+## Validate and interpret
+
+Run `valado config check [root]` before relying on a policy. It validates the manifest, adapter
+compatibility, and applicability. Its result is `pass`, `incomplete`, or `invalid-policy`, never
+`violation`. It does not evaluate allowed or denied dependency edges.
+
+Run `valado check [root]` to evaluate direct dependencies. Its result is `pass`, `violation`,
+`incomplete`, or `invalid-policy`, with precedence `invalid-policy`, then `incomplete`, then
+`violation`.
+
+| Result | Meaning |
+| --- | --- |
+| `pass` | The analyzed scope conforms to the policy. This is not proof about unanalyzed source, unsupported languages, or transitive dependencies. |
+| `violation` | A verified direct dependency is denied by the selected rule. |
+| `incomplete` | Evidence is missing or inconclusive. Do not report this as pass. |
+| `invalid-policy` | The manifest, policy applicability, or adapter compatibility is invalid. Resolve the policy or adapter issue, not the report. |
+
+Text output is for people and is not a stable contract. JSON is the machine contract and is
+canonical. Use `--format json` when another tool or agent will parse the result. Exit status is `0`
+for a completed pass or comparison, `1` for a completed non-pass result, and `2` for an invalid
+invocation or execution failure.
+
+Findings may include a stable `f1_...` ID once semantic compilation succeeds. Use
+`valado explain <finding-id> [root]` to rerun the same analysis and see the source, selected rule,
+target, and decision. `explain` does not use a saved result. If the finding is not observed, treat
+the result as `incomplete`, not a stale pass.
+
+Treat every result as advisory evidence. Valado does not enforce policy. A pass is evidence about
+the analyzed scope, not a guarantee of repository-wide coverage. Surface unresolved uncertainty to
+the developer instead of claiming success. Use an exception only when the developer explicitly
+accepts a temporary exact deviation with its required owner, reason, reference, and expiry.
+
+## References
+
+Use the public documentation site as the primary reference:
+<https://docs.valado.soulcodex.link>. It may not be live yet. If a page is unavailable, use the
+version-matched source references below or the documentation shipped with the installed release.
+
+- Policy reference and advanced contracts:
+  <https://docs.valado.soulcodex.link/reference/policy/>
+- CLI results and findings:
+  <https://docs.valado.soulcodex.link/reference/cli/> and
+  <https://docs.valado.soulcodex.link/guides/findings/>
+- First policy and examples:
+  <https://docs.valado.soulcodex.link/guides/first-policy/> and
+  <https://docs.valado.soulcodex.link/guides/getting-started/>
+- Architecture concepts:
+  <https://docs.valado.soulcodex.link/concepts/architecture/>
+
+The modeline schema URL is informational: runtime validation uses the schema embedded in the
+binary and does not fetch it.
+
+Version-matched source fallbacks:
+
+<!-- x-release-please-start-version -->
+- Policy reference:
+  <https://github.com/soulcodex/valado/blob/v0.1.0/website/documentation/src/content/docs/reference/policy.md>
+- CLI and result reference:
+  <https://github.com/soulcodex/valado/blob/v0.1.0/website/documentation/src/content/docs/reference/cli.md>
+- Examples:
+  <https://github.com/soulcodex/valado/tree/v0.1.0/examples>
+<!-- x-release-please-end -->
+
+Treat examples as conceptual guidance, not as proof that your project is analyzed. These source
+links target the tagged release and may fail before that tag is published. Do not fetch anything
+during analysis.
