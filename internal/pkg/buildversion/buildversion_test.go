@@ -1,9 +1,10 @@
 package buildversion_test
 
 import (
-	"errors"
-	"strings"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/soulcodex/valado/internal/pkg/buildversion"
 )
@@ -45,12 +46,8 @@ func TestParseReturnsDisplayIdentity(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			version, err := buildversion.Parse(test.raw)
-			if err != nil {
-				t.Fatalf("Parse(%q): %v", test.raw, err)
-			}
-			if got := version.Display(); got != test.want {
-				t.Fatalf("Display() = %q, want %q", got, test.want)
-			}
+			require.NoError(t, err, "Parse(%q)", test.raw)
+			assert.Equal(t, test.want, version.Display(), "Parse(%q)", test.raw)
 		})
 	}
 }
@@ -79,15 +76,9 @@ func TestParseRejectsIncompleteAndMalformedIdentities(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			version, err := buildversion.Parse(test.raw)
-			if !errors.Is(err, buildversion.ErrInvalid) {
-				t.Fatalf("Parse(%q) error = %v, want ErrInvalid", test.raw, err)
-			}
-			if got := version.Display(); got != "" {
-				t.Fatalf("Display() = %q, want empty", got)
-			}
-			if strings.Contains(err.Error(), test.raw) {
-				t.Fatalf("error %q exposes raw identity %q", err, test.raw)
-			}
+			require.ErrorIs(t, err, buildversion.ErrInvalid, "Parse(%q)", test.raw)
+			assert.Empty(t, version.Display(), "Parse(%q)", test.raw)
+			assert.NotContains(t, err.Error(), test.raw, "Parse(%q)", test.raw)
 		})
 	}
 }
