@@ -18,6 +18,9 @@
   <a href="https://academia.gal/dicionario/-/termo/valado"><img
     src="https://img.shields.io/badge/Galicia-Galego-2E7D32"
     alt="Galicia | Galego"></a>
+  <img src="docs/assets/galicia-flag.svg"
+       alt="Civil flag of Galicia: white field with a blue diagonal band"
+       width="24" height="16">
 </p>
 <!-- markdownlint-enable MD033 -->
 
