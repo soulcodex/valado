@@ -9,9 +9,11 @@ from typing import IO
 
 from verification_support import fail
 
+GO_LICENSE_DIGEST = "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
+GO_PATENTS_DIGEST = "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc"
 GO_TEXT_DIGESTS = {
-    "third_party/licenses/go/LICENSE": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad",
-    "third_party/licenses/go/PATENTS": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc",
+    "third_party/licenses/go/LICENSE": GO_LICENSE_DIGEST,
+    "third_party/licenses/go/PATENTS": GO_PATENTS_DIGEST,
 }
 
 

@@ -43,6 +43,7 @@ def run_command(
     if check and process.returncode != 0:
         detail = process.stderr.strip() or process.stdout.strip() or "no output"
         fail(
-            f"{label} failed with status {process.returncode}: {detail[-COMMAND_ERROR_DETAIL_LIMIT:]}"
+            f"{label} failed with status {process.returncode}: "
+            f"{detail[-COMMAND_ERROR_DETAIL_LIMIT:]}"
         )
     return process
