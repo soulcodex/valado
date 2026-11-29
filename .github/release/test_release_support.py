@@ -49,7 +49,7 @@ VALID_STATUS = (
 """
 )
 
-SECRET_LISTING = (
+GPG_KEY_LISTING = (
     """\
 sec:-:255:22:0CDE73F1F87D01DB:1795613067:1858685067::-:::cSC:::::ed25519:::0:
 fpr:::::::::1FB33621EA1E320CB534E4EF0CDE73F1F87D01DB:
@@ -60,7 +60,7 @@ fpr:::::::::F9CD055DC254F2154F47AF4FA23DAFF82D91392D:
 """
 )
 
-SECRET_LISTING_WITHOUT_SUBKEY = """\
+GPG_KEY_LISTING_WITHOUT_SUBKEY = """\
 sec:-:255:22:0CDE73F1F87D01DB:1795613067:1858685067::-:::cSC:::::ed25519:::0:
 fpr:::::::::1FB33621EA1E320CB534E4EF0CDE73F1F87D01DB:
 """
@@ -176,7 +176,7 @@ class ReleaseVerificationTest(unittest.TestCase):
         self.status = self.root / "status.txt"
         self.status.write_text(VALID_STATUS, encoding="utf-8")
         self.secret = self.root / "secret.txt"
-        self.secret.write_text(SECRET_LISTING, encoding="utf-8")
+        self.secret.write_text(GPG_KEY_LISTING, encoding="utf-8")
         self.gh_log = self.root / "gh.log"
         self.responses = self.root / "responses.json"
         self.responses.write_text("{}", encoding="utf-8")

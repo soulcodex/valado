@@ -15,6 +15,8 @@ from pathlib import Path
 from test_installer_support import INSTALL, REAL_GPG, InstallerTestSupport
 from test_release_support import PUBLIC_KEY
 
+GPG_FINGERPRINT_FIELD_INDEX = 9
+
 FAKE_GPG = """\
 #!/usr/bin/env python3
 import os
@@ -84,11 +86,11 @@ def gpg_fingerprints(home: Path, key: str) -> tuple[str, str]:
             current = "primary"
         elif fields[0] in ("sub", "ssb"):
             current = "sub"
-        elif fields[0] == "fpr" and len(fields) > 9:
+        elif fields[0] == "fpr" and len(fields) > GPG_FINGERPRINT_FIELD_INDEX:
             if current == "primary" and not primary:
-                primary = fields[9]
+                primary = fields[GPG_FINGERPRINT_FIELD_INDEX]
             elif current == "sub" and not subkey:
-                subkey = fields[9]
+                subkey = fields[GPG_FINGERPRINT_FIELD_INDEX]
     if not primary:
         raise RuntimeError("generated test key has no primary fingerprint")
     return primary, subkey

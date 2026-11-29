@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from test_release_support import (
     PUBLIC_KEY,
-    SECRET_LISTING_WITHOUT_SUBKEY,
+    GPG_KEY_LISTING_WITHOUT_SUBKEY,
     ReleaseVerificationTest,
 )
 
@@ -30,7 +30,7 @@ class SigningKeyTests(ReleaseVerificationTest):
         self.assertIn("VALADO_GPG_PRIMARY_FINGERPRINT", result.stderr)
 
     def test_missing_subkey_secret(self) -> None:
-        self.secret.write_text(SECRET_LISTING_WITHOUT_SUBKEY, encoding="utf-8")
+        self.secret.write_text(GPG_KEY_LISTING_WITHOUT_SUBKEY, encoding="utf-8")
         result = self.run_verify(
             "signing-key",
             VALADO_GPG_PRIMARY_FINGERPRINT="1FB33621EA1E320CB534E4EF0CDE73F1F87D01DB",
