@@ -19,17 +19,17 @@ EXPECTED_PUBLIC_KEY_SHA256 = "030ce2568ab391b652e61ccc98f1acf6851d3c6df14e59ba21
 GPG_STATUS_PREFIX = "[GNUPG:] "
 GPG_VALIDSIG_STATUS = "VALIDSIG"
 GPG_PRIMARY_KEY_RECORD = "pub"
-GPG_SECRET_PRIMARY_KEY_RECORD = "sec"
+GPG_PRIVATE_PRIMARY_KEY_RECORD = "sec"
 GPG_SUBKEY_RECORD = "sub"
-GPG_SECRET_SUBKEY_RECORD = "ssb"
+GPG_PRIVATE_SUBKEY_RECORD = "ssb"
 GPG_FINGERPRINT_RECORD = "fpr"
 GPG_SIGNATURE_RECORD = "sig"
 GPG_KEY_RECORD_KINDS = frozenset(
     {
         GPG_PRIMARY_KEY_RECORD,
-        GPG_SECRET_PRIMARY_KEY_RECORD,
+        GPG_PRIVATE_PRIMARY_KEY_RECORD,
         GPG_SUBKEY_RECORD,
-        GPG_SECRET_SUBKEY_RECORD,
+        GPG_PRIVATE_SUBKEY_RECORD,
     }
 )
 GPG_SIGNING_CAPABILITY = "s"
@@ -100,6 +100,31 @@ def gpg_records(output: str) -> list[GpgKeyRecord]:
     return records
 
 
+def _single_key_record(
+    records: list[GpgKeyRecord],
+    kind: str,
+    fingerprint: str,
+    message: str,
+) -> GpgKeyRecord:
+    matches = [
+        record for record in records if record.kind == kind and record.fingerprint == fingerprint
+    ]
+    if len(matches) != 1:
+        fail(message)
+    return matches[0]
+
+
+def _signed_by_expected_primary(record: GpgKeyRecord) -> bool:
+    for signature in record.signatures:
+        if len(signature) <= GPG_SIGNATURE_VALIDITY_INDEX:
+            continue
+        if signature[GPG_SIGNATURE_VALIDITY_INDEX] != GPG_VALID_SIGNATURE_MARKER:
+            continue
+        if any(field.upper() == EXPECTED_PRIMARY_FINGERPRINT for field in signature):
+            return True
+    return False
+
+
 def verify_public_key_binding(home: Path) -> None:
     output = run_command(
         [
@@ -114,52 +139,28 @@ def verify_public_key_binding(home: Path) -> None:
         label="check public key signatures",
     ).stdout
     records = gpg_records(output)
-    primaries = [
-        record
-        for record in records
-        if (
-            record.kind == GPG_PRIMARY_KEY_RECORD
-            and record.fingerprint == EXPECTED_PRIMARY_FINGERPRINT
-        )
-    ]
-    subkeys = [
-        record
-        for record in records
-        if (
-            record.kind == GPG_SUBKEY_RECORD
-            and record.fingerprint == EXPECTED_SIGNING_SUBKEY_FINGERPRINT
-        )
-    ]
-    if len(primaries) != 1:
-        fail("repository public key does not contain exactly one expected primary key")
-    if len(subkeys) != 1:
-        fail("repository public key does not contain exactly one expected signing subkey")
-
-    primary = primaries[0]
-    subkey = subkeys[0]
-    primary_fields = primary.fields
-    subkey_fields = subkey.fields
+    primary = _single_key_record(
+        records,
+        GPG_PRIMARY_KEY_RECORD,
+        EXPECTED_PRIMARY_FINGERPRINT,
+        "repository public key does not contain exactly one expected primary key",
+    )
+    subkey = _single_key_record(
+        records,
+        GPG_SUBKEY_RECORD,
+        EXPECTED_SIGNING_SUBKEY_FINGERPRINT,
+        "repository public key does not contain exactly one expected signing subkey",
+    )
     if (
-        len(primary_fields) <= GPG_CAPABILITIES_INDEX
-        or len(subkey_fields) <= GPG_CAPABILITIES_INDEX
+        len(primary.fields) <= GPG_CAPABILITIES_INDEX
+        or len(subkey.fields) <= GPG_CAPABILITIES_INDEX
     ):
         fail("GPG key records are missing capability fields")
-    if GPG_SIGNING_CAPABILITY not in subkey_fields[GPG_CAPABILITIES_INDEX]:
+    if GPG_SIGNING_CAPABILITY not in subkey.fields[GPG_CAPABILITIES_INDEX]:
         fail("expected signing subkey does not advertise the signing capability")
-
-    def has_valid_primary_signature(record: GpgKeyRecord) -> bool:
-        for signature in record.signatures:
-            if len(signature) <= GPG_SIGNATURE_VALIDITY_INDEX:
-                continue
-            if signature[GPG_SIGNATURE_VALIDITY_INDEX] != GPG_VALID_SIGNATURE_MARKER:
-                continue
-            if any(field.upper() == EXPECTED_PRIMARY_FINGERPRINT for field in signature):
-                return True
-        return False
-
-    if not has_valid_primary_signature(primary):
+    if not _signed_by_expected_primary(primary):
         fail("primary key self-signature is not valid")
-    if not has_valid_primary_signature(subkey):
+    if not _signed_by_expected_primary(subkey):
         fail("signing subkey binding signature is not valid")
 
 
@@ -223,7 +224,7 @@ def verify_detached_signature(public_key: Path, manifest: Path, signature: Path)
             fail("GPG rejected the checksum signature")
 
 
-def verify_signing_key(public_key: Path) -> None:
+def _require_signing_key_environment() -> None:
     primary = os.environ.get("VALADO_GPG_PRIMARY_FINGERPRINT", "")
     subkey = os.environ.get("VALADO_GPG_SIGNING_FINGERPRINT", "")
     if primary.upper() != EXPECTED_PRIMARY_FINGERPRINT:
@@ -233,6 +234,8 @@ def verify_signing_key(public_key: Path) -> None:
     if not os.environ.get("GNUPGHOME"):
         fail("GNUPGHOME must name the isolated signing key home")
 
+
+def _verify_secret_key_records() -> None:
     output = run_command(
         [
             "gpg",
@@ -244,31 +247,26 @@ def verify_signing_key(public_key: Path) -> None:
         label="list signing secret key",
     ).stdout
     records = gpg_records(output)
-    primary_secrets = [
-        record
-        for record in records
-        if (
-            record.kind == GPG_SECRET_PRIMARY_KEY_RECORD
-            and record.fingerprint == EXPECTED_PRIMARY_FINGERPRINT
-        )
-    ]
-    subkey_secrets = [
-        record
-        for record in records
-        if (
-            record.kind == GPG_SECRET_SUBKEY_RECORD
-            and record.fingerprint == EXPECTED_SIGNING_SUBKEY_FINGERPRINT
-        )
-    ]
-    if len(primary_secrets) != 1:
-        fail("isolated GPG home does not contain the expected primary secret key")
-    if len(subkey_secrets) != 1:
-        fail("isolated GPG home does not contain the expected signing secret subkey")
-    fields = subkey_secrets[0].fields
-    if len(fields) <= GPG_CAPABILITIES_INDEX:
+    _single_key_record(
+        records,
+        GPG_PRIVATE_PRIMARY_KEY_RECORD,
+        EXPECTED_PRIMARY_FINGERPRINT,
+        "isolated GPG home does not contain the expected primary secret key",
+    )
+    subkey = _single_key_record(
+        records,
+        GPG_PRIVATE_SUBKEY_RECORD,
+        EXPECTED_SIGNING_SUBKEY_FINGERPRINT,
+        "isolated GPG home does not contain the expected signing secret subkey",
+    )
+    if len(subkey.fields) <= GPG_CAPABILITIES_INDEX:
         fail("GPG secret key record is malformed")
-    if GPG_SIGNING_CAPABILITY not in fields[GPG_CAPABILITIES_INDEX]:
+    if GPG_SIGNING_CAPABILITY not in subkey.fields[GPG_CAPABILITIES_INDEX]:
         fail("expected signing secret subkey does not advertise the signing capability")
 
+
+def verify_signing_key(public_key: Path) -> None:
+    _require_signing_key_environment()
+    _verify_secret_key_records()
     with public_keyring(public_key) as home:
         verify_public_key_binding(home)
