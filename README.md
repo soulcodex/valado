@@ -21,52 +21,30 @@
 </p>
 <!-- markdownlint-enable MD033 -->
 
-The website and documentation are planned at
-[valado.soulcodex.link](https://valado.soulcodex.link) and
-[docs.valado.soulcodex.link](https://docs.valado.soulcodex.link). Neither
-endpoint is verified public yet.
+[Website](https://valado.soulcodex.link) ·
+[Documentation](https://docs.valado.soulcodex.link)
 
 Valado is an advisory dependency-boundary CLI. A language-independent policy
-core compiles a declared policy for components and their allowed dependencies.
-Language-specific adapters analyze source against that policy. The repository
-includes a Go adapter, which analyzes direct imports in the selected local Go
-build context without network resolution. It does not analyze transitive
-dependencies.
+core evaluates a declared policy for components and their allowed dependencies.
+Language-specific adapters translate source into the dependency facts that core
+checks. The repository includes a Go adapter, which analyzes direct imports in
+the selected local Go build context without network resolution. It does not
+analyze transitive dependencies.
+
+A run reports `pass`, `violation`, `incomplete`, or `invalid-policy`. Valado
+does not enforce policy or modify source. A required CI check or repository
+protection supplies enforcement.
+
+## Go adapter
 
 The Go adapter requires a local Go toolchain. A nonempty repository also needs
-a root `go.mod` or `go.work`. An empty repository is accepted without one.
+a root `go.mod` or `go.work`; an empty repository is accepted without one.
 Dependencies must already be present locally because analysis does not download
 modules.
 
-A run reports `pass`, `violation`, `incomplete`, or `invalid-policy`. Valado
-does not enforce policy or modify source.
-
-## About the name
-
-In Galician, *valado* is a low wall or fence that encloses or marks out a space
-([Real Academia Galega](https://academia.gal/dicionario/-/termo/valado)). The
-[Portal das Palabras](https://portaldaspalabras.gal/lexico/palabra-do-dia/valado/)
-traces it to Latin *vallātus*, "protection" or "defense".
-
-A declared policy draws a similar line: it states which direct imports each
-component may use. Valado reports direct imports that fall outside that line.
-It does not infer architecture or enforce the policy.
-
 ## Install
 
-There is no published binary or package yet. From a checkout with Go 1.27.4:
-
-```sh
-go install ./cmd/valado
-```
-
-Make sure the Go binary directory (`go env GOBIN`, or `$(go env GOPATH)/bin`)
-is on your `PATH`. For a checkout-local binary, use
-`go build -o bin/valado ./cmd/valado` instead.
-
-The version-tagged installer and Homebrew formula are not published yet. The
-installer command below works only after the first release and its assets are
-public.
+Install with the version-pinned installer:
 
 <!-- x-release-please-start-version -->
 ```sh
@@ -80,8 +58,21 @@ For signature verification, download and inspect the script, then run
 `sh install.sh --strict-signature`. The script and its pinned key are part of
 the trust root.
 
-After the tap and release assets are public, install with
-`brew install soulcodex/tap/valado`.
+Or install with Homebrew:
+
+```sh
+brew install soulcodex/tap/valado
+```
+
+To build from a checkout with Go 1.27.4:
+
+```sh
+go install ./cmd/valado
+```
+
+Make sure the Go binary directory (`go env GOBIN`, or `$(go env GOPATH)/bin`)
+is on your `PATH`. For a checkout-local binary, use
+`go build -o bin/valado ./cmd/valado` instead.
 
 Check the installed version with `valado --version`.
 
@@ -113,6 +104,17 @@ Run `go vet ./...` and `go test ./...`. Concurrency changes also require
 `go test -race ./...`. Markdown changes must pass `rumdl check .` and
 `rumdl fmt --check .`. See [Go style and guides](docs/dev/CODE_STYLE_AND_GUIDES.md)
 and the [CI and release process](docs/dev/CI_AND_RELEASE.md).
+
+## About the name
+
+In Galician, *valado* is a low wall or fence that encloses or marks out a space
+([Real Academia Galega](https://academia.gal/dicionario/-/termo/valado)). The
+[Portal das Palabras](https://portaldaspalabras.gal/lexico/palabra-do-dia/valado/)
+traces it to Latin *vallātus*, "protection" or "defense".
+
+A declared policy draws a similar line: it states which direct imports each
+component may use. Valado reports direct imports that fall outside that line.
+It does not infer architecture or enforce the policy.
 
 ## License
 
