@@ -35,13 +35,6 @@ A run reports `pass`, `violation`, `incomplete`, or `invalid-policy`. Valado
 does not enforce policy or modify source. A required CI check or repository
 protection supplies enforcement.
 
-## Go adapter
-
-The Go adapter requires a local Go toolchain. A nonempty repository also needs
-a root `go.mod` or `go.work`; an empty repository is accepted without one.
-Dependencies must already be present locally because analysis does not download
-modules.
-
 ## Install
 
 Install with the version-pinned installer:
