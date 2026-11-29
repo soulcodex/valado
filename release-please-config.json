@@ -112,6 +112,10 @@
         {
           "type": "generic",
           "path": "skills/valado-policy/SKILL.md"
+        },
+        {
+          "type": "generic",
+          "path": "README.md"
         }
       ]
     }

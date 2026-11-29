@@ -21,14 +21,24 @@
 </p>
 <!-- markdownlint-enable MD033 -->
 
-Valado is an advisory dependency-boundary CLI with a language-independent policy
-core and adapter contract. This v1 release ships one analysis adapter for Go.
-Valado compiles a declared dependency policy, and the Go adapter analyzes direct
-imports in the selected local Go build context without network resolution. A run
-reports one of four policy states: `pass`, `violation`, `incomplete`, or
-`invalid-policy`. Valado does not enforce policy or modify source.
+The website and documentation are planned at
+[valado.soulcodex.link](https://valado.soulcodex.link) and
+[docs.valado.soulcodex.link](https://docs.valado.soulcodex.link). Neither
+endpoint is verified public yet.
 
-The Go adapter analyzes direct dependencies only, not transitive dependencies.
+Valado is an advisory dependency-boundary CLI. A language-independent policy
+core compiles a declared policy for components and their allowed dependencies.
+Language-specific adapters analyze source against that policy. The repository
+includes a Go adapter, which analyzes direct imports in the selected local Go
+build context without network resolution. It does not analyze transitive
+dependencies.
+
+The Go adapter requires a local Go toolchain and a root `go.mod` or `go.work`.
+Dependencies must already be present locally because analysis does not download
+modules.
+
+A run reports `pass`, `violation`, `incomplete`, or `invalid-policy`. Valado
+does not enforce policy or modify source.
 
 ## About the name
 
@@ -43,7 +53,7 @@ It does not infer architecture or enforce the policy.
 
 ## Install
 
-Install with Go 1.27.4:
+There is no published binary or package yet. From a checkout with Go 1.27.4:
 
 ```sh
 go install ./cmd/valado
@@ -53,9 +63,30 @@ Make sure the Go binary directory (`go env GOBIN`, or `$(go env GOPATH)/bin`)
 is on your `PATH`. For a checkout-local binary, use
 `go build -o bin/valado ./cmd/valado` instead.
 
+The version-tagged installer and Homebrew formula are not published yet. The
+installer command below works only after the first release and its assets are
+public.
+
+<!-- x-release-please-start-version -->
+```sh
+curl -fsSL https://raw.githubusercontent.com/soulcodex/valado/v0.1.0/install.sh | bash
+```
+<!-- x-release-please-end -->
+
+The default installer verifies the selected archive against the release
+`SHA256SUMS`, which detects corruption but does not authenticate the publisher.
+For signature verification, download and inspect the script, then run
+`sh install.sh --strict-signature`. The script and its pinned key are part of
+the trust root.
+
+After the tap and release assets are public, install with
+`brew install soulcodex/tap/valado`.
+
+Check the installed version with `valado --version`.
+
 ## Quick start
 
-Create a starter policy in a repository, then validate and check it:
+Create a starter policy, then validate and check it:
 
 ```sh
 valado init .
@@ -63,45 +94,24 @@ valado config check .
 valado check .
 ```
 
-An empty repository with the starter policy passes both commands. Add components and rules to
-`valado.yaml` to describe dependency boundaries. The
-[policy reference](website/documentation/src/content/docs/reference/policy.md) covers the manifest
-fields, selectors, contexts, capabilities, exceptions, and the exact schema pin.
+An empty repository with the starter policy passes both commands. Add components
+and rules to `valado.yaml` to describe dependency boundaries.
 
-For a complete runnable repository with a deliberate violation, see the
-[Go example](examples/go/README.md).
+The [CLI reference](website/documentation/src/content/docs/reference/cli.md)
+covers commands, exit status, and the canonical JSON result contract. The
+[policy reference](website/documentation/src/content/docs/reference/policy.md)
+covers manifest fields, selectors, contexts, capabilities, exceptions, and the
+schema pin. The [Go example](examples/go/README.md) is a runnable repository with
+one deliberate violation, and the
+[documentation index](website/documentation/src/content/docs/index.mdx) links the
+guides.
 
-## Commands
+## Development
 
-| Command | Purpose |
-| --- | --- |
-| `valado init [root] [--config <file>]` | Create a starter policy without overwriting an existing path. |
-| `valado config check [root] [--config <file>]` | Validate the policy and adapter applicability without judging ordinary edges. |
-| `valado check [root] [--config <file>]` | Evaluate direct dependency permissions. |
-| `valado explain <finding-id> [root] [--config <file>]` | Replay the full analysis and explain one stable finding. |
-| `valado policy diff <base-root> <candidate-root>` | Compare two validated semantic policies. |
-
-`config check`, `check`, `explain`, and `policy diff` accept `--format text` or
-`--format json`. `text` is the default. `policy diff` also accepts
-`--base-config` and `--candidate-config`.
-
-JSON is the machine contract: RFC 8785 canonical JSON, one trailing newline. Text is for people and
-is not a stable interface. Exit `0` means the command completed successfully: a policy pass, a
-completed policy comparison, or a created starter file. Exit `1` means a completed non-pass policy
-result. Exit `2` means invalid invocation or a CLI-level failure. See the
-[CLI and result reference](website/documentation/src/content/docs/reference/cli.md) for root
-resolution, result fields, and exact tested output.
-
-## Documentation
-
-- [Policy reference](website/documentation/src/content/docs/reference/policy.md)
-- [CLI and result reference](website/documentation/src/content/docs/reference/cli.md)
-- [Go example](examples/go/README.md)
-- [Documentation index](website/documentation/src/content/docs/index.mdx)
-- [Architecture](docs/dev/ARCHITECTURE.md) and
-  [Go style and guides](docs/dev/CODE_STYLE_AND_GUIDES.md) for contributors
-- [CI and release process](docs/dev/CI_AND_RELEASE.md) for validation and
-  version pull requests
+Run `go vet ./...` and `go test ./...`; concurrency changes also require
+`go test -race ./...`. Markdown changes must pass `rumdl check .` and
+`rumdl fmt --check .`. See [Go style and guides](docs/dev/CODE_STYLE_AND_GUIDES.md)
+and the [CI and release process](docs/dev/CI_AND_RELEASE.md).
 
 ## License
 
