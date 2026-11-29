@@ -1,0 +1,84 @@
+---
+import Icon from '@components/Icon.astro';
+import type { MarketingCopy } from '@content/types';
+interface Props {
+  copy: MarketingCopy['policy'];
+}
+const { copy } = Astro.props;
+---
+
+<div class="policy-note">
+  <span>{copy.title}</span>
+  {copy.points.map((point) => (
+    <div>
+      <Icon name="check" />
+      {point}
+    </div>
+  ))}
+  <code>valado config check .</code>
+</div>
+<style>
+  .policy-note {
+    min-width: 0;
+    width: 100%;
+    max-width: 620px;
+    border: 2px solid var(--ink);
+    border-radius: 12px;
+    background: var(--paper);
+    color: var(--ink);
+    padding: 18px;
+  }
+  .policy-note {
+    outline: 4px solid white;
+    box-shadow: 6px 7px 0 #2e2018;
+  }
+  .policy-note > span {
+    display: block;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.7;
+    letter-spacing: 0.065em;
+    color: var(--muted);
+    margin-bottom: 20px;
+  }
+  .policy-note > div {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    font-size: 1rem;
+    line-height: 1.6;
+    margin: 16px 0;
+  }
+  .policy-note :global(svg) {
+    flex: none;
+    color: var(--green-dark);
+    margin-top: 2px;
+  }
+  .policy-note code {
+    display: block;
+    font-family: Menlo, monospace;
+    font-size: 0.8125rem;
+    line-height: 1.7;
+    border-top: 1px solid var(--line);
+    padding-top: 20px;
+    margin-top: 22px;
+    color: var(--green-dark);
+    overflow-wrap: anywhere;
+  }
+  @media (min-width: 371px) {
+    .policy-note {
+      padding: 20px;
+    }
+    .policy-note > div {
+      gap: 10px;
+    }
+  }
+  @media (min-width: 761px) {
+    .policy-note {
+      padding: 28px;
+    }
+    .policy-note code {
+      font-size: 0.875rem;
+    }
+  }
+</style>

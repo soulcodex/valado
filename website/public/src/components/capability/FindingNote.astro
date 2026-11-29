@@ -1,0 +1,112 @@
+---
+import type { MarketingCopy } from '@content/types';
+interface Props {
+  copy: MarketingCopy['finding'];
+}
+const { copy } = Astro.props;
+---
+
+<div class="finding-note">
+  <div class="finding-note-heading">
+    <span class="finding-icon" aria-hidden="true">
+      !
+    </span>
+    <span>{copy.title}</span>
+  </div>
+  <dl>
+    <div>
+      <dt>{copy.where}</dt>
+      <dd>{copy.location}</dd>
+    </div>
+    <div>
+      <dt>{copy.what}</dt>
+      <dd>{copy.dependency}</dd>
+    </div>
+    <div>
+      <dt>{copy.why}</dt>
+      <dd>{copy.decision}</dd>
+    </div>
+  </dl>
+  <span class="finding-foot">{copy.footer}</span>
+</div>
+<style>
+  .finding-note {
+    min-width: 0;
+    width: 100%;
+    max-width: 620px;
+    border: 2px solid var(--ink);
+    border-radius: 12px;
+    background: var(--paper);
+    color: var(--ink);
+    padding: 18px;
+  }
+  .finding-note {
+    box-shadow: 5px 6px 0 #b5c298;
+  }
+  .finding-note-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.8125rem;
+    line-height: 1.6;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+  }
+  .finding-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    flex: none;
+    background: #f3e0d0;
+    border: 1.5px solid #9b5e3d;
+    color: #854b2e;
+    border-radius: 50%;
+    font-size: 20px;
+  }
+  dl {
+    margin: 16px 0;
+  }
+  dl > div {
+    padding: 16px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  dt {
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--green-dark);
+    margin-bottom: 5px;
+  }
+  dd {
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+  .finding-foot {
+    display: block;
+    font-size: 0.8125rem;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+  @media (min-width: 371px) {
+    .finding-note {
+      padding: 20px;
+    }
+  }
+  @media (min-width: 761px) {
+    .finding-note {
+      padding: 28px;
+    }
+    .finding-foot {
+      font-size: 0.875rem;
+    }
+  }
+  @media (min-width: 1021px) {
+    .finding-note {
+      grid-row: 1;
+    }
+  }
+</style>

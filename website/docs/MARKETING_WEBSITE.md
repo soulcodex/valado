@@ -12,6 +12,8 @@ Use Node `26.13.1`, recorded in `website/.node-version`. Run these commands from
 ```sh
 pnpm install --frozen-lockfile
 pnpm dev --port 4321
+pnpm lint
+pnpm check
 pnpm build
 pnpm --filter @valado/public validate:html
 pnpm format:check
@@ -25,10 +27,11 @@ Cloudflare Workers Builds uses `pnpm cloudflare:build:marketing` from the websit
 deploys the production Worker on pushes to `main` after initial activation. The build command
 does not publish. Follow the [Workers Builds settings](OPERATIONS.md#workers-builds-setup).
 
-The standard build checks Astro and the Cloudflare video adapter. It generates Worker types from
-the production configuration into ignored `worker-configuration.d.ts`. The adapter's isolated
-TypeScript project keeps runtime types out of browser code. Local packaging and delivery checks
-are described in [website operations](OPERATIONS.md#local-cloudflare-validation).
+The standard build runs ESLint with zero warnings, checks shared modules and Astro, then checks the
+Cloudflare video adapter. ESLint enforces the 300-line authored source limit. It generates Worker
+types from the production configuration into ignored `worker-configuration.d.ts`. The adapter's
+isolated TypeScript project keeps runtime types out of browser code. Local packaging and delivery
+checks are described in [website operations](OPERATIONS.md#local-cloudflare-validation).
 
 Astro's development command may detach its server. Use
 the CLI's reported `pnpm exec astro dev status`, `pnpm exec astro dev logs`, and
@@ -39,13 +42,16 @@ preview command serves the built files.
 
 `MarketingPage.astro` composes sections. `content/site.ts` owns chapter identity, media paths,
 literal quick-start commands, and destination configuration. Localized text stays in catalogs.
-The page owns video coordination and chapter activity. Each enhanced element owns its event
+The page owns video coordination and chapter activity. Hero copy/artwork and capability details
+have separate components with scoped styles. Header browser behavior lives in
+`features/navigation/headerElement.ts`. Each enhanced element owns its event
 listeners, observers, animation frames, and cleanup. Browser clipboard access implements the
 clipboard feature's typed capability and returns explicit outcomes.
 
 `Installation.astro` preserves the approved two-column installation section before `GetStarted`.
-Both applications use `shared/components/InstallationTabs.astro`, `shared/installation.ts`, and
-`shared/browser/clipboard.ts`. Tabs support arrow keys, Home and End. Without JavaScript, both
+Both applications use `shared/components/InstallationTabs.astro`, its `installationElement.ts`
+browser enhancement, `shared/installation.ts` and `shared/browser/clipboard.ts`.
+Tabs support arrow keys, Home and End. Without JavaScript, both
 methods remain readable and the copy controls stay hidden. Commands wrap visually without changing
 their copied shell syntax. Do not replace installed-CLI onboarding with source-build instructions.
 

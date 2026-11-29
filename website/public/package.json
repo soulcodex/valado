@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "WEBSITE_DEPLOYMENT_TARGET=development astro dev --host 127.0.0.1 --port 4321",
     "build": "pnpm check && astro build",
-    "check": "astro check && pnpm cloudflare:types && tsc --project cloudflare/tsconfig.json",
+    "check": "pnpm lint && pnpm --workspace-root typecheck:shared && astro check && tsc --project cloudflare/tsconfig.json",
+    "lint": "pnpm cloudflare:types && eslint src astro.config.ts cloudflare ../shared --max-warnings=0",
     "cloudflare:types": "wrangler types worker-configuration.d.ts --env production --env-interface VideoEnv",
     "cloudflare:dev": "wrangler dev --local --ip 127.0.0.1 --port 4342 --inspector-port 9242",
     "cloudflare:dry-run": "wrangler deploy --env production --dry-run --outdir .wrangler/production",

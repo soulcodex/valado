@@ -13,20 +13,28 @@
     "build:production": "WEBSITE_DEPLOYMENT_TARGET=production pnpm build",
     "build:staging": "WEBSITE_DEPLOYMENT_TARGET=staging pnpm build",
     "check": "pnpm -r check",
+    "lint": "pnpm --filter @valado/public cloudflare:types && eslint . --max-warnings=0",
+    "typecheck:shared": "tsc --noEmit --project tsconfig.json",
     "cloudflare:build:marketing": "WEBSITE_DEPLOYMENT_TARGET=production pnpm --filter @valado/public build && pnpm --filter @valado/public validate:html",
     "cloudflare:build:docs": "WEBSITE_DEPLOYMENT_TARGET=production pnpm --filter @valado/documentation build && pnpm --filter @valado/documentation validate:html",
     "cloudflare:check": "pnpm build:production && pnpm validate:html && pnpm -r cloudflare:dry-run",
     "cloudflare:check:staging": "pnpm build:staging && pnpm validate:html && pnpm -r cloudflare:dry-run:staging",
     "validate:html": "pnpm -r --if-present validate:html",
-    "format": "prettier --write \"{public,documentation}/src/**/*.{astro,ts,tsx,css,md,mdx}\" \"shared/**/*.{astro,ts,css}\" \"public/cloudflare/*.{ts,json}\"",
-    "format:check": "prettier --check \"{public,documentation}/src/**/*.{astro,ts,tsx,css,md,mdx}\" \"shared/**/*.{astro,ts,css}\" \"public/cloudflare/*.{ts,json}\""
+    "format": "prettier --write \"{public,documentation}/src/**/*.{astro,ts,tsx,css,md,mdx}\" \"shared/**/*.{astro,ts,css}\" \"public/cloudflare/*.{ts,json}\" \"{public,documentation}/astro.config.ts\" eslint.config.mjs tsconfig.json",
+    "format:check": "prettier --check \"{public,documentation}/src/**/*.{astro,ts,tsx,css,md,mdx}\" \"shared/**/*.{astro,ts,css}\" \"public/cloudflare/*.{ts,json}\" \"{public,documentation}/astro.config.ts\" eslint.config.mjs tsconfig.json"
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
     "@types/node": "26.6.11",
     "astro": "7.4.13",
+    "eslint": "10.16.0",
+    "eslint-plugin-astro": "3.2.2",
+    "globals": "17.14.0",
     "html-validate": "11.23.0",
     "prettier": "3.10.1",
     "prettier-plugin-astro": "1.1.2",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
     "wrangler": "4.169.0"
   }
 }

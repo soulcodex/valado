@@ -10,7 +10,10 @@ export default defineConfig({
   publicDir: './static',
   trailingSlash: 'always',
   devToolbar: { enabled: false },
-  integrations: [deploymentHeaders(), sitemap({ filter: (page) => !page.endsWith('/404/') })],
+  integrations: [
+    deploymentHeaders(),
+    sitemap({ filter: (page) => !page.endsWith('/404/') }),
+  ],
   i18n: {
     defaultLocale,
     locales: localeIds,

@@ -35,6 +35,9 @@ Website guidance does not replace the CLI's architecture or Go contributor rules
   hero and unobstructed mascot face at all widths and in both languages.
 - Apply SRP and useful Ports and Adapters boundaries, explicit types, and owned configuration.
   Introduce services/interfaces only for real responsibilities and consumers.
+- Keep authored TypeScript, JavaScript and Astro files at or below 300 physical lines, including
+  comments and blank lines. Split by responsibility. Do not compress code or disable the limit.
+  ESLint and shared TypeScript checks are required for both applications and run before builds.
 - Production deployment uses pinned stable Wrangler with Workers Static Assets. A switch to `cf`
   requires a separate evidence-based decision. Do not create both toolchains' configurations.
 - Cloudflare Workers Builds owns automatic website deployment from `main`. Merging is the ongoing

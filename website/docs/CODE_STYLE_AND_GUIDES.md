@@ -15,6 +15,26 @@ These rules apply to the website workspace, not the Go CLI implementation.
   mutable dependencies, and a dependency-injection framework for this static site.
 - Use Astro/Starlight capabilities directly where they own the concern. An abstraction must
   protect a real boundary, not reproduce a framework API or anticipate an unspecified future.
+- Limit authored TypeScript, JavaScript and Astro files to 300 physical lines, counting comments
+  and blank lines. Extract cohesive components or browser behavior by responsibility. Do not
+  minify source, disable the rule or move an oversized component into an unowned shared file.
+
+## Lint and type checks
+
+`eslint.config.mjs` owns the workspace's ESLint flat configuration. Use type-aware recommended
+TypeScript rules and the Astro recommended rules. Treat warnings as failures. Generated output,
+installed dependencies and generated Worker declarations are excluded, not authored source.
+`max-lines` enforces the 300-line source limit for both sites and shared components.
+
+From `website/`, run `pnpm lint` for the whole workspace, `pnpm typecheck:shared` for standalone
+shared modules, or `pnpm check` for both applications' complete static checks. Each application's
+`pnpm check` and `pnpm build` include linting and shared type checking. The production build
+commands inherit the same gates. Use `pnpm format:check` for Prettier's separate formatting check.
+
+The root `tsconfig.json` gives shared modules their own strict project and Astro image/Node types.
+Application projects own framework aliases and generated page types. Keep the Worker adapter's
+runtime declarations in its isolated project. Generate them before type-aware linting through the
+provided scripts. Do not rely on leftover packages or build output to make editor diagnostics pass.
 
 ## Types and public contracts
 
@@ -117,7 +137,7 @@ and media-language rules in [design](DESIGN.md).
 | Markdown/guidance only | Repository-pinned rumdl formatting/lint, changed relative links, router targets, and diff review. |
 | Pure logic or boundary contract | Typecheck plus focused behavioral tests for meaningful outcomes and invalid input. |
 | Content or localization | English-copy comparison, locale/key/route coverage, command integrity, link checks, and rendered EN/ES review. |
-| Component, CSS, or interaction | Application build/typecheck. Affected viewport/language screenshots. Keyboard, reduced-motion, and no-JS checks where applicable. |
+| Component, CSS, or interaction | Application ESLint, build/typecheck and formatting. Affected viewport/language screenshots. Keyboard, reduced-motion, and no-JS checks where applicable. |
 | Shared code/styles | Both applications' affected checks and visual consumers. |
 | Hosting/configuration | Builds, pinned Wrangler schema/help checks, dry run, non-production HTTP/status/asset checks, and recovery evidence before production. |
 

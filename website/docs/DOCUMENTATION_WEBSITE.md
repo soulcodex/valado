@@ -31,6 +31,8 @@ Run from `website/` with the pinned Node and pnpm versions:
 pnpm install --frozen-lockfile
 pnpm dev:docs
 pnpm --filter @valado/documentation preview
+pnpm lint
+pnpm check
 pnpm build
 pnpm validate:html
 pnpm format:check
@@ -39,6 +41,9 @@ pnpm format:check
 The documentation development server uses port `4331`. The built preview uses `4332`.
 `pnpm dev` starts marketing. `pnpm build` validates and builds both applications.
 Build output and Pagefind indexes stay ignored. Search works in the built preview.
+Both application builds run ESLint with zero warnings and check shared TypeScript before Astro.
+The shared ESLint configuration enforces the 300-line authored source limit. Use
+`pnpm --filter @valado/documentation lint` for documentation and shared source only.
 `pnpm build` selects local built-preview links. `pnpm build:staging` and `pnpm build:production`
 select their remote origins through `shared/site.ts`. Preview does not rewrite an existing build's
 links. See [environment selection](OPERATIONS.md#deployment-contract).

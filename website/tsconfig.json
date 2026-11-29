@@ -1,0 +1,8 @@
+{
+  "extends": "astro/tsconfigs/strictest",
+  "include": ["shared/**/*.ts"],
+  "compilerOptions": {
+    "types": ["node", "astro/client"],
+    "noEmit": true
+  }
+}

@@ -124,7 +124,8 @@ initial setup simple and build both sites on every merge.
 | Custom Domain | `valado.soulcodex.link` | `docs.valado.soulcodex.link` |
 
 The build commands install from the frozen lockfile, select production origins, run the owning
-application's type/build checks and validate its generated HTML. A failing command stops the
+application's ESLint/shared-type/Astro checks and build, then validate its generated HTML.
+ESLint includes the 300-line authored source limit. A failing command stops the
 build before deployment. `SKIP_DEPENDENCY_INSTALL=1` prevents a separate automatic dependency
 install before that explicit command. Install scripts remain limited by `pnpm-workspace.yaml`.
 

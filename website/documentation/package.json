@@ -4,8 +4,9 @@
   "type": "module",
   "scripts": {
     "dev": "WEBSITE_DEPLOYMENT_TARGET=development astro dev --host 127.0.0.1 --port 4331",
-    "build": "astro check && astro build",
-    "check": "astro check",
+    "build": "pnpm check && astro build",
+    "check": "pnpm lint && pnpm --workspace-root typecheck:shared && astro check",
+    "lint": "eslint src astro.config.ts ../shared --max-warnings=0",
     "cloudflare:dev": "wrangler dev --local --ip 127.0.0.1 --port 4343 --inspector-port 9243",
     "cloudflare:dry-run": "wrangler deploy --env production --dry-run --outdir .wrangler/production",
     "cloudflare:dry-run:staging": "wrangler deploy --env staging --dry-run --outdir .wrangler/staging",

@@ -1,9 +1,8 @@
 ---
 import Icon from './Icon.astro';
-import ValadoMascot from '@shared/components/mascot/ValadoMascot.astro';
-import { brand } from '@shared/assets/brand';
-import { site, storyChapters } from '@content/site';
-import { docsLink } from '@shared/documentation';
+import HeroCopy from '@components/hero/HeroCopy.astro';
+import HeroArtwork from '@components/hero/HeroArtwork.astro';
+import { storyChapters } from '@content/site';
 import type { MarketingCopy } from '@content/types';
 import type { Locale } from '@shared/i18n/locales';
 interface Props {
@@ -14,83 +13,8 @@ const { copy, locale } = Astro.props;
 ---
 
 <section id="top" tabindex="-1" class="hero" aria-labelledby="hero-title">
-  <div class="hero-copy">
-    <div class="eyebrow">
-      <span class="leaf-mark" aria-hidden="true"></span>
-      {copy.hero.eyebrow}
-    </div>
-    <img
-      class="hero-wordmark"
-      src={brand.wordmark.src}
-      alt="Valado"
-      width="2048"
-      height="682"
-      fetchpriority="high"
-    />
-    <h1 id="hero-title">
-      <span class="headline-line">{copy.hero.title}</span>
-      <em>{copy.hero.emphasis}</em>
-    </h1>
-    <p>{copy.hero.body}</p>
-    <div class="hero-principles">
-      <strong>{copy.hero.core}</strong>
-      <span>{copy.hero.rules}</span>
-    </div>
-    <div class="hero-actions">
-      <a class="button button-green" href={docsLink(locale, 'start')}>
-        {copy.nav.getStarted}
-        <Icon />
-      </a>
-      <a
-        class="button button-paper"
-        href={site.github}
-        target="_blank"
-        rel="noreferrer"
-      >
-        <Icon name="github" />
-        {copy.hero.github}
-        <Icon />
-      </a>
-    </div>
-    <a class="hero-story-link" href="#problem">
-      {copy.hero.follow}
-      <Icon />
-    </a>
-  </div>
-  <div class="hero-art">
-    <div class="mascot-scene">
-      <div class="hero-orbit" aria-hidden="true"></div>
-      <svg class="hero-paths" viewBox="0 0 520 500" aria-hidden="true">
-        <path d="M115 110C30 220 100 420 250 420s220-70 185-190S300 40 115 110Z" />
-        <path d="M87 160q90-20 110 45m185 122q-70 0-95-25" />
-      </svg>
-      <div class="pet-figure">
-        <ValadoMascot
-          id="marketing-pet"
-          image={brand.mascot.src}
-          base={brand.face.src}
-          label={copy.hero.mascot}
-        />
-      </div>
-      <div class="hero-pet-shadow" aria-hidden="true"></div>
-      <ol class="hero-stickers" aria-label={copy.hero.workflow}>
-        <li class="art-label art-label-declare">
-          <span class="label-dot" aria-hidden="true"></span>
-          {copy.hero.declare}
-        </li>
-        <li class="art-label art-label-check">
-          <Icon name="check" />
-          {copy.hero.check}
-        </li>
-        <li class="art-label art-label-repair">
-          <span class="mini-braces" aria-hidden="true">
-            {'{ }'}
-          </span>
-          {copy.hero.repair}
-        </li>
-      </ol>
-    </div>
-  </div>
+  <HeroCopy copy={copy} locale={locale} />
+  <HeroArtwork copy={copy} />
   <nav class="story-index" aria-label={copy.nav.chapters}>
     <span>{copy.hero.index}</span>
     {storyChapters.map((chapter) => (
@@ -113,202 +37,6 @@ const { copy, locale } = Astro.props;
     max-width: 1400px;
     margin: auto;
     padding: 24px var(--gutter) 0;
-  }
-  .hero-copy {
-    min-width: 0;
-  }
-  .hero-copy > .eyebrow {
-    letter-spacing: 0.015em;
-  }
-  .leaf-mark {
-    display: block;
-    flex: none;
-    width: 12px;
-    height: 18px;
-    border-radius: 14px 0 14px 0;
-    background: var(--green-dark);
-    transform: rotate(-10deg);
-  }
-  .hero-wordmark {
-    width: 190px;
-    height: auto;
-    margin: 14px 0;
-  }
-  h1 {
-    font-size: clamp(2rem, 9.3vw, 3.25rem);
-    line-height: 1.1;
-    letter-spacing: -0.04em;
-    margin-bottom: 20px;
-    text-wrap: wrap;
-  }
-  .headline-line {
-    display: block;
-  }
-  h1 em {
-    display: block;
-  }
-  .hero-copy > p {
-    max-width: 57ch;
-    font-size: var(--body-size);
-    line-height: 1.7;
-    color: var(--muted);
-  }
-  .hero-principles {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    margin-top: 18px;
-    padding: 4px 0 4px 14px;
-    border-left: 3px solid var(--green-dark);
-    font-size: 1rem;
-    line-height: 1.6;
-  }
-  .hero-principles strong {
-    color: var(--green-dark);
-    font-weight: 700;
-  }
-  .hero-actions {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 10px;
-    margin-top: 20px;
-  }
-  .hero-story-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 12px;
-    min-height: 44px;
-    margin-top: 14px;
-    font-size: 1rem;
-    font-weight: 600;
-    text-decoration: underline;
-    text-decoration-color: #aa9879;
-    text-underline-offset: 7px;
-  }
-  .hero-story-link :global(svg) {
-    transform: rotate(90deg);
-  }
-  .hero-art {
-    min-width: 0;
-    width: 100%;
-    max-width: 300px;
-    align-self: center;
-    container-type: inline-size;
-    container-name: mascot;
-  }
-  .mascot-scene {
-    width: 100%;
-    aspect-ratio: 1/1.05;
-    position: relative;
-  }
-  .hero-orbit {
-    position: absolute;
-    inset: 12px 12px 8px;
-    background: var(--sage);
-    border-radius: 50% 46% 48% 43%;
-    transform: rotate(-6deg);
-  }
-  .hero-orbit::after {
-    content: '';
-    position: absolute;
-    inset: 16px -13px -10px 12px;
-    border: 1.5px solid #b5c28e;
-    border-radius: 46% 50% 43% 49%;
-    transform: rotate(12deg);
-  }
-  .hero-paths {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    fill: none;
-    stroke: #a4b27e;
-    stroke-width: 2;
-    stroke-dasharray: 4 8;
-  }
-  .pet-figure {
-    position: absolute;
-    z-index: 2;
-    bottom: 11%;
-    left: 50%;
-    width: 72%;
-    aspect-ratio: 1;
-    transform: translateX(-50%);
-  }
-  .pet-figure :global(svg) {
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-    animation: pet-breathe 6s ease-in-out infinite;
-  }
-  .hero-pet-shadow {
-    position: absolute;
-    bottom: 11.5%;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 48%;
-    height: 4%;
-    background: #9bad703d;
-    border-radius: 50%;
-  }
-  .hero-stickers {
-    position: absolute;
-    inset: 0;
-    z-index: 3;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    pointer-events: none;
-  }
-  .art-label {
-    position: absolute;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 12px;
-    border: 2px solid var(--ink);
-    border-radius: 13px;
-    outline: 4px solid white;
-    background: var(--paper);
-    box-shadow: 3px 4px 0 #b7c393;
-    white-space: nowrap;
-    font-size: 0.875rem;
-    line-height: 1.4;
-    font-weight: 700;
-  }
-  .art-label-declare {
-    left: 2%;
-    top: 4%;
-    transform: rotate(-5deg);
-  }
-  .art-label-check {
-    right: 0;
-    top: calc(28% - 10px);
-    transform: rotate(5deg);
-  }
-  .art-label-repair {
-    left: 2%;
-    bottom: -4%;
-    transform: rotate(-3deg);
-  }
-  .art-label :global(svg) {
-    color: var(--green-dark);
-    flex: none;
-    width: 18px;
-    height: 18px;
-  }
-  .label-dot {
-    width: 12px;
-    height: 12px;
-    flex: none;
-    border: 2px solid var(--ink);
-    border-radius: 50%;
-    background: #dbb793;
-  }
-  .mini-braces {
-    font-family: Menlo, monospace;
-    font-size: 17px;
-    color: var(--green-dark);
   }
   .story-index {
     display: grid;
@@ -340,54 +68,9 @@ const { copy, locale } = Astro.props;
   }
   .story-index :global(svg) {
     flex: none;
-    margin-left: auto;
   }
   .story-index a:hover {
     color: var(--green-dark);
-  }
-  @container mascot (min-width: 361px) {
-    .art-label-declare {
-      top: 9%;
-    }
-  }
-  @container mascot (min-width: 421px) {
-    .art-label-declare {
-      left: 4%;
-      top: 12%;
-    }
-    .art-label-check {
-      top: auto;
-      bottom: calc(56% + 24px);
-    }
-    .art-label-repair {
-      left: 5%;
-      bottom: 2%;
-    }
-  }
-  @container mascot (min-width: 480px) {
-    .art-label-check {
-      right: -24px;
-      bottom: calc(51% + 32px);
-    }
-  }
-  @container mascot (min-width: 521px) {
-    .art-label-declare {
-      left: 7%;
-      top: 16%;
-    }
-    .art-label-check {
-      right: -12px;
-    }
-  }
-  @media (min-width: 390px) {
-    .hero-actions {
-      grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
-    }
-    .hero-actions .button {
-      padding-inline: 10px;
-      gap: 8px;
-      white-space: nowrap;
-    }
   }
   @media (min-width: 761px) {
     .hero {
@@ -395,56 +78,6 @@ const { copy, locale } = Astro.props;
       grid-template-columns: 1fr;
       gap: 24px;
       padding-top: 40px;
-    }
-    .hero-wordmark {
-      width: 250px;
-      margin-block: 18px;
-    }
-    h1 {
-      font-size: 3.1rem;
-      line-height: 1.08;
-      margin-bottom: 24px;
-    }
-    .hero-principles {
-      margin-top: 20px;
-      padding-left: 18px;
-      font-size: 1.125rem;
-      line-height: 1.5;
-    }
-    .hero-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 16px;
-      margin-top: 24px;
-    }
-    .hero-actions .button {
-      padding-inline: 22px;
-      gap: 14px;
-    }
-    .hero-art {
-      max-width: 380px;
-      justify-self: center;
-      padding-bottom: 20px;
-    }
-    .hero-orbit {
-      inset: 20px 8px 14px;
-    }
-    .art-label {
-      gap: 10px;
-      padding: 13px 18px;
-      outline-width: 5px;
-      font-size: 1rem;
-    }
-    .art-label :global(svg) {
-      width: 20px;
-      height: 20px;
-    }
-    .label-dot {
-      width: 14px;
-      height: 14px;
-    }
-    .mini-braces {
-      font-size: 19px;
     }
     .story-index {
       grid-template-columns: repeat(4, 1fr);
@@ -464,38 +97,6 @@ const { copy, locale } = Astro.props;
       gap: 40px var(--column-gap);
       padding-top: 64px;
     }
-    .hero-copy > .eyebrow {
-      letter-spacing: 0.075em;
-    }
-    .hero-wordmark {
-      margin: 24px 0;
-    }
-    h1 {
-      font-size: clamp(3.25rem, 5.2vw, 4.8rem);
-      inline-size: calc(100% + var(--column-gap));
-    }
-    h1 em {
-      width: max-content;
-      max-width: 100%;
-      white-space: normal;
-    }
-    .hero-copy > p {
-      max-width: 53ch;
-      min-block-size: calc(3 * 1.7em);
-    }
-    .hero-art {
-      max-width: none;
-      padding-bottom: 0;
-    }
-    .hero-principles {
-      margin-top: 26px;
-    }
-    .hero-actions {
-      margin-top: 28px;
-    }
-    .hero-story-link {
-      margin-top: 18px;
-    }
     .story-index {
       grid-column: 1/-1;
       grid-template-columns: 1.15fr repeat(4, 1fr);
@@ -512,20 +113,6 @@ const { copy, locale } = Astro.props;
   @media (min-width: 1361px) {
     .hero {
       --column-gap: 56px;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .pet-figure :global(svg) {
-      animation: none;
-    }
-  }
-  @keyframes pet-breathe {
-    0%,
-    100% {
-      transform: translateY(0) scale(1);
-    }
-    50% {
-      transform: translateY(-5px) scale(1.007);
     }
   }
 </style>

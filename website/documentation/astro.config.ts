@@ -7,18 +7,38 @@ import { deploymentHeaders } from '../shared/hosting';
 import type { DocumentationCopy } from './src/content/shell';
 import { stableHeadings } from './src/content/stableHeadings';
 
+const navigationSections = ['learn', 'understand', 'reference'] as const;
+type NavigationSection = (typeof navigationSections)[number];
+type NavigationCopy = Pick<DocumentationCopy, NavigationSection>;
+
+function isNavigationCopy(value: unknown): value is NavigationCopy {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    navigationSections.every(
+      (section) =>
+        section in value && typeof Reflect.get(value, section) === 'string',
+    )
+  );
+}
+
 const catalogs = new Map(
   await Promise.all(
     localeIds.map(async (locale) => {
-      const module: { messages: DocumentationCopy } = await import(
-        `./src/content/shell/${locale}.ts`
-      );
+      const module: unknown = await import(`./src/content/shell/${locale}.ts`);
+      if (
+        typeof module !== 'object' ||
+        module === null ||
+        !('messages' in module) ||
+        !isNavigationCopy(module.messages)
+      )
+        throw new Error(`Invalid documentation navigation catalog: ${locale}`);
       return [locale, module.messages] as const;
     }),
   ),
 );
 const copy = catalogs.get(defaultLocale)!;
-const translations = (key: 'learn' | 'understand' | 'reference') =>
+const translations = (key: NavigationSection) =>
   Object.fromEntries(
     localeIds.map((locale) => [locale, catalogs.get(locale)![key]]),
   );
