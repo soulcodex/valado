@@ -75,16 +75,6 @@ jobs:
           rumdl check .
           rumdl fmt --check .
 
-      - name: Check Python release code with Pyright
-        uses: jakebailey/pyright-action@8ec14b5cfe41f26e5f41686a31eb6012758217ef # v3.0.2
-        with:
-          version: '1.1.414'
-          project: .github/release
-          warnings: 'true'
-
-      - name: Test release verifier
-        run: python3 .github/release/test_verify.py
-
       - name: Test
         run: go test ./...
 
@@ -104,3 +94,67 @@ jobs:
             --base-config valado.yaml \
             --candidate-config valado-relaxed.yaml > "$RUNNER_TEMP/policy-diff.txt"
           grep -q '^equivalent: false$' "$RUNNER_TEMP/policy-diff.txt"
+
+  python-quality:
+    name: Python quality
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: '3.12'
+
+      - name: Set up uv 0.13.9
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: '0.13.9'
+
+      - name: Set up Go 1.27.4
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.4'
+          cache: true
+
+      - name: Verify Python quality toolchain
+        run: |
+          python3 -c 'import sys; assert sys.version_info[:2] == (3, 12), sys.version'
+          test "$(uv --version | cut -d' ' -f2)" = "0.13.9"
+          test "$(uvx --from ruff==0.17.6 ruff --version)" = "ruff 0.17.6"
+          uvx --from pymaxlines==0.7.0 pymaxlines --version > "$RUNNER_TEMP/pymaxlines-version.txt"
+          test "$(cat "$RUNNER_TEMP/pymaxlines-version.txt")" = "pymaxlines 0.7.0"
+          test "$(go env GOVERSION)" = "go1.27.4"
+
+      - name: Check Python formatting
+        run: >-
+          uvx --from ruff==0.17.6 ruff format --check
+          --config pyproject.toml .github/release .
+
+      - name: Lint Python
+        run: >-
+          uvx --from ruff==0.17.6 ruff check --no-cache
+          --config pyproject.toml .github/release .
+
+      - name: Check Python file and function sizes
+        run: >-
+          uvx --from pymaxlines==0.7.0 pymaxlines
+          --config pyproject.toml .github/release .
+
+      - name: Check Python release code with Pyright
+        uses: jakebailey/pyright-action@8ec14b5cfe41f26e5f41686a31eb6012758217ef # v3.0.2
+        with:
+          version: '1.1.414'
+          project: .github/release
+          warnings: 'true'
+
+      - name: Download Go modules for release fixtures
+        run: |
+          go mod download
+          test -n "$(go list -m -f '{{.Dir}}' golang.org/x/mod)"
+
+      - name: Test release verifier
+        run: python3 .github/release/test_verify.py

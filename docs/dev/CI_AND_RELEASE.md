@@ -15,8 +15,11 @@ required checks, CODEOWNERS, or provider-side enforcement.
 
 ## Validation workflow
 
-The validation workflow runs one `Repository contracts` job with
-`contents: read` permissions. It checks:
+The validation workflow runs two read-only jobs under workflow-level
+`contents: read` permissions. Both jobs run for pull requests and pushes to
+`main`.
+
+The `Repository contracts` job checks:
 
 - the exact Go toolchain version, `go1.27.4`;
 - a zero-output formatting check over tracked Go files;
@@ -24,43 +27,65 @@ The validation workflow runs one `Repository contracts` job with
 - vet and the embedded-schema byte drift test;
 - GolangCI-Lint `v2.15.0` configuration verification and the full lint;
 - rumdl `0.3.5` version verification, Markdown checking, and formatting check;
-- Pyright `1.1.414` strict static checking of the Python release tooling and
-  tests, using the nested `.github/release` project configuration;
-- the release verifier behavior tests (no network and no signatures);
 - the full test suite and race tests;
 - an offline Go-example smoke: the intentional `check` violation exits `1`,
   the relaxed policy exits `0`, and `policy diff` reports `equivalent: false`.
+
+The `Python quality` job checks:
+
+- Ruff `0.17.6` formatting and lint over the release tooling in
+  `.github/release` and maintained Python discovered from the repository root,
+  using the root `pyproject.toml`;
+- pymaxlines `0.7.0` file and function size limits over the same discovery,
+  with blank, comment, and docstring lines excluded and unused disable
+  directives reported;
+- Pyright `1.1.414` strict static checking of the Python release tooling and
+  tests, using the nested `.github/release` project configuration;
+- the release verifier behavior tests on Python 3.12, with Go `1.27.4`
+  available for the fixtures to call `go list`.
+
+The `Python quality` job has no release-pull-request identity condition. It is
+scheduled for the release-please bot pull request as well as every other pull
+request and `main` push. GitHub may still withhold workflows for
+`GITHUB_TOKEN`-created pull requests; the approval note below applies to both
+jobs.
 
 The workflow runs static checks before tests. It installs GolangCI-Lint with
 the official action in `binary` install mode and does not add the linter to the
 Go module graph, vendor tree, image, or release artifacts. Pyright is likewise
 development- and CI-only: the pinned action downloads the official npm package,
 and the repository keeps no npm manifest or lockfile and adds no Python
-dependency to the Go module, images, or release artifacts.
+dependency to the Go module, images, or release artifacts. Ruff and pymaxlines
+are also development- and CI-only: `uvx` installs the exact versions into an
+isolated cache and adds no Python dependency to the Go module, images, or
+release artifacts.
 
 ### Release pull request exclusion
 
-The validation job is skipped only when every identity condition below matches.
-The condition is job-level because `pull_request.branches-ignore` filters the
-base branch, not the release pull request's head branch, and `paths-ignore`
-would be unsafe because release pull requests update production `init.go`.
+The `Repository contracts` job is skipped only when every identity condition
+below matches. The `Python quality` job has no identity condition and is not
+skipped by this table. The condition is job-level because
+`pull_request.branches-ignore` filters the base branch, not the release pull
+request's head branch, and `paths-ignore` would be unsafe because release pull
+requests update production `init.go`.
 
-| Event | Head repository | Head branch | Pull request author | Triggering actor | Validation |
+| Event | Head repository | Head branch | Pull request author | Triggering actor | `Repository contracts` |
 | --- | --- | --- | --- | --- | --- |
-| `pull_request` | same repository | `release-please--branches--main` | `github-actions[bot]` | `github-actions[bot]` | job skipped |
+| `pull_request` | same repository | `release-please--branches--main` | `github-actions[bot]` | `github-actions[bot]` | skipped |
 | `pull_request` | same repository | `release-please--branches--main` | `github-actions[bot]` | human | runs |
 | `pull_request` | same repository | any other branch | any | any | runs |
 | `pull_request` | fork or other repository | any | any | any | runs |
 | `push` to `main` | not applicable | not applicable | not applicable | any | runs |
 
-A human push to the release branch changes `github.actor`, so validation runs
-on the updated head. A fork or user-authored pull request runs even when its
-branch name matches. A skipped job can still appear as a skipped check, and
-GitHub may still create an approval-required workflow record. For pull-request
-`opened`, `synchronize`, and `reopened` events, GitHub may require approval
-before running workflows for `GITHUB_TOKEN`-created or updated pull requests.
-Tag and release events created with `GITHUB_TOKEN` do not normally trigger
-workflows. Do not assume validation ran for a release pull request.
+A human push to the release branch changes `github.actor`, so the
+`Repository contracts` job runs on the updated head. A fork or user-authored
+pull request runs even when its branch name matches. A skipped job can still
+appear as a skipped check, and GitHub may still create an approval-required
+workflow record. For pull-request `opened`, `synchronize`, and `reopened`
+events, GitHub may require approval before running workflows for
+`GITHUB_TOKEN`-created or updated pull requests. Tag and release events created
+with `GITHUB_TOKEN` do not normally trigger workflows. Do not assume either
+validation job ran for a release pull request.
 
 GitHub reruns retain the initial triggering actor. This identity condition is
 not a security boundary. It narrows automation noise for the repository's own
@@ -316,8 +341,9 @@ command list, ordering, and tool pins are in
 [`.github/workflows/validate.yml`](../../.github/workflows/validate.yml) and
 [Go style and guides](CODE_STYLE_AND_GUIDES.md); this document does not
 duplicate them. The gates cover the exact Go version, formatting, build, vet,
-schema drift, GolangCI-Lint, rumdl, Pyright strict checking of the Python
-release tooling, release-verifier behavior, tests, and race tests.
+schema drift, GolangCI-Lint, rumdl, Ruff formatting and lint, pymaxlines size
+limits, Pyright strict checking of the Python release tooling, release-verifier
+behavior, tests, and race tests.
 
 The intentional example outcomes are part of the same validation: the
 unrelaxed `check` example exits `1`, the relaxed policy exits `0`, and
@@ -346,11 +372,31 @@ python3 .github/release/verify.py snapshot --bundle ./snapshot-bundle
 
 The verifier behavior tests use controlled `gh` responses and GPG status output
 plus the real public key. They do not contact GitHub, create signatures, or
-read secrets:
+read secrets. The archive fixtures call `go list` for `golang.org/x/mod`, so Go
+`1.27.4`, Python 3.12, and a downloaded module cache are prerequisites:
 
 ```sh
+go mod download
 python3 .github/release/test_verify.py
 ```
+
+### Local Python quality checks
+
+The Python quality job uses Python 3.12 and the pinned tools through `uvx`.
+From the repository root:
+
+```sh
+uvx --from ruff==0.17.6 ruff format --check --config pyproject.toml .github/release .
+uvx --from ruff==0.17.6 ruff check --no-cache --config pyproject.toml .github/release .
+uvx --from pymaxlines==0.7.0 pymaxlines --config pyproject.toml .github/release .
+```
+
+The explicit `.github/release` target covers the hidden tooling directory; `.`
+adds maintained Python elsewhere in the repository. Ruff and pymaxlines
+deduplicate the overlap, so no file is checked twice. The root `pyproject.toml`
+excludes `migrations` and `generated` trees and limits Ruff to Python files.
+CI runs the same commands with uv `0.13.9`; a compatible local `uvx` provides
+the same isolated tool environments.
 
 ### Local Pyright check
 
@@ -383,16 +429,22 @@ authorized remote workflow run.
 | Tool | Version | Boundary |
 | --- | --- | --- |
 | Go | `1.27.4` | Build and test toolchain |
+| Python | `3.12` | CI runtime and Pyright target |
 | GoReleaser (OSS) | `2.20.3` | Release-only packaging and signing |
 | go-licenses | `2.0.1` | Release-only notice generation |
 | release-please | `17.6.0` | Bundled by the pinned action |
 | actionlint | `1.7.12` | Local workflow validation |
+| Ruff | `0.17.6` | Development- and CI-only Python lint and format |
+| pymaxlines | `0.7.0` | Development- and CI-only Python size limits |
+| uv | `0.13.9` | CI tool runner for Ruff and pymaxlines |
 | Pyright | `1.1.414` | Development- and CI-only Python static checking |
 
 | Action | Version | Commit SHA |
 | --- | --- | --- |
 | `actions/checkout` | `v7.0.1` | `3d3c42e5aac5ba805825da76410c181273ba90b1` |
 | `actions/setup-go` | `v7.1.0` | `d8cbb8045d7f43706b9177cceb36c1f91a6644d5` |
+| `actions/setup-python` | `v6.2.0` | `a309ff8b426b58ec0e2a45f0f869d46889d02405` |
+| `astral-sh/setup-uv` | `v10.4.0` | `1db35dd8eee11c5894872e0b383ae6c406cf738d` |
 | `golangci/golangci-lint-action` | `v9.3.0` | `ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a` |
 | `rvben/rumdl` | `v0.3.5` | `ba563d6780c6119bd526c869a730b492c1ad54e5` |
 | `jakebailey/pyright-action` | `v3.0.2` | `8ec14b5cfe41f26e5f41686a31eb6012758217ef` |

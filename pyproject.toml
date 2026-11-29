@@ -1,0 +1,31 @@
+# Python tool configuration only; Valado is not a distributable Python package.
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+include = ["*.py", "*.pyi"]
+extend-exclude = ["migrations", "generated", "**/migrations/**", "**/generated/**"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "ANN", "B", "C90", "PLR", "S", "PERF"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.pylint]
+max-args = 5
+max-branches = 10
+max-statements = 40
+max-returns = 6
+
+[tool.pymaxlines]
+max-lines = 300
+max-lines-test = 600
+max-lines-per-function = 40
+max-lines-per-function-test = 80
+skip-blank-lines = true
+skip-comments = true
+skip-docstrings = true
+report-unused-disable-directives = true
+force-exclude = true
+exclude = ["migrations", "generated"]
