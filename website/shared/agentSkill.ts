@@ -1,7 +1,7 @@
 export const agentSkill = {
   name: 'valado-policy',
   installCommand:
-    'npx skills add soulcodex/valado@v0.1.0 --skill valado-policy',
+    'npx skills add soulcodex/valado@v0.1.0 --skill valado-policy', // x-release-please-version
 } as const;
 
 export type AgentSkillCommandCopy = {

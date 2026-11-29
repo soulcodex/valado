@@ -103,6 +103,14 @@
         },
         {
           "type": "generic",
+          "path": "website/shared/installation.ts"
+        },
+        {
+          "type": "generic",
+          "path": "website/shared/agentSkill.ts"
+        },
+        {
+          "type": "generic",
           "path": "skills/valado-policy/SKILL.md"
         }
       ]

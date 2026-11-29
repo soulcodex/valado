@@ -3,7 +3,7 @@ export const installationMethods = [
     id: 'curl',
     label: 'cURL + Bash',
     command:
-      'curl -fsSL https://raw.githubusercontent.com/soulcodex/valado/main/install.sh | bash',
+      'curl -fsSL https://raw.githubusercontent.com/soulcodex/valado/v0.1.0/install.sh | bash', // x-release-please-version
   },
   {
     id: 'homebrew',
