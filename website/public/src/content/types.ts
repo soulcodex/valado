@@ -138,6 +138,12 @@ export type MarketingCopy = {
     failure: string;
   };
   readonly product: { owner: string; roles: string; alongside: string };
+  readonly origin: {
+    readonly title: { readonly lead: string; readonly emphasis: string };
+    readonly definition: string;
+    readonly meaning: string;
+    readonly source: string;
+  };
   readonly footer: { nav: string; docs: string };
   readonly notFound: { title: string; body: string; home: string };
 };

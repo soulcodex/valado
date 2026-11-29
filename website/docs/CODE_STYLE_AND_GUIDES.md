@@ -34,7 +34,8 @@ commands inherit the same gates. Use `pnpm format:check` for Prettier's separate
 The root `tsconfig.json` gives shared modules their own strict project and Astro image/Node types.
 Application projects own framework aliases and generated page types. Keep the Worker adapter's
 runtime declarations in its isolated project. Generate them before type-aware linting through the
-provided scripts. Do not rely on leftover packages or build output to make editor diagnostics pass.
+provided scripts. Lint commands first run `astro sync` so generated framework types are available
+in a fresh checkout. Do not rely on leftover packages or build output to make diagnostics pass.
 
 ## Types and public contracts
 

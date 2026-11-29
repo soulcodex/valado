@@ -225,6 +225,14 @@ export const messages = {
     success: 'Los comandos de inicio se han copiado al portapapeles.',
     failure: 'Selecciona y copia los tres comandos anteriores.',
   },
+  origin: {
+    title: { lead: 'Un nombre de', emphasis: 'Galicia.' },
+    definition:
+      'En gallego, un valado es un muro bajo o una cerca que delimita un espacio.',
+    meaning:
+      'El nombre vincula el proyecto con Galicia y con su propósito: hacer explícitos los límites arquitectónicos.',
+    source: 'Definición: Real Academia Galega',
+  },
   product: {
     owner: 'Las decisiones arquitectónicas son tuyas.',
     roles:

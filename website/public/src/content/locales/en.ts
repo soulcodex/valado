@@ -222,6 +222,14 @@ export const messages = {
     success: 'Quick-start commands copied to your clipboard.',
     failure: 'Select and copy the three commands above.',
   },
+  origin: {
+    title: { lead: 'A name from', emphasis: 'Galicia.' },
+    definition:
+      'In Galician, a valado is a low wall or fence that marks out a space.',
+    meaning:
+      'The name connects the project to Galicia and to its purpose: making architectural boundaries explicit.',
+    source: 'Definition: Real Academia Galega',
+  },
   product: {
     owner: 'You own the architectural decisions.',
     roles:

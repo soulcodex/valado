@@ -60,6 +60,12 @@ contract lives in `shared/agentSkill.ts`. Both applications render it through
 `shared/components/AgentSkillCommand.astro` with localized controls and the existing clipboard
 capability. Skill implementation and version alignment belong to their separate work streams.
 
+`NameOrigin.astro` presents the Galician name after `GetStarted` and before the footer. Its typed
+`origin` catalog entries own the copy and the headline's lead/emphasis units. `OriginArtwork.astro`
+owns the static flag, pole and wall composition. The dictionary destination lives in
+`content/site.ts`. Both languages use the same responsive layout, with the illustration above the
+copy on narrow screens. The section adds no browser code and remains readable without JavaScript.
+
 Content, navigation links, language choices, and native video controls are present before JS.
 Without JS, the mascot uses its original still image. Reduced motion keeps the same complete
 character and disables nonessential movement. The facial animation reuses the reference rig's
