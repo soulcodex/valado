@@ -144,6 +144,6 @@ export type MarketingCopy = {
     readonly meaning: string;
     readonly source: string;
   };
-  readonly footer: { nav: string; docs: string };
+  readonly footer: { nav: string; docs: string; privacy: string };
   readonly notFound: { title: string; body: string; home: string };
 };

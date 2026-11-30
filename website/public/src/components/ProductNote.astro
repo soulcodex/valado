@@ -1,0 +1,51 @@
+---
+import type { MarketingCopy } from '@content/types';
+interface Props {
+  copy: MarketingCopy['product'];
+}
+const { copy } = Astro.props;
+---
+
+<div class="product-note">
+  <p>
+    <strong>{copy.owner}</strong> {copy.roles}
+  </p>
+  <p>{copy.alongside}</p>
+</div>
+<style>
+  .product-note {
+    max-width: 1200px;
+    margin-inline: var(--gutter);
+    padding: 32px 0 24px;
+    border-bottom: 1px solid var(--line);
+  }
+  p {
+    font-size: var(--body-size);
+    line-height: 1.8;
+    color: var(--muted);
+  }
+  p + p {
+    margin-top: 16px;
+  }
+  strong {
+    font-weight: 600;
+    color: var(--ink);
+  }
+  @media (min-width: 761px) {
+    .product-note {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 36px;
+      padding: 40px 0 32px;
+    }
+    p + p {
+      margin-top: 0;
+    }
+  }
+  @media (min-width: 1361px) {
+    .product-note {
+      margin-inline: auto;
+      gap: 64px;
+    }
+  }
+</style>

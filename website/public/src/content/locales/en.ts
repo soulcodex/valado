@@ -237,7 +237,11 @@ export const messages = {
     alongside:
       'Use Valado alongside architecture tests: a standalone policy, consistent findings and semantic policy comparisons for your development workflow.',
   },
-  footer: { nav: 'Footer navigation', docs: 'Documentation' },
+  footer: {
+    nav: 'Footer navigation',
+    docs: 'Documentation',
+    privacy: 'Privacy',
+  },
   notFound: {
     title: 'Page not found.',
     body: 'This page is not available. Return to the Valado story.',

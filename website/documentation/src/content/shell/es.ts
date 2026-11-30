@@ -28,4 +28,5 @@ export const messages = {
   mascot:
     'Valado, el erizo que sostiene un diagrama de dependencias arquitectónicas',
   start: 'Ejecuta tu primera comprobación',
+  privacy: 'Privacidad',
 } satisfies DocumentationCopy;

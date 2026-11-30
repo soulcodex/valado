@@ -240,7 +240,11 @@ export const messages = {
     alongside:
       'Usa Valado junto con las pruebas de arquitectura: una política independiente, hallazgos coherentes y comparaciones semánticas de políticas para tu flujo de desarrollo.',
   },
-  footer: { nav: 'Navegación del pie de página', docs: 'Documentación' },
+  footer: {
+    nav: 'Navegación del pie de página',
+    docs: 'Documentación',
+    privacy: 'Privacidad',
+  },
   notFound: {
     title: 'Página no encontrada.',
     body: 'Esta página no está disponible. Vuelve a la historia de Valado.',

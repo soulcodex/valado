@@ -3,6 +3,7 @@ import DefaultFooter from '@astrojs/starlight/components/Footer.astro';
 import { documentationCopy } from '@content/shell';
 import { localePath, isLocale } from '@shared/i18n/locales';
 import { project } from '@shared/site';
+import { marketingLink } from '@shared/marketing';
 const { lang } = Astro.locals.starlightRoute;
 if (!isLocale(lang)) throw new Error(`Unregistered locale: ${lang}`);
 const copy = documentationCopy(lang);
@@ -15,10 +16,14 @@ const copy = documentationCopy(lang);
     <a href={new URL(localePath(lang), project.marketing).href}>
       {copy.home} ↗
     </a>
-    <span>
-      © <span data-copyright-year>{new Date().getFullYear()}</span>{' '}
-      {project.owner}
-    </span>
+    <div class="footer-meta">
+      <span>
+        © <span data-copyright-year>{new Date().getFullYear()}</span>{' '}
+        {project.owner}
+      </span>
+      <span aria-hidden="true">·</span>
+      <a href={marketingLink(lang, 'privacy')}>{copy.privacy}</a>
+    </div>
   </div>
 </div>
 <script>
@@ -50,5 +55,16 @@ const copy = documentationCopy(lang);
     align-items: center;
     min-height: 44px;
     color: var(--ink);
+  }
+  .footer-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .footer-meta a {
+    text-decoration: underline;
+    text-decoration-color: var(--green);
+    text-underline-offset: 4px;
   }
 </style>

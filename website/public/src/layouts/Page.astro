@@ -10,20 +10,19 @@ import '@shared/styles/base.css';
 import '@shared/styles/primitives.css';
 import { brand } from '@shared/assets/brand';
 import { deployment } from '@shared/site';
-import {
-  defaultLocale,
-  localeIds,
-  localePath,
-  type Locale,
-} from '@shared/i18n/locales';
+import { marketingPath, type MarketingPage } from '@shared/marketing';
+import { defaultLocale, localeIds, type Locale } from '@shared/i18n/locales';
 import { getCopy } from '@content/catalog';
 interface Props {
   locale: Locale;
   errorPage?: boolean;
+  page?: MarketingPage;
+  metadata?: { title: string; description: string; socialDescription: string };
 }
-const { locale, errorPage = false } = Astro.props;
+const { locale, errorPage = false, page = 'home', metadata } = Astro.props;
 const copy = getCopy(locale);
-const canonical = new URL(localePath(locale), Astro.site);
+const meta = metadata ?? copy.meta;
+const canonical = new URL(marketingPath(locale, page), Astro.site);
 const image = new URL(brand.mascot.src, Astro.site).href;
 const indexable = deployment.indexable && !import.meta.env.DEV && !errorPage;
 ---
@@ -38,10 +37,10 @@ const indexable = deployment.indexable && !import.meta.env.DEV && !errorPage;
       name="robots"
       content={indexable ? 'index,follow' : 'noindex,follow'}
     />
-    <title>{errorPage ? `${copy.notFound.title} · Valado` : copy.meta.title}</title>
+    <title>{errorPage ? `${copy.notFound.title} · Valado` : meta.title}</title>
     <meta
       name="description"
-      content={errorPage ? copy.notFound.body : copy.meta.description}
+      content={errorPage ? copy.notFound.body : meta.description}
     />
     <link rel="icon" href={brand.mascot.src} type="image/webp" />
     {!errorPage && (
@@ -51,26 +50,23 @@ const indexable = deployment.indexable && !import.meta.env.DEV && !errorPage;
           <link
             rel="alternate"
             hreflang={language}
-            href={new URL(localePath(language), Astro.site)}
+            href={new URL(marketingPath(language, page), Astro.site)}
           />
         ))}
         <link
           rel="alternate"
           hreflang="x-default"
-          href={new URL(localePath(defaultLocale), Astro.site)}
+          href={new URL(marketingPath(defaultLocale, page), Astro.site)}
         />
         <meta property="og:type" content="website" />
-        <meta property="og:title" content={copy.meta.title} />
-        <meta property="og:description" content={copy.meta.socialDescription} />
+        <meta property="og:title" content={meta.title} />
+        <meta property="og:description" content={meta.socialDescription} />
         <meta property="og:url" content={canonical} />
         <meta property="og:image" content={image} />
         <meta property="og:image:alt" content={copy.hero.mascot} />
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content={copy.meta.title} />
-        <meta
-          name="twitter:description"
-          content={copy.meta.socialDescription}
-        />
+        <meta name="twitter:title" content={meta.title} />
+        <meta name="twitter:description" content={meta.socialDescription} />
         <meta name="twitter:image" content={image} />
         <script
           type="application/ld+json"

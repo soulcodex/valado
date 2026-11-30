@@ -1,19 +1,17 @@
 ---
 import Icon from './Icon.astro';
 import { brand } from '@shared/assets/brand';
-import {
-  locales,
-  localeIds,
-  localePath,
-  type Locale,
-} from '@shared/i18n/locales';
+import { locales, localeIds, type Locale } from '@shared/i18n/locales';
 import { docsLink } from '@shared/documentation';
+import { marketingPath, type MarketingPage } from '@shared/marketing';
 import type { MarketingCopy } from '@content/types';
 interface Props {
   copy: MarketingCopy;
   locale: Locale;
+  page?: MarketingPage;
 }
-const { copy, locale } = Astro.props;
+const { copy, locale, page = 'home' } = Astro.props;
+const home = page === 'home' ? '' : marketingPath(locale, 'home');
 const navigation = [
   { id: 'problem', label: copy.nav.problem },
   { id: 'story', label: copy.nav.story },
@@ -23,7 +21,7 @@ const navigation = [
 
 <valado-header>
   <header class="site-header">
-    <a href="#top" class="brand" aria-label={copy.nav.home}>
+    <a href={`${home}#top`} class="brand" aria-label={copy.nav.home}>
       <img src={brand.wordmark.src} alt="Valado" width="2048" height="682" />
     </a>
     <div class="header-tools">
@@ -37,7 +35,7 @@ const navigation = [
             <li>
               <a
                 data-locale-link
-                href={localePath(language)}
+                href={marketingPath(language, page)}
                 lang={language}
                 hreflang={language}
                 aria-current={language === locale ? 'page' : undefined}
@@ -64,7 +62,7 @@ const navigation = [
     </div>
     <nav id="main-navigation" aria-label={copy.nav.main}>
       {navigation.map((item) => (
-        <a href={`#${item.id}`}>{item.label}</a>
+        <a href={`${home}#${item.id}`}>{item.label}</a>
       ))}
       <a href={docsLink(locale, 'start')} class="button button-small">
         {copy.nav.getStarted}

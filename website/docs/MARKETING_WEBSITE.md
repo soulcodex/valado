@@ -66,6 +66,12 @@ owns the static flag, pole and wall composition. The dictionary destination live
 `content/site.ts`. Both languages use the same responsive layout, with the illustration above the
 copy on narrow screens. The section adds no browser code and remains readable without JavaScript.
 
+`PrivacyPage.astro` renders the notice from `content/privacy/`. Its metadata and language links use
+the privacy route identity instead of the homepage. Both applications use `shared/marketing.ts`
+for privacy destinations. `ProductNote.astro` keeps the existing product clarification on the
+homepage, separate from the footer reused by the notice. Follow the [privacy gate](PRIVACY.md)
+before changing or publishing legal content.
+
 Content, navigation links, language choices, and native video controls are present before JS.
 Without JS, the mascot uses its original still image. Reduced motion keeps the same complete
 character and disables nonessential movement. The facial animation reuses the reference rig's
@@ -78,12 +84,14 @@ consumer and has not been overwritten during the marketing migration.
 
 ## Add a language
 
-There are two inputs. No component, route, sitemap, or metadata branch needs to be added:
+No component, route, sitemap, or metadata branch needs to be added:
 
 1. Register the language code, native name, and short control label in
    `website/shared/i18n/locales.ts`.
 2. Add `website/public/src/content/locales/<code>.ts`. Export `messages` satisfying
    `MarketingCopy`. Start from the catalog shape, then translate every message and metadata field.
+3. Add `website/public/src/content/privacy/locales/<code>.ts`, satisfying `PrivacyCopy`. Review its
+   legal meaning and natural language against the notice's verified processing details.
 
 The registry drives Astro i18n configuration, static routes, language choices, and alternate URLs.
 English remains unprefixed. Other registered languages use their code as the path prefix. Catalogs

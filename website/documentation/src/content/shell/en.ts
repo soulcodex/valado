@@ -26,4 +26,5 @@ export const messages = {
   mission: 'Your architecture. Your rules.',
   mascot: 'Valado, the hedgehog holding an architectural dependency diagram',
   start: 'Run your first check',
+  privacy: 'Privacy',
 } satisfies DocumentationCopy;

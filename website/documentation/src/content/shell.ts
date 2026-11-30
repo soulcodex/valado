@@ -12,6 +12,7 @@ export type DocumentationCopy = {
   readonly mission: string;
   readonly mascot: string;
   readonly start: string;
+  readonly privacy: string;
 };
 
 const modules = import.meta.glob<{ messages: DocumentationCopy }>(

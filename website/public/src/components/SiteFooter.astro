@@ -3,23 +3,20 @@ import Icon from './Icon.astro';
 import { brand } from '@shared/assets/brand';
 import { site } from '@content/site';
 import { docsLink } from '@shared/documentation';
+import { marketingPath, type MarketingPage } from '@shared/marketing';
 import type { MarketingCopy } from '@content/types';
 import type { Locale } from '@shared/i18n/locales';
 interface Props {
   copy: MarketingCopy;
   locale: Locale;
+  page?: MarketingPage;
 }
-const { copy, locale } = Astro.props;
+const { copy, locale, page = 'home' } = Astro.props;
+const home = page === 'home' ? '#top' : marketingPath(locale, 'home');
 ---
 
-<div class="product-note">
-  <p>
-    <strong>{copy.product.owner}</strong> {copy.product.roles}
-  </p>
-  <p>{copy.product.alongside}</p>
-</div>
 <footer class="site-footer">
-  <a class="footer-brand" href="#top" aria-label={copy.nav.home}>
+  <a class="footer-brand" href={home} aria-label={copy.nav.home}>
     <img
       src={brand.wordmark.src}
       alt="Valado"
@@ -35,33 +32,24 @@ const { copy, locale } = Astro.props;
     </a>
     <a href={docsLink(locale, 'start')}>{copy.footer.docs} ↗</a>
   </nav>
-  <span class="footer-copyright">
-    © <span data-copyright-year>{new Date().getFullYear()}</span> {site.owner}
-  </span>
+  <div class="footer-meta">
+    <span>
+      © <span data-copyright-year>{new Date().getFullYear()}</span> {site.owner}
+    </span>
+    <span aria-hidden="true">·</span>
+    <a
+      href={marketingPath(locale, 'privacy')}
+      aria-current={page === 'privacy' ? 'page' : undefined}
+    >
+      {copy.footer.privacy}
+    </a>
+  </div>
 </footer>
 <script>
   for (const year of document.querySelectorAll('[data-copyright-year]'))
     year.textContent = String(new Date().getFullYear());
 </script>
 <style>
-  .product-note {
-    max-width: 1200px;
-    margin-inline: var(--gutter);
-    padding: 32px 0 24px;
-    border-bottom: 1px solid var(--line);
-  }
-  .product-note p {
-    font-size: var(--body-size);
-    line-height: 1.8;
-    color: var(--muted);
-  }
-  .product-note p + p {
-    margin-top: 16px;
-  }
-  strong {
-    font-weight: 600;
-    color: var(--ink);
-  }
   .site-footer {
     max-width: 1200px;
     display: grid;
@@ -101,21 +89,28 @@ const { copy, locale } = Astro.props;
   .footer-links a:hover {
     color: var(--green-dark);
   }
-  .footer-copyright {
+  .footer-meta {
     grid-area: copyright;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
     margin-top: 4px;
     font-size: 0.875rem;
   }
+  .footer-meta a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    text-decoration-color: var(--green);
+  }
+  .footer-meta a:hover {
+    color: var(--green-dark);
+  }
   @media (min-width: 761px) {
-    .product-note {
-      display: grid;
-      grid-template-columns: 1.2fr 1fr;
-      gap: 36px;
-      padding: 40px 0 32px;
-    }
-    .product-note p + p {
-      margin-top: 0;
-    }
     .site-footer {
       grid-template-columns: 1fr auto 1fr;
       grid-template-areas: 'brand copyright links';
@@ -133,17 +128,13 @@ const { copy, locale } = Astro.props;
       gap: 24px;
       font-size: 0.875rem;
     }
-    .footer-copyright {
+    .footer-meta {
       margin-top: 0;
     }
   }
   @media (min-width: 1361px) {
-    .product-note,
     .site-footer {
       margin-inline: auto;
-    }
-    .product-note {
-      gap: 64px;
     }
   }
 </style>
