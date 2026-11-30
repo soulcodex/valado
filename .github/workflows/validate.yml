@@ -95,6 +95,23 @@ jobs:
             --candidate-config valado-relaxed.yaml > "$RUNNER_TEMP/policy-diff.txt"
           grep -q '^equivalent: false$' "$RUNNER_TEMP/policy-diff.txt"
 
+  shell-quality:
+    name: Shell quality
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Verify ShellCheck version
+        run: |
+          shellcheck --version
+          test "$(shellcheck --version | awk '$1 == "version:" { print $2 }')" = "0.11.0"
+
+      - name: Run ShellCheck
+        run: git ls-files -z -- '*.sh' | xargs -0 -r shellcheck --
+
   python-quality:
     name: Python quality
     runs-on: ubuntu-latest

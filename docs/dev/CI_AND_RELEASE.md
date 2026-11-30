@@ -15,8 +15,8 @@ required checks, CODEOWNERS, or provider-side enforcement.
 
 ## Validation workflow
 
-The validation workflow runs two read-only jobs under workflow-level
-`contents: read` permissions. Both jobs run for pull requests and pushes to
+The validation workflow runs three read-only jobs under workflow-level
+`contents: read` permissions. All jobs run for pull requests and pushes to
 `main`.
 
 The `Repository contracts` job checks:
@@ -31,6 +31,19 @@ The `Repository contracts` job checks:
 - an offline Go-example smoke: the intentional `check` violation exits `1`,
   the relaxed policy exits `0`, and `policy diff` reports `equivalent: false`.
 
+The `Shell quality` job checks every tracked `*.sh` file, including nested and
+hidden paths, with NUL-safe discovery:
+
+```sh
+git ls-files -z -- '*.sh' | xargs -0 -r shellcheck --
+```
+
+It runs on the `ubuntu-26.04` runner image, whose preinstalled ShellCheck is
+asserted to be exactly `0.11.0` before the lint. Runner images are mutable; the
+exact-version assertion fails closed if that image's ShellCheck changes. The
+job does not invoke `scripts/setup.sh` and has no release-pull-request identity
+condition.
+
 The `Python quality` job checks:
 
 - Ruff `0.17.6` formatting and lint over the release tooling in
@@ -44,27 +57,28 @@ The `Python quality` job checks:
 - the release verifier behavior tests on Python 3.12, with Go `1.27.4`
   available for the fixtures to call `go list`.
 
-The `Python quality` job has no release-pull-request identity condition. It is
-scheduled for the release-please bot pull request as well as every other pull
-request and `main` push. GitHub may still withhold workflows for
-`GITHUB_TOKEN`-created pull requests; the approval note below applies to both
-jobs.
+The `Shell quality` and `Python quality` jobs have no release-pull-request
+identity condition. They are scheduled for the release-please bot pull request
+as well as every other pull request and `main` push. GitHub may still withhold
+workflows for `GITHUB_TOKEN`-created pull requests; the approval note below
+applies to every job.
 
 The workflow runs static checks before tests. It installs GolangCI-Lint with
 the official action in `binary` install mode and does not add the linter to the
 Go module graph, vendor tree, image, or release artifacts. Pyright is likewise
-development- and CI-only: the pinned action downloads the official npm package,
-and the repository keeps no npm manifest or lockfile and adds no Python
-dependency to the Go module, images, or release artifacts. Ruff and pymaxlines
-are also development- and CI-only: `uvx` installs the exact versions into an
-isolated cache and adds no Python dependency to the Go module, images, or
-release artifacts.
+development- and CI-only: the pinned action downloads the official npm package.
+The root `package.json` and `package-lock.json` pin that same package for the
+opt-in local setup in [LOCAL_QUALITY_SETUP.md](LOCAL_QUALITY_SETUP.md); they add
+no Python dependency to the Go module, images, or release artifacts. Ruff and
+pymaxlines are also development- and CI-only: `uvx` installs the exact versions
+into an isolated cache and adds no Python dependency to the Go module, images,
+or release artifacts.
 
 ### Release pull request exclusion
 
 The `Repository contracts` job is skipped only when every identity condition
-below matches. The `Python quality` job has no identity condition and is not
-skipped by this table. The condition is job-level because
+below matches. The `Shell quality` and `Python quality` jobs have no identity
+condition and are not skipped by this table. The condition is job-level because
 `pull_request.branches-ignore` filters the base branch, not the release pull
 request's head branch, and `paths-ignore` would be unsafe because release pull
 requests update production `init.go`.
@@ -341,9 +355,20 @@ command list, ordering, and tool pins are in
 [`.github/workflows/validate.yml`](../../.github/workflows/validate.yml) and
 [Go style and guides](CODE_STYLE_AND_GUIDES.md); this document does not
 duplicate them. The gates cover the exact Go version, formatting, build, vet,
-schema drift, GolangCI-Lint, rumdl, Ruff formatting and lint, pymaxlines size
-limits, Pyright strict checking of the Python release tooling, release-verifier
-behavior, tests, and race tests.
+schema drift, GolangCI-Lint, rumdl, ShellCheck, Ruff formatting and lint,
+pymaxlines size limits, Pyright strict checking of the Python release tooling,
+release-verifier behavior, tests, and race tests.
+
+For the developer-owned local setup, including an offline version check and
+checkout-local installation, see
+[Local quality tool setup](LOCAL_QUALITY_SETUP.md). The ShellCheck command is:
+
+```sh
+git ls-files -z -- '*.sh' | xargs -0 -r shellcheck --
+```
+
+Use `.venv-quality/shellcheck/0.11.0/shellcheck` in place of `shellcheck`
+when the local setup provisioned the pinned binary.
 
 The intentional example outcomes are part of the same validation: the
 unrelaxed `check` example exits `1`, the relaxed policy exits `0`, and
@@ -385,7 +410,7 @@ python3 .github/release/test_verify.py
 ### Local Python quality checks
 
 The Python quality job uses Python 3.12 and the pinned tools through `uvx`.
-From the repository root:
+These are the fetch-based CI-equivalent commands from the repository root:
 
 ```sh
 uvx --from ruff==0.17.6 ruff format --check --config pyproject.toml .github/release .
@@ -397,26 +422,31 @@ The explicit `.github/release` target covers the hidden tooling directory; `.`
 adds maintained Python elsewhere in the repository. Ruff and pymaxlines
 deduplicate the overlap, so no file is checked twice. The root `pyproject.toml`
 excludes `migrations` and `generated` trees and limits Ruff to Python files.
-CI runs the same commands with uv `0.13.9`; a compatible local `uvx` provides
-the same isolated tool environments.
+CI runs the same commands with uv `0.13.9`. The developer-owned setup prepares
+a persistent checkout-local environment with the same versions; see
+[Local quality tool setup](LOCAL_QUALITY_SETUP.md) for its direct commands and
+offline check.
 
 ### Local Pyright check
 
 Pyright `1.1.414` type-checks the Python release tooling and its tests. The
 strict mode and Python 3.12 settings live in
 `.github/release/pyrightconfig.json`, so no extra type-checking flags are
-needed:
+needed. After `scripts/setup.sh --install`, run:
 
 ```sh
-pyright --project .github/release --warnings
+node .venv-quality/npm/node_modules/pyright/index.js \
+  --project .github/release \
+  --pythonpath .venv-quality/python/bin/python \
+  --warnings
 ```
 
 This is static checking alongside the behavior tests, not a replacement for
 them. It does not validate live GitHub responses, GPG state, signed artifacts,
-or publication. The tooling is development- and CI-only; the pinned action
-downloads the official npm package without adding a repository npm manifest or
-lockfile. Pinning the action commit and exact Pyright version limits change but
-does not verify the npm registry tarball digest.
+or publication. The tooling is development- and CI-only: the pinned action
+downloads the official npm package, and the local npm lock records its registry
+integrity. Pinning the action commit and exact Pyright version does not by
+itself verify the npm registry tarball digest.
 
 ## Workflow validation
 
@@ -424,7 +454,10 @@ Workflow files are checked with actionlint `1.7.12` using a locally installed
 binary. actionlint proves static syntax and expression consistency; it does not
 prove GitHub-hosted event delivery, approval prompts, check conclusions, or
 release-please API behavior. Those behaviors cannot be verified without an
-authorized remote workflow run.
+authorized remote workflow run. Actionlint `1.7.12` predates the
+`ubuntu-26.04` runner label, so
+[`.github/actionlint.yaml`](../../.github/actionlint.yaml) declares it for local
+validation; remove that declaration when the actionlint pin knows the label.
 
 ## Tool and action pins
 
@@ -436,9 +469,11 @@ authorized remote workflow run.
 | go-licenses | `2.0.1` | Release-only notice generation |
 | release-please | `17.6.0` | Bundled by the pinned action |
 | actionlint | `1.7.12` | Local workflow validation |
+| rumdl | `0.3.5` | Development- and CI-only Markdown check and format |
+| ShellCheck | `0.11.0` | Development- and CI-only shell lint |
 | Ruff | `0.17.6` | Development- and CI-only Python lint and format |
 | pymaxlines | `0.7.0` | Development- and CI-only Python size limits |
-| uv | `0.13.9` | CI tool runner for Ruff and pymaxlines |
+| uv | `0.13.9` | CI runner and local tool preparation |
 | Pyright | `1.1.414` | Development- and CI-only Python static checking |
 
 | Action | Version | Commit SHA |
