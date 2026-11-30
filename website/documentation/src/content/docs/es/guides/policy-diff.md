@@ -1,20 +1,21 @@
 ---
 title: Revisa los permisos
-description: Distingue una corrección de código de una regla flexibilizada y compara políticas semánticas validadas.
+description: Distingue entre corregir código y flexibilizar una regla. Compara el significado de dos políticas validadas.
 sidebar:
   label: Cambios de política
 ---
 
-## Un pase no explica toda la decisión {#a-passing-check-is-not-the-whole-decision}
+## Un «pass» no cuenta toda la historia {#a-passing-check-is-not-the-whole-decision}
 
 `valado-relaxed.yaml` añade dos permisos a `domain-is-pure`: el componente destino `platform` y el
-tipo de dependencia `project`. El mismo código pasa:
+tipo de dependencia `project`. El mismo código supera la comprobación:
 
 ```sh
 valado check examples/go --config valado-relaxed.yaml
 ```
 
-Resultado esperado: `pass`, salida **0**. No se corrigió la implementación. Cambió la política.
+Resultado esperado: `pass`, código de salida **0**. No se corrigió la implementación. Cambió la
+política.
 
 ## Compara el significado {#compare-policy-meaning}
 
@@ -24,9 +25,9 @@ Desde la raíz del repositorio de Valado, con el código original del ejemplo:
 valado policy diff examples/go examples/go   --base-config valado.yaml   --candidate-config valado-relaxed.yaml
 ```
 
-Resultado esperado: `equivalent: false`, dos cambios `allow-entry` añadidos, salida **0**.
+Resultado esperado: `equivalent: false`, dos cambios `allow-entry` añadidos, código de salida **0**.
 
-Valado valida ambos lados y compara sus políticas semánticas. Los comentarios y el orden de las
+Valado valida ambas políticas y compara su significado. Los comentarios y el orden de las
 claves YAML no crean cambios de permisos. El comando no ejecuta Git ni compara código fuente.
 
 ## Revisa la decisión arquitectónica {#review-the-architectural-choice}
@@ -39,12 +40,13 @@ evolucione la política.
 
 ## Usa la señal correcta {#use-the-right-signal-in-automation}
 
-Una comparación completada sale con **0 aunque las políticas difieran**. Inspecciona `equivalent` y
-los cambios cuando tu flujo exija aprobar cambios de política. La salida del comando no es un
-control de equivalencia.
+Una comparación completada devuelve el código de salida **0 aunque las políticas difieran**.
+Inspecciona `equivalent` y los cambios cuando tu flujo exija aprobar cambios de política. El código
+de salida no indica si las políticas son equivalentes.
 
-Si algún lado es `incomplete` o `invalid-policy`, la comparación sale con **1**, omite `equivalent`
-y devuelve `changes: []`. Una invocación inválida sale con **2**.
+Si alguna de las políticas devuelve `incomplete` o `invalid-policy`, la comparación devuelve el
+código de salida **1**, omite `equivalent` y devuelve `changes: []`. Una invocación inválida
+devuelve **2**.
 
 Para comparar revisiones Git, proporciona dos copias preparadas como raíces explícitas. Valado no
 las crea. La [referencia de la CLI](/es/reference/cli/#policy-diff) detalla campos y precedencias.

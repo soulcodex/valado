@@ -1,11 +1,12 @@
 ---
 title: Manifiesto
-description: Campos v1alpha1, selectores, permisos, contextos, capacidades y excepciones exactos.
+description: 'Referencia de la API v1alpha1: campos, selectores, permisos, contextos, capacidades y excepciones.'
 ---
 
 Esta página describe la API de políticas **`v1alpha1`** que compila Valado. El
-[esquema JSON](/schemas/valado.schema.json) define la forma normativa. Aquí se explica el
-comportamiento de sus campos. El esquema servido y el binario utilizan el mismo archivo fuente.
+[esquema JSON](/schemas/valado.schema.json) define los campos y la estructura que debe cumplir el
+manifiesto. Aquí se explica el comportamiento de sus campos. El esquema servido y el binario
+utilizan el mismo archivo fuente.
 
 ## Ubicación y esquema {#manifest-location-and-schema-pin}
 
@@ -35,8 +36,8 @@ primera línea. Esa URL permite al editor consultar el esquema de la versión in
 Antes del esquema y la validación semántica se exige:
 
 - Un único documento YAML.
-- Claves de mapas de tipo cadena y sin duplicados.
-- Sin anclas, alias, claves de mezcla ni etiquetas explícitas detectables.
+- Las claves de los mapas deben ser cadenas y no pueden repetirse.
+- Sin anclas, alias, claves de fusión ni etiquetas explícitas detectables.
 - Sin etiquetas escalares no admitidas.
 - Sin claves desconocidas en objetos del esquema.
 
@@ -60,7 +61,8 @@ importaciones exactas duplicadas invalidan la política.
 
 ## Componentes {#components}
 
-Un componente tiene un nombre lower-kebab y exactamente una forma de selector.
+Un componente tiene un nombre en minúsculas separado por guiones (`lower-kebab`) y una única forma
+de selector.
 
 ### Componentes de rutas {#path-components}
 
@@ -86,8 +88,9 @@ La raíz tiene cero segmentos. `**` la incluye. `*` y las capturas no. `foo/**` 
 descendientes.
 
 La raíz es una unidad/destino propio normal, no un permiso automático. `.` y `**` se solapan en
-ella. Se aplican prioridad y empates ordinarios al origen. La coincidencia de destinos sigue siendo
-aditiva. Un selector exacto no recibe prioridad especial.
+ella. Para seleccionar la regla de origen se aplican las prioridades y los criterios de empate
+habituales. Para los destinos basta con que coincida alguno de los selectores permitidos. Un
+selector exacto no recibe prioridad especial.
 
 Son inválidos las rutas absolutas, barras invertidas, segmentos `..`, `.` dentro de un selector
 mayor (`./x`, `x/.`), globs parciales, clases de caracteres, negación y capturas duplicadas.
@@ -109,7 +112,7 @@ componente. Permitir `example.com/lib` no permite `example.com/lib/sub`.
 
 ## Reglas {#rules}
 
-Una regla gobierna las dependencias de unidades de un componente de rutas:
+Una regla define los permisos de dependencia de las unidades de un componente de rutas:
 
 ```yaml
 rules:
@@ -134,8 +137,8 @@ rules:
 
 ### Selección del origen {#source-selection}
 
-Si una unidad coincide con varios componentes, gana la única regla con prioridad máxima. Un empate
-entre reglas superiores produce `invalid-policy`.
+Si una unidad coincide con varios componentes, se selecciona la única regla con prioridad máxima. Un
+empate entre las reglas con mayor prioridad produce `invalid-policy`.
 
 Una unidad sin regla seleccionada produce `unclassified-first-party-unit`: `violation` en `check` e
 `invalid-policy` en `config check`. Declara una regla para cada componente con código.
@@ -149,7 +152,8 @@ Una unidad sin regla seleccionada produce `unclassified-first-party-unit`: `viol
 - `"*"`, solo en reglas `composition` o `technical`. Se expande a componentes de rutas declarados,
   nunca a importaciones exactas.
 
-Los permisos de destino son aditivos. Una coincidencia permitida basta. `allow: {}` es válido y no
+Los permisos de destino se suman. La dependencia debe coincidir con un destino permitido y su tipo
+debe estar admitido por el filtro `kinds`. `allow: {}` es válido y no
 concede permisos ordinarios.
 
 ### Tipos de dependencia {#dependency-kinds}
@@ -174,7 +178,8 @@ para todos los destinos propios declarados. Una regla `standard` con `"*"` es in
 
 ## Contextos {#contexts}
 
-`{context}` captura un valor observado en el selector coincidente del componente origen ganador:
+`{context}` captura un valor observado en el selector coincidente del componente de origen cuya
+regla se ha seleccionado:
 
 ```yaml
 components:
@@ -188,11 +193,12 @@ contexts:
 
 - Sin `contexts`, el modo es inferido. Informa de valores observados sin tratarlos como no
   declarados.
-- Con `contexts`, la lista no vacía es autoritativa y se compara exactamente, incluidas mayúsculas y
-  minúsculas.
+- Con `contexts`, la lista no vacía define los valores admitidos y se compara exactamente, incluidas
+  mayúsculas y minúsculas.
 
-Un valor observado que falta en la lista produce `undeclared-context`: `violation` en `check` e
-`invalid-policy` en `config check`. Un contexto declarado no observado está inactivo y es válido.
+En el modo declarado, un valor observado que no figura en la lista produce `undeclared-context`:
+`violation` en `check` e `invalid-policy` en `config check`. Un contexto declarado no observado está
+inactivo y es válido.
 
 Declarar contextos exige al menos un selector con captura `{context}`. Los valores deben ser
 segmentos de ruta seguros. El adaptador conserva el valor y sus mayúsculas/minúsculas.
@@ -245,20 +251,20 @@ Cuando una dependencia apunta al paquete de la capacidad, deciden los usos direc
 - Debe existir al menos una referencia directa a una función declarada.
 - Toda referencia registrada de esa unidad al paquete debe ser una función declarada a nivel de
   paquete.
-- Una importación en blanco, función no declarada o miembro que no es función deniega la
-  dependencia.
-- Una excepción no sustituye la decisión de la capacidad.
+- Una importación por efectos secundarios (`_`), una función no declarada o un miembro que no sea
+  una función hacen que se deniegue la dependencia.
+- Una excepción no permite saltarse las restricciones de la capacidad.
 
 `config check` verifica identidad del paquete, pertenencia al destino y existencia de miembros. Una
-incompatibilidad cierta produce `invalid-policy`. La evidencia de código o tipos sin resolver
+incompatibilidad confirmada produce `invalid-policy`. La evidencia de código o tipos sin resolver
 produce `incomplete`.
 
-El permiso cubre el uso directo del llamante. No concede permisos sobre la implementación ni las
-dependencias transitivas del paquete destino.
+El permiso cubre el uso directo por parte del código que llama a la función. No concede permisos
+sobre la implementación ni las dependencias transitivas del paquete destino.
 
 ## Excepciones {#exceptions}
 
-Una excepción es una desviación temporal de una dependencia directa exacta:
+Una excepción permite temporalmente una dependencia directa identificada de forma exacta:
 
 ```yaml
 exceptions:
@@ -271,17 +277,17 @@ exceptions:
     expires_on: 2026-12-31
 ```
 
-Todos los campos son obligatorios. `expires_on` es una fecha UTC. La excepción está activa durante
-ese día y pasa a ser política inválida a las `00:00:00Z` del siguiente.
+Todos los campos son obligatorios. `expires_on` es una fecha UTC. La excepción permanece activa
+hasta esa fecha, inclusive. A las `00:00:00Z` del día siguiente invalida la política.
 
 No admite comodines, grupos ni transitividad. Puede permitir una dependencia ordinaria denegada,
-pero no reemplaza una decisión gobernada por capacidades.
+pero no permite saltarse una restricción de capacidad.
 
 ## Límites y hash {#limits-and-policy-hash}
 
-`limits.max_findings` es obligatorio, positivo y como máximo `1000000`. Limita hallazgos retenidos y
-listas de unidades/contextos del informe. Los recuentos de `summary` siguen siendo exactos.
-`summary.truncated` indica que alguna lista omite entradas.
+`limits.max_findings` es obligatorio, positivo y como máximo `1000000`. Limita los hallazgos
+incluidos en el resultado y las listas de unidades y contextos del informe. Los recuentos de
+`summary` siguen siendo exactos. `summary.truncated` indica que alguna lista omite entradas.
 
 `policyHash` es el SHA-256 de la proyección semántica canónica. No cambia por comentarios, orden de
 claves, comillas equivalentes, ubicaciones o por omitir/escribir `standard`. Sí cambia por tipos de
@@ -292,4 +298,4 @@ capacidades, excepciones y límite de hallazgos.
 
 Los adaptadores aportan evidencia al núcleo de políticas independiente del lenguaje. Consulta el
 [contrato de análisis de Go](/es/adapters/go/) para conocer sus unidades, contexto de compilación y
-límites. Un pase se aplica a la evidencia analizada, no a código ajeno a ese alcance.
+límites. Un resultado `pass` se aplica a la evidencia analizada, no a código ajeno a ese alcance.

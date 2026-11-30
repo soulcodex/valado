@@ -2,9 +2,9 @@ import type { MarketingCopy } from '../types';
 
 export const messages = {
   meta: {
-    title: 'Valado · Tu arquitectura. Tus reglas.',
+    title: 'Valado · Comprobaciones arquitectónicas para agentes de IA',
     description:
-      'Declara límites arquitectónicos, ofrece hallazgos precisos a tu agente de programación y revisa las correcciones con la misma política. Descubre Valado, políticas arquitectónicas y comprobaciones deterministas para el desarrollo con agentes.',
+      'Declara límites arquitectónicos, obtén hallazgos precisos para tu agente y comprueba las correcciones con la misma política. Políticas independientes del lenguaje y comprobaciones deterministas con Valado.',
     socialDescription:
       'Políticas arquitectónicas independientes del lenguaje y comprobaciones deterministas para el desarrollo con agentes.',
   },
@@ -24,24 +24,24 @@ export const messages = {
     chapterShortcuts: 'Accesos a los capítulos',
   },
   hero: {
-    eyebrow: 'Políticas para agentes programadores',
+    eyebrow: 'Política arquitectónica para agentes',
     title: 'Tu agente construye.',
     emphasis: 'Mantén tu arquitectura',
     body: 'Declara límites arquitectónicos. Valado comprueba dependencias según tu política y da a tu agente información precisa si un cambio los cruza.',
-    core: 'Núcleo de políticas agnóstico al lenguaje.',
+    core: 'Políticas independientes del lenguaje.',
     rules: 'Reglas definidas por el desarrollador.',
     github: 'Ver en GitHub',
     follow: 'Sigue la historia',
     mascot:
       'Valado, el erizo que sostiene un diagrama de dependencias arquitectónicas',
-    workflow: 'El flujo de trabajo arquitectónico',
+    workflow: 'Cómo se comprueba la arquitectura',
     declare: 'Tú declaras.',
     check: 'Valado verifica.',
     repair: 'Tu agente corrige.',
     index: 'UNA HISTORIA, CUATRO CAPÍTULOS BREVES',
   },
   problem: {
-    eyebrow: 'TODO EMPIEZA CON UNA FUNCIONALIDAD OPERATIVA',
+    eyebrow: 'TODO EMPIEZA CON UN CAMBIO QUE FUNCIONA',
     title: 'El código funciona. Revisa su arquitectura.',
     body: 'Un agente puede completar la tarea e introducir una dependencia que tu arquitectura no permite. Sin una comprobación explícita, tienes que detectarla durante la revisión.',
     steps: [
@@ -55,7 +55,7 @@ export const messages = {
       },
       {
         title: 'Más revisión manual',
-        body: 'Rastreas la dependencia y repites la restricción arquitectónica.',
+        body: 'Sigues la dependencia y vuelves a explicar el límite.',
       },
     ],
     resolution: 'Declara el límite una vez.',
@@ -65,7 +65,7 @@ export const messages = {
   chapters: {
     story: {
       eyebrow: 'LA PREMISA',
-      title: 'El cambio funciona. Límites claros.',
+      title: 'Código que funciona. Límites claros.',
       body: 'Defines la política arquitectónica. Tu agente hace el cambio. Valado verifica las dependencias de forma independiente según tus reglas.',
       takeaway: 'Tú estableces las reglas. Valado comprueba el resultado.',
       nextLabel: 'Siguiente: corregir un incumplimiento',
@@ -77,7 +77,7 @@ export const messages = {
     'rule-repair': {
       eyebrow: 'DE LA REGLA A LA CORRECCIÓN',
       title: 'Del incumplimiento a la corrección.',
-      body: 'Valado identifica archivo, dependencia y regla incumplida. Tu agente usa ese hallazgo para corregir el código y lo comprueba con la misma política.',
+      body: 'Valado identifica el archivo, la dependencia y la regla incumplida. Tu agente usa ese hallazgo para corregir el código y vuelve a comprobarlo con la misma política.',
       takeaway: 'El agente corrige el código. Tú revisas el cambio.',
       nextLabel: 'Siguiente: ¿código o política?',
       label: 'Regla, incumplimiento y corrección',
@@ -87,8 +87,8 @@ export const messages = {
     },
     'code-policy': {
       eyebrow: 'MANTÉN LA DECISIÓN A LA VISTA',
-      title: 'Pasar puede ocultar una regla cambiada.',
-      body: 'Flexibilizar una regla puede hacer pasar el mismo código. La comparación semántica de Valado muestra qué permisos cambian para revisar esa decisión junto con la implementación.',
+      title: 'Un «pass» puede ocultar cambios en las reglas.',
+      body: 'El mismo código puede superar la comprobación si flexibilizas una regla. La comparación semántica de Valado muestra qué permisos han cambiado para que revises esa decisión junto con la implementación.',
       takeaway:
         'La corrección del código y el cambio de política necesitan revisiones separadas.',
       nextLabel: 'Siguiente: comprobaciones en el flujo de trabajo',
@@ -99,29 +99,29 @@ export const messages = {
     },
     workflow: {
       eyebrow: 'COMPRUEBA DONDE IMPORTA',
-      title: 'Guía al agente. Verifica la revisión.',
-      body: 'Las instrucciones expresan tu intención. Los hooks locales de Git informan antes. CI verifica la revisión enviada de forma independiente del agente.',
+      title: 'Guía al agente. Comprueba el cambio.',
+      body: 'Las instrucciones expresan tu intención. Los hooks de Git avisan en local. CI comprueba la versión enviada sin depender del agente.',
       takeaway:
         'Valado informa de los incumplimientos. Tu flujo de trabajo controla qué puede continuar.',
       nextLabel: 'Siguiente: declara tu primer límite',
       label: 'Instrucciones, hooks locales de Git y CI obligatorio',
       indexLabel: 'El flujo de trabajo',
       summary:
-        'Las instrucciones al agente comunican la intención del desarrollador. Un hook local de Git ofrece información temprana, pero se puede omitir. Una comprobación obligatoria en CI sobre una rama protegida es un control más sólido cuando se restringen las excepciones que permiten omitirla. Valado informa del resultado y la configuración del repositorio controla la integración.',
+        'Las instrucciones al agente comunican la intención del desarrollador. Un hook local de Git permite comprobar el cambio antes, pero se puede omitir. Una comprobación obligatoria en CI sobre una rama protegida ofrece un control más sólido cuando se restringen las excepciones que permiten omitirla. Valado informa del resultado y la configuración del repositorio controla la integración.',
     },
   },
   capabilities: {
     policy: {
       eyebrow: 'DECLARA LO QUE PERMITE TU ARQUITECTURA',
-      title: 'Haz tus reglas',
-      emphasis: 'comprobables.',
+      title: 'Convierte tus reglas',
+      emphasis: 'en comprobaciones.',
       body: 'Define tus componentes y las dependencias que pueden utilizar. Valida la política antes de comprobar el código.',
       cta: 'Escribe tu primera política',
     },
     feedback: {
       eyebrow: 'INFORMACIÓN PRECISA PARA EL SIGUIENTE CAMBIO',
-      title: 'Ofrece a tu agente',
-      emphasis: 'hallazgos para actuar.',
+      title: 'Hallazgos concretos',
+      emphasis: 'para tu agente.',
       body: 'Obtén hallazgos concretos que tu agente pueda inspeccionar, explicar y utilizar para planificar el siguiente cambio de código.',
       cta: 'Ver hallazgos estructurados',
     },
@@ -155,7 +155,7 @@ export const messages = {
     repaired: 'Código corregido.',
     unchanged: 'Política sin cambios.',
     changed: 'Permiso modificado.',
-    review: 'Una revisión independiente.',
+    review: 'Revisión por separado.',
   },
   ci: {
     title: 'Cuándo CI puede bloquear la integración',
@@ -203,7 +203,7 @@ export const messages = {
     guide: 'Consulta la guía del agente',
     command: {
       optional: 'Opcional',
-      instruction: 'Ejecuta desde tu proyecto',
+      instruction: 'Ejecuta en el directorio de tu proyecto',
       copy: 'Copiar comando',
       success: 'Comando de instalación de la skill copiado.',
       failure: 'Selecciona y copia el comando anterior.',
@@ -238,7 +238,7 @@ export const messages = {
     roles:
       'Valado comprueba la política declarada e informa de los hallazgos. Tu agente realiza los cambios de código.',
     alongside:
-      'Usa Valado junto con las pruebas de arquitectura: una política independiente, hallazgos coherentes y comparaciones semánticas de políticas para tu flujo de desarrollo.',
+      'Combina Valado con las pruebas de arquitectura. Añade a tu flujo de desarrollo una política independiente, hallazgos coherentes y comparaciones semánticas de políticas.',
   },
   footer: {
     nav: 'Navegación del pie de página',

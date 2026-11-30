@@ -2,7 +2,7 @@ import type { MarketingCopy } from '../types';
 
 export const messages = {
   meta: {
-    title: 'Valado · Your architecture. Your rules.',
+    title: 'Valado · Architectural boundary checks for AI coding agents',
     description:
       'Declare architectural boundaries, give your coding agent precise findings, and review repairs under the same policy. Meet Valado, architectural policy and deterministic feedback for agentic development.',
     socialDescription:

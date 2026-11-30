@@ -5,7 +5,7 @@ sidebar:
   label: Empieza
 ---
 
-## Empieza con Valado instalado {#check-installation}
+## Comprueba la instalación {#check-installation}
 
 [Instala con cURL o Homebrew](/es/guides/installation/) y comprueba que tu terminal puede ejecutar:
 
@@ -14,8 +14,8 @@ valado --version
 ```
 
 Ejecuta los siguientes comandos desde la raíz de tu repositorio. El
-[contrato del adaptador](/es/adapters/go/) define los requisitos del análisis, como la herramienta
-local y la evidencia de dependencias.
+[contrato del adaptador](/es/adapters/go/) define los requisitos del análisis, como las herramientas
+locales necesarias y la evidencia de dependencias.
 
 Para trabajar en la política con un agente, [añade la skill opcional](/es/guides/agent-skill/).
 
@@ -37,15 +37,16 @@ valado check .
 ```
 
 `config check` valida la declaración según el contexto de código seleccionado. `check` evalúa las
-dependencias directas según esa política. Corrige los límites cruzados y repite la comprobación.
+dependencias directas según esa política. Corrige el código que incumple la política y repite la
+comprobación.
 
-Un pase termina con **0**. Un incumplimiento, análisis incompleto o política inválida termina con
-**1**. Una invocación inválida termina con **2**.
+El resultado `pass` devuelve el código de salida **0**. Un incumplimiento, un análisis incompleto
+o una política inválida devuelven **1**. Una invocación inválida devuelve **2**.
 [Lee los hallazgos](/es/guides/findings/#handle-every-result) antes de decidir si un cambio puede
 continuar.
 
-Usa una raíz explícita para un proyecto dentro de otro repositorio Git. Sin ella, el descubrimiento
-puede seleccionar la raíz del worktree exterior.
+Usa una raíz explícita para un proyecto dentro de otro repositorio Git. Sin ella, la búsqueda
+automática puede seleccionar la raíz del worktree que lo contiene.
 
 ## Sigue un ejemplo concreto {#follow-a-concrete-example}
 
@@ -55,4 +56,4 @@ con el comando instalado. Importa `internal/platform` desde `internal/domain` de
 por lo que `valado check examples/go` informa de un incumplimiento.
 
 Continúa con [tu primera política](/es/guides/first-policy/) o consulta la
-[referencia de la CLI](/es/reference/cli/) para la resolución de rutas y los estados de salida.
+[referencia de la CLI](/es/reference/cli/) para la resolución de rutas y los códigos de salida.

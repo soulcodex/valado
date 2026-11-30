@@ -8,7 +8,7 @@ sidebar:
 import Introduction from '@components/Introduction.astro';
 
 <Introduction>
-Valado convierte tus límites declarados en comprobaciones deterministas de dependencias. Tú defines las reglas. Tu agente cambia el código. Valado comprueba el resultado de forma independiente.
+Valado convierte los límites que declaras en comprobaciones deterministas de dependencias. Tú defines las reglas. Tu agente cambia el código. Valado comprueba el resultado de forma independiente.
 
 **Políticas independientes del lenguaje. Análisis por adaptador.**
 
@@ -17,37 +17,38 @@ Valado convierte tus límites declarados en comprobaciones deterministas de depe
 ## Una intención arquitectónica \{#one-architectural-intent\}
 
 Describe qué componentes pueden depender de otros. Separa esa intención del lenguaje de
-implementación. Los adaptadores convierten el código en los hechos sobre dependencias que evalúa el
+implementación. Los adaptadores extraen del código la información sobre dependencias que evalúa el
 núcleo de políticas.
 
-Mantén la intención arquitectónica entre implementaciones mediante el mismo modelo de políticas.
-Vincula las rutas e identificadores de cada proyecto con esa intención. Cada adaptador define las
-unidades y la evidencia que aporta. El [contrato del adaptador de Go](/es/adapters/go/) muestra un
-modelo concreto de análisis.
+Conserva las mismas decisiones arquitectónicas en distintas implementaciones con un único modelo de
+políticas. Vincula las rutas e identificadores de cada proyecto con esa intención. Cada adaptador
+define las unidades y la evidencia que aporta. El [contrato del adaptador de Go](/es/adapters/go/)
+muestra un modelo concreto de análisis.
 
 ## Un ciclo breve \{#a-short-working-loop\}
 
 1. **Declara** componentes y permisos en `valado.yaml`.
 2. **Valida** la política con `valado config check .`.
 3. **Comprueba** las dependencias directas con `valado check .`.
-4. **Corrige** el código y comprueba la misma política.
+4. **Corrige** el código y vuelve a comprobarlo con la misma política.
 
-Una funcionalidad operativa puede cruzar un límite arquitectónico. Valado hace explícita la
-restricción y devuelve hallazgos que una persona o un agente pueden utilizar para corregirla.
+Un cambio puede funcionar y aun así cruzar un límite arquitectónico. Valado hace explícita la
+restricción y devuelve hallazgos que una persona o un agente pueden utilizar para corregir el
+código.
 
 ## Elige el siguiente paso \{#choose-your-next-step\}
 
 - [Ejecuta tu primera comprobación](/es/guides/getting-started/) con el ejemplo incluido.
 - [Declara un límite](/es/guides/first-policy/) y entiende cada decisión de la política.
-- [Lee y corrige un hallazgo](/es/guides/findings/) sin flexibilizar las reglas.
+- [Interpreta un hallazgo y corrige el código](/es/guides/findings/) sin flexibilizar las reglas.
 - [Revisa cambios de política](/es/guides/policy-diff/) por separado del código.
 - [Integra las comprobaciones](/es/guides/workflow/) en tu flujo de trabajo.
 
 ## Qué hace Valado \{#what-valado-does\}
 
-Valado informa de `pass`, `violation`, `incomplete` o `invalid-policy`. No modifica el código, elige
-la arquitectura ni bloquea una integración por sí solo. Una comprobación obligatoria en CI y la
-protección del repositorio aportan ese control.
+Valado informa de `pass`, `violation`, `incomplete` o `invalid-policy`. No modifica el código ni
+elige la arquitectura. Tampoco bloquea por sí solo la integración de un cambio. Una comprobación
+obligatoria en CI y la protección del repositorio aportan ese control.
 
 Úsalo junto con las pruebas de arquitectura. Una política independiente, hallazgos coherentes y la
 comparación semántica hacen visibles las restricciones en las instrucciones al agente, las

@@ -8,8 +8,8 @@ sidebar:
 import AgentSkillInstallation from '@components/AgentSkillInstallation.astro';
 
 La skill `valado-policy` da a tu agente pautas para crear y revisar políticas arquitectónicas e
-interpretar los hallazgos de Valado. La configuración es opcional. El modelo de políticas es
-independiente del lenguaje. El análisis depende del adaptador que admita tu versión de Valado.
+interpretar los hallazgos de Valado. Instalarla es opcional. El modelo de políticas es independiente
+del lenguaje. El análisis depende de los adaptadores compatibles con la versión de Valado instalada.
 
 ## Antes de empezar \{#before-you-start\}
 
@@ -24,12 +24,12 @@ lo solicite el instalador.
 
 <AgentSkillInstallation />
 
-## Confirma la configuración \{#confirm-setup\}
+## Comprueba que está disponible \{#confirm-setup\}
 
 Comprueba que `valado-policy` esté disponible entre las skills de tu agente en ese proyecto. Si
 falta, revisa el agente seleccionado y el directorio del proyecto antes de continuar.
 
-## Úsala con un límite declarado \{#use-with-a-declared-boundary\}
+## Empieza con un límite arquitectónico \{#use-with-a-declared-boundary\}
 
 Empieza con un límite arquitectónico:
 
@@ -40,7 +40,7 @@ Empieza con un límite arquitectónico:
 
 Revisa los cambios propuestos en la política como decisiones arquitectónicas. La skill guía al
 agente. Valado comprueba las dependencias según la política declarada. La configuración del
-repositorio determina el control de integración.
+repositorio determina si se permite integrar un cambio.
 
 Continúa con [tu primera política](/es/guides/first-policy/) o
 [las comprobaciones en el flujo de trabajo](/es/guides/workflow/).

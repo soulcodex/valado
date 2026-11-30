@@ -9,8 +9,8 @@ import ExamplePolicy from '@components/ExamplePolicy.astro';
 
 ## Parte de la decisión arquitectónica \{#start-with-the-architectural-decision\}
 
-El ejemplo declara tres componentes. `domain` y `platform` mantienen sus propias dependencias.
-`infrastructure` puede usar ambos. Son nombres del ejemplo. El mismo modelo sirve para tus
+El ejemplo declara tres componentes. `domain` y `platform` mantienen sus dependencias separadas.
+`infrastructure` puede depender de ambos. Son nombres del ejemplo. El mismo modelo sirve para tus
 servicios, módulos, funcionalidades o capas.
 
 La política se lee directamente de `examples/go/valado.yaml` al generar esta página:
@@ -21,12 +21,13 @@ La política se lee directamente de `examples/go/valado.yaml` al generar esta p�
 
 - **`components`** asigna nombres arquitectónicos a unidades de origen y destino. Las rutas son
   relativas a la raíz seleccionada. En Go, una unidad es un paquete.
-- **`from`** selecciona el componente cuyas dependencias de salida gobierna la regla.
+- **`from`** selecciona el componente y regula las dependencias que parten de él.
 - **`same: domain`** permite dependencias dentro de ese componente, no hacia otros.
 - **`components: [domain, platform]`** permite a infraestructura depender de esos destinos.
 - **`kinds`** restringe los tipos de dependencia. La biblioteca estándar siempre requiere
   `standard-library` explícito.
-- **`max_findings`** limita los hallazgos retenidos, no los recuentos exactos del resumen.
+- **`max_findings`** limita los hallazgos incluidos en el resultado, no los recuentos exactos del
+  resumen.
 
 La política declara permisos. Una dependencia debe cumplir la regla seleccionada. Un destino propio
 sin declarar produce un hallazgo, no un permiso implícito.
@@ -40,18 +41,19 @@ valado config check examples/go
 valado check examples/go
 ```
 
-El primer comando pasa. El segundo informa del incumplimiento intencional. Separarlos permite
-distinguir una política inválida o inaplicable de un código que incumple una política válida.
+El primer comando devuelve `pass`. El segundo informa del incumplimiento intencional. Separarlos
+permite distinguir una política inválida o inaplicable de un código que incumple una política
+válida.
 
-## Declara la responsabilidad \{#keep-ownership-explicit\}
+## Define qué regla se aplica \{#keep-ownership-explicit\}
 
-Cada unidad de código necesita una regla seleccionada. Si los selectores se solapan, debe ganar una
-única regla con la prioridad más alta. Un empate produce `invalid-policy`. Valado no adivina qué
-componente debía ser responsable.
+Cada unidad de código necesita una regla seleccionada. Si los selectores se solapan, debe haber una
+única regla con la prioridad más alta. Un empate produce `invalid-policy`. Valado no decide por ti
+qué componente debe regir esa unidad de código.
 
 Usa componentes de importación exacta para conceder una dependencia externa concreta. Permitir una
 importación nunca permite automáticamente sus subpaquetes o dependencias transitivas.
 
-Después, [corrige el hallazgo](/es/guides/findings/). La
+Después, [corrige el código a partir del hallazgo](/es/guides/findings/). La
 [referencia del manifiesto](/es/reference/policy/) detalla selectores, contextos, capacidades y
 excepciones temporales.
