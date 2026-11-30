@@ -12,8 +12,8 @@ documentation updates, and features as separate pull requests.
 
 Write the pull request description in your own words. It should explain:
 
-- the problem and why it matters;
-- what the pull request changes, including its boundaries;
+- the problem and why it matters.
+- what the pull request changes, including its boundaries.
 - the validation you actually ran and any limitations or untested cases.
 
 Report the checks you performed rather than the checks you expect CI to run. If
