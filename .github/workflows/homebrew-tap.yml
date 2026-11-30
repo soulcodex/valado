@@ -1,0 +1,155 @@
+name: Homebrew tap
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Published release tag (vX.Y.Z)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: homebrew-tap-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Update Formula/valado.rb
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    env:
+      GIT_TERMINAL_PROMPT: "0"
+      RELEASE_TAG: ${{ inputs.tag }}
+    steps:
+      - name: Require canonical release tag
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          echo "run=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID tag=$RELEASE_TAG"
+
+      - name: Check out the source tools
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: '3.12'
+
+      - name: Add preinstalled Homebrew to PATH
+        run: |
+          echo "/home/linuxbrew/.linuxbrew/bin" >> "$GITHUB_PATH"
+          echo "/home/linuxbrew/.linuxbrew/sbin" >> "$GITHUB_PATH"
+
+      - name: Resolve, download, and verify the published release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUNDLE: ${{ runner.temp }}/bundle
+        run: |
+          set -euo pipefail
+          fields="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --json databaseId,targetCommitish,isDraft,isPrerelease \
+            --jq '[.databaseId, .targetCommitish, .isDraft, .isPrerelease] | @tsv')"
+          read -r release_id source_sha draft prerelease <<< "$fields"
+          [[ "$release_id" =~ ^[1-9][0-9]*$ ]]
+          [[ "$source_sha" =~ ^[0-9a-f]{40,64}$ ]]
+          test "$draft" = "false"
+          test "$prerelease" = "false"
+          mkdir -p "$BUNDLE"
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --dir "$BUNDLE"
+          python3 .github/release/verify.py published \
+            --bundle "$BUNDLE" --tag "$RELEASE_TAG" --sha "$source_sha" --release-id "$release_id"
+          echo "release_id=$release_id" >> "$GITHUB_OUTPUT"
+          echo "source_sha=$source_sha" >> "$GITHUB_OUTPUT"
+
+      - name: Clone the public tap
+        env:
+          TAP: ${{ runner.temp }}/homebrew-tap
+        run: |
+          git -c core.hooksPath=/dev/null clone --depth=1 --branch main https://github.com/soulcodex/homebrew-tap.git "$TAP"
+
+      - name: Render the tap formula
+        id: formula
+        env:
+          TAP: ${{ runner.temp }}/homebrew-tap
+        run: |
+          set -euo pipefail
+          base="$(git -C "$TAP" rev-parse HEAD)"
+          python3 .github/release/homebrew_tap.py \
+            --bundle "$RUNNER_TEMP/bundle" --tag "$RELEASE_TAG" --tap-root "$TAP" \
+            | tee "$RUNNER_TEMP/updater.out"
+          action="$(cut -d' ' -f1 "$RUNNER_TEMP/updater.out")"
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          echo "action=$action" >> "$GITHUB_OUTPUT"
+
+      - name: Validate the candidate formula
+        if: steps.formula.outputs.action != 'unchanged'
+        env:
+          TAP: ${{ runner.temp }}/homebrew-tap
+          XDG_CONFIG_HOME: ${{ runner.temp }}/homebrew-config
+        run: |
+          set -euo pipefail
+          formula="$TAP/Formula/valado.rb"
+          tap_name="valado-candidate-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          audit_tap="$(brew --repository)/Library/Taps/local/homebrew-$tap_name"
+          rm -rf "$audit_tap"
+          mkdir -p "$audit_tap/Formula"
+          cp "$formula" "$audit_tap/Formula/valado.rb"
+          HOMEBREW_NO_AUTO_UPDATE=1 brew style "$audit_tap/Formula/valado.rb"
+          HOMEBREW_NO_AUTO_UPDATE=1 brew trust --formula "local/$tap_name/valado"
+          HOMEBREW_NO_AUTO_UPDATE=1 brew audit --strict --os=all --arch=all \
+            --formula "local/$tap_name/valado"
+
+      - name: Commit only the formula change
+        if: steps.formula.outputs.action != 'unchanged'
+        env:
+          TAP: ${{ runner.temp }}/homebrew-tap
+        run: |
+          set -euo pipefail
+          git -C "$TAP" config user.name "github-actions[bot]"
+          git -C "$TAP" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C "$TAP" add -- Formula/valado.rb
+          test "$(git -C "$TAP" diff --cached --name-only)" = "Formula/valado.rb"
+          git -C "$TAP" -c core.hooksPath=/dev/null -c commit.gpgsign=false \
+            commit -m "valado ${RELEASE_TAG#v}"
+          git -C "$TAP" show "HEAD:Formula/valado.rb" | cmp - "$TAP/Formula/valado.rb"
+
+      - name: Mint the scoped tap token
+        id: tap-token
+        if: steps.formula.outputs.action != 'unchanged'
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.VALADO_AUTOMATION_APP_CLIENT_ID }}
+          private-key: ${{ secrets.VALADO_AUTOMATION_APP_PRIVATE_KEY }}
+          owner: soulcodex
+          repositories: homebrew-tap
+          permission-contents: write
+
+      - name: Push the one-file tap commit
+        if: steps.formula.outputs.action != 'unchanged'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAP_TOKEN: ${{ steps.tap-token.outputs.token }}
+          TAP: ${{ runner.temp }}/homebrew-tap
+          BASE: ${{ steps.formula.outputs.base }}
+          RELEASE_SHA: ${{ steps.release.outputs.source_sha }}
+        run: |
+          set -euo pipefail
+          env -u TAP_TOKEN git -C "$TAP" fetch --depth=1 origin main
+          test "$(git -C "$TAP" rev-parse FETCH_HEAD)" = "$BASE"
+          env -u TAP_TOKEN python3 .github/release/homebrew_release.py \
+            --tag "$RELEASE_TAG" --sha "$RELEASE_SHA" --repo "$GITHUB_REPOSITORY"
+          unset GH_TOKEN
+          # shellcheck disable=SC2016 # Git expands these in the credential helper shell.
+          helper='!f() { test "$1" = get || exit 0; printf "username=x-access-token\npassword=%s\n" "$TAP_TOKEN"; }; f'
+          git -C "$TAP" -c core.hooksPath=/dev/null \
+            -c credential.helper= -c credential.helper="$helper" \
+            push --porcelain origin HEAD:main
+          echo "published $RELEASE_TAG from $RELEASE_SHA at tap commit $(git -C "$TAP" rev-parse HEAD)"

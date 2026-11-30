@@ -1,0 +1,45 @@
+class Valado < Formula
+  desc "Advisory dependency-boundary CLI for declared architecture policies"
+  homepage "https://valado.soulcodex.link"
+  license "Apache-2.0"
+
+  on_macos do
+    on_arm do
+      url "{{URL_DARWIN_ARM64}}"
+      sha256 "{{SHA256_DARWIN_ARM64}}"
+    end
+
+    on_intel do
+      url "{{URL_DARWIN_AMD64}}"
+      sha256 "{{SHA256_DARWIN_AMD64}}"
+    end
+  end
+
+  on_linux do
+    on_arm do
+      url "{{URL_LINUX_ARM64}}"
+      sha256 "{{SHA256_LINUX_ARM64}}"
+    end
+
+    on_intel do
+      url "{{URL_LINUX_AMD64}}"
+      sha256 "{{SHA256_LINUX_AMD64}}"
+    end
+  end
+
+  def install
+    bin.install "valado"
+    doc.install "LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md"
+    (pkgshare/"third_party").install "third_party/licenses"
+  end
+
+  test do
+    assert_match version.to_s, shell_output("#{bin}/valado --version")
+    repository = testpath/"repository"
+    repository.mkpath
+    system bin/"valado", "init", repository
+    assert_predicate repository/"valado.yaml", :file?
+    assert_match "config check: pass",
+                 shell_output("#{bin}/valado config check #{repository}")
+  end
+end

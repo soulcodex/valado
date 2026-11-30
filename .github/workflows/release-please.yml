@@ -250,3 +250,39 @@ jobs:
           RELEASE_SHA: ${{ needs.release-please.outputs.sha }}
           RELEASE_ID: ${{ needs.release-please.outputs.release_id }}
         run: python3 .github/release/verify.py published --bundle "$RUNNER_TEMP/bundle" --tag "$RELEASE_TAG" --sha "$RELEASE_SHA" --release-id "$RELEASE_ID"
+
+  dispatch-homebrew:
+    name: Dispatch Homebrew tap update
+    needs:
+      - release-please
+      - build
+      - publish
+    if: >-
+      !cancelled() &&
+      needs.release-please.outputs.release_created == 'true' &&
+      needs.build.result == 'success' &&
+      needs.publish.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Mint the Valado dispatch token
+        id: dispatch-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.VALADO_AUTOMATION_APP_CLIENT_ID }}
+          private-key: ${{ secrets.VALADO_AUTOMATION_APP_PRIVATE_KEY }}
+          owner: soulcodex
+          repositories: valado
+          permission-actions: write
+
+      - name: Dispatch the Homebrew workflow
+        env:
+          GH_TOKEN: ${{ steps.dispatch-token.outputs.token }}
+          RELEASE_TAG: ${{ needs.release-please.outputs.tag_name }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          run_url="$(gh workflow run homebrew-tap.yml \
+            --repo "$GITHUB_REPOSITORY" \
+            --ref main \
+            --field "tag=$RELEASE_TAG")"
+          echo "dispatch accepted for $RELEASE_TAG; run=${run_url:-not-returned}"

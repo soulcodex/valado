@@ -1,14 +1,16 @@
 # CI and release process
 
-Valado uses two workflows:
+Valado uses three workflows:
 
 - `.github/workflows/validate.yml` validates pull requests and pushes to
   `main`.
 - `.github/workflows/release-please.yml` opens or updates a version pull
   request on `main`. After the version pull request merges, it creates a draft
   GitHub release and public tag, builds and signs the four release archives,
-  retains one immutable bundle, and publishes only after every verification
-  gate passes.
+  retains one immutable bundle, publishes only after every verification gate
+  passes, and dispatches the separate Homebrew workflow.
+- `.github/workflows/homebrew-tap.yml` is the manually dispatchable Homebrew
+  updater used by the release dispatch and by maintainer retries.
 
 Validation is advisory: this repository does not configure branch protection,
 required checks, CODEOWNERS, or provider-side enforcement.
@@ -125,11 +127,14 @@ do not depend on every rapid push producing a separate release run.
 | `release-please` | Open or update the version pull request; create a draft release and tag when a release pull request merges; require output SHA equality with this push; resolve the empty draft ID | `contents: write`, `issues: write`, `pull-requests: write` | none |
 | `build` | Verify the released tag and SHA; build and sign; retain one bundle | `contents: read` | `release` with `deployment: false` |
 | `publish` | Download the exact retained bundle, verify the empty draft, upload once, verify, publish | `contents: write` | none |
+| `dispatch-homebrew` | Require a canonical release tag, mint a Valado Actions-write App token, dispatch the separate Homebrew workflow with the tag | `contents: read` | none |
 
 Only the `build` job references the `release` environment and its GPG secrets.
 The environment has no implied reviewer gate. The owner must verify the current
 environment ref policy before activation. Referencing the environment does not
-prove its protections or that this workflow code is trustworthy.
+prove its protections or that this workflow code is trustworthy. The
+`dispatch-homebrew` job and the Homebrew tap workflow use the repository App
+client ID and private key; they do not use the release environment.
 
 ### Release Please
 
@@ -252,6 +257,20 @@ assets. A final read verifies the published release and the same asset set.
 Upload and publication are separate remote operations. GitHub does not provide
 a transaction across them.
 
+### Homebrew tap dispatch
+
+The `dispatch-homebrew` job runs only after a release was created and the
+`publish` job verified the published release. It requires the strict `vX.Y.Z`
+tag, mints a GitHub App token scoped to `soulcodex/valado` with Actions write,
+and runs `gh workflow run homebrew-tap.yml --ref main --field tag=<tag>`. The
+dispatch input contains only the validated tag; no secret is passed. A normal
+push without a release skips the job.
+
+A successful dispatch job means the downstream run was accepted, not that the
+tap was updated. When GitHub returns the created run URL, the job records it;
+the separate `Homebrew tap` workflow also logs its own run URL and reports its
+result. Inspect that run for tap success or failure.
+
 ### Failure, retry, and cleanup
 
 A failure before successful artifact retention needs separate investigation.
@@ -274,6 +293,25 @@ the original retained artifact. Do not add automatic asset reconciliation,
 deletion, re-signing, or rebuilding. A partial upload, missing/expired
 artifact, missing draft ID output, ambiguous upload or publish result, or
 mismatched identity is a stop condition.
+
+A tap failure does not change the published release. The release dispatch
+job's success only means the separate workflow was accepted; inspect the
+`Homebrew tap` run for its result. To retry a failed tap update after a failed
+run or after the retained artifact expires, dispatch the same published tag
+manually:
+
+```sh
+gh workflow run homebrew-tap.yml \
+  --repo soulcodex/valado \
+  --ref main \
+  --field tag=v0.2.0
+```
+
+The tag must identify the published stable release; the workflow resolves and
+verifies its release ID, target commit, signature, and published assets. Do not
+rerun release-please, build, or publish, rebuild or replace assets, force-push,
+delete or recreate the tag, or rewrite tap history. The tap workflow downloads
+the published assets, so it does not depend on the retained Actions artifact.
 
 GitHub operations are not transactional. Upload can partially succeed, and an
 upload or publish request can time out after the remote state changed. Inspect
@@ -347,6 +385,91 @@ release workflow creates the tag as part of the draft release. If the workflow
 fails before tag creation, or fails before release-please updates the pull
 request labels, resolve the pending state manually before merging further
 release pull requests. Do not add an automated label or tagging workaround.
+
+## Homebrew tap workflow
+
+`.github/workflows/homebrew-tap.yml` is a `workflow_dispatch` workflow in this
+repository. The release dispatch calls it after publication; a maintainer can
+also run it directly for a retry. The workflow must be on the default branch
+before automatic dispatch. It uses one concurrency group for all tap updates
+and does not cancel an in-progress run; a queued run rechecks supersession
+immediately before it pushes.
+
+The workflow runs on `ubuntu-26.04`. Homebrew is preinstalled at
+`/home/linuxbrew/.linuxbrew/bin/brew` but is not on `PATH`; the workflow adds
+the preinstalled `bin` and `sbin` directories to `GITHUB_PATH`. It does not
+install Homebrew or any additional dependency.
+
+The only input is the required published release tag. The workflow validates
+the strict `vX.Y.Z` form and uses `gh release view` to resolve the release ID
+and `target_commitish`; it requires a published, non-draft, non-prerelease
+release whose target is a full commit SHA. The tag is never interpolated into
+shell code without validation.
+
+The dispatch job and the manual retry command pin `--ref main`; the workflow
+checks out that ref and uses the repository-scoped read-only `GITHUB_TOKEN` to
+download the exact six published release assets with `gh release download`. It
+does not use the retained Actions artifact and does not build, sign, retag, or
+republish. The existing `verify.py published` command verifies the signed
+manifest, the source-controlled public key, the release identity, the peeled tag
+commit, and the complete published asset digest list. Immediately before the
+token-protected push, `homebrew_release.py` rejects a candidate older than a
+newer stable published release.
+
+`homebrew_tap.py` renders only `Formula/valado.rb` from the verified bundle. The
+candidate is validated with `brew style`, `brew trust`, and
+`brew audit --strict --os=all --arch=all` in a temporary local tap. Candidate
+validation uses a copy in that temporary tap, so the shared tap's style
+configuration is not loaded. The audit examines the macOS and Linux stanzas for
+all supported architectures. The workflow never installs the formula or runs
+its test block. The candidate checks run Homebrew on Linux; they validate
+formula style and audit metadata, not an actual macOS installation. A native
+macOS installation remains a separate manual validation. The tap is cloned
+without credentials. After validation, the workflow mints a second App token
+scoped to `soulcodex/homebrew-tap` with Contents write. It passes that token
+only to the ordinary non-force `git push` through an environment variable and
+credential helper; it is never placed in a remote URL, checkout configuration,
+formula, or log. The source `GITHUB_TOKEN` remains read-only.
+
+The commit changes only `Formula/valado.rb`, preserves other tap files, and
+fails on a moved tap head or Git non-fast-forward. Same version and content is
+a no-op. Same version with different content, malformed data, or a changed
+digest fails closed. An older release that would change the tap is rejected by
+the supersession check before the actual push. If the tap already contains that
+exact older formula, the run is an unchanged no-op and does not reach the
+push-path supersession check. The tap's branch policy must allow the App's
+direct push. Contents write is repository-wide; the updater and workflow
+enforce the one-file restriction.
+
+Manual retry after a tap failure or retained-artifact expiry:
+
+```sh
+gh workflow run homebrew-tap.yml \
+  --repo soulcodex/valado \
+  --ref main \
+  --field tag=v0.2.0
+```
+
+The tag must identify the published stable release; the workflow resolves and
+verifies its release ID and target commit. Do not pass a branch or arbitrary
+SHA, rerun build or publish, force-push, delete or recreate the tag, or rewrite
+tap history. A failed tap run leaves the release published.
+
+Required App grants: install the App once, selecting both `soulcodex/valado`
+and `soulcodex/homebrew-tap`. GitHub App permissions are app-level, so grant
+Actions read/write and Contents read/write across that installation. The
+workflow still mints narrowed per-operation tokens: the source dispatch token
+is limited to Valado Actions write, and the tap token is limited to tap Contents
+write. The workflow reads `VALADO_AUTOMATION_APP_CLIENT_ID` from repository
+Actions variables and `VALADO_AUTOMATION_APP_PRIVATE_KEY` from repository
+Actions secrets in Valado; it never prints or persists either value.
+
+The Valado source repository is private. The workflow's authenticated
+`GITHUB_TOKEN` can download the release assets, but the formula still points at
+private `https://github.com/soulcodex/valado/releases/download/...` URLs.
+Anonymous `brew install` from the public tap will not work until the intended
+users can reach those assets. Do not infer or change repository visibility from
+this workflow; verify intended-user access before launch.
 
 ## Local validation
 
@@ -490,5 +613,6 @@ validation; remove that declaration when the actionlint pin knows the label.
 | `crazy-max/ghaction-import-gpg` | `v7.0.0` | `2dc316deee8e90f13e1a351ab510b4d5bc0c82cd` |
 | `actions/upload-artifact` | `v7.0.2` | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` |
 | `actions/download-artifact` | `v8.0.2` | `9000827ccba6bdab643e8b6fd33ac0654aef8333` |
+| `actions/create-github-app-token` | `v3.4.0` | `f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc` |
 
 Action updates require a reviewed commit-SHA change, not a floating tag.

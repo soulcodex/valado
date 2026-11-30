@@ -6,6 +6,8 @@ from __future__ import annotations
 import sys
 import unittest
 
+from test_homebrew_release import HomebrewReleaseTests
+from test_homebrew_tap import HomebrewTapTests
 from test_install_failure import InstallTests
 from test_install_platform import InstallPlatformTests
 from test_install_signature import SignatureInstallTests
@@ -22,6 +24,8 @@ TEST_CASES = (
     InstallPlatformTests,
     InstallTests,
     SignatureInstallTests,
+    HomebrewReleaseTests,
+    HomebrewTapTests,
     DraftTests,
     UploadedTests,
     PublishedTests,
