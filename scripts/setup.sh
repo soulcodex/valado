@@ -1,6 +1,10 @@
 #!/bin/sh
 set -eu
 
+# ---------------------------------------------------------------------------
+# Configuration
+# ---------------------------------------------------------------------------
+
 GO_VERSION="1.27.4"
 GOLANGCI_LINT_VERSION="2.15.0"
 RUMDL_VERSION="0.3.5"
@@ -32,6 +36,10 @@ MODE="check"
 MODE_SET="no"
 FAILURES=0
 NODE_BIN=""
+
+# ---------------------------------------------------------------------------
+# Usage and diagnostics
+# ---------------------------------------------------------------------------
 
 usage() {
   cat <<'EOF'
@@ -68,6 +76,10 @@ show_path() {
   esac
 }
 
+# ---------------------------------------------------------------------------
+# Shared tool utilities
+# ---------------------------------------------------------------------------
+
 run_uv() {
   UV_CACHE_DIR="$STATE/uv-cache" \
     UV_PYTHON_INSTALL_DIR="$STATE/uv-python" \
@@ -99,6 +111,10 @@ file_sha256() {
     return 1
   fi
 }
+
+# ---------------------------------------------------------------------------
+# ShellCheck provisioning
+# ---------------------------------------------------------------------------
 
 cleanup_shellcheck_tmp() {
   if [ -n "$SHELLCHECK_TMP" ] && [ -d "$SHELLCHECK_TMP" ]; then
@@ -229,6 +245,10 @@ prepare_shellcheck_state() {
   fi
   provision_shellcheck
 }
+
+# ---------------------------------------------------------------------------
+# External tool checks
+# ---------------------------------------------------------------------------
 
 check_go() {
   if ! command -v go >/dev/null 2>&1; then
@@ -365,6 +385,10 @@ check_external_tools() {
   check_uv
 }
 
+# ---------------------------------------------------------------------------
+# Project-local tool checks
+# ---------------------------------------------------------------------------
+
 check_venv_tool() {
   tool_name=$1
   tool_path=$2
@@ -438,6 +462,10 @@ run_checks() {
   printf 'Commands and recovery are documented in docs/dev/LOCAL_QUALITY_SETUP.md.\n' >&2
   return 1
 }
+
+# ---------------------------------------------------------------------------
+# Provisioning
+# ---------------------------------------------------------------------------
 
 preflight_external_tools() {
   FAILURES=0
@@ -559,6 +587,10 @@ install_tools() {
   run_checks
 }
 
+# ---------------------------------------------------------------------------
+# Option parsing
+# ---------------------------------------------------------------------------
+
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --check)
@@ -587,6 +619,10 @@ while [ "$#" -gt 0 ]; do
   shift
 done
 
+# ---------------------------------------------------------------------------
+# Host and checkout checks
+# ---------------------------------------------------------------------------
+
 case "$(uname -s)" in
   Darwin | Linux) ;;
   *)
@@ -606,6 +642,10 @@ for required_file in go.mod pyproject.toml package.json package-lock.json .githu
     die "not a complete Valado checkout: missing $required_file"
   fi
 done
+
+# ---------------------------------------------------------------------------
+# Execution
+# ---------------------------------------------------------------------------
 
 if [ "$MODE" = "install" ]; then
   install_tools
