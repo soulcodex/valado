@@ -3,6 +3,8 @@ export type PrivacyReference =
   | 'provider'
   | 'transfers'
   | 'cookies'
+  | 'accessCookies'
+  | 'accessLogs'
   | 'authority'
   | 'logs'
   | 'traces';

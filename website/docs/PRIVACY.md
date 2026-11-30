@@ -38,6 +38,13 @@ They are not inherently anonymous. Keep their documented retention separate from
 network/security processing and from privacy correspondence. Recheck the notice if the plan,
 retention, logging fields, export destinations, security features or email handling changes.
 
+The protected launch uses one Cloudflare Access application for both website hostnames. Account
+registration in the website code and the separate Access sign-in are different responsibilities.
+The notice describes the sign-in email, authentication decisions and essential session cookies
+while Access is enabled. The configured Zero Trust Free plan retains Access logs for 24 hours.
+Keep that period separate from Worker logs and traces. Review these conditional statements when
+changing the Access configuration or opening the websites to anonymous visitors.
+
 For every public update, review EN/ES meaning and natural language, factual claims, source links,
 desktop/mobile layout, keyboard navigation and emitted metadata. Check the privacy links on both
 websites and preserve useful content without JavaScript. The regular website build, formatting and
@@ -51,3 +58,5 @@ HTML checks apply. A source review is not a legal opinion or a deployed-cookie a
 - [Cloudflare privacy policy](https://www.cloudflare.com/privacypolicy/)
 - [Cloudflare processing terms](https://www.cloudflare.com/cloudflare-customer-dpa/)
 - [Cloudflare cookie documentation](https://developers.cloudflare.com/fundamentals/reference/policies-compliances/cloudflare-cookies/)
+- [Cloudflare Access cookies](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/)
+- [Zero Trust log retention](https://developers.cloudflare.com/cloudflare-one/insights/logs/)

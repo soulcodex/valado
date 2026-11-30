@@ -33,6 +33,7 @@ export const messages = {
       paragraphs: [
         'Cloudflare sirve y protege estas webs. Trata datos técnicos de las solicitudes, que pueden incluir tu dirección IP, la URL solicitada, información del navegador y la fecha y hora de la solicitud. Los registros de diagnóstico del Worker también pueden contener la ubicación aproximada e identificadores de la solicitud.',
         'El código de las webs no incluye rastreadores publicitarios, analítica de comportamiento, registro de cuentas ni formularios de contacto. Las fuentes y los vídeos se sirven con los archivos de la web.',
+        'Mientras la protección de Cloudflare Access esté activada, Cloudflare también trata el correo de inicio de sesión y las decisiones de autenticación para limitar el acceso a las personas autorizadas.',
       ],
     },
     purpose: {
@@ -47,11 +48,16 @@ export const messages = {
       title: 'Cookies y almacenamiento del navegador',
       paragraphs: [
         'El código de nuestras webs no instala cookies de seguimiento. Cloudflare puede utilizar cookies técnicas de seguridad para gestionar el tráfico automatizado o recordar una comprobación de seguridad superada. Su documentación de cookies explica las finalidades y la duración de cada una.',
+        'Cuando la protección de Access está activada, las cookies esenciales de autenticación y seguridad mantienen la sesión iniciada, incluida CF_Authorization. Su duración depende de la finalidad de cada cookie y del tiempo de sesión configurado.',
       ],
       links: [
         {
           reference: 'cookies',
           label: 'Documentación de cookies de Cloudflare',
+        },
+        {
+          reference: 'accessCookies',
+          label: 'Cookies de Cloudflare Access',
         },
       ],
     },
@@ -76,6 +82,7 @@ export const messages = {
       title: 'Cuánto tiempo se conservan',
       paragraphs: [
         'Los límites documentados del servicio Workers de Cloudflare establecen un máximo de siete días para los registros operativos, según el plan, y siete días para las trazas. Estos plazos corresponden al diagnóstico de Workers.',
+        'El plan Zero Trust Free configurado conserva los registros de autenticación de Access durante un máximo de 24 horas. Son registros distintos de los de diagnóstico de Workers.',
         'Cloudflare describe por separado sus tratamientos de red y seguridad y los criterios de conservación en su política de privacidad. Estos dependen de la finalidad, los riesgos de seguridad y las obligaciones legales aplicables.',
         'Las consultas de privacidad se conservan mientras sean necesarias para resolver la solicitud y dejar constancia de la respuesta, o para cumplir obligaciones legales aplicables o atender una reclamación. Se eliminan cuando terminan esas finalidades.',
       ],
@@ -87,6 +94,10 @@ export const messages = {
         {
           reference: 'traces',
           label: 'Conservación de trazas de Workers',
+        },
+        {
+          reference: 'accessLogs',
+          label: 'Conservación de registros de Access',
         },
       ],
     },

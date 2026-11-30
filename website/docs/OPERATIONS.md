@@ -6,14 +6,15 @@ Marketing and documentation are separate static Astro applications in one pnpm w
 Marketing uses small native enhancements. Documentation uses Starlight with Pagefind search.
 The approved Sites build is the visual reference, not the final production host.
 
-| Application | Local built preview | Proposed production origin |
+| Application | Local built preview | Production origin |
 | --- | --- | --- |
 | Marketing | `http://127.0.0.1:4322/` | `https://valado.soulcodex.link/` |
 | Documentation | `http://127.0.0.1:4332/` | `https://docs.valado.soulcodex.link/` |
 
-English is unprefixed. Other registered languages use their code. Both production names still
-require account, DNS, certificate and destination verification before publication. A local preview
-is not a remote deployment, and `noindex` does not make a remotely deployed preview private.
+English is unprefixed. Other registered languages use their code. Both production origins have
+been deployed behind Cloudflare Access. Verify DNS, certificate and destination ownership when
+changing their configuration. A local preview is not a remote deployment, and `noindex` does not
+make a remotely deployed website private.
 
 ## Deployment contract
 
@@ -54,8 +55,8 @@ are disabled. The explicit `production` environment owns each production name an
 | Marketing | `valado-public` | `valado.soulcodex.link` |
 | Documentation | `valado-documentation` | `docs.valado.soulcodex.link` |
 
-These are prepared destinations, not a claim that production exists. No account ID or credential
-is stored in source. Select the owning account when connecting Workers Builds. Cloudflare owns the
+No account ID or credential is stored in source. Select the owning account when connecting Workers
+Builds. Cloudflare owns the
 Git integration and deployment credentials. Local remote commands select the account with
 `CLOUDFLARE_ACCOUNT_ID`. Never put token values in commands, committed files or chat.
 
@@ -141,6 +142,33 @@ revision in its build history. Use that full SHA when checking which revision wa
 
 The two Workers deploy independently. If one build fails, inspect and retry that Worker's build
 for the intended commit. There is no atomic cross-Worker promotion system.
+
+### Protected launch
+
+Both production origins are protected by the `Valado websites` Cloudflare Access application.
+It covers both exact hostnames and every path, including videos, Pagefind files and the schema.
+The `Valado website owner` reusable Allow policy uses an exact email allowlist maintained in
+Cloudflare. Authentication uses one-time email codes, with a 24-hour application session. There
+is no Bypass or Service Auth policy. Do not broaden the allowlist or enable an alternative origin
+without an explicit owner decision. Keep `workers_dev`, `preview_urls` and preview branch builds
+disabled on both Workers.
+
+Workers Builds connects `soulcodex/valado` to `main` for both applications with the settings above.
+Both use the owner-approved `Valado websites Workers Builds` managed deployment token. The GitHub
+app installation is limited to this repository. The provider's default build token grants broader
+account permissions than these static sites require. Its scope was reviewed and approved by the
+owner. Keep the token in Cloudflare and never copy its value into source or review evidence.
+
+Access is separate from deployment. A successful build must not remove protection. Anonymous
+requests must redirect to the Access login, including requests for media and search files. Test
+owner sign-in and cross-site navigation as well. DNS and certificates must validate normally.
+Local negative DNS caches can outlive creation of a new hostname, so compare the local resolver
+with authoritative/public DNS before changing working Cloudflare records.
+
+This is a private launch on the final origins. Search engines cannot crawl the protected content.
+Removing Access requires a separate owner decision and completion of the public installer,
+package and skill checks below. The privacy notice describes Access authentication and cookies
+while protection is enabled. Recheck it when changing that configuration.
 
 ### Preparation boundary
 

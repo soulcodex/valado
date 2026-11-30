@@ -25,6 +25,9 @@ export const privacyReferences = {
   transfers: 'https://www.cloudflare.com/cloudflare-customer-dpa/',
   cookies:
     'https://developers.cloudflare.com/fundamentals/reference/policies-compliances/cloudflare-cookies/',
+  accessCookies:
+    'https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/',
+  accessLogs: 'https://developers.cloudflare.com/cloudflare-one/insights/logs/',
   authority: 'https://www.aepd.es/derechos-y-deberes/conoce-tus-derechos',
   logs: 'https://developers.cloudflare.com/workers/observability/logs/workers-logs/',
   traces: 'https://developers.cloudflare.com/workers/observability/traces/',

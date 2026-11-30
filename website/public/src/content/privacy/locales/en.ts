@@ -33,6 +33,7 @@ export const messages = {
       paragraphs: [
         'Cloudflare delivers and protects these websites. It processes technical request data, which can include your IP address, requested URL, browser information and request time. Worker diagnostics can also contain approximate location and request identifiers.',
         'The website code contains no advertising trackers, behavioural analytics, account registration or contact forms. Fonts and videos are served with the website files.',
+        'While Cloudflare Access protection is enabled, Cloudflare also processes your sign-in email address and authentication decisions to restrict access to authorised visitors.',
       ],
     },
     purpose: {
@@ -47,11 +48,16 @@ export const messages = {
       title: 'Cookies and browser storage',
       paragraphs: [
         'Our website code does not set tracking cookies. Cloudflare may use technical security cookies to manage automated traffic or record a successful security check. Cloudflare documents their purposes and lifetimes in its cookie reference.',
+        'When Access protection is enabled, essential authentication and security cookies maintain your sign-in session, including CF_Authorization. Their lifetimes depend on the cookie purpose and configured session duration.',
       ],
       links: [
         {
           reference: 'cookies',
           label: 'Cloudflare’s cookie documentation',
+        },
+        {
+          reference: 'accessCookies',
+          label: 'Cloudflare Access cookies',
         },
       ],
     },
@@ -76,6 +82,7 @@ export const messages = {
       title: 'How long data is kept',
       paragraphs: [
         'Cloudflare’s documented Workers service limits retain operational logs for up to seven days, depending on the plan, and traces for seven days. These periods concern Worker diagnostics.',
+        'The configured Zero Trust Free plan retains Access authentication logs for up to 24 hours. These are separate from Worker diagnostics.',
         'Cloudflare separately describes its network and security processing and retention criteria in its privacy policy. They depend on the processing purpose, security risks and applicable legal obligations.',
         'Privacy correspondence is kept while needed to resolve a request and document the response, or to meet applicable legal obligations or handle a legal claim. It is deleted when those purposes end.',
       ],
@@ -87,6 +94,10 @@ export const messages = {
         {
           reference: 'traces',
           label: 'Workers trace retention',
+        },
+        {
+          reference: 'accessLogs',
+          label: 'Access log retention',
         },
       ],
     },
