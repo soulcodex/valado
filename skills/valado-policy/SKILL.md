@@ -26,6 +26,22 @@ Do not infer intent from directory names alone. Do not change application source
 rules, or widen an allow list just to turn a result into pass. If a rule conflicts with intended
 architecture, explain the tradeoff and ask.
 
+## Language resources
+
+Language-specific fields and evidence depend on the installed adapter. Confirm the installed
+release version before routing a policy-writing task.
+
+| Task | Check first | Route |
+| --- | --- | --- |
+| Compose or review a Go policy for a module rooted by `go.mod` or `go.work` | Go packages plus a Go adapter documented by the installed release | Read the [Go policy resource](references/go.md), then confirm details in that release's adapter documentation. |
+| Compose or review policy for another language or a mixed repository | The source language, installed release version, and documented adapters | Check the installed release and its adapter documentation. No bundled language resource is provided here. |
+| Adapter support or installed-version compatibility is unknown | The installed release version and adapter evidence | Report the uncertainty. Do not invent fields or claim a pass. |
+
+Do not reuse Go-only fields such as `go.package` or `go.functions` for another language. The schema
+does not prove adapter support, and a bundled resource guides authoring for one adapter rather than
+proving coverage. The shared policy model, result interpretation, and advisory semantics apply
+unchanged.
+
 ## Policy shape
 
 A manifest pins `valado.soulcodex.link/v1alpha1` and requires `components`, `rules`, and `limits`.
