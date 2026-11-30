@@ -1,6 +1,8 @@
 [global]
 line-length = 100
 respect-gitignore = true
+# release-please generates this file; rumdl must not rewrite it.
+exclude = ["./CHANGELOG.md"]
 
 [MD013]
 line-length = 100
