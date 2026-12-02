@@ -266,7 +266,7 @@ under `dist/notices/<os>_<arch>/licenses`, with the target's `GOOS` and `GOARCH`
 and the same offline settings as the build. GoReleaser stops the build if the
 hook exits nonzero.
 
-A second per-target hook runs `scripts/release/stage-go-texts.sh`. The script
+A second per-target hook runs `.github/release/stage-go-texts.sh`. The script
 resolves `golang.org/x/mod` with `go list`, requires exactly Go 1.27.4, checks
 the source `LICENSE` and `PATENTS` against the pinned SHA-256 digests, and writes
 verified copies under `dist/go-texts/<os>_<arch>/`. Each target has its own

@@ -52,15 +52,16 @@ credentials.
 | Pyright | `1.1.414` | Project-local npm install | Strict Python type checking |
 
 Version sources are `.github/workflows/validate.yml` for the CI pins,
-`pyproject.toml` for Ruff and pymaxlines behavior, and
+`.github/release/pyproject.toml` for Ruff and pymaxlines behavior, and
 `.github/release/pyrightconfig.json` for strict Pyright settings. ShellCheck
 archives and fixed SHA-256 digests come from the official
 [v0.11.0 release](https://github.com/koalaman/shellcheck/releases/tag/v0.11.0)
 and the cross-checked
 [shellcheck-py packaging configuration](https://github.com/shellcheck-py/shellcheck-py/blob/main/setup.cfg).
-The root `package.json` and `package-lock.json` exist only to pin the official
-Pyright npm package for this developer setup. They are not product dependencies
-and do not enter the Go module, images, or release archives.
+The `.github/release/package.json` and `.github/release/package-lock.json`
+exist only to pin the official Pyright npm package for this developer setup.
+They are not product dependencies and do not enter the Go module, images, or
+release archives.
 
 The script never installs or changes Go, GolangCI-Lint, rumdl, GnuPG, Node.js,
 npm, or uv. It reports the required version and stops when one is missing or
@@ -116,8 +117,9 @@ It then prepares only these ignored areas:
    private temporary directory is removed on success or failure. The upstream
    release is mutable; the fixed digest pins archive bytes but is not an
    independent signature.
-2. Pyright from the tracked root `package.json` and `package-lock.json`. The
-   files are copied into `.venv-quality/npm`, then installed with
+2. Pyright from the tracked `.github/release/package.json` and
+   `.github/release/package-lock.json`. The files are copied into
+   `.venv-quality/npm`, then installed with
    `npm ci --ignore-scripts --omit=optional --no-audit --no-fund` and a
    checkout-local npm cache. `npm ci` verifies the registry tarball integrity
    recorded in the lock.
@@ -215,12 +217,13 @@ rumdl check .
 rumdl fmt --check .
 ```
 
-Python quality, using the prepared environment and the root `pyproject.toml`:
+Python quality, using the prepared environment and
+`.github/release/pyproject.toml`:
 
 ```sh
-.venv-quality/python/bin/ruff format --check --config pyproject.toml .github/release .
-.venv-quality/python/bin/ruff check --no-cache --config pyproject.toml .github/release .
-.venv-quality/python/bin/pymaxlines --config pyproject.toml .github/release .
+.venv-quality/python/bin/ruff format --check --config .github/release/pyproject.toml .github/release .
+.venv-quality/python/bin/ruff check --no-cache --config .github/release/pyproject.toml .github/release .
+.venv-quality/python/bin/pymaxlines --config .github/release/pyproject.toml .github/release .
 ```
 
 Pyright, using the same nested strict project as CI:

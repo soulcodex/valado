@@ -21,7 +21,8 @@ UV_VERSION="0.13.9"
 NODE_MIN_MAJOR="14"
 
 # These pins must match .github/workflows/validate.yml; tool behavior is
-# configured by pyproject.toml and .github/release/pyrightconfig.json.
+# configured by .github/release/pyproject.toml and
+# .github/release/pyrightconfig.json.
 SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 ROOT=$(CDPATH='' cd -- "$SCRIPT_DIR/.." && pwd)
 # The .venv* name keeps pymaxlines discovery out; .gitignore covers Ruff.
@@ -504,7 +505,7 @@ prepare_npm_state() {
     exit 1
   fi
   mkdir -p "$NPM_DIR"
-  cp "$ROOT/package.json" "$ROOT/package-lock.json" "$NPM_DIR/"
+  cp "$ROOT/.github/release/package.json" "$ROOT/.github/release/package-lock.json" "$NPM_DIR/"
   printf 'Installing pyright %s with npm ci from package-lock.json...\n' "$PYRIGHT_VERSION"
   if ! (
     CDPATH='' cd -- "$NPM_DIR" &&
@@ -637,7 +638,7 @@ case "$(uname -m)" in
     ;;
 esac
 
-for required_file in go.mod pyproject.toml package.json package-lock.json .github/release/pyrightconfig.json; do
+for required_file in go.mod .github/release/pyproject.toml .github/release/package.json .github/release/package-lock.json .github/release/pyrightconfig.json; do
   if [ ! -e "$ROOT/$required_file" ]; then
     die "not a complete Valado checkout: missing $required_file"
   fi

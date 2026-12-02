@@ -150,27 +150,27 @@ jobs:
 
       - name: Verify Python discovery
         run: |
-          uvx --from ruff==0.17.6 ruff check --no-cache --config pyproject.toml \
+          uvx --from ruff==0.17.6 ruff check --no-cache --config .github/release/pyproject.toml \
             --show-files .github/release . > "$RUNNER_TEMP/ruff-files.txt"
           grep -q '/\.github/release/' "$RUNNER_TEMP/ruff-files.txt"
-          uvx --from pymaxlines==0.7.0 pymaxlines --config pyproject.toml \
+          uvx --from pymaxlines==0.7.0 pymaxlines --config .github/release/pyproject.toml \
             --show-sizes .github/release . > "$RUNNER_TEMP/pymaxlines-sizes.txt"
           grep -q '^\.github/release/' "$RUNNER_TEMP/pymaxlines-sizes.txt"
 
       - name: Check Python formatting
         run: >-
           uvx --from ruff==0.17.6 ruff format --check
-          --config pyproject.toml .github/release .
+          --config .github/release/pyproject.toml .github/release .
 
       - name: Lint Python
         run: >-
           uvx --from ruff==0.17.6 ruff check --no-cache
-          --config pyproject.toml .github/release .
+          --config .github/release/pyproject.toml .github/release .
 
       - name: Check Python file and function sizes
         run: >-
           uvx --from pymaxlines==0.7.0 pymaxlines
-          --config pyproject.toml .github/release .
+          --config .github/release/pyproject.toml .github/release .
 
       - name: Check Python release code with Pyright
         uses: jakebailey/pyright-action@8ec14b5cfe41f26e5f41686a31eb6012758217ef # v3.0.2

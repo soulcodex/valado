@@ -32,7 +32,7 @@ compiled source headers. The release bundle therefore adds the staged Go pair
 and the curated attribution below. No release archive has been published from
 this configuration.
 
-Before each target archive is written, `scripts/release/stage-go-texts.sh`
+Before each target archive is written, `.github/release/stage-go-texts.sh`
 resolves the pinned `golang.org/x/mod v0.43.0` module with `go list`, requires Go
 1.27.4, and copies `LICENSE` and `PATENTS` only after checking their exact
 SHA-256 digests. The release verifier checks the same digests inside every

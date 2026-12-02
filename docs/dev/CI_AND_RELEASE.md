@@ -50,7 +50,7 @@ The `Python quality` job checks:
 
 - Ruff `0.17.6` formatting and lint over the release tooling in
   `.github/release` and maintained Python discovered from the repository root,
-  using the root `pyproject.toml`;
+  using `.github/release/pyproject.toml`;
 - pymaxlines `0.7.0` file and function size limits over the same discovery,
   with blank, comment, and docstring lines excluded and unused disable
   directives reported;
@@ -69,8 +69,9 @@ The workflow runs static checks before tests. It installs GolangCI-Lint with
 the official action in `binary` install mode and does not add the linter to the
 Go module graph, vendor tree, image, or release artifacts. Pyright is likewise
 development- and CI-only: the pinned action downloads the official npm package.
-The root `package.json` and `package-lock.json` pin that same package for the
-opt-in local setup in [LOCAL_QUALITY_SETUP.md](LOCAL_QUALITY_SETUP.md); they add
+The `.github/release/package.json` and `.github/release/package-lock.json` pin
+that same package for the opt-in local setup in
+[LOCAL_QUALITY_SETUP.md](LOCAL_QUALITY_SETUP.md); they add
 no Python dependency to the Go module, images, or release artifacts. Ruff and
 pymaxlines are also development- and CI-only: `uvx` installs the exact versions
 into an isolated cache and adds no Python dependency to the Go module, images,
@@ -536,15 +537,16 @@ The Python quality job uses Python 3.12 and the pinned tools through `uvx`.
 These are the fetch-based CI-equivalent commands from the repository root:
 
 ```sh
-uvx --from ruff==0.17.6 ruff format --check --config pyproject.toml .github/release .
-uvx --from ruff==0.17.6 ruff check --no-cache --config pyproject.toml .github/release .
-uvx --from pymaxlines==0.7.0 pymaxlines --config pyproject.toml .github/release .
+uvx --from ruff==0.17.6 ruff format --check --config .github/release/pyproject.toml .github/release .
+uvx --from ruff==0.17.6 ruff check --no-cache --config .github/release/pyproject.toml .github/release .
+uvx --from pymaxlines==0.7.0 pymaxlines --config .github/release/pyproject.toml .github/release .
 ```
 
 The explicit `.github/release` target covers the hidden tooling directory; `.`
 adds maintained Python elsewhere in the repository. Ruff and pymaxlines
-deduplicate the overlap, so no file is checked twice. The root `pyproject.toml`
-excludes `migrations` and `generated` trees and limits Ruff to Python files.
+deduplicate the overlap, so no file is checked twice.
+`.github/release/pyproject.toml` excludes `migrations` and `generated` trees and
+limits Ruff to Python files.
 CI runs the same commands with uv `0.13.9`. The developer-owned setup prepares
 a persistent checkout-local environment with the same versions; see
 [Local quality tool setup](LOCAL_QUALITY_SETUP.md) for its direct commands and
