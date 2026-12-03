@@ -5,6 +5,7 @@ import {
   type InstallationCopy,
   type installationMethods,
 } from '../installation';
+import CopyCaption from './CopyCaption.astro';
 interface Props {
   id: string;
   adapter: AnalysisAdapterId;
@@ -28,8 +29,8 @@ const command = installationCommand(adapter, method.id);
     <p class="method-description">{copy.methods[method.id]}</p>
     <pre><code>{command.split(/(?<=\/)/u).map((part) => <>{part}<wbr /></>)}</code></pre>
   </div>
-  <div class="method-footer">
-    <span>{copy.instruction}</span>
+  <div class="method-footer" data-copy-footer>
+    <CopyCaption text={copy.instruction} />
     <button
       type="button"
       class="copy-command"
@@ -86,10 +87,9 @@ const command = installationCommand(adapter, method.id);
     font-family: Menlo, monospace;
   }
   .method-footer {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    justify-content: space-between;
     gap: 12px;
     padding: 16px 24px;
     border-top: 1px solid #77624c;

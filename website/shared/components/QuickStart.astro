@@ -5,6 +5,7 @@ import {
   type QuickStartCopy,
 } from '../installation';
 import LanguageTabs from './LanguageTabs.astro';
+import CopyCaption from './CopyCaption.astro';
 interface Props {
   id: string;
   copy: QuickStartCopy;
@@ -35,8 +36,8 @@ const { id, copy } = Astro.props;
           </p>
           <p class="instructions">{copy.after}</p>
           <pre><code>{command}</code></pre>
-          <div class="terminal-footer">
-            <span>{copy.outcome}</span>
+          <div class="terminal-footer" data-copy-footer>
+            <CopyCaption text={copy.outcome} />
             <button
               type="button"
               hidden
@@ -53,7 +54,6 @@ const { id, copy } = Astro.props;
       );
     })}
   </div>
-  <p class="copy-message" role="status" aria-live="polite"></p>
 </valado-quick-start>
 <script>
   import './quickStartElement';
@@ -147,10 +147,9 @@ const { id, copy } = Astro.props;
     font-family: inherit;
   }
   .terminal-footer {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    justify-content: space-between;
     gap: 16px;
     padding: 18px 24px;
     border-top: 1px solid #77624c;
@@ -177,14 +176,6 @@ const { id, copy } = Astro.props;
   [role='tabpanel']:focus-visible {
     outline: 3px solid var(--green);
     outline-offset: -4px;
-  }
-  .copy-message {
-    min-height: 28px;
-    margin: 0;
-    padding: 0 24px 12px;
-    font-size: 0.8125rem;
-    line-height: 1.5;
-    color: #c7d8a6;
   }
   @media (max-width: 370px) {
     .instructions,
