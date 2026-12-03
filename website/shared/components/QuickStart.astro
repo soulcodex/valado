@@ -12,7 +12,7 @@ interface Props {
 const { id, copy } = Astro.props;
 ---
 
-<valado-quick-start class="start-terminal">
+<valado-quick-start class="start-terminal not-content">
   <div class="terminal-header">
     <span>
       <i aria-hidden="true"></i>
@@ -20,11 +20,7 @@ const { id, copy } = Astro.props;
     </span>
   </div>
   <div class="language-group" data-language-group>
-    <LanguageTabs
-      id={id}
-      label={copy.languagesLabel}
-      comingSoon={copy.comingSoon}
-    />
+    <LanguageTabs id={id} label={copy.languagesLabel} />
     {analysisAdapters.map((adapter) => {
       const command = quickStartCommands(adapter.id, copy.policyStep);
       return (

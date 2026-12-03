@@ -2,11 +2,6 @@ import type { DocumentationCopy } from '../shell';
 export const messages = {
   installation: {
     languagesLabel: 'Lenguaje de análisis',
-    comingSoon: 'Próximamente',
-    adapters: {
-      go: 'Valado incluye soporte para Go.',
-      typescript: 'Añade soporte para TypeScript y TSX a Valado.',
-    },
     methodsLabel: 'Método de instalación',
     methods: {
       curl: 'Descarga el instalador y ejecútalo con Bash.',
@@ -21,7 +16,6 @@ export const messages = {
   },
   quickStart: {
     languagesLabel: 'Lenguaje de análisis',
-    comingSoon: 'Próximamente',
     terminal: 'PRIMERA COMPROBACIÓN',
     after:
       'Inicializa el repositorio, edita valado.yaml y ejecuta las comprobaciones:',

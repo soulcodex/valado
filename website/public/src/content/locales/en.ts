@@ -182,11 +182,6 @@ export const messages = {
     next: 'Next: declare your first boundary',
     panel: {
       languagesLabel: 'Analysis language',
-      comingSoon: 'Coming soon',
-      adapters: {
-        go: 'Go support is included with Valado.',
-        typescript: 'Adds TypeScript and TSX support to Valado.',
-      },
       methodsLabel: 'Installation method',
       methods: {
         curl: 'Download the installer and run it with Bash.',
@@ -215,7 +210,6 @@ export const messages = {
   },
   start: {
     languagesLabel: 'Analysis language',
-    comingSoon: 'Coming soon',
     policyStep: 'Declare components and rules in valado.yaml.',
     eyebrow: 'START WITH ONE DECLARED BOUNDARY',
     title: 'Your architecture.',

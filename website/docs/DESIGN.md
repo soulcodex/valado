@@ -284,10 +284,11 @@ CLI onboarding, not source-building instructions. Keep release preparation out o
 copy. Before public onboarding, execute smoke checks against the actual public artifacts. Report
 their results in execution evidence rather than adding temporal notices to the website.
 
-Go is the first language tab and the default. Python is a disabled, localized coming-soon option
-without commands or selectable panels. Keyboard navigation skips disabled options.
-Keep visible language labels with local language
-icons and cURL/code and Homebrew/package icons. Method selection persists across language changes.
+Go is the first language tab and the default. Use compact icon-only language tabs with accessible
+language names. Python is disabled and grayscale, without a badge, status copy, commands or
+selectable panel. Keyboard navigation skips disabled options. Separate language selection from
+cURL + Bash and Homebrew with a thin brown divider. Do not insert adapter descriptions between
+the two tab groups. Method selection persists across language changes.
 Installation and quick-start language selection stay consistent within each page. Keyboard arrows,
 Home and End stay within their own tab group. Reserve panel height across all variants at the
 current width. Without JavaScript, expose each recipe with a readable language/method label.

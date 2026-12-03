@@ -14,4 +14,4 @@ The canonical Valado mascot and wordmark remain separate and unchanged.
 - Python: unmodified logo device from the
   [Python Software Foundation](https://www.python.org/community/logos/),
   [SVG source](https://s3.dualstack.us-east-2.amazonaws.com/pythondotorg-assets/media/files/python-logo-only.svg).
-  Used only for the disabled coming-soon option.
+  Used only for the disabled Python option.

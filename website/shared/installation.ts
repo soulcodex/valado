@@ -14,7 +14,7 @@ export const onboardingLanguages = [
     label,
     status: 'available' as const,
   })),
-  { id: 'python', label: 'Python', status: 'coming-soon' },
+  { id: 'python', label: 'Python', status: 'unavailable' },
 ] as const;
 export type OnboardingLanguageId = (typeof onboardingLanguages)[number]['id'];
 export function isAnalysisAdapter(value: unknown): value is AnalysisAdapterId {
@@ -52,8 +52,6 @@ export function installationCommand(
 
 export type InstallationCopy = {
   readonly languagesLabel: string;
-  readonly comingSoon: string;
-  readonly adapters: Readonly<Record<AnalysisAdapterId, string>>;
   readonly methodsLabel: string;
   readonly methods: Readonly<Record<InstallationMethodId, string>>;
   readonly instruction: string;
@@ -64,7 +62,6 @@ export type InstallationCopy = {
 };
 export type QuickStartCopy = {
   readonly languagesLabel: string;
-  readonly comingSoon: string;
   readonly terminal: string;
   readonly after: string;
   readonly policyStep: string;

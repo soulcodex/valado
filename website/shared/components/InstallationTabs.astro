@@ -14,14 +14,10 @@ interface Props {
 const { id, copy } = Astro.props;
 ---
 
-<valado-installation>
+<valado-installation class="not-content">
   <div class="installation-terminal">
     <div class="tab-group" data-language-group>
-      <LanguageTabs
-        id={id}
-        label={copy.languagesLabel}
-        comingSoon={copy.comingSoon}
-      />
+      <LanguageTabs id={id} label={copy.languagesLabel} />
       {analysisAdapters.map((adapter) => (
         <div
           id={`${id}-${adapter.id}-panel`}
@@ -32,7 +28,6 @@ const { id, copy } = Astro.props;
           <p class="fallback-title">
             <strong>{adapter.label}</strong>
           </p>
-          <p class="language-description">{copy.adapters[adapter.id]}</p>
           <div class="tab-group" data-method-group>
             <div
               class="tabs method-tabs"
@@ -134,13 +129,6 @@ const { id, copy } = Astro.props;
     border-bottom-color: var(--green-dark);
     color: var(--green-dark);
   }
-  .language-description {
-    margin: 0;
-    padding: 20px 24px;
-    color: #e1d1b7;
-    font-size: 0.875rem;
-    line-height: 1.65;
-  }
   .fallback-title {
     margin: 16px 24px 0;
   }
@@ -167,9 +155,6 @@ const { id, copy } = Astro.props;
     }
     .tabs button {
       padding-inline: 12px;
-    }
-    .language-description {
-      padding: 18px 16px;
     }
   }
 </style>

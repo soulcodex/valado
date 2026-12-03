@@ -185,11 +185,6 @@ export const messages = {
     next: 'Siguiente: declara tu primer límite',
     panel: {
       languagesLabel: 'Lenguaje de análisis',
-      comingSoon: 'Próximamente',
-      adapters: {
-        go: 'Valado incluye soporte para Go.',
-        typescript: 'Añade soporte para TypeScript y TSX a Valado.',
-      },
       methodsLabel: 'Método de instalación',
       methods: {
         curl: 'Descarga el instalador y ejecútalo con Bash.',
@@ -218,7 +213,6 @@ export const messages = {
   },
   start: {
     languagesLabel: 'Lenguaje de análisis',
-    comingSoon: 'Próximamente',
     policyStep: 'Define los componentes y las reglas en valado.yaml.',
     eyebrow: 'EMPIEZA CON UN LÍMITE DECLARADO',
     title: 'Tu arquitectura.',
