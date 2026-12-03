@@ -74,6 +74,10 @@ satisfied. Review and test the behavior of the repair separately.
 
 ## Handle every result {#handle-every-result}
 
+The worked repair above uses Go. For source-file boundaries, follow the
+[TypeScript frontend/backend](/guides/project-boundaries/) or [React/TSX](/guides/react-boundaries/)
+examples. The same distinction between a violation and incomplete evidence applies.
+
 | Result           | Action                                                                                          |
 | ---------------- | ----------------------------------------------------------------------------------------------- |
 | `pass`           | Review the change and any checks outside this policy.                                           |

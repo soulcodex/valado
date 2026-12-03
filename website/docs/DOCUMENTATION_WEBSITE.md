@@ -66,15 +66,17 @@ has been retired. Repository contributor guidance stays under root `docs/dev/`.
 
 `ExamplePolicy.astro` renders the existing example YAML by import. The schema endpoint emits the
 normative `schemas/valado.schema.json` bytes. Do not maintain another editable example or schema.
-The guide's repair was exercised in an isolated copy, with the policy unchanged. The library's
-source, dependencies and Go tooling were not changed for the website migration.
+Use small instructional excerpts for the architectural decision being explained. Do not import
+nonexistent fixture files or fabricate exact CLI output. Full source-backed examples use their
+canonical fixture owner. Execution receipts and rollout status belong outside website guidance.
 
 Installation offers cURL + Bash and Homebrew through the shared installation component and method
 contract. Task guides assume `valado` is installed on `PATH` and confirm it with `valado --version`.
-The version flag is an owner-approved contract being implemented separately. Verify it against the
-released CLI before production without adding its implementation to website work. The repository
+Verify the version flag against the released CLI before public onboarding without adding its
+implementation to website work. The repository
 fixture is optional worked-example material, not the default installation path. Preserve intended
-commands in local previews. Public artifact and installer smoke checks gate production.
+commands consistently in local and deployed content. Public artifact and
+installer smoke checks gate public onboarding.
 
 The optional agent-skill guide uses the shared command contract and copy component. Its EN/ES pages
 explain website onboarding and link to existing policy and workflow guides. Skill structure,

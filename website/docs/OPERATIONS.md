@@ -214,12 +214,19 @@ Review their scripts and update those version approvals when updating the corres
 
 ## Review before production
 
+Distinguish a protected website deployment from opening public access. Before and after deployment,
+verify owner navigation, anonymous denial on both origins and representative media/search/schema
+routes, and disabled alternate origins. Keep prior deployment IDs. Stop deployment if protection
+cannot be verified. Website builds do not prove product runtime or acquisition behavior. Keep
+those checks and their source-bound results in external execution evidence. Opening Access is a
+separate owner decision and requires verified public onboarding.
+
 Review changes through local Astro previews and the local Wrangler runtime above. No staging
 Workers, staging build targets or remote branch previews are maintained. Adding another remote
 environment requires an explicit decision.
 
-Local previews retain the intended installation experience while public artifacts are prepared.
-Anonymous installer and Homebrew smoke checks remain production launch gates. A local build or
+Local previews use the same installation experience as the deployed website.
+Anonymous installer and Homebrew smoke checks remain public-onboarding gates. A local build or
 preview does not prove remote serving, public installer availability, DNS or certificate coverage.
 
 ## Production bootstrap and recovery
@@ -260,9 +267,9 @@ Follow the [mandatory design gate](DESIGN.md#mandatory-change-gate). Build/typec
 validate HTML, locale coverage, links, metadata, schema bytes, artwork and actual interactions.
 Inspect desktop/mobile EN/ES previews with the user before publishing.
 
-Before cutover, verify anonymous source access, both installer commands and every external CTA.
-Keep the approved cURL + Bash and Homebrew experience. Missing public installer artifacts block
-production rather than triggering another onboarding redesign. Website work does not authorize
+Before cutover, verify anonymous source access, both installer commands and every external CTA. Keep
+the approved cURL + Bash and Homebrew experience. Missing public installer artifacts block public
+onboarding rather than triggering another onboarding redesign. Website work does not authorize
 publishing the CLI, implementing its installer or creating a Homebrew tap.
 
 Use local previews to check statuses, unknown-route 404s, robots/sitemaps, canonical hosts, media,

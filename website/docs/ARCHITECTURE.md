@@ -1,7 +1,6 @@
 # Website architecture
 
-This document defines the target architecture for the Valado website workspace. It is a design
-contract, not a claim that the applications have already been implemented. Local development and
+This document defines the architecture of the Valado website workspace. Local development and
 release boundaries belong in the application development guides and
 [website operations](OPERATIONS.md).
 
@@ -14,8 +13,9 @@ support separately. Valado checks declared policy and reports findings. The deve
 architectural decisions, the agent changes code, and repository settings own merge enforcement.
 
 Installation is an explicit exception to copy preservation. Both applications present cURL + Bash
-and Homebrew using the shared installation contract. Local previews retain those intended commands
-while the installers are prepared. Production requires anonymous installer and package smoke checks.
+and Homebrew using the shared installation contract. Both sites offer Go first and optional
+TypeScript support through the same language/method selection and command recipes. Public
+onboarding requires anonymous installer and package smoke checks.
 Public task guides assume `valado` is installed on `PATH`, rather than building the CLI from source.
 Do not add Windows instructions until a Windows installation path is supported.
 
@@ -136,6 +136,10 @@ Localized pages are canonical to themselves. Include the published routes in sit
 unfinished pages and internal engineering guidance from public routes and search indexes.
 Return real 404 responses for unknown paths. Do not use an SPA fallback for the static site.
 
+The documentation schema route mirrors the normative schema bytes without rewriting `$id`.
+Editor modelines stay pinned to the CLI release's GitHub raw schema URL. A human-facing docs link,
+schema identity, editor retrieval and offline CLI validation are separate responsibilities.
+
 Each hostname owns its base URL, canonical URLs, sitemap, and robots policy. Keep generated
 hosting URLs out of production canonicals. Preview indexing controls and access controls are
 different concerns: `noindex` is not privacy.
@@ -174,8 +178,8 @@ own build-and-HTML-validation command, then the pinned Wrangler production deplo
 There is no staging environment or GitHub Actions deployment workflow. Website
 deployment is independent of library release tags and version alignment.
 
-After first activation, merging to `main` is the release decision. Record the exact commit shown
-in each Cloudflare build and its resulting deployment ID. Initially every push to `main` builds
+Merging to `main` is the release decision. Record the exact commit shown
+in each Cloudflare build and its resulting deployment ID. Every push to `main` builds
 both Workers without watch-path filters. This includes shared files and documentation inputs
 outside `website/`. Review changes in local previews. Staging Workers and remote branch previews
 are not part of this workflow. Adding another remote environment requires an explicit decision.

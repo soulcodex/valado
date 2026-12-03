@@ -1,0 +1,52 @@
+---
+import go from '../assets/languages/go.svg?url';
+import typescript from '../assets/languages/typescript.svg?url';
+import python from '../assets/languages/python.svg?url';
+import type {
+  OnboardingLanguageId,
+  InstallationMethodId,
+} from '../installation';
+interface Props {
+  name: OnboardingLanguageId | InstallationMethodId;
+}
+const { name } = Astro.props;
+const languageImages = { go, typescript, python };
+const paths = {
+  curl: 'm7 6-5 6 5 6m10-12 5 6-5 6M14 3l-4 18',
+  homebrew: 'm3 7 9-5 9 5v10l-9 5-9-5Zm0 0 9 5 9-5M12 12v10M7 4l10 5',
+};
+---
+
+{name === 'go' || name === 'typescript' || name === 'python' ? (
+  <img
+    src={languageImages[name]}
+    width={name === 'go' ? 40 : 24}
+    height="24"
+    alt=""
+    aria-hidden="true"
+  />
+) : (
+  <svg
+    width="22"
+    height="22"
+    viewBox="0 0 24 24"
+    fill="none"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <path
+      d={paths[name]}
+      stroke="currentColor"
+      stroke-width="1.8"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+  </svg>
+)}
+<style>
+  img,
+  svg {
+    flex: none;
+    object-fit: contain;
+  }
+</style>

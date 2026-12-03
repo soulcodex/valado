@@ -34,7 +34,8 @@ independiente para integrar código.
 
 ## Comprueba la versión enviada en CI {#check-the-submitted-revision-in-ci}
 
-En un repositorio Go preparado, con Go instalado y las dependencias disponibles, ejecuta:
+En el repositorio descargado por CI, prepara el adaptador elegido en `analysis.adapter` y los
+archivos que necesite. Después, ejecuta:
 
 ```sh
 valado config check .
@@ -45,9 +46,8 @@ Comprueba la versión enviada sin depender del informe del agente. Haz que los c
 distintos de cero fallen también en CI. Un trabajo de CI no debe figurar como correcto si Valado
 devuelve `incomplete` o `invalid-policy`.
 
-El analizador usa evidencia local y desactiva la resolución de Go mediante red. Prepara las
-dependencias antes del análisis. El [adaptador de Go](/es/adapters/go/) describe el contexto
-seleccionado.
+Prepara los archivos y dependencias que necesita [Go](/es/adapters/go/) o
+[TypeScript](/es/adapters/typescript/). Usa los mismos proyectos de TypeScript en local y en CI.
 
 ## Configura cuándo se bloquea la integración {#make-enforcement-a-repository-decision}
 

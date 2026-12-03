@@ -1,16 +1,35 @@
 import type { DocumentationCopy } from '../shell';
 export const messages = {
   installation: {
+    languagesLabel: 'Analysis language',
+    comingSoon: 'Coming soon',
+    adapters: {
+      go: 'Go support is included with Valado.',
+      typescript: 'Adds TypeScript and TSX support to Valado.',
+    },
     methodsLabel: 'Installation method',
     methods: {
-      curl: 'Download the installer from GitHub and run it with Bash.',
-      homebrew: 'Install the Valado formula from the Soulcodex Homebrew tap.',
+      curl: 'Download the installer and run it with Bash.',
+      homebrew: 'Install the selected package from the Soulcodex Homebrew tap.',
     },
     instruction: 'Run in your terminal',
     copy: 'Copy command',
     copied: 'Copied',
     success: 'Installation command copied.',
     failure: 'Select and copy the command above.',
+  },
+  quickStart: {
+    languagesLabel: 'Analysis language',
+    comingSoon: 'Coming soon',
+    terminal: 'A FIRST POLICY CHECK',
+    after: 'Initialize your repository, edit valado.yaml, then run the checks:',
+    policyStep: 'Declare components and rules in valado.yaml.',
+    outcome: 'Declare. Validate. Check.',
+    commandsLabel: 'Copy quick-start commands',
+    copy: 'Copy commands',
+    copied: 'Copied',
+    success: 'Quick-start commands copied to your clipboard.',
+    failure: 'Select and copy the instructions above.',
   },
   agentSkill: {
     optional: 'Optional',

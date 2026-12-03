@@ -3,9 +3,11 @@ title: CLI y resultados
 description: Comandos exactos, resolución de raíces, formatos de resultado y códigos de salida.
 ---
 
-Valado comprueba políticas arquitectónicas mediante un núcleo independiente del lenguaje y un
-adaptador de Go. Informa del resultado y devuelve un código de salida. No modifica el repositorio ni
-impone la política por sí solo.
+Valado comprueba políticas arquitectónicas mediante un núcleo independiente del lenguaje y
+adaptadores de análisis. Go viene integrado. TypeScript utiliza un adaptador externo opcional.
+Informa del resultado y devuelve un código de salida. El motor evalúa los permisos declarados.
+La configuración del repositorio determina si el resultado bloquea la integración. Valado no
+modifica el código ni configura las protecciones del repositorio.
 
 ## Instalación {#install}
 
@@ -16,7 +18,7 @@ evidencia de dependencias.
 ## Invocación {#invocation}
 
 ```text
-valado init [root] [--config <file>]
+valado init [root] --adapter go|typescript [--config <file>]
 valado config check [root] [--config <file>] [--format text|json]
 valado check [root] [--config <file>] [--format text|json]
 valado explain <finding-id> [root] [--config <file>] [--format text|json]
@@ -26,6 +28,23 @@ valado policy diff <base-root> <candidate-root> [--base-config <file>] \
 
 `--format` solo acepta `text` o `json`. El valor predeterminado es `text`. `--config` utiliza
 `valado.yaml` en la raíz seleccionada.
+
+## Selección de adaptador y proyectos {#adapter-and-project-selection}
+
+Init exige un adaptador explícito y lo guarda en `analysis.adapter`. Los comandos de análisis leen
+esa selección. `--adapter go` o `--adapter typescript` permiten cambiarla para una ejecución.
+Si se omite `analysis`, se usa Go. Valado no deduce el lenguaje.
+
+TypeScript utiliza por defecto `tsconfig.json` en la raíz y sus referencias admitidas. La opción
+repetible `--project <file>` sustituye esa selección por contextos explícitos. Las rutas parten de
+la raíz seleccionada. Go no acepta este selector de proyectos de TypeScript. El manifiesto no
+incluye un array `projects`. Consulta el
+[contrato de TypeScript](/es/adapters/typescript/#choose-compiler-contexts).
+
+Seleccionar un adaptador determina la evidencia de código, no los permisos de dependencia. El
+motor de políticas no deduce el comportamiento del compilador. Usa contextos equivalentes al
+comprobar o comparar políticas. Si falta un adaptador o es incompatible, Valado no descarga otro
+ni cambia de lenguaje.
 
 ## Raíz y configuración {#root-and-config-resolution}
 
@@ -87,10 +106,12 @@ Crea un archivo de política solo si esa ruta aún no existe. El directorio que 
 existir y estar dentro de la raíz. Nunca sobrescribe una ruta existente, tampoco un enlace
 simbólico. No crea CI, reglas de responsables, configuración del proveedor ni ramas.
 
-La política inicial es la de la
-[referencia del manifiesto](/es/reference/policy/#manifest-location-and-schema-pin). Devuelve `pass`
-con `config check` y `check` en un repositorio sin código. No clasifica por sí sola un repositorio
-con código existente.
+`init` comprueba que el adaptador esté disponible y pueda ejecutarse antes de escribir. Si falta
+o es incompatible, no modifica el destino. Instala el adaptador por separado.
+
+La [política inicial](/es/reference/policy/#manifest-location-and-schema-pin) guarda
+`analysis.adapter`. Edita sus componentes y reglas antes de comprobar un proyecto existente. La
+inicialización puede preparar un directorio vacío, pero no analiza el proyecto.
 
 ## `config check` {#config-check}
 

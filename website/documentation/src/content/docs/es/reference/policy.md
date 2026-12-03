@@ -13,13 +13,15 @@ utilizan el mismo archivo fuente.
 Valado lee `valado.yaml` en la raíz seleccionada. `--config` permite otra ruta contenida en esa raíz
 tras resolver enlaces simbólicos. Una ruta exterior produce `incomplete`.
 
-La política inicial de `valado init` es:
+Con `valado init . --adapter go`, la política inicial utiliza el modeline fijado a la versión:
 
 <!-- x-release-please-start-version -->
 
 ```yaml
 # yaml-language-server: $schema=https://raw.githubusercontent.com/soulcodex/valado/v0.1.0/schemas/valado.schema.json
 apiVersion: valado.soulcodex.link/v1alpha1
+analysis:
+  adapter: go
 components: {}
 rules: []
 limits:
@@ -30,6 +32,16 @@ limits:
 
 El binario incluye el esquema Draft 2020-12 y lo valida localmente. Nunca descarga la URL de la
 primera línea. Esa URL permite al editor consultar el esquema de la versión indicada.
+
+## Selección de análisis {#analysis-selection}
+
+`analysis.adapter` selecciona `go` o `typescript`. Las comprobaciones usan ese valor salvo que
+lo cambies con `--adapter`. Si se omite, se usa Go. Init guarda el adaptador elegido explícitamente.
+
+Esta selección determina cómo se analizan las dependencias, no cuáles están permitidas. No cambia
+los permisos arquitectónicos ni su `policyHash`. Para seleccionar proyectos de TypeScript, usa
+[`--project`](/es/adapters/typescript/#choose-compiler-contexts), no un array `projects` en el
+manifiesto.
 
 ## YAML estricto {#strict-yaml-rules}
 
@@ -46,15 +58,16 @@ disponibles.
 
 ## Campos principales {#top-level-fields}
 
-| Campo          | Obligatorio | Forma                                                         |
-| -------------- | ----------- | ------------------------------------------------------------- |
-| `apiVersion`   | Sí          | Exactamente `valado.soulcodex.link/v1alpha1`.                 |
-| `components`   | Sí          | Mapa de nombres lower-kebab a componentes. Puede estar vacío. |
-| `rules`        | Sí          | Array de reglas. Puede estar vacío.                           |
-| `capabilities` | No          | Mapa lower-kebab de capacidades.                              |
-| `exceptions`   | No          | Array de excepciones.                                         |
-| `contexts`     | No          | Array no vacío de nombres lower-kebab.                        |
-| `limits`       | Sí          | Objeto con `max_findings` positivo y obligatorio.             |
+| Campo          | Obligatorio        | Forma                                                               |
+| -------------- | ------------------ | ------------------------------------------------------------------- |
+| `apiVersion`   | Sí                 | Exactamente `valado.soulcodex.link/v1alpha1`.                       |
+| `analysis`     | No, Go por defecto | Objeto con `adapter: go` o `adapter: typescript`, sin otros campos. |
+| `components`   | Sí                 | Mapa de nombres lower-kebab a componentes. Puede estar vacío.       |
+| `rules`        | Sí                 | Array de reglas. Puede estar vacío.                                 |
+| `capabilities` | No                 | Mapa lower-kebab de capacidades.                                    |
+| `exceptions`   | No                 | Array de excepciones.                                               |
+| `contexts`     | No                 | Array no vacío de nombres lower-kebab.                              |
+| `limits`       | Sí                 | Objeto con `max_findings` positivo y obligatorio.                   |
 
 Claves desconocidas, IDs de regla/excepción duplicados, nombres de componente duplicados e
 importaciones exactas duplicadas invalidan la política.

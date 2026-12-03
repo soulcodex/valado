@@ -1,0 +1,60 @@
+---
+title: Run your first check
+description: Select Go or TypeScript, declare an architectural policy and check your repository.
+sidebar:
+  label: Get started
+---
+
+import QuickStart from '@components/QuickStart.astro';
+
+## Start with Valado installed \{#check-installation\}
+
+[Install with cURL or Homebrew](/guides/installation/), then confirm that your terminal can run:
+
+```sh
+valado --version
+```
+
+Go is built into core and needs a compatible local Go toolchain. TypeScript uses its installed
+adapter and prepared project inputs. See the [Go](/adapters/go/) or
+[TypeScript](/adapters/typescript/) reference for the analysis requirements.
+
+For agent-assisted policy work, [set up the optional policy skill](/guides/agent-skill/).
+
+## Create a policy \{#create-a-policy\}
+
+Run these steps from your repository root. Choose the language, initialize, then edit the policy
+before running the checks:
+
+<QuickStart />
+
+`init` creates `valado.yaml` and records your language choice in `analysis.adapter`. It checks
+that the adapter is ready before writing and does not overwrite an existing policy.
+
+Edit the starter to declare your components and allowed dependencies. Initialization does not
+infer your architecture or check the code. [Your first policy](/guides/first-policy/) explains
+what to declare.
+
+## Validate and check \{#validate-and-check\}
+
+`valado config check .` validates the declaration and its applicability to the selected source
+context. `valado check .` evaluates direct dependencies against its permissions. Both read the
+adapter from the manifest. You do not need to repeat `--adapter` on each run.
+
+Repair the code and check it again under the same policy. A pass exits **0**. A violation,
+incomplete analysis or invalid policy exits **1**. Invalid invocation exits **2**.
+[Handle every result](/guides/findings/#handle-every-result) before deciding whether a change can
+proceed.
+
+Use an explicit root when checking a project nested inside another Git repository. Without one,
+root discovery can select the outer worktree.
+
+## Follow a concrete example \{#follow-a-concrete-example\}
+
+- [Go boundary and repair](/guides/first-policy/): the `examples/go` repository fixture deliberately
+  imports platform code from domain code.
+- [Frontend/backend boundaries](/guides/project-boundaries/): one TypeScript policy, two compiler
+  contexts and explicit cross-folder permissions.
+- [React/TSX boundaries](/guides/react-boundaries/): shared UI reaching feature-specific state.
+
+Use the [CLI reference](/reference/cli/) for root selection, overrides and result details.

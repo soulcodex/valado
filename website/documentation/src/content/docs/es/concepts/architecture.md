@@ -24,6 +24,10 @@ Esa separación mantiene el núcleo independiente del lenguaje. Los adaptadores 
 análisis del lenguaje y sus herramientas de compilación. El núcleo evalúa los permisos
 arquitectónicos.
 
+Go y TypeScript usan el mismo modelo de políticas. `analysis.adapter` selecciona el lenguaje
+que se analiza. Un tsconfig selecciona un proyecto de TypeScript. Tus reglas definen qué
+dependencias están permitidas.
+
 ## Declara la intención una vez {#declare-intent-once}
 
 Expresa componentes, permisos de dependencia y excepciones explícitas mediante un modelo de
@@ -55,4 +59,7 @@ haya analizado código en lenguajes no admitidos, dependencias transitivas ni to
 configuraciones de compilación. Tampoco demuestra que la funcionalidad sea correcta.
 
 La [referencia de políticas](/es/reference/policy/) detalla los permisos. El
-[adaptador de Go](/es/adapters/go/) describe sus unidades, contexto de compilación y evidencia.
+[adaptador de Go](/es/adapters/go/) y el de [TypeScript](/es/adapters/typescript/) describen sus
+unidades, contextos y evidencia. Los
+[límites entre frontend y backend](/es/guides/project-boundaries/) muestran cómo separar los
+permisos arquitectónicos de los contextos de TypeScript en una política.

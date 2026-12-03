@@ -1,27 +1,57 @@
 ---
 title: Instala Valado
-description: Instala el comando Valado con cURL y Bash o Homebrew y ejecuta tu primera comprobación.
+description: Instala Valado con cURL y Bash o Homebrew, elige Go o TypeScript y confirma la instalación.
 sidebar:
   label: Instalación
 ---
 
 import Installation from '@components/Installation.astro';
 
-Elige el instalador o Homebrew. Ambos instalan el comando `valado`.
+Elige un lenguaje y un método de instalación. Valado incluye soporte para Go. El paquete de
+TypeScript añade soporte para TypeScript y TSX e incluye Valado si lo instalas con Homebrew.
 
 <Installation />
 
 ## Confirma la instalación \{#confirm-the-installation\}
 
-Abre una terminal y comprueba que el comando `valado` esté disponible en tu `PATH`:
-
 ```sh
 valado --version
 ```
 
-Resultado esperado: la versión instalada de la CLI.
-Si la terminal no encuentra el comando, vuelve a abrirla tras la instalación y revisa tu `PATH`.
+El comando muestra la versión instalada. Si no se encuentra, vuelve a abrir la terminal y revisa
+tu `PATH`. El instalador de shell guarda `valado` en `$HOME/.local/bin` de forma predeterminada.
 
-Para trabajar en la política con un agente, [añade la skill opcional](/es/guides/agent-skill/).
+## Prepara tu proyecto \{#prepare-analysis-inputs\}
 
-Continúa con [tu primera comprobación](/es/guides/getting-started/).
+- **Go:** instala una versión compatible de Go y prepara las dependencias del proyecto.
+- **TypeScript:** proporciona un tsconfig y los paquetes y tipos locales necesarios para resolver
+  las importaciones.
+
+Valado lee tu proyecto sin compilarlo ni descargar sus dependencias. Consulta el alcance del
+análisis en las referencias de [Go](/es/adapters/go/) y [TypeScript](/es/adapters/typescript/).
+
+## Usa Go y TypeScript juntos \{#use-both-languages\}
+
+Instala el soporte de TypeScript junto a Valado. Si tienes Go en `backend` y TypeScript en
+`frontend`, crea una política en cada carpeta:
+
+```sh
+valado init backend --adapter go
+valado init frontend --adapter typescript
+```
+
+Edita cada política y ejecuta `valado config check` y `valado check` con su carpeta como raíz.
+Cada comprobación utiliza un adaptador de lenguaje. Las políticas no heredan permisos ni forman
+un grafo conjunto de dependencias entre lenguajes.
+
+Si el frontend y el backend usan TypeScript, utiliza
+[una política en la raíz](/es/guides/project-boundaries/) para comprobar el límite entre ambos.
+
+## Actualiza Valado \{#locations-and-upgrades\}
+
+Actualiza con Homebrew los paquetes instalados con Homebrew. Para una instalación de shell,
+ejecuta el instalador de la versión exacta que quieras e incluye la selección de TypeScript si lo
+utilizas. Go se actualiza con Valado.
+
+Continúa con [tu primera comprobación](/es/guides/getting-started/) o
+[prepara tu agente](/es/guides/agent-skill/).

@@ -1,11 +1,14 @@
 ---
 title: Go adapter
-description: Go analysis scope, local toolchain requirements, supported evidence and explicit limits.
+description: Check direct Go imports against your architectural policy, prepare dependencies and understand analysis limits.
 sidebar:
   label: Go support
 ---
 
 ## Analysis scope {#analysis-scope}
+
+Go support is included with Valado. Initialize with `valado init . --adapter go`.
+Subsequent checks use `analysis.adapter: go` from the policy.
 
 The Go adapter supplies package and import evidence to the language-independent policy engine.
 
@@ -18,18 +21,7 @@ root is `.`.
 A local Go toolchain must be available. Local replacements and workspaces are accepted only inside
 the selected repository root. Dependencies needed for analysis must be present locally.
 
-The analyzer runs with:
-
-```text
-GOPROXY=off
-GOSUMDB=off
-GOENV=off
-GOFLAGS=
-GOTOOLCHAIN=local
-```
-
-These settings describe the analysis subprocess. They are not a request to change your machine's
-global Go configuration. Analysis does not download modules or toolchains.
+Valado does not download modules or Go toolchains during analysis.
 
 ## Supported capability checks {#supported-capability-checks}
 
@@ -45,7 +37,7 @@ capability-governed decision.
 - Transitive dependencies are not analyzed.
 - cgo imports produce incomplete evidence.
 - A nonempty repository without a root `go.mod` or `go.work` returns `root-module-missing` as
-  `incomplete`, including a repository in an unsupported language.
+  `incomplete` when Go is selected without that module/workspace evidence.
 - A pass applies to the selected local build context, not every possible build configuration.
 - The empty-repository exception accepts only empty directories, the selected policy and root Git
   metadata. Other entries and symlinks fail closed.

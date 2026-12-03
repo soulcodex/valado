@@ -1,9 +1,10 @@
 import { isLocale } from '@shared/i18n/locales';
-import type { InstallationCopy } from '@shared/installation';
+import type { InstallationCopy, QuickStartCopy } from '@shared/installation';
 import type { AgentSkillCommandCopy } from '@shared/agentSkill';
 
 export type DocumentationCopy = {
   readonly installation: InstallationCopy;
+  readonly quickStart: QuickStartCopy;
   readonly agentSkill: AgentSkillCommandCopy;
   readonly learn: string;
   readonly understand: string;

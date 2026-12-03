@@ -81,6 +81,8 @@ export default defineConfig({
             { slug: 'guides/agent-skill' },
             { slug: 'guides/getting-started' },
             { slug: 'guides/first-policy' },
+            { slug: 'guides/project-boundaries' },
+            { slug: 'guides/react-boundaries' },
             { slug: 'guides/findings' },
             { slug: 'guides/policy-diff' },
             { slug: 'guides/workflow' },
@@ -89,7 +91,11 @@ export default defineConfig({
         {
           label: copy.understand,
           translations: translations('understand'),
-          items: [{ slug: 'concepts/architecture' }, { slug: 'adapters/go' }],
+          items: [
+            { slug: 'concepts/architecture' },
+            { slug: 'adapters/go' },
+            { slug: 'adapters/typescript' },
+          ],
         },
         {
           label: copy.reference,

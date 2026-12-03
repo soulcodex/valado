@@ -33,8 +33,11 @@ visual identity and layout while correcting copy that no longer matches that tru
 Keep development and released behavior explicit. Resolve `main` to a full commit SHA for each
 validation or deployment. Release inputs require an immutable versioned tag, its verified commit SHA
 and verified artifact checksums. Never consume floating aliases such as `latest`, retarget a release
-tag, or treat a version-shaped tag as proof of immutability. Pending website features may be
-reviewed in local previews, but must be verified against the release before production.
+tag, or treat a version-shaped tag as proof of immutability. Marketing and documentation describe
+the agreed product contract in its steady state. Keep rollout status, pending work and validation
+receipts outside durable website content and foundation guides. Verify runtime and acquisition
+claims before public onboarding. A website build is not runtime evidence. Deploying a website
+does not authorize core changes, release publication or opening Access.
 
 ## CLI invariants
 

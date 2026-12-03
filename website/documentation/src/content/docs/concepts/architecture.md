@@ -22,6 +22,9 @@ edges and supported evidence. The policy engine evaluates those facts against th
 That separation keeps the policy core language-independent. Adapters own language parsing and build
 tooling. The engine owns the evaluation of architectural permissions.
 
+Go and TypeScript use the same policy model. `analysis.adapter` selects the language to analyze.
+A tsconfig selects a TypeScript project. Your rules define which dependencies are allowed.
+
 ## Declare intent once {#declare-intent-once}
 
 Express components, dependency permissions and explicit exceptions through one policy model. Keep
@@ -52,4 +55,6 @@ claim about unsupported languages, transitive dependencies, every build configur
 correctness of the feature.
 
 Read [the policy reference](/reference/policy/) for exact permissions and
-[the Go adapter](/adapters/go/) for its source units, build context and evidence.
+the [Go](/adapters/go/) and [TypeScript](/adapters/typescript/) adapters for source units, build
+contexts and evidence. [Frontend/backend boundaries](/guides/project-boundaries/) shows how one
+policy keeps architectural permissions separate from multiple TypeScript contexts.

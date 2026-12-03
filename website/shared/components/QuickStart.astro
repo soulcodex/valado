@@ -1,0 +1,202 @@
+---
+import {
+  analysisAdapters,
+  quickStartCommands,
+  type QuickStartCopy,
+} from '../installation';
+import LanguageTabs from './LanguageTabs.astro';
+interface Props {
+  id: string;
+  copy: QuickStartCopy;
+}
+const { id, copy } = Astro.props;
+---
+
+<valado-quick-start class="start-terminal">
+  <div class="terminal-header">
+    <span>
+      <i aria-hidden="true"></i>
+      {copy.terminal}
+    </span>
+  </div>
+  <div class="language-group" data-language-group>
+    <LanguageTabs
+      id={id}
+      label={copy.languagesLabel}
+      comingSoon={copy.comingSoon}
+    />
+    {analysisAdapters.map((adapter) => {
+      const command = quickStartCommands(adapter.id, copy.policyStep);
+      return (
+        <div
+          id={`${id}-${adapter.id}-panel`}
+          role="group"
+          data-tab-panel={adapter.id}
+          aria-labelledby={`${id}-${adapter.id}-tab`}
+        >
+          <p class="fallback-title">
+            <strong>{adapter.label}</strong>
+          </p>
+          <p class="instructions">{copy.after}</p>
+          <pre><code>{command}</code></pre>
+          <div class="terminal-footer">
+            <span>{copy.outcome}</span>
+            <button
+              type="button"
+              hidden
+              aria-label={`${adapter.label}: ${copy.commandsLabel}`}
+              data-command={command}
+              data-copied={copy.copied}
+              data-success={copy.success}
+              data-failure={copy.failure}
+            >
+              {copy.copy}
+            </button>
+          </div>
+        </div>
+      );
+    })}
+  </div>
+  <p class="copy-message" role="status" aria-live="polite"></p>
+</valado-quick-start>
+<script>
+  import './quickStartElement';
+</script>
+<style>
+  .start-terminal {
+    display: block;
+    min-width: 0;
+    width: 100%;
+    max-width: 620px;
+    background: #3d2c21;
+    color: var(--paper);
+    border: 2px solid var(--ink);
+    outline: 4px solid white;
+    border-radius: 14px;
+    box-shadow: 6px 8px 0 #b2c08d;
+    overflow: hidden;
+  }
+  .terminal-header {
+    display: flex;
+    padding: 14px 20px;
+    border-bottom: 1px solid #77624c;
+  }
+  .terminal-header > span {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    letter-spacing: 0.05em;
+    color: #e1d1b7;
+  }
+  i {
+    width: 7px;
+    height: 7px;
+    flex: none;
+    border-radius: 50%;
+    background: #b6cf84;
+  }
+  .language-group[data-enhanced] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'tabs' 'panel';
+  }
+  [data-enhanced] > :global([role='tablist']) {
+    grid-area: tabs;
+  }
+  [data-enhanced] > [data-tab-panel] {
+    grid-area: panel;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
+  }
+  [data-tab-panel][inert] {
+    visibility: hidden;
+  }
+  [hidden] {
+    display: none;
+  }
+  .fallback-title {
+    padding: 16px 20px 0;
+    margin: 0;
+  }
+  [data-enhanced] .fallback-title {
+    display: none;
+  }
+  .instructions {
+    margin: 0;
+    padding: 22px 24px 0;
+    color: #e1d1b7;
+    font-size: 0.875rem;
+    line-height: 1.7;
+  }
+  pre {
+    margin: 20px 0 24px;
+    padding: 0 24px;
+    font-family: Menlo, monospace;
+    font-size: 0.875rem;
+    line-height: 2;
+    background: transparent;
+    color: inherit;
+    border: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  code {
+    padding: 0;
+    background: transparent;
+    color: inherit;
+    font-family: inherit;
+  }
+  .terminal-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 18px 24px;
+    border-top: 1px solid #77624c;
+    color: #c2d89a;
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+  .terminal-footer button {
+    background: #b8cd8f;
+    color: var(--ink);
+    border: 0;
+    border-radius: 6px;
+    padding: 10px 12px;
+    min-height: 44px;
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: wait;
+  }
+  button:focus-visible,
+  [role='tabpanel']:focus-visible {
+    outline: 3px solid var(--green);
+    outline-offset: -4px;
+  }
+  .copy-message {
+    min-height: 28px;
+    margin: 0;
+    padding: 0 24px 12px;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: #c7d8a6;
+  }
+  @media (max-width: 370px) {
+    .instructions,
+    pre {
+      padding-inline: 16px;
+    }
+    .terminal-footer {
+      padding-inline: 16px;
+    }
+  }
+</style>

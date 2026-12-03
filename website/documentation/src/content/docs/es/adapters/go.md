@@ -7,6 +7,9 @@ sidebar:
 
 ## Alcance del análisis {#analysis-scope}
 
+Valado incluye soporte para Go. Inicializa con `valado init . --adapter go`.
+Las siguientes comprobaciones usan `analysis.adapter: go` de la política.
+
 El adaptador de Go aporta evidencia sobre paquetes e importaciones al núcleo de políticas
 independiente del lenguaje.
 
@@ -19,18 +22,7 @@ seleccionada es `.`.
 Necesitas Go instalado en tu equipo. Las sustituciones locales y los workspaces solo se aceptan
 dentro de la raíz seleccionada. Las dependencias necesarias deben estar disponibles localmente.
 
-El analizador se ejecuta con:
-
-```text
-GOPROXY=off
-GOSUMDB=off
-GOENV=off
-GOFLAGS=
-GOTOOLCHAIN=local
-```
-
-Son opciones del subproceso de análisis, no instrucciones para cambiar la configuración global de
-Go. El análisis no descarga módulos ni herramientas.
+Valado no descarga módulos ni herramientas de Go durante el análisis.
 
 ## Comprobaciones de capacidades {#supported-capability-checks}
 
@@ -47,7 +39,7 @@ la declaración. Una excepción ordinaria no permite saltarse las restricciones 
 - No analiza dependencias transitivas.
 - Las importaciones cgo producen evidencia incompleta.
 - Un repositorio no vacío sin `go.mod` o `go.work` en la raíz devuelve `root-module-missing` como
-  `incomplete`, también si usa un lenguaje no admitido.
+  `incomplete` al seleccionar Go sin esa evidencia de módulo o workspace.
 - Un resultado `pass` solo cubre el contexto local seleccionado, no todas las configuraciones
   posibles.
 - La excepción de repositorio vacío solo admite directorios vacíos, la política seleccionada y

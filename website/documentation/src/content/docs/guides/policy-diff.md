@@ -18,6 +18,9 @@ Expected: `pass`, exit **0**. No implementation repair happened. The policy chan
 
 ## Compare policy meaning {#compare-policy-meaning}
 
+Use consistent adapter and project contexts for the base and candidate. Analysis selection supplies
+evidence. It does not add architectural permissions to the semantic policy comparison.
+
 From the checkout root, with the original example source:
 
 ```sh

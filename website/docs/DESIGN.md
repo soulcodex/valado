@@ -186,7 +186,15 @@ prevents every merge. Keep important limitations readable beside the relevant cl
 Documentation explains durable concepts and contracts. Describe architectural intent, the shared
 policy model and each adapter's responsibility. Put concrete language inputs and limits in the
 owning adapter reference. Avoid repeating temporary adapter counts or release-status wording in
-introductions and concepts. Exact commands and support claims still require implementation evidence.
+introductions and concepts. Exact commands and support claims require implementation evidence before
+public onboarding. Describe the agreed product contract rather than its rollout stages. Keep
+deferred checks in external execution evidence. A website build does not execute documented
+commands.
+
+Write for consumers. Explain what to do, why a decision matters and what result to expect.
+Keep setup guides short. Put task-relevant limits in the owning reference. Omit implementation
+languages, subprocess protocols, registration internals and build-tool details unless readers
+must act on them. Do not copy engineering handoffs into public documentation.
 
 The editorial pass checks intent, grammar, terminology, concise sentences, paragraph composition,
 and whether each heading and CTA accurately describes its content or destination. Eliminate
@@ -271,11 +279,18 @@ terminal, tabs and feedback usable at narrow widths without horizontal page over
 methods must preserve terminal height and the positions of its controls and following content.
 Size from the tallest method at the current width rather than a fixed pixel height per language.
 
-Both applications show cURL + Bash and Homebrew from one shared method contract. The user explicitly
-requested this intended installation experience in local previews while installer publication is
-pending. Do not substitute source-building instructions or remove the section because a release is
-pending. Record unavailable artifacts as a production release blocker. Never report installer smoke
-checks as passed without executing them against publicly reachable artifacts.
+Both applications show cURL + Bash and Homebrew from one shared method contract. Present installed
+CLI onboarding, not source-building instructions. Keep release preparation out of the installation
+copy. Before public onboarding, execute smoke checks against the actual public artifacts. Report
+their results in execution evidence rather than adding temporal notices to the website.
+
+Go is the first language tab and the default. Python is a disabled, localized coming-soon option
+without commands or selectable panels. Keyboard navigation skips disabled options.
+Keep visible language labels with local language
+icons and cURL/code and Homebrew/package icons. Method selection persists across language changes.
+Installation and quick-start language selection stay consistent within each page. Keyboard arrows,
+Home and End stay within their own tab group. Reserve panel height across all variants at the
+current width. Without JavaScript, expose each recipe with a readable language/method label.
 
 Translate explanations, controls and feedback. Keep executable syntax literal and copied commands
 on one valid shell line even when they wrap visually. Public task guides assume the `valado`

@@ -3,9 +3,11 @@ title: CLI and results
 description: Exact commands, root resolution, result envelopes and exit statuses.
 ---
 
-Valado is an architectural-policy CLI with a language-independent policy core and a Go adapter.
-It is advisory. It reports policy results and exits with a status
-that scripts can use. It does not enforce policy or modify the repository.
+Valado is an architectural-policy CLI with a language-independent policy core and analysis adapters.
+Go is built in. TypeScript uses an optional external adapter.
+It reports policy results and exits with a status that scripts can use. The engine evaluates
+declared permissions. Repository settings determine whether the result blocks a merge. Valado
+does not modify source or configure repository protections.
 
 ## Install {#install}
 
@@ -15,7 +17,7 @@ is on your `PATH`. The analysis adapter relies on its local toolchain and depend
 ## Invocation {#invocation}
 
 ```text
-valado init [root] [--config <file>]
+valado init [root] --adapter go|typescript [--config <file>]
 valado config check [root] [--config <file>] [--format text|json]
 valado check [root] [--config <file>] [--format text|json]
 valado explain <finding-id> [root] [--config <file>] [--format text|json]
@@ -25,6 +27,22 @@ valado policy diff <base-root> <candidate-root> [--base-config <file>] \
 
 `--format` defaults to `text`. Only `text` and `json` are accepted.
 `--config` defaults to `valado.yaml` at the selected root.
+
+## Adapter and project selection {#adapter-and-project-selection}
+
+Init requires an explicit adapter and stores it in `analysis.adapter`. Normal analysis commands
+read that selection. An explicit `--adapter go` or `--adapter typescript` overrides it for that
+invocation. If `analysis` is omitted, Go is used. Valado does not infer the language.
+
+TypeScript uses the root `tsconfig.json` and its supported references by default. Repeatable
+`--project <file>` replaces that default with explicit project contexts. Paths resolve from the
+selected root. Go does not accept the TypeScript project selector. No `projects` array belongs in
+the manifest. See the [TypeScript contract](/adapters/typescript/#choose-compiler-contexts).
+
+Adapter selection determines source evidence. It does not grant dependencies or make the policy
+engine infer compiler behavior. Use consistent adapter/project contexts for checks and policy
+comparisons. Missing or incompatible adapters do not trigger downloads or fallback to another
+language.
 
 ## Root and config resolution {#root-and-config-resolution}
 
@@ -88,25 +106,17 @@ dependency-edge trace.
 
 ## `init` {#init}
 
-`valado init [root] [--config <file>]` creates one starter policy file with
+`valado init [root] --adapter go|typescript [--config <file>]` creates one starter policy file with
 exclusive creation. The parent directory must already exist and stay inside the
 root. An existing file, including a symlink, is never overwritten. `init`
 creates no CI, ownership, provider, or branch artifacts.
 
-For the default config path, on success the command prints:
+`init` checks that the selected adapter is available and ready before writing. If it is missing
+or incompatible, the destination stays untouched. Install the adapter separately.
 
-```text
-created: valado.yaml
-
-Next steps:
-  - Declare components and rules in valado.yaml.
-  - Run: valado config check
-  - Commands and policy format: https://github.com/soulcodex/valado#readme
-```
-
-The created file is exactly the empty-repository starter shown in the
-[policy reference](/reference/policy/#manifest-location-and-schema-pin). It
-passes `config check` and `check` in a repository with no source files.
+The [starter](/reference/policy/#manifest-location-and-schema-pin) records `analysis.adapter`.
+Edit its components and rules before checking an existing codebase. Initialization can prepare
+an empty directory, but does not analyze the project.
 
 ## `config check` {#config-check}
 

@@ -1,0 +1,98 @@
+---
+import { onboardingLanguages } from '../installation';
+import InstallationIcon from './InstallationIcon.astro';
+interface Props {
+  id: string;
+  label: string;
+  comingSoon: string;
+}
+const { id, label, comingSoon } = Astro.props;
+---
+
+<div class="language-tabs" role="tablist" aria-label={label} hidden>
+  {onboardingLanguages.map((language) => {
+    const disabled = language.status === 'coming-soon';
+    return (
+      <button
+        type="button"
+        role="tab"
+        id={`${id}-${language.id}-tab`}
+        aria-controls={disabled ? undefined : `${id}-${language.id}-panel`}
+        aria-selected="false"
+        aria-disabled={disabled ? 'true' : undefined}
+        disabled={disabled}
+        tabindex="-1"
+        data-tab-value={disabled ? undefined : language.id}
+      >
+        <span class="language-name">
+          <InstallationIcon name={language.id} />
+          {language.label}
+        </span>
+        {disabled && <span class="coming-soon">{comingSoon}</span>}
+      </button>
+    );
+  })}
+</div>
+<style>
+  .language-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    padding: 8px 8px 0;
+    background: var(--paper);
+    border-bottom: 1px solid #77624c;
+  }
+  [hidden] {
+    display: none;
+  }
+  button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 0;
+    min-height: 76px;
+    margin: 0;
+    padding: 10px 4px;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    line-height: 1.4;
+    cursor: pointer;
+  }
+  .language-name {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  button[aria-selected='true'] {
+    background: var(--sage);
+    border-bottom-color: var(--green-dark);
+    color: var(--green-dark);
+  }
+  button:disabled {
+    color: var(--muted);
+    cursor: default;
+  }
+  .coming-soon {
+    font-size: 0.6875rem;
+    font-weight: 500;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+  button:focus-visible {
+    outline: 3px solid var(--green);
+    outline-offset: -4px;
+  }
+  @media (min-width: 600px) {
+    .language-name {
+      flex-direction: row;
+    }
+  }
+</style>

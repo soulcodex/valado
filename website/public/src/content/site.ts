@@ -6,7 +6,6 @@ export const site = {
   documentation: project.documentation,
   owner: project.owner,
   nameOriginDictionary: 'https://academia.gal/dicionario/-/termo/valado',
-  quickStart: 'valado init .\nvalado config check .\nvalado check .',
 } as const;
 
 export const storyChapters = [

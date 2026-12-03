@@ -1,0 +1,130 @@
+---
+import {
+  installationCommand,
+  type AnalysisAdapterId,
+  type InstallationCopy,
+  type installationMethods,
+} from '../installation';
+interface Props {
+  id: string;
+  adapter: AnalysisAdapterId;
+  method: (typeof installationMethods)[number];
+  copy: InstallationCopy;
+}
+const { id, adapter, method, copy } = Astro.props;
+const command = installationCommand(adapter, method.id);
+---
+
+<div
+  id={`${id}-panel`}
+  role="group"
+  data-tab-panel={method.id}
+  aria-labelledby={`${id}-tab`}
+>
+  <div class="method-content">
+    <p class="fallback-title">
+      <strong>{method.label}</strong>
+    </p>
+    <p class="method-description">{copy.methods[method.id]}</p>
+    <pre><code>{command.split(/(?<=\/)/u).map((part) => <>{part}<wbr /></>)}</code></pre>
+  </div>
+  <div class="method-footer">
+    <span>{copy.instruction}</span>
+    <button
+      type="button"
+      class="copy-command"
+      hidden
+      data-command={command}
+      data-copied={copy.copied}
+      data-success={copy.success}
+      data-failure={copy.failure}
+    >
+      {copy.copy}
+    </button>
+  </div>
+</div>
+<style>
+  [data-tab-panel] {
+    display: grid;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+  }
+  .method-content {
+    min-width: 0;
+    padding: 24px;
+  }
+  .method-description,
+  .fallback-title {
+    margin: 0 0 20px;
+    color: #e1d1b7;
+    font-size: 0.875rem;
+    line-height: 1.65;
+  }
+  :global([data-enhanced]) .fallback-title {
+    display: none;
+  }
+  pre {
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    color: var(--paper);
+    border: 0;
+    font-size: 0.875rem;
+    line-height: 1.9;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  code {
+    white-space: inherit;
+    background: transparent;
+    color: inherit;
+    padding: 0;
+    border: 0;
+    font-family: Menlo, monospace;
+  }
+  .method-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 24px;
+    border-top: 1px solid #77624c;
+    color: #e1d1b7;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+  }
+  .copy-command {
+    min-height: 44px;
+    border: 0;
+    border-radius: 7px;
+    background: #b8cd8f;
+    color: var(--ink);
+    padding: 10px 14px;
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .copy-command[hidden] {
+    display: none;
+  }
+  button:disabled {
+    cursor: wait;
+  }
+  button:focus-visible {
+    outline: 3px solid var(--green);
+    outline-offset: -4px;
+  }
+  @media (max-width: 370px) {
+    .method-content {
+      padding: 20px 16px;
+    }
+    .method-footer {
+      padding: 16px;
+    }
+  }
+</style>

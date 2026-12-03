@@ -31,7 +31,9 @@ Website guidance does not replace the CLI's architecture or Go contributor rules
 - Preserve English copy except for authorized installation updates, verified product-alignment
   corrections, and necessary locale-control or destination changes. Review corresponding EN/ES
   changes together. Keep cURL + Bash and Homebrew onboarding in both local application previews.
-  Production requires verified public installers. Guides assume `valado` is installed on `PATH`.
+  Public onboarding requires verified public installers. Guides assume `valado` is installed on
+  `PATH`. Describe the agreed final product. Keep temporal rollout and validation records outside
+  website content and foundation guides.
 - Use mobile-first, component-owned CSS and shared brand tokens. Preserve the floating-sticker
   hero and unobstructed mascot face at all widths and in both languages.
 - Apply SRP and useful Ports and Adapters boundaries, explicit types, and owned configuration.

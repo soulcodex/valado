@@ -1,0 +1,124 @@
+---
+title: Keep shared UI independent
+description: Use a React and TSX issue board to detect feature-state imports in shared UI and repair the code without relaxing its policy.
+sidebar:
+  label: React and TSX
+---
+
+## Describe responsibilities \{#describe-responsibilities\}
+
+The issue-board analysis example uses familiar frontend roles:
+
+```text
+src/
+  main.tsx
+  app/App.tsx
+  pages/BoardPage.tsx
+  components/board/BoardColumn.tsx
+  components/board/IssueCard.tsx
+  components/ui/Badge.tsx
+  hooks/useBoard.ts
+  services/boardApi.ts
+  lib/http.ts
+  types/board.ts
+  types/index.ts
+```
+
+This example checks React/TSX source without launching the application. Prepare its declared
+React and type dependencies before analysis.
+
+The architecture document explains the intent. The policy makes the direct dependency permissions
+explicit:
+
+| Source role        | Allowed project roles, in addition to its own files |
+| ------------------ | --------------------------------------------------- |
+| App and entrypoint | Pages                                               |
+| Pages              | Feature components, hooks, services                 |
+| Feature components | Shared UI, hooks, lib, types                        |
+| Hooks              | Services, lib, types                                |
+| Services           | Lib, types                                          |
+| Shared UI          | Lib, types                                          |
+| Lib                | Types                                               |
+| Types              | No other local role                                 |
+
+Declare the external React imports actually present in source separately. Each selected file needs
+a unique highest-priority owning rule. Folder names are your architectural choices, not a
+framework convention that Valado infers.
+
+## Declare the shared UI boundary \{#declare-the-boundary\}
+
+Shared UI must not depend on board-specific state. This fragment shows that boundary within the
+complete policy:
+
+```yaml
+components:
+  ui:
+    paths: [src/components/ui/**]
+  hooks:
+    paths: [src/hooks/**]
+  lib:
+    paths: [src/lib/**]
+  types:
+    paths: [src/types/**]
+  react:
+    imports:
+      exact: react
+rules:
+  - id: shared-ui-boundary
+    from: ui
+    allow:
+      components: [ui, lib, types, react]
+      kinds: [project, external]
+```
+
+The full policy assigns the other roles their own rules. Allowing `react` does not permit every
+React subpath or transitive dependency.
+
+## Follow rule, violation and repair \{#rule-violation-repair\}
+
+The intentional violation is in a shared primitive, `Badge.tsx`:
+
+```ts
+import { useBoard } from '@/hooks/useBoard';
+```
+
+With `@/*` resolving to `src/*`, this import targets `hooks`. It is still a project dependency.
+The selected UI rule does not allow that target. The alias does not hide or permit the boundary
+crossing.
+
+Keep board-state access in a feature component and pass the display value into the shared primitive:
+
+```tsx
+type BadgeProps = { readonly label: string };
+
+export function Badge({ label }: BadgeProps) {
+  return <span>{label}</span>;
+}
+```
+
+Remove the hook import from shared UI, then re-run the check under the same policy. This is a code
+repair. Adding `hooks` to UI's permissions would instead relax the architecture.
+
+## Check the example \{#check-the-example\}
+
+From a Valado checkout, use the independent example root and its own tsconfig:
+
+```sh
+valado config check examples/typescript/issue-board
+valado check examples/typescript/issue-board --format json
+```
+
+Read the finding's source, resolved dependency and selected rule together. Use the actual finding ID
+with `valado explain`. Do not substitute a remembered ID or infer a pass from an incomplete result.
+
+The relaxed variant changes the shared-UI permission. Compare it separately:
+
+```sh
+valado policy diff examples/typescript/issue-board examples/typescript/issue-board \
+  --base-config valado.yaml --candidate-config valado-relaxed.yaml
+```
+
+The decision to allow feature state in shared UI belongs in architectural review. A completed policy
+comparison can exit successfully even when the policies differ. See
+[policy comparison](/guides/policy-diff/) and
+[result handling](/guides/findings/#handle-every-result).

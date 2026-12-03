@@ -175,19 +175,26 @@ export const messages = {
     open: 'abre el MP4',
     language: 'Vídeo en inglés',
     summary: 'Leer el resumen en español',
-    caveat: 'Estos ejemplos grabados no ejecutan Valado en tu repositorio.',
+    caveat:
+      'Estos ejemplos grabados de Go no ejecutan Valado en tu repositorio.',
   },
   installation: {
     title: 'Instala Valado.',
-    body: 'Elige el instalador o Homebrew. Después, declara tu primer límite arquitectónico.',
+    body: 'Elige Go o TypeScript y cómo instalar Valado. Go viene incluido en el núcleo.',
     github: 'Ver el proyecto en GitHub',
     next: 'Siguiente: declara tu primer límite',
     panel: {
+      languagesLabel: 'Lenguaje de análisis',
+      comingSoon: 'Próximamente',
+      adapters: {
+        go: 'Valado incluye soporte para Go.',
+        typescript: 'Añade soporte para TypeScript y TSX a Valado.',
+      },
       methodsLabel: 'Método de instalación',
       methods: {
-        curl: 'Descarga el instalador de GitHub y ejecútalo con Bash.',
+        curl: 'Descarga el instalador y ejecútalo con Bash.',
         homebrew:
-          'Instala la fórmula de Valado del tap de Homebrew de Soulcodex.',
+          'Instala el paquete elegido desde el tap de Homebrew de Soulcodex.',
       },
       instruction: 'Ejecuta en tu terminal',
       copy: 'Copiar comando',
@@ -210,6 +217,9 @@ export const messages = {
     },
   },
   start: {
+    languagesLabel: 'Lenguaje de análisis',
+    comingSoon: 'Próximamente',
+    policyStep: 'Define los componentes y las reglas en valado.yaml.',
     eyebrow: 'EMPIEZA CON UN LÍMITE DECLARADO',
     title: 'Tu arquitectura.',
     emphasis: 'Tus reglas.',
@@ -217,13 +227,14 @@ export const messages = {
     cta: 'Empieza con Valado',
     github: 'Explora el código en GitHub',
     terminal: 'PRIMERA COMPROBACIÓN',
-    after: 'Tras instalar Valado, desde tu repositorio:',
+    after:
+      'Inicializa el repositorio, edita valado.yaml y ejecuta las comprobaciones:',
     outcome: 'Declara. Valida. Comprueba.',
     commandsLabel: 'Copiar los comandos de inicio',
     copy: 'Copiar comandos',
     copied: 'Copiado ✓',
     success: 'Los comandos de inicio se han copiado al portapapeles.',
-    failure: 'Selecciona y copia los tres comandos anteriores.',
+    failure: 'Selecciona y copia las instrucciones anteriores.',
   },
   origin: {
     title: { lead: 'Un nombre de', emphasis: 'Galicia.' },

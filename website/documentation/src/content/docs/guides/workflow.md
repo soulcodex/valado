@@ -33,7 +33,8 @@ requirement.
 
 ## Check the submitted revision in CI {#check-the-submitted-revision-in-ci}
 
-In a checked-out Go repository, with the local toolchain and required dependencies available, run:
+In the checked-out repository, prepare the adapter selected by `analysis.adapter` and its required
+local inputs, then run:
 
 ```sh
 valado config check .
@@ -43,9 +44,8 @@ valado check .
 Evaluate the submitted revision independently of the coding agent's report. Propagate nonzero exit
 statuses. Do not hide `incomplete` or `invalid-policy` behind a successful job.
 
-Valado's analyzer uses local evidence with network-backed Go resolution disabled. Prepare
-dependencies before analysis. Consult the [Go adapter](/adapters/go/) for the selected build
-context.
+Prepare the project inputs required by [Go](/adapters/go/) or [TypeScript](/adapters/typescript/).
+Use the same TypeScript project selection locally and in CI.
 
 ## Make enforcement a repository decision {#make-enforcement-a-repository-decision}
 

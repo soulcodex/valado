@@ -40,8 +40,9 @@ preview command serves the built files.
 
 ## Components and state
 
-`MarketingPage.astro` composes sections. `content/site.ts` owns chapter identity, media paths,
-literal quick-start commands, and destination configuration. Localized text stays in catalogs.
+`MarketingPage.astro` composes sections. `content/site.ts` owns chapter identity, media paths and
+destination configuration. `shared/installation.ts` owns installation and initialization recipes.
+Localized text stays in catalogs.
 The page owns video coordination and chapter activity. Hero copy/artwork and capability details
 have separate components with scoped styles. Header browser behavior lives in
 `features/navigation/headerElement.ts`. Each enhanced element owns its event
@@ -49,9 +50,13 @@ listeners, observers, animation frames, and cleanup. Browser clipboard access im
 clipboard feature's typed capability and returns explicit outcomes.
 
 `Installation.astro` preserves the approved two-column installation section before `GetStarted`.
-Both applications use `shared/components/InstallationTabs.astro`, its `installationElement.ts`
-browser enhancement, `shared/installation.ts` and `shared/browser/clipboard.ts`.
-Tabs support arrow keys, Home and End. Without JavaScript, both
+Go-first language tabs and installation-method tabs are shared with documentation.
+`QuickStart.astro` uses the same adapter identities and recipes. A page-scoped adapter-selection
+event keeps the two controls aligned without global state, storage or cross-origin communication.
+Copy feedback and tab keyboard behavior have small shared browser owners. Icons are local assets
+with provenance. Both applications use `shared/components/InstallationTabs.astro`, its
+`installationElement.ts` browser enhancement, `shared/installation.ts` and
+`shared/browser/clipboard.ts`. Tabs support arrow keys, Home and End. Without JavaScript, both
 methods remain readable and the copy controls stay hidden. Commands wrap visually without changing
 their copied shell syntax. Do not replace installed-CLI onboarding with source-build instructions.
 
@@ -118,7 +123,8 @@ canonicals. Language alternatives and the sitemap derive from registered routes.
 
 `content/site.ts` owns documentation destinations by page identity. These paths correspond to the
 documentation application. Verify the deployed destinations, source visibility and installer
-availability before production. Intended cURL + Bash and Homebrew commands remain in local previews.
+availability before public onboarding. The same final-state cURL + Bash and Homebrew recipes serve
+local and deployed content. Keep product rollout and verification records outside these guides.
 
 The [mandatory design gate](DESIGN.md#mandatory-change-gate) applies to every public change.
 Validate emitted HTML and inspect real browser behavior. Static validators do not prove remote

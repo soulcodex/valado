@@ -81,8 +81,7 @@ Keep all user-visible and accessible messages in the translation inventory.
 - A stateful island owns its state and lifecycle. Shared pure functions own deterministic
   calculations. Do not move state into a singleton to share markup.
 - Access `window`, `document`, media queries, clipboard, and observers only at the browser
-  boundary. The prototype's browser-dependent reduced-motion initializer must be made safe for
-  static rendering and hydration.
+  boundary. Browser-dependent initializers must be safe for static rendering and hydration.
 - Clean up event listeners, timers, observers, animation frames, and pending interaction work.
   Honor reduced motion before starting animation and pause nonessential offscreen work.
 - Keep native links/buttons/video controls and semantic markup functional. Scope media
@@ -116,9 +115,13 @@ positioning or generic card replacements are not a responsiveness strategy.
 Keep cURL + Bash and Homebrew commands in `shared/installation.ts`. The shared installation panel
 has real consumers in both applications. Translate explanations, controls and feedback while keeping
 executable syntax literal. Preserve this intended onboarding in local previews. Require public
-artifacts and anonymous smoke-check evidence before production, without claiming a local preview
-proves installer availability. Public guides use the installed `valado` command on `PATH`. Do not
-implement installers, release the library, or add Windows commands during website work.
+artifacts and anonymous smoke-check evidence before public onboarding, without claiming a local
+preview proves installer availability. Public guides use the installed `valado` command on `PATH`.
+Do not implement installers, release the library, or add Windows commands during website work.
+
+Describe the agreed product contract. Keep rollout assumptions and validation receipts in external
+execution evidence. Website lint, type, HTML, accessibility, localization and access-control checks
+remain mandatory independently of product runtime verification.
 
 Preserve English copy outside the authorized exceptions. For each Spanish page/message:
 

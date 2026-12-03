@@ -19,6 +19,10 @@ política.
 
 ## Compara el significado {#compare-policy-meaning}
 
+Usa contextos equivalentes de adaptador y proyecto para la política base y la candidata. La
+selección de análisis aporta evidencia. No añade permisos arquitectónicos a la comparación
+semántica.
+
 Desde la raíz del repositorio de Valado, con el código original del ejemplo:
 
 ```sh

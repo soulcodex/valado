@@ -20,9 +20,10 @@ Describe which components may depend on each other. Keep that intent separate fr
 to implement them. Adapters translate source code into the dependency facts the policy engine
 evaluates.
 
-Carry architectural intent across implementations through the same policy model. Map each
-codebase's paths and identifiers to that intent. Each adapter defines the source units and evidence
-it supplies. See the [Go adapter contract](/adapters/go/) for a concrete analysis model.
+Carry architectural intent across implementations through the same policy model. Map each codebase's
+paths and identifiers to that intent. Each adapter defines the source units and evidence it
+supplies. Go is included in core. Add TypeScript support when you need it. The [Go](/adapters/go/)
+and [TypeScript](/adapters/typescript/) references describe their evidence and limits.
 
 ## A short working loop \{#a-short-working-loop\}
 
@@ -38,6 +39,8 @@ and returns findings a person or coding agent can act on.
 
 - [Run a first check](/guides/getting-started/) with the included example.
 - [Declare a boundary](/guides/first-policy/) and understand each policy decision.
+- [Separate frontend and backend](/guides/project-boundaries/) with one root TypeScript policy.
+- [Keep shared UI independent](/guides/react-boundaries/) in a React/TSX example.
 - [Read and repair a finding](/guides/findings/) without relaxing the rules.
 - [Review policy changes](/guides/policy-diff/) separately from code repair.
 - [Place checks in your workflow](/guides/workflow/).

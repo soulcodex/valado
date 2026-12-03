@@ -1,27 +1,55 @@
 ---
 title: Install Valado
-description: Install the Valado command with cURL and Bash or Homebrew, then run your first policy check.
+description: Install Valado with cURL and Bash or Homebrew, choose Go or TypeScript, and confirm the installation.
 sidebar:
   label: Installation
 ---
 
 import Installation from '@components/Installation.astro';
 
-Choose the shell installer or Homebrew. Both install the `valado` command.
+Choose a language and installation method. Go support is included with Valado. The TypeScript
+package adds TypeScript and TSX support and includes Valado when installed through Homebrew.
 
 <Installation />
 
 ## Confirm the installation \{#confirm-the-installation\}
 
-Open a terminal where `valado` is on your `PATH`:
-
 ```sh
 valado --version
 ```
 
-Expected: the installed CLI version.
-If your shell cannot find the command, reopen the terminal after installation and check your `PATH`.
+This prints the installed version. If the command is not found, reopen your terminal and check
+your `PATH`. The shell installer puts `valado` in `$HOME/.local/bin` by default.
 
-For agent-assisted policy work, [add the optional policy skill](/guides/agent-skill/).
+## Prepare your project \{#prepare-analysis-inputs\}
 
-Continue with [your first check](/guides/getting-started/).
+- **Go:** install a compatible Go toolchain and prepare your project dependencies.
+- **TypeScript:** provide a tsconfig and the local packages and types needed to resolve imports.
+
+Valado reads your project without building it or downloading its dependencies. See the
+[Go](/adapters/go/) and [TypeScript](/adapters/typescript/) references for analysis scope.
+
+## Use Go and TypeScript together \{#use-both-languages\}
+
+Install TypeScript support alongside Valado. For Go in `backend` and TypeScript in `frontend`,
+create a policy in each folder:
+
+```sh
+valado init backend --adapter go
+valado init frontend --adapter typescript
+```
+
+Edit each policy, then run `valado config check` and `valado check` with its folder as the root.
+Each check uses one language adapter. Policies do not inherit permissions or combine into a
+cross-language dependency graph.
+
+For a TypeScript frontend and backend, use [one root policy](/guides/project-boundaries/) to
+check the boundary between them.
+
+## Upgrade \{#locations-and-upgrades\}
+
+Use Homebrew to upgrade Homebrew packages. For a shell installation, run the installer for the
+exact release you want, including the TypeScript selection if you use it. Go updates with Valado.
+
+Continue with [your first check](/guides/getting-started/) or
+[set up your coding agent](/guides/agent-skill/).

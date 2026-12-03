@@ -5,7 +5,7 @@ description: Exact v1alpha1 fields, selectors, permissions, contexts, capabiliti
 
 This page describes the **`v1alpha1`** policy API that Valado compiles. The schema remains the
 normative field shape: [policy schema](/schemas/valado.schema.json). This page
-explains the tested behavior behind those fields.
+explains the semantics of those fields.
 
 ## Manifest location and schema pin {#manifest-location-and-schema-pin}
 
@@ -13,13 +13,15 @@ By default Valado reads `valado.yaml` at the selected repository root. Pass
 `--config` to use another path. A config path must resolve inside the root after
 symlink resolution. An outside path is incomplete, not accepted.
 
-The v1alpha1 manifest starts with the pinned modeline used by `valado init`:
+For `valado init . --adapter go`, the v1alpha1 starter uses the pinned release modeline:
 
 <!-- x-release-please-start-version -->
 
 ```yaml
 # yaml-language-server: $schema=https://raw.githubusercontent.com/soulcodex/valado/v0.1.0/schemas/valado.schema.json
 apiVersion: valado.soulcodex.link/v1alpha1
+analysis:
+  adapter: go
 components: {}
 rules: []
 limits:
@@ -30,6 +32,16 @@ limits:
 
 The published schema is embedded in the binary and compiled as a local Draft
 2020-12 resource. Runtime validation never fetches the URL in the modeline.
+The editor uses the release-pinned schema URL. CLI validation works offline.
+
+## Analysis selection {#analysis-selection}
+
+`analysis.adapter` selects `go` or `typescript`. Checks use this value unless overridden with
+`--adapter`. If omitted, Go is used. Init records the explicitly selected adapter.
+
+This selects how dependencies are analyzed, not which dependencies are allowed. It does not
+change architectural permissions or their `policyHash`. For TypeScript project selection, use
+[`--project`](/adapters/typescript/#choose-compiler-contexts), not a manifest `projects` array.
 
 ## Strict YAML rules {#strict-yaml-rules}
 
@@ -47,15 +59,16 @@ column when available.
 
 ## Top-level fields {#top-level-fields}
 
-| Field          | Required | Shape                                                     |
-| -------------- | -------- | --------------------------------------------------------- |
-| `apiVersion`   | yes      | Exactly `valado.soulcodex.link/v1alpha1`.                 |
-| `components`   | yes      | Mapping of lower-kebab names to components. May be empty. |
-| `rules`        | yes      | Array of rules. May be empty.                             |
-| `capabilities` | no       | Mapping of lower-kebab names to capabilities.             |
-| `exceptions`   | no       | Array of exceptions.                                      |
-| `contexts`     | no       | Non-empty array of lower-kebab names.                     |
-| `limits`       | yes      | Object with required positive `max_findings`.             |
+| Field          | Required           | Shape                                                          |
+| -------------- | ------------------ | -------------------------------------------------------------- |
+| `apiVersion`   | yes                | Exactly `valado.soulcodex.link/v1alpha1`.                      |
+| `analysis`     | no, defaults to Go | Object containing only `adapter: go` or `adapter: typescript`. |
+| `components`   | yes                | Mapping of lower-kebab names to components. May be empty.      |
+| `rules`        | yes                | Array of rules. May be empty.                                  |
+| `capabilities` | no                 | Mapping of lower-kebab names to capabilities.                  |
+| `exceptions`   | no                 | Array of exceptions.                                           |
+| `contexts`     | no                 | Non-empty array of lower-kebab names.                          |
+| `limits`       | yes                | Object with required positive `max_findings`.                  |
 
 Unknown keys, duplicate rule or exception IDs, duplicate component names, and
 duplicate exact imports make the manifest invalid policy.

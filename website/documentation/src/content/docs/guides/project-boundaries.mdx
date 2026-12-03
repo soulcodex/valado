@@ -1,0 +1,106 @@
+---
+title: Separate frontend and backend
+description: Declare a TypeScript boundary in one root policy while selecting the compiler contexts each project needs.
+sidebar:
+  label: Frontend and backend
+---
+
+## Start with the boundary \{#start-with-the-boundary\}
+
+Consider a TypeScript repository with `frontend`, `backend` and `shared` folders. Frontend and
+backend may depend on shared types. Frontend must not import backend implementation. These are
+architectural decisions, independent of how each project compiles.
+
+Initialize at the common root with `valado init . --adapter typescript`. Keep a short architecture
+document for the rationale. Valado evaluates the permissions in `valado.yaml`, not architectural
+prose.
+
+Add the following component and rule fragment to the generated policy:
+
+```yaml
+components:
+  frontend:
+    paths: [frontend/**]
+  backend:
+    paths: [backend/**]
+  shared:
+    paths: [shared/**]
+rules:
+  - id: frontend-boundary
+    from: frontend
+    allow:
+      components: [frontend, shared]
+      kinds: [project]
+  - id: backend-boundary
+    from: backend
+    allow:
+      components: [backend, shared]
+      kinds: [project]
+  - id: shared-boundary
+    from: shared
+    allow:
+      components: [shared]
+      kinds: [project]
+```
+
+TypeScript path components match source files. Each rule includes same-component dependencies
+explicitly. Add external or standard-library permissions only for the imports your code actually
+uses. This fragment is not a blanket permission for a framework or its transitive dependencies.
+
+## Select evidence, not permissions \{#select-evidence\}
+
+Frontend uses a Bundler context and backend uses NodeNext. Select both when the repository has no
+root reference entrypoint covering them:
+
+```sh
+valado config check . --project frontend/tsconfig.json --project backend/tsconfig.json
+valado check . --project frontend/tsconfig.json --project backend/tsconfig.json
+```
+
+These flags select analysis contexts. They do not grant frontend-to-backend imports. The policy
+still evaluates a frontend import that resolves into `backend` against `frontend-boundary`.
+Aliased, relative and type-only imports remain dependencies.
+
+`--project` replaces the default root tsconfig selection for that invocation. Do not write a
+`projects` array into the manifest. The common policy stores only `analysis.adapter: typescript`.
+
+## Repair without relaxing the boundary \{#repair-the-boundary\}
+
+If frontend needs a backend-owned type, move the genuinely shared contract into `shared` and
+update the import. Keep backend implementation in `backend`. Re-run the same check under the
+unchanged policy and the same project selectors.
+
+Review a permission change separately with [semantic policy comparison](/guides/policy-diff/).
+Making the original import pass by allowing frontend to use backend is a different decision from
+repairing the dependency.
+
+## Use separate policies deliberately \{#separate-policies\}
+
+A root policy is the straightforward choice for a boundary spanning these folders. Separate policy
+files are optional and must be invoked explicitly, for example:
+
+```sh
+valado check . --config policies/frontend.yaml --project frontend/tsconfig.json
+```
+
+The selected root stays `.`. Selecting frontend source contexts does not make cross-folder import
+targets invisible or permitted. Each policy must classify the targets and grant the dependencies
+it intends to allow. Valado does not discover nested policies or inherit permissions automatically.
+
+For a Go backend with a TypeScript frontend,
+[select an adapter for each policy](/guides/installation/#use-both-languages). Each invocation uses
+one adapter. Multiple policies do not create a combined cross-language graph.
+
+## Follow the repository fixture \{#repository-example\}
+
+From a Valado checkout, the teaching fixture uses independent frontend/backend contexts and shared
+types:
+
+```sh
+valado check examples/typescript --project frontend/tsconfig.json --project backend/tsconfig.json
+```
+
+Select those contexts explicitly. They do not include the independent issue-board example nested
+under `examples/typescript/issue-board`. Continue with
+[React/TSX boundaries](/guides/react-boundaries/) for a frontend example organized by familiar
+application roles.

@@ -1,0 +1,108 @@
+---
+title: Separa frontend y backend
+description: Declara un límite de TypeScript en una política raíz y selecciona los contextos de compilación de cada proyecto.
+sidebar:
+  label: Frontend y backend
+---
+
+## Parte del límite arquitectónico \{#start-with-the-boundary\}
+
+Imagina un repositorio TypeScript con carpetas `frontend`, `backend` y `shared`. Frontend y backend
+pueden usar tipos compartidos. Frontend no puede importar la implementación del backend. Son
+decisiones arquitectónicas independientes de cómo se compile cada proyecto.
+
+Inicializa la política en la raíz común con `valado init . --adapter typescript`. Conserva los
+motivos en un documento breve de arquitectura. Valado evalúa los permisos de `valado.yaml`, no el
+texto de ese documento.
+
+Añade este fragmento de componentes y reglas a la política generada:
+
+```yaml
+components:
+  frontend:
+    paths: [frontend/**]
+  backend:
+    paths: [backend/**]
+  shared:
+    paths: [shared/**]
+rules:
+  - id: frontend-boundary
+    from: frontend
+    allow:
+      components: [frontend, shared]
+      kinds: [project]
+  - id: backend-boundary
+    from: backend
+    allow:
+      components: [backend, shared]
+      kinds: [project]
+  - id: shared-boundary
+    from: shared
+    allow:
+      components: [shared]
+      kinds: [project]
+```
+
+En TypeScript, los componentes de rutas seleccionan archivos de código. Cada regla permite de forma
+explícita las dependencias dentro de su propio componente. Añade permisos externos o de biblioteca
+estándar solo para las importaciones que use el código. Este fragmento no concede permiso general
+para un framework ni para sus dependencias transitivas.
+
+## Selecciona la evidencia, no los permisos \{#select-evidence\}
+
+Frontend utiliza un contexto Bundler y backend utiliza NodeNext. Selecciona ambos si no hay un
+tsconfig raíz cuyas referencias los incluyan:
+
+```sh
+valado config check . --project frontend/tsconfig.json --project backend/tsconfig.json
+valado check . --project frontend/tsconfig.json --project backend/tsconfig.json
+```
+
+Estas opciones seleccionan los contextos de análisis. No permiten las importaciones del frontend
+al backend. Si una importación del frontend apunta a `backend`, la política sigue evaluándola
+según `frontend-boundary`. Las importaciones con alias, relativas y de tipos también cuentan.
+
+`--project` sustituye la selección predeterminada del tsconfig raíz en esa ejecución. No añadas
+un array `projects` al manifiesto. La política común guarda solo `analysis.adapter: typescript`.
+
+## Corrige sin flexibilizar el límite \{#repair-the-boundary\}
+
+Si frontend necesita un tipo que pertenece al backend, mueve el contrato que sea compartido a
+`shared` y actualiza la importación. Conserva la implementación del backend en `backend`. Repite
+la comprobación con la misma política y los mismos selectores de proyecto.
+
+Revisa los cambios de permisos por separado con la [comparación semántica](/es/guides/policy-diff/).
+Permitir que frontend use backend para que pase la importación original es una decisión distinta
+de corregir esa dependencia.
+
+## Usa políticas separadas de forma deliberada \{#separate-policies\}
+
+Una política raíz permite expresar directamente este límite entre carpetas. También puedes usar
+archivos de política separados, pero debes seleccionarlos en cada ejecución. Por ejemplo:
+
+```sh
+valado check . --config policies/frontend.yaml --project frontend/tsconfig.json
+```
+
+La raíz seleccionada sigue siendo `.`. Seleccionar el código del frontend no vuelve invisibles ni
+permite los destinos de importación de otras carpetas. Cada política debe clasificar los destinos
+y conceder los permisos que correspondan. Valado no descubre políticas anidadas ni hereda sus
+permisos automáticamente.
+
+Si el backend usa Go y el frontend TypeScript,
+[elige el adaptador de cada política](/es/guides/installation/#use-both-languages). Cada ejecución
+utiliza un adaptador. Varias políticas no crean un grafo conjunto de ambos lenguajes.
+
+## Sigue el ejemplo del repositorio \{#repository-example\}
+
+Desde un checkout de Valado, el ejemplo didáctico utiliza contextos independientes de frontend y
+backend, con tipos compartidos:
+
+```sh
+valado check examples/typescript --project frontend/tsconfig.json --project backend/tsconfig.json
+```
+
+Selecciona esos contextos de forma explícita. No incluyen el ejemplo independiente situado en
+`examples/typescript/issue-board`. Continúa con los
+[límites en React/TSX](/es/guides/react-boundaries/) para ver un frontend organizado por
+responsabilidades habituales de una aplicación.

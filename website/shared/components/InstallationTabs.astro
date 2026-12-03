@@ -1,5 +1,12 @@
 ---
-import { installationMethods, type InstallationCopy } from '../installation';
+import {
+  analysisAdapters,
+  installationMethods,
+  type InstallationCopy,
+} from '../installation';
+import InstallationIcon from './InstallationIcon.astro';
+import LanguageTabs from './LanguageTabs.astro';
+import InstallationMethod from './InstallationMethod.astro';
 interface Props {
   id: string;
   copy: InstallationCopy;
@@ -7,56 +14,71 @@ interface Props {
 const { id, copy } = Astro.props;
 ---
 
-<valado-installation class="installation-terminal">
-  <div class="method-tabs" role="tablist" aria-label={copy.methodsLabel} hidden>
-    {installationMethods.map((method) => (
-      <button
-        type="button"
-        role="tab"
-        id={`${id}-${method.id}-tab`}
-        aria-controls={`${id}-${method.id}-panel`}
-        aria-selected="false"
-        tabindex="-1"
-        data-method={method.id}
-      >
-        {method.label}
-      </button>
-    ))}
-  </div>
-  {installationMethods.map((method) => (
-    <div id={`${id}-${method.id}-panel`} data-install-panel={method.id}>
-      <div class="method-content">
-        <p class="fallback-title">
-          <strong>{method.label}</strong>
-        </p>
-        <p class="method-description">{copy.methods[method.id]}</p>
-        <pre><code>{method.command}</code></pre>
-      </div>
-      <div class="method-footer">
-        <span>{copy.instruction}</span>
-        <button
-          type="button"
-          class="copy-command"
-          hidden
-          data-command={method.command}
-          data-copied={copy.copied}
-          data-success={copy.success}
-          data-failure={copy.failure}
+<valado-installation>
+  <div class="installation-terminal">
+    <div class="tab-group" data-language-group>
+      <LanguageTabs
+        id={id}
+        label={copy.languagesLabel}
+        comingSoon={copy.comingSoon}
+      />
+      {analysisAdapters.map((adapter) => (
+        <div
+          id={`${id}-${adapter.id}-panel`}
+          role="group"
+          data-tab-panel={adapter.id}
+          aria-labelledby={`${id}-${adapter.id}-tab`}
         >
-          {copy.copy}
-        </button>
-      </div>
+          <p class="fallback-title">
+            <strong>{adapter.label}</strong>
+          </p>
+          <p class="language-description">{copy.adapters[adapter.id]}</p>
+          <div class="tab-group" data-method-group>
+            <div
+              class="tabs method-tabs"
+              role="tablist"
+              aria-label={`${adapter.label}: ${copy.methodsLabel}`}
+              hidden
+            >
+              {installationMethods.map((method) => (
+                <button
+                  type="button"
+                  role="tab"
+                  id={`${id}-${adapter.id}-${method.id}-tab`}
+                  aria-controls={`${id}-${adapter.id}-${method.id}-panel`}
+                  aria-selected="false"
+                  tabindex="-1"
+                  data-tab-value={method.id}
+                >
+                  <InstallationIcon name={method.id} />
+                  {method.label}
+                </button>
+              ))}
+            </div>
+            {installationMethods.map((method) => (
+              <InstallationMethod
+                id={`${id}-${adapter.id}-${method.id}`}
+                adapter={adapter.id}
+                method={method}
+                copy={copy}
+              />
+            ))}
+          </div>
+        </div>
+      ))}
     </div>
-  ))}
-  <p class="copy-feedback" role="status" aria-live="polite"></p>
+    <p class="copy-feedback" role="status" aria-live="polite"></p>
+  </div>
 </valado-installation>
-
 <script>
   import './installationElement';
 </script>
 <style>
-  .installation-terminal {
+  valado-installation {
     display: block;
+    min-width: 0;
+  }
+  .installation-terminal {
     min-width: 0;
     border: 2px solid var(--ink);
     border-radius: 16px;
@@ -65,37 +87,35 @@ const { id, copy } = Astro.props;
     color: var(--paper);
     box-shadow: 5px 6px 0 #d8e1bc;
   }
-  .installation-terminal[data-enhanced] {
+  .tab-group[data-enhanced] {
     display: grid;
-    grid-template-areas: 'tabs' 'panel' 'feedback';
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'tabs' 'panel';
   }
-  [data-enhanced] .method-tabs {
+  .tab-group[data-enhanced] > :global([role='tablist']) {
     grid-area: tabs;
   }
-  [data-enhanced] [data-install-panel] {
+  .tab-group[data-enhanced] > :global([data-tab-panel]) {
     grid-area: panel;
-    display: grid;
-    grid-template-rows: 1fr auto;
+    min-width: 0;
+  }
+  .installation-terminal :global([data-tab-panel][inert]) {
     visibility: hidden;
   }
-  [data-enhanced] [data-install-panel]:not([inert]) {
-    visibility: visible;
-  }
-  .copy-feedback {
-    grid-area: feedback;
-  }
-  .method-tabs {
+  .tabs {
     display: flex;
     gap: 8px;
     padding: 8px 12px 0;
     background: var(--cream);
     border-bottom: 1px solid #77624c;
   }
-  .method-tabs[hidden],
   [hidden] {
     display: none;
   }
-  .method-tabs button {
+  .tabs button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
     margin: 0;
     border: 0;
     border-bottom: 3px solid transparent;
@@ -109,73 +129,23 @@ const { id, copy } = Astro.props;
     line-height: 1.4;
     cursor: pointer;
   }
-  .method-tabs button[aria-selected='true'] {
+  .tabs button[aria-selected='true'] {
     background: var(--sage);
     border-bottom-color: var(--green-dark);
     color: var(--green-dark);
   }
-  .method-content {
-    padding: 24px;
-  }
-  .method-description,
-  .fallback-title {
-    margin: 0 0 20px;
+  .language-description {
+    margin: 0;
+    padding: 20px 24px;
     color: #e1d1b7;
     font-size: 0.875rem;
     line-height: 1.65;
   }
-  [data-enhanced] .fallback-title {
+  .fallback-title {
+    margin: 16px 24px 0;
+  }
+  [data-enhanced] > [data-tab-panel] > .fallback-title {
     display: none;
-  }
-  .installation-terminal pre {
-    margin: 0;
-    padding: 0;
-    background: transparent;
-    color: var(--paper);
-    border: 0;
-    font-size: 0.875rem;
-    line-height: 1.9;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-  }
-  .installation-terminal code {
-    background: transparent;
-    color: inherit;
-    padding: 0;
-    border: 0;
-    font-family: Menlo, monospace;
-  }
-  .method-footer {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 16px 24px;
-    border-top: 1px solid #77624c;
-    color: #e1d1b7;
-    font-size: 0.8125rem;
-    line-height: 1.5;
-  }
-  .copy-command {
-    min-height: 44px;
-    border: 0;
-    border-radius: 7px;
-    background: #b8cd8f;
-    color: var(--ink);
-    padding: 10px 14px;
-    font: inherit;
-    font-size: 0.8125rem;
-    font-weight: 700;
-    cursor: pointer;
-  }
-  .copy-command:disabled {
-    cursor: wait;
-  }
-  button:focus-visible,
-  [role='tabpanel']:focus-visible {
-    outline: 3px solid var(--green);
-    outline-offset: -4px;
   }
   .copy-feedback {
     min-height: 28px;
@@ -185,19 +155,21 @@ const { id, copy } = Astro.props;
     font-size: 0.8125rem;
     line-height: 1.5;
   }
+  button:focus-visible,
+  .installation-terminal :global([role='tabpanel']:focus-visible) {
+    outline: 3px solid var(--green);
+    outline-offset: -4px;
+  }
   @media (max-width: 370px) {
-    .method-content {
-      padding: 20px 16px;
-    }
-    .method-footer {
-      padding: 16px;
-    }
-    .method-tabs {
+    .tabs {
       padding-inline: 6px;
       gap: 0;
     }
-    .method-tabs button {
+    .tabs button {
       padding-inline: 12px;
+    }
+    .language-description {
+      padding: 18px 16px;
     }
   }
 </style>

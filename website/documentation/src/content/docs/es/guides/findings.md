@@ -77,6 +77,11 @@ política de dependencias. Revisa y prueba el comportamiento de la corrección p
 
 ## Atiende todos los resultados {#handle-every-result}
 
+La corrección anterior utiliza Go. Para límites entre archivos, sigue los ejemplos de
+[frontend/backend TypeScript](/es/guides/project-boundaries/) o
+[React/TSX](/es/guides/react-boundaries/). La distinción entre un incumplimiento y la falta de
+evidencia es la misma.
+
 | Resultado        | Acción                                                                                        |
 | ---------------- | --------------------------------------------------------------------------------------------- |
 | `pass`           | Revisa el cambio y las comprobaciones ajenas a esta política.                                 |
