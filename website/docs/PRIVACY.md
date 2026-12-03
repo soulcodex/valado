@@ -1,8 +1,9 @@
 # Website privacy notice
 
-The marketing application owns one notice per supported language at `/privacy/` and
-`/es/privacy/`. The notice covers both website hostnames. Both footers link to it through
-`shared/marketing.ts`, using the current deployment origin and selected language.
+The marketing application owns one notice per supported language at the locale-aware privacy path.
+English uses `/privacy/` and translations use their registered prefix. The notice covers both
+website hostnames. Both footers link to it through `shared/marketing.ts`, using the current
+deployment origin and selected language.
 
 Keep the landing-page addition to the privacy link beside the copyright. The reading page uses
 the existing wordmark, header, colors, fonts and footer. Product positioning stays on the homepage
@@ -45,10 +46,11 @@ while Access is enabled. The configured Zero Trust Free plan retains Access logs
 Keep that period separate from Worker logs and traces. Review these conditional statements when
 changing the Access configuration or opening the websites to anonymous visitors.
 
-For every public update, review EN/ES meaning and natural language, factual claims, source links,
-desktop/mobile layout, keyboard navigation and emitted metadata. Check the privacy links on both
-websites and preserve useful content without JavaScript. The regular website build, formatting and
-HTML checks apply. A source review is not a legal opinion or a deployed-cookie audit.
+For every public update, review meaning and natural language in every registered locale, factual
+claims, source links, desktop/mobile layout, keyboard navigation and emitted metadata. Check the
+privacy links on both websites and preserve useful content without JavaScript. The regular website
+build, formatting and HTML checks apply. A source review is not a legal opinion or a deployed-cookie
+audit.
 
 ## Primary references
 

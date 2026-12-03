@@ -1,0 +1,126 @@
+---
+title: Mantén independente a UI compartida
+description: Usa un taboleiro de incidencias con React e TSX para detectar importacións de estado dunha funcionalidade na UI compartida e corrixir o código sen flexibilizar a política.
+sidebar:
+  label: React e TSX
+---
+
+## Describe as responsabilidades \{#describe-responsibilities\}
+
+O exemplo de análise dun taboleiro de incidencias usa responsabilidades habituais de frontend:
+
+```text
+src/
+  main.tsx
+  app/App.tsx
+  pages/BoardPage.tsx
+  components/board/BoardColumn.tsx
+  components/board/IssueCard.tsx
+  components/ui/Badge.tsx
+  hooks/useBoard.ts
+  services/boardApi.ts
+  lib/http.ts
+  types/board.ts
+  types/index.ts
+```
+
+Este exemplo comproba código fonte React/TSX sen iniciar a aplicación. Prepara as dependencias
+declaradas de React e de tipos antes da análise.
+
+O documento de arquitectura explica a intención. A política explicita os permisos de dependencia
+directa:
+
+| Responsabilidade de orixe     | Responsabilidades do proxecto permitidas, ademais dos seus propios ficheiros |
+| ----------------------------- | ---------------------------------------------------------------------------- |
+| App e punto de entrada        | Páxinas                                                                      |
+| Páxinas                       | Compoñentes de funcionalidade, hooks, servizos                               |
+| Compoñentes de funcionalidade | UI compartida, hooks, lib, types                                             |
+| Hooks                         | Servizos, lib, types                                                         |
+| Servizos                      | Lib, types                                                                   |
+| UI compartida                 | Lib, types                                                                   |
+| Lib                           | Types                                                                        |
+| Types                         | Ningunha outra responsabilidade local                                        |
+
+Declara por separado as importacións externas de React presentes no código fonte. Cada ficheiro
+seleccionado necesita unha única regra responsable coa maior prioridade. Os nomes dos cartafoles
+son as túas decisións arquitectónicas, non unha convención do framework que Valado deduza.
+
+## Declara o límite da UI compartida \{#declare-the-boundary\}
+
+A UI compartida non debe depender do estado específico do taboleiro. Este fragmento mostra ese
+límite dentro da política completa:
+
+```yaml
+components:
+  ui:
+    paths: [src/components/ui/**]
+  hooks:
+    paths: [src/hooks/**]
+  lib:
+    paths: [src/lib/**]
+  types:
+    paths: [src/types/**]
+  react:
+    imports:
+      exact: react
+rules:
+  - id: shared-ui-boundary
+    from: ui
+    allow:
+      components: [ui, lib, types, react]
+      kinds: [project, external]
+```
+
+A política completa asigna regras propias ás demais responsabilidades. Permitir `react` non
+permite todas as súas subrutas nin as súas dependencias transitivas.
+
+## Sigue a regra, o incumprimento e a corrección \{#rule-violation-repair\}
+
+O incumprimento intencionado está nun compoñente primitivo compartido, `Badge.tsx`:
+
+```ts
+import { useBoard } from '@/hooks/useBoard';
+```
+
+Con `@/*` apuntando a `src/*`, esta importación ten como destino `hooks`. Segue sendo unha
+dependencia do proxecto. A regra de UI seleccionada non permite ese destino. O alias non oculta nin
+permite cruzar o límite.
+
+Mantén o acceso ao estado do taboleiro nun compoñente de funcionalidade e pásalle o valor que se
+vai mostrar ao compoñente primitivo compartido:
+
+```tsx
+type BadgeProps = { readonly label: string };
+
+export function Badge({ label }: BadgeProps) {
+  return <span>{label}</span>;
+}
+```
+
+Elimina a importación do hook da UI compartida e repite a comprobación coa mesma política. Isto é
+unha corrección do código. Engadir `hooks` aos permisos de UI flexibilizaría a arquitectura.
+
+## Comproba o exemplo \{#check-the-example\}
+
+Nunha copia do repositorio de Valado, usa a raíz independente do exemplo e o seu propio tsconfig:
+
+```sh
+valado config check examples/typescript/issue-board
+valado check examples/typescript/issue-board --format json
+```
+
+Interpreta en conxunto a orixe, a dependencia resolta e a regra seleccionada do achado. Usa o ID
+real do achado con `valado explain`. Non o substitúas por un ID lembrado nin deduzas un `pass` dun
+resultado incompleto.
+
+A variante flexibilizada cambia o permiso da UI compartida. Compáraa por separado:
+
+```sh
+valado policy diff examples/typescript/issue-board examples/typescript/issue-board \
+  --base-config valado.yaml --candidate-config valado-relaxed.yaml
+```
+
+A decisión de permitir estado dunha funcionalidade na UI compartida corresponde á revisión
+arquitectónica. Unha comparación de políticas completada pode rematar con éxito aínda que as
+políticas difiran. Consulta a [comparación de políticas](/gl/guides/policy-diff/) e a
+[xestión de resultados](/gl/guides/findings/#handle-every-result).

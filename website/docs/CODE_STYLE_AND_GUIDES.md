@@ -67,10 +67,10 @@ Feature-local geometry belongs with that feature. Do not replace every literal w
 global constant: authored text, SVG coordinates, unique local layout values, and protocol-defined
 identifiers remain appropriate data. Preserve exact command and schema spellings.
 
-Localized catalogs contain complete messages. Derive message keys from the English source and
-check Spanish against the same shape. Model rich messages explicitly. Avoid sentence fragments
-joined in code, unchecked dictionary indexing, and HTML strings assembled through translation.
-Keep all user-visible and accessible messages in the translation inventory.
+Localized catalogs contain complete messages. Derive message keys from the English source and check
+every translated catalog against the same shape. Model rich messages explicitly. Avoid sentence
+fragments joined in code, unchecked dictionary indexing, and HTML strings assembled through
+translation. Keep all user-visible and accessible messages in the translation inventory.
 
 ## Components and browser behavior
 
@@ -123,10 +123,10 @@ Describe the agreed product contract. Keep rollout assumptions and validation re
 execution evidence. Website lint, type, HTML, accessibility, localization and access-control checks
 remain mandatory independently of product runtime verification.
 
-Preserve English copy outside the authorized exceptions. For each Spanish page/message:
+Preserve English copy outside the authorized exceptions. For each translated page/message:
 
 1. Check technical meaning, conditions, roles, and claims against its English source.
-2. Review the Spanish independently for natural wording, grammar, accents, punctuation, and
+2. Review the target language independently for natural wording, grammar, accents, punctuation, and
    glossary consistency. Re-read the final result after corrections.
 3. Check the rendered desktop/mobile text, controls, metadata, and accessible names. Record the
    review status against the source revision. An English change invalidates the affected review.
@@ -140,7 +140,7 @@ and media-language rules in [design](DESIGN.md).
 | --- | --- |
 | Markdown/guidance only | Repository-pinned rumdl formatting/lint, changed relative links, router targets, and diff review. |
 | Pure logic or boundary contract | Typecheck plus focused behavioral tests for meaningful outcomes and invalid input. |
-| Content or localization | English-copy comparison, locale/key/route coverage, command integrity, link checks, and rendered EN/ES review. |
+| Content or localization | English-copy comparison, locale/key/route coverage, command integrity, link checks, and rendered review in every affected locale. |
 | Component, CSS, or interaction | Application ESLint, build/typecheck and formatting. Affected viewport/language screenshots. Keyboard, reduced-motion, and no-JS checks where applicable. |
 | Shared code/styles | Both applications' affected checks and visual consumers. |
 | Hosting/configuration | Builds, pinned Wrangler schema/help checks, dry run, non-production HTTP/status/asset checks, and recovery evidence before production. |

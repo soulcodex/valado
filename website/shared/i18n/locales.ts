@@ -6,6 +6,7 @@ type LocaleDefinition = {
 export const locales = {
   en: { name: 'English', shortLabel: 'EN' },
   es: { name: 'Español', shortLabel: 'ES' },
+  gl: { name: 'Galego', shortLabel: 'GL' },
 } as const satisfies Record<string, LocaleDefinition>;
 
 export type Locale = keyof typeof locales;

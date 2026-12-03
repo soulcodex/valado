@@ -12,14 +12,15 @@ content or implementation change complete, run the affected checks below and rec
 locales, source revision, results, and any validation limits in the review evidence. A visual
 approval, successful build, or aggregate audit score does not replace these checks.
 
-Check all affected EN/ES pages. Shared layouts, components, styles, and metadata changes require
-review of both consuming applications. A narrow change needs proportionate checks. It does not
-require rerunning every audit. Mark an item not applicable only with a concrete reason. Internal
-guidance-only changes require documentation checks, not a claim that website SEO was validated.
+Check affected pages in every registered locale. Shared layouts, components, styles, and metadata
+changes require review of both consuming applications. A narrow change needs proportionate checks.
+It does not require rerunning every audit. Mark an item not applicable only with a concrete reason.
+Internal guidance-only changes require documentation checks, not a claim that website SEO was
+validated.
 
 | Changed area | Mandatory review |
 | --- | --- |
-| Copy, examples, or translation | Factual/semantic and editorial passes. English preservation. EN/ES parity. Visible text, metadata, and accessible-name consistency. |
+| Copy, examples, or translation | Factual/semantic and editorial passes. English preservation. Parity with the English source. Visible text, metadata, and accessible-name consistency. |
 | Markup, components, navigation, or interactions | Emitted HTML and heading outline, native semantics, keyboard/accessibility behavior, links, and useful content without JS. |
 | Routes, metadata, localization, or hosting | Status/redirects, crawlability, canonical/hreflang consistency, robots/sitemap coverage, and production-versus-preview policy. |
 | CSS, fonts, images, video, or hydration | Mobile/desktop readability, media accessibility, layout stability, loading/interaction performance, and reduced motion. |
@@ -59,8 +60,8 @@ surface relationships. Relocating styles into modules is not a redesign.
 - Retain the desktop wordmark/headline beside the hedgehog within its organic green orbit.
 - Keep tilted floating stickers at upper left, upper right, and lower left. Keep "You declare"
   close to the quills, with visual proximity comparable to the other stickers.
-- Leave the mascot's eyes and mouth unobstructed at every width and in Spanish. Keep the
-  approved eye/mouth animation as well as breathing/micro-reactions when motion is allowed.
+- Leave the mascot's eyes and mouth unobstructed at every width and in every registered locale. Keep
+  the approved eye/mouth animation as well as breathing/micro-reactions when motion is allowed.
 - Preserve the header wordmark's original ratio and width: 152 CSS px on desktop and 132 CSS px
   on mobile. Preserve the header's baseline proportions.
 - Keep the GitHub button's official Octocat and the approved button/sticker treatment.
@@ -76,7 +77,7 @@ English copy is preserved verbatim except for authorized installation updates an
 product-alignment corrections under the root repository guidance.
 Move it into content catalogs without rewriting headlines, terminology, CTAs, or paragraph
 structure. Necessary language-selection labels and corrected production destinations are
-functional additions. Update affected EN/ES wording together when product behavior changes.
+functional additions. Update affected localized wording together when product behavior changes.
 Further editorial changes require a separate decision.
 
 ## Layout contract for every language
@@ -100,27 +101,29 @@ Design the base CSS for narrow viewports and enhance it for larger containers. M
 gutters, type size, line height, and content measure. Preserve the approved desktop composition
 through responsive layout rules rather than applying desktop coordinates to a smaller canvas.
 
-Spanish wording may be adapted to fit the layout when it preserves the same meaning, technical
-conditions, and actor roles. Prefer concise, natural Spanish over literal English sentence
-structure. Review each adaptation for semantic equivalence and rendered fit. Longer text must
-still wrap naturally within the shared English composition. Revise wording instead of changing
-layout or type size for a locale. Do not rewrite approved English, omit qualifications, or shrink
-translations into unreadable type. Do not
-force headings or chips onto a single line on small screens. Keep body paragraphs start-aligned
-and avoid full justification, awkward isolated words, and excessively long lines.
+Translated wording may be adapted to fit the layout when it preserves the same meaning, technical
+conditions, and actor roles. Prefer concise, natural wording in the target language over literal
+English sentence structure. Review each adaptation for semantic equivalence and rendered fit. Longer
+text must still wrap naturally within the shared English composition. Revise wording instead of
+changing layout or type size for a locale. Do not rewrite approved English, omit qualifications, or
+shrink translations into unreadable type. Do not force headings or chips onto a single line on small
+screens. Keep body paragraphs start-aligned and avoid full justification, awkward isolated words,
+and excessively long lines.
 
 Use semantic landmarks/headings, visible focus, a working skip link, accessible controls, and
 keyboard-operable navigation, tabs, language links, and media. Controls should provide at least
 44 by 44 CSS px interaction areas where feasible without overlapping neighboring targets.
 Do not communicate a finding or selection through color alone.
+Keep every language-menu option visible within the viewport, including menus anchored in the
+mobile navigation footer.
 
 Verify 320, 375, 390, 768, 1024, and 1440 CSS px widths plus intermediate sizes where layouts
-change. Include mobile landscape, increased text size/200% zoom, long Spanish labels, and
+change. Include mobile landscape, increased text size/200% zoom, long translated labels, and
 keyboard focus. Check clipping, horizontal overflow, sticky-header anchors, button wrapping,
 mascot occlusion, video controls, and footer distribution. Allow local code blocks to scroll
 without making the page scroll horizontally.
 
-Use screenshots at the same viewport/scale for baseline comparison. Review both languages
+Use screenshots at the same viewport/scale for baseline comparison. Review every affected locale
 through the entire page, not just the hero. Check mascot/sticker positions and facial frames
 closely when a change affects their stage.
 
@@ -132,10 +135,11 @@ immediately and avoid animation that hides essential text until JavaScript runs.
 effects in that mode. Pause nonessential offscreen animation and clean up its lifecycle.
 
 Provide deliberate video play/pause/replay and native controls as a usable baseline. Coordinate
-playback so multiple stories do not compete. Keep poster frames and avoid preloading every MP4
-on initial load. Preserve the approved video files and do not change their runtime or baked-in
-English text during localization. Identify the footage as English and provide reviewed Spanish
-summaries/transcripts. Localize any surrounding controls and captions that are actually supplied.
+playback so multiple stories do not compete. Keep poster frames and avoid preloading every MP4 on
+initial load. Preserve the approved video files and do not change their runtime or baked-in English
+text during localization. Identify the footage as English and provide reviewed summaries/transcripts
+in each translated locale. Localize any surrounding controls and captions that are actually
+supplied.
 
 ## Semantic HTML and hierarchy
 
@@ -170,10 +174,11 @@ them. Visual size, animation, or a component name does not establish document st
 
 ## Copy meaning and editorial review
 
-Review changed public copy twice, in both languages: first for factual and semantic correctness,
-then for clarity and natural language. This includes headings, body text, CTAs, examples, image
-alternatives, control labels, notices, metadata, and social previews. Record the authoritative
-source and revision for technical claims. Recheck the final rendered result after corrections.
+Review changed public copy twice, in every affected locale: first for factual and semantic
+correctness, then for clarity and natural language. This includes headings, body text, CTAs,
+examples, image alternatives, control labels, notices, metadata, and social previews. Record the
+authoritative source and revision for technical claims. Recheck the final rendered result after
+corrections.
 
 The semantic pass checks who acts, what is checked, scope, conditions, and expected outcome.
 Preserve distinctions between policy validation and dependency analysis, code repair and policy
@@ -198,11 +203,11 @@ must act on them. Do not copy engineering handoffs into public documentation.
 
 The editorial pass checks intent, grammar, terminology, concise sentences, paragraph composition,
 and whether each heading and CTA accurately describes its content or destination. Eliminate
-ambiguity, contradictory promises, keyword repetition, unsupported superlatives, and generic
-filler. Use direct sentences and full stops to separate ideas. Preserve the approved marketing
-English wording during review. Report proposed editorial changes
-for a separate decision rather than silently rewriting it for SEO. Spanish must preserve the
-same meaning and pass the additional review contract below.
+ambiguity, contradictory promises, keyword repetition, unsupported superlatives, and generic filler.
+Use direct sentences and full stops to separate ideas. Preserve the approved marketing English
+wording during review. Report proposed editorial changes for a separate decision rather than
+silently rewriting it for SEO. Every translation must preserve the same meaning and pass the
+additional review contract below.
 
 ## SEO and discovery standards
 
@@ -218,11 +223,11 @@ FAQs, arbitrary word counts, or repeated terms to chase a search score.
 | Metadata ownership | Use the owning Astro layout or Starlight configuration/frontmatter. Shared helpers may derive typed values. Do not add competing plugins or overrides that emit duplicate titles, canonicals, or language alternatives. Inspect final output. |
 | URLs and navigation | Keep stable descriptive paths, working fragments, ordinary crawlable links, meaningful anchors, and locale-preserving cross-site CTAs. No orphaned launch pages. Use breadcrumbs where they reflect the documentation hierarchy. Do not split the approved one-page story into artificial keyword routes. |
 | Status and redirects | Indexable pages return `200`. Unknown routes return real `404`. Use direct permanent redirects for intentionally moved public URLs. Avoid loops, chains, soft 404s, and redirecting every missing page to the homepage. Keep HTTPS, hostname, and trailing-slash policies consistent. |
-| Canonical and locale URLs | Use the verified production hostname and a self-canonical per localized page. Link actual EN/ES counterparts reciprocally, including self-references and English `x-default`. Do not canonicalize Spanish to English or advertise missing/redirected translations. |
+| Canonical and locale URLs | Use the verified production hostname and a self-canonical per localized page. Link actual registered-language counterparts reciprocally, including self-references and English `x-default`. Do not canonicalize a translated page to English or advertise missing/redirected translations. |
 | Robots and sitemaps | Production content must not inherit local-preview `noindex` or accidental crawl blocks. Generate hostname-specific sitemaps from actual canonical, indexable routes. Exclude redirects, 404s, search/filter pages, internal guidance, drafts, and fragment-only sections. Keep modification dates truthful and make the sitemap discoverable. Robots rules and `noindex` are not access controls. |
 | Structured data | Add JSON-LD only for a suitable page/entity with verified, visible facts. Validate syntax, vocabulary, and any applicable search-feature rules. Do not invent ratings, prices, releases, author credentials, or organization facts, and do not promise rich-result eligibility. |
 | Images and video | Preserve canonical artwork and decoded delivery fidelity. Reserve dimensions/aspect ratios, use suitable responsive image sizes, and keep meaningful text outside images. Do not lazy-load the principal above-the-fold image or eagerly download every video. Use truthful media metadata and contextual captions/transcripts. |
-| Performance | Hydrate only required islands, minimize blocking work, load fonts deliberately, preserve stable layout, and coordinate/pause media. Measure representative marketing and documentation pages in both locales with repeatable mobile/desktop lab settings. Record asset/JS budgets from the proven implementation and investigate regressions against them. |
+| Performance | Hydrate only required islands, minimize blocking work, load fonts deliberately, preserve stable layout, and coordinate/pause media. Measure representative marketing and documentation pages in affected locales with repeatable mobile/desktop lab settings. Record asset/JS budgets from the proven implementation and investigate regressions against them. |
 
 Core Web Vitals targets are LCP <= 2.5 s, INP <= 200 ms, and CLS <= 0.1 at the 75th percentile,
 evaluated separately for mobile and desktop when sufficient real-user data exists. Lab reports
@@ -238,36 +243,42 @@ Console URL inspection, indexing, sitemap, and field-performance follow-up belon
 when authorized account access exists. Crawlability, valid markup, and high audit scores do not
 guarantee indexing, rankings, or rich results.
 
-## Spanish language and review
+## Translation language and review
 
-Use clear professional Spanish, consistent second-person singular where direct address is
+Use clear professional language, consistent second-person singular where direct address is
 needed, and natural developer vocabulary. Preserve the English claims, conditions, and role
 boundaries. Avoid literal calques, exaggerated capability claims, and suggesting universal
 language support where only specific adapters exist.
 
-| English concept | Spanish term |
-| --- | --- |
-| Architectural boundaries | Límites arquitectónicos |
-| Architectural policy | Política arquitectónica |
-| Developer-defined rules | Reglas definidas por el desarrollador |
-| Coding agent | Agente de programación |
-| Finding | Hallazgo |
-| Policy violation | Incumplimiento de la política |
-| Repair the code | Corregir el código |
-| Relax the rules | Flexibilizar las reglas |
-| Required CI check | Comprobación obligatoria en CI |
-| Local Git hook | Hook local de Git |
-| Semantic policy diff | Comparación semántica de políticas |
-| Get started (action) | Empieza |
-| Get started with Valado | Empieza con Valado |
+| English concept | Spanish term | Galician term |
+| --- | --- | --- |
+| Architectural boundaries | Límites arquitectónicos | Límites arquitectónicos |
+| Architectural policy | Política arquitectónica | Política arquitectónica |
+| Developer-defined rules | Reglas definidas por el desarrollador | Regras definidas polo desenvolvedor |
+| Coding agent | Agente de programación | Axente de programación |
+| Finding | Hallazgo | Achado |
+| Policy violation | Incumplimiento de la política | Incumprimento da política |
+| Repair the code | Corregir el código | Corrixir o código |
+| Relax the rules | Flexibilizar las reglas | Flexibilizar as regras |
+| Required CI check | Comprobación obligatoria en CI | Comprobación obrigatoria en CI |
+| Local Git hook | Hook local de Git | Hook local de Git |
+| Semantic policy diff | Comparación semántica de políticas | Comparación semántica de políticas |
+| Get started (action) | Empieza | Comeza |
+| Get started with Valado | Empieza con Valado | Comeza con Valado |
 
 Keep Valado, GitHub, Homebrew, CLI identifiers, flags, file paths, code, and schema keys literal.
 Adapt sentence structure and punctuation naturally while keeping the technical meaning. Translate
 titles, descriptions, accessibility text, empty/error states, and language-control labels as well
-as visible paragraphs. Language choices are labeled "English" and "Español".
+as visible paragraphs. Language choices use the native names in the shared locale registry.
 
-Review each Spanish translation twice: once against the English source for meaning and once as
-Spanish prose for naturalness and correctness. Record the source and review status. Finally
+Use normative Galician, not a word-for-word conversion of Spanish. Distinguish the interface
+idioma from a programming linguaxe. Use ficheiro, compoñente, código fonte and contexto de
+compilación consistently. Keep skill as the installer ecosystem's term. Review native Starlight
+strings too and override wording that does not meet the same editorial standard. Preserve English
+videos with Galician summaries and an accurate media-language label.
+
+Review each translation twice: once against the English source for meaning and once as
+target-language prose for naturalness and correctness. Record the source and review status. Finally
 review the text in its rendered context, including mobile layout. A glossary is a consistency
 aid. It does not establish that the full site's translations have been reviewed.
 

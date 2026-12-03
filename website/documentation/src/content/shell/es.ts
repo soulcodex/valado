@@ -43,4 +43,8 @@ export const messages = {
     'Valado, el erizo que sostiene un diagrama de dependencias arquitectónicas',
   start: 'Ejecuta tu primera comprobación',
   privacy: 'Privacidad',
+  notFound: {
+    body: 'Esta dirección no tiene una página.',
+    link: 'Abre la documentación en español',
+  },
 } satisfies DocumentationCopy;

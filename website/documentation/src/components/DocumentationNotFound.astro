@@ -1,0 +1,15 @@
+---
+import { localeIds } from '@shared/i18n/locales';
+import { documentationPath } from '@shared/documentation';
+import { documentationCopy } from '../content/shell';
+---
+
+{localeIds.map((locale) => {
+  const copy = documentationCopy(locale).notFound;
+  return (
+    <p lang={locale}>
+      {copy.body}{' '}
+      <a href={documentationPath(locale, 'overview')}>{copy.link}</a>.
+    </p>
+  );
+})}

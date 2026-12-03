@@ -1,0 +1,50 @@
+---
+title: Configura o teu axente de programación
+description: Engade a skill de política de Valado ao teu axente de programación e úsaa para declarar, validar e revisar límites arquitectónicos.
+sidebar:
+  label: Skill para axentes
+---
+
+import AgentSkillInstallation from '@components/AgentSkillInstallation.astro';
+
+A skill `valado-policy` orienta o teu axente para crear e revisar políticas arquitectónicas e
+interpretar os achados de Valado. A configuración é opcional. O modelo de políticas é independente
+da linguaxe.
+A análise segue a compatibilidade dos adaptadores da versión de Valado que teñas instalada.
+
+## Antes de comezar \{#before-you-start\}
+
+[Instala Valado](/gl/guides/installation/) e confirma que `valado --version` se executa no terminal.
+Tamén necesitas Node.js con `npx` dispoñible para executar o instalador da skill.
+
+## Engade a skill \{#add-the-skill\}
+
+Executa este comando desde o proxecto no que usas o axente de programación. Escolle o teu axente
+cando o instalador cho pida.
+
+<AgentSkillInstallation />
+
+## Confirma a configuración \{#confirm-setup\}
+
+Confirma que `valado-policy` está dispoñible entre as skills do axente nese proxecto. Se falta,
+comproba o axente seleccionado e o directorio do proxecto antes de continuar.
+
+## Úsaa cun límite declarado \{#use-with-a-declared-boundary\}
+
+Selecciona Go ou TypeScript coa [guía de inicialización](/gl/guides/getting-started/). O adaptador
+debe estar dispoñible antes de que init escriba unha política. Conserva os motivos arquitectónicos
+nun documento breve xunto aos permisos executables. A skill non instala un adaptador de análise.
+
+Comeza cun límite arquitectónico:
+
+1. Describe os compoñentes e os permisos de dependencia que queres.
+2. Pídelle ao axente que cree ou revise `valado.yaml` segundo esas decisións.
+3. Fai que execute `valado config check .` e `valado check .` e que informe dos achados e de
+   calquera análise incompleta.
+
+Revisa os cambios de política propostos como decisións arquitectónicas. A skill guía o axente.
+Valado comproba as dependencias coa política declarada. A configuración do repositorio determina
+como se fan cumprir os requisitos de fusión.
+
+Continúa coa [primeira política](/gl/guides/first-policy/) ou coas
+[comprobacións no fluxo de traballo](/gl/guides/workflow/).

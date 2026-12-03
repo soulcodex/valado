@@ -95,17 +95,18 @@ as data. The detailed rules are in [code style and guides](CODE_STYLE_AND_GUIDES
 
 ## Localization
 
-Ship English (`en`, default) and Spanish (`es`) on both applications:
+Ship English (`en`, default), Spanish (`es`) and Galician (`gl`) on both applications.
+`shared/i18n/locales.ts` owns the supported languages:
 
 | Concern | Contract |
 | --- | --- |
-| Routes | English has no language prefix. Spanish uses `/es/`. Keep stable page identities to relate translations. |
+| Routes | English has no language prefix. Other registered languages use their code, such as `/es/` and `/gl/`. Keep stable page identities to relate translations. |
 | Marketing | Use Astro's built-in i18n routing and typed content catalogs. |
-| Documentation | Use Starlight's root locale with `lang: en` and an `es` locale. English Markdown stays at the collection root and Spanish under `es/`. |
+| Documentation | Use Starlight's root locale with `lang: en` and derive other locales from the shared registry. English Markdown stays at the collection root and translations under their locale directories. |
 | Selection | Render ordinary language links, preserve the equivalent page and meaningful fragment, and keep the selected language for cross-site documentation links. |
 | Default | Serve English at the root. Do not force browser-language redirects that hide the default or make language choices unstable. |
-| Coverage | Every published launch page, metadata field, control, accessibility label, and shared message has reviewed EN/ES content. Missing Spanish is a release failure, not silently English content at a Spanish URL. |
-| Media | Preserve the approved English videos. Identify their language and supply reviewed Spanish summaries/transcripts. Do not claim their baked-in English text is translated. |
+| Coverage | Every published launch page, metadata field, control, accessibility label, and shared message has reviewed content in every registered locale. Missing translations fail the build rather than silently serving English at another language URL. |
+| Media | Preserve the approved English videos. Identify their language and supply reviewed summaries/transcripts in each translated locale. Do not claim their baked-in English text is translated. |
 
 Starlight's configuration key `root` is a framework detail. The application-level locale remains
 `en`. Keep localized prose separate from behavior and markup while preserving whole sentences
@@ -113,8 +114,8 @@ and meaningful rich-text structure. Commands, paths, flags, schema keys, rule ID
 literal. Website engineering guidance is internal English documentation and is not part of the
 public translation inventory.
 
-Spanish must pass both a technical-meaning review against the unchanged English source and a
-separate natural-language review. Record those passes per translation unit, then inspect the
+Every translation must pass both a technical-meaning review against the unchanged English source and
+a separate review for natural language. Record those passes per translation unit, then inspect the
 rendered text for truncation and layout defects. [Design](DESIGN.md) owns terminology and tone.
 
 The English composition is the layout contract for every language. Adapt translated wording to
@@ -130,11 +131,11 @@ media markup. JavaScript enhances interaction. It must not be necessary to disco
 read a guide, follow a link, or access native video playback. Hydrate only the islands that need
 browser behavior. Browser globals must not run at module import or static-render initialization.
 
-Generate per-page titles/descriptions, correct `lang`, self-referencing canonical URLs,
-reciprocal `hreflang` alternatives for real EN/ES counterparts, and an English `x-default`.
+Generate per-page titles/descriptions, correct `lang`, self-referencing canonical URLs, reciprocal
+`hreflang` alternatives for real registered-language counterparts, and an English `x-default`.
 Localized pages are canonical to themselves. Include the published routes in sitemaps. Omit
-unfinished pages and internal engineering guidance from public routes and search indexes.
-Return real 404 responses for unknown paths. Do not use an SPA fallback for the static site.
+unfinished pages and internal engineering guidance from public routes and search indexes. Return
+real 404 responses for unknown paths. Do not use an SPA fallback for the static site.
 
 The documentation schema route mirrors the normative schema bytes without rewriting `$id`.
 Editor modelines stay pinned to the CLI release's GitHub raw schema URL. A human-facing docs link,

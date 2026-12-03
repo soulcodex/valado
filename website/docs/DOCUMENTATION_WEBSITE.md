@@ -20,8 +20,8 @@ link.
 user's request to keep the same visual identity and i18n approach. English defines every locale's
 layout.
 
-**Finish:** desktop/mobile EN/ES previews, exercised examples and navigation, static output
-validation, and recorded limitations before publication.
+**Finish:** desktop/mobile previews in every registered locale, exercised examples and navigation,
+static output validation, and recorded limitations before publication.
 
 ## Local commands
 
@@ -78,10 +78,10 @@ fixture is optional worked-example material, not the default installation path. 
 commands consistently in local and deployed content. Public artifact and
 installer smoke checks gate public onboarding.
 
-The optional agent-skill guide uses the shared command contract and copy component. Its EN/ES pages
-explain website onboarding and link to existing policy and workflow guides. Skill structure,
-instructions, supported-language details and version alignment remain owned by the skill and
-release work streams. Use pnpm for website tooling and preserve the supplied customer-facing npx
+The optional agent-skill guide uses the shared command contract and copy component. Its localized
+pages explain website onboarding and link to existing policy and workflow guides. Skill structure,
+instructions, supported-language details and version alignment remain owned by the skill and release
+work streams. Use pnpm for website tooling and preserve the supplied customer-facing npx
 installation command.
 
 Use task guides for commands, expected outcomes and reasons. Use the reference for full semantics.
@@ -108,8 +108,10 @@ removes the notation and sets the native heading ID before Astro extracts headin
 same across translations so language switching preserves meaningful fragments and TOC links.
 
 Review technical meaning and natural language separately, then inspect the shared English layout.
-Shorten equivalent wording when necessary. Do not fork CSS or reduce type size per language.
-Do not translate code output. The single global 404 page offers English and Spanish destinations.
+Shorten equivalent wording when necessary. Do not fork CSS or reduce type size per language. Do not
+translate code output. The single global 404 page renders recovery messages and destinations from
+the locale registry and documentation catalogs. Adding a language must not require another hardcoded
+404 link.
 
 ## Rendering and checks
 

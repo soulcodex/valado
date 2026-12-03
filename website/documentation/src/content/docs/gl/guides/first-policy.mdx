@@ -1,0 +1,63 @@
+---
+title: Declara un límite
+description: Asocia unidades de código fonte a compoñentes e declara as dependencias directas que pode usar cada compoñente.
+sidebar:
+  label: Primeira política
+---
+
+import ExamplePolicy from '@components/ExamplePolicy.astro';
+
+## Parte da decisión arquitectónica \{#start-with-the-architectural-decision\}
+
+O exemplo incluído declara tres compoñentes. `domain` e `platform` manteñen as súas propias
+dependencias. `infrastructure` pode usar ambos. Estes nomes son eleccións do exemplo. O mesmo
+modelo serve para os teus servizos, módulos, funcionalidades ou capas.
+
+Este é o exemplo práctico de Go. En TypeScript, cada unidade é un ficheiro de código fonte en vez
+dun paquete. Os mesmos conceptos de política aplícanse ás guías de
+[frontend e backend](/gl/guides/project-boundaries/) e [React/TSX](/gl/guides/react-boundaries/).
+
+A política seguinte lese directamente de `examples/go/valado.yaml` ao compilar o sitio:
+
+<ExamplePolicy />
+
+## Interpreta a política \{#read-the-policy\}
+
+- **`components`** dá nomes arquitectónicos ás unidades de orixe e destino. As rutas son relativas á
+  raíz do repositorio seleccionada. Co adaptador de Go, unha unidade é un paquete.
+- **`from`** escolle o compoñente cuxas dependencias de saída rexe unha regra.
+- **`same: domain`** permite dependencias dentro dese compoñente. Non permite outros compoñentes.
+- **`components: [domain, platform]`** permite que `infrastructure` dependa dos destinos declarados.
+- **`kinds`** restrinxe os tipos de dependencia. As dependencias da biblioteca estándar sempre
+  necesitan unha entrada `standard-library` explícita.
+- **`max_findings`** limita os achados conservados, non os recontos exactos do resumo.
+
+Esta política declara o que se permite. Unha dependencia debe cumprir a regra seleccionada. Un
+destino do propio proxecto non declarado produce un achado, non un permiso implícito.
+
+## Valida antes de avaliar as dependencias \{#validate-before-evaluating-dependencies\}
+
+Desde a raíz da copia do repositorio:
+
+```sh
+valado config check examples/go
+valado check examples/go
+```
+
+O primeiro comando pasa. O segundo informa do incumprimento deliberado do límite. Os comandos
+separados distinguen unha política non válida ou non aplicable dun código que incumpre unha
+política válida.
+
+## Mantén explícita a responsabilidade \{#keep-ownership-explicit\}
+
+Asigna unha regra seleccionada a cada unidade de código fonte. Se os selectores se solapan, debe
+gañar unha única regra de maior prioridade. Un empate na prioridade máis alta produce
+`invalid-policy`. Valado non adiviña a quen querías asignar a responsabilidade arquitectónica.
+
+Usa compoñentes de importación externa exacta ao conceder permiso para unha dependencia concreta
+de terceiros. Permitir unha importación nunca permite automaticamente os seus subpaquetes nin as
+súas dependencias transitivas.
+
+Despois, [corrixe o achado](/gl/guides/findings/). Consulta a
+[referencia do manifesto](/gl/reference/policy/) para a sintaxe dos selectores, os contextos, as
+capacidades e as excepcións temporais.

@@ -1,0 +1,56 @@
+---
+title: Instala Valado
+description: Instala Valado con cURL e Bash ou Homebrew, escolle Go ou TypeScript e confirma a instalación.
+sidebar:
+  label: Instalación
+---
+
+import Installation from '@components/Installation.astro';
+
+Escolle unha linguaxe e un método de instalación. Valado inclúe compatibilidade con Go. O paquete
+TypeScript engade compatibilidade con TypeScript e TSX e inclúe Valado ao instalalo con Homebrew.
+
+<Installation />
+
+## Confirma a instalación \{#confirm-the-installation\}
+
+```sh
+valado --version
+```
+
+Isto mostra a versión instalada. Se non se atopa o comando, volve abrir o terminal e comproba o
+`PATH`. O instalador de shell coloca `valado` en `$HOME/.local/bin` por defecto.
+
+## Prepara o proxecto \{#prepare-analysis-inputs\}
+
+- **Go:** instala unha cadea de ferramentas de Go compatible e prepara as dependencias do proxecto.
+- **TypeScript:** achega un tsconfig e os paquetes e tipos locais necesarios para resolver as
+  importacións.
+
+Valado le o proxecto sen compilalo nin descargar as súas dependencias. Consulta as referencias de
+[Go](/gl/adapters/go/) e [TypeScript](/gl/adapters/typescript/) para coñecer o alcance da análise.
+
+## Usa Go e TypeScript xuntos \{#use-both-languages\}
+
+Instala a compatibilidade con TypeScript xunto con Valado. Se usas Go en `backend` e TypeScript en
+`frontend`, crea unha política en cada cartafol:
+
+```sh
+valado init backend --adapter go
+valado init frontend --adapter typescript
+```
+
+Edita cada política e executa `valado config check` e `valado check` co seu cartafol como raíz.
+Cada comprobación usa un adaptador de linguaxe. As políticas non herdan permisos nin se combinan
+nun grafo de dependencias entre linguaxes.
+
+Se frontend e backend usan TypeScript, utiliza [unha política raíz](/gl/guides/project-boundaries/)
+para comprobar o límite entre eles.
+
+## Actualiza \{#locations-and-upgrades\}
+
+Usa Homebrew para actualizar os seus paquetes. Nunha instalación de shell, executa o instalador da
+versión exacta que queiras, incluída a selección de TypeScript se o usas. Go actualízase con Valado.
+
+Continúa coa [primeira comprobación](/gl/guides/getting-started/) ou
+[configura o teu axente de programación](/gl/guides/agent-skill/).
