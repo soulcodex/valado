@@ -62,7 +62,6 @@ const { id, copy } = Astro.props;
         </div>
       ))}
     </div>
-    <p class="copy-feedback" role="status" aria-live="polite"></p>
   </div>
 </valado-installation>
 <script>
@@ -85,7 +84,12 @@ const { id, copy } = Astro.props;
   .tab-group[data-enhanced] {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
     grid-template-areas: 'tabs' 'panel';
+  }
+  [data-language-group][data-enhanced] > [data-tab-panel] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
   }
   .tab-group[data-enhanced] > :global([role='tablist']) {
     grid-area: tabs;
@@ -134,14 +138,6 @@ const { id, copy } = Astro.props;
   }
   [data-enhanced] > [data-tab-panel] > .fallback-title {
     display: none;
-  }
-  .copy-feedback {
-    min-height: 28px;
-    margin: 0;
-    padding: 0 24px 12px;
-    color: #c7d8a6;
-    font-size: 0.8125rem;
-    line-height: 1.5;
   }
   button:focus-visible,
   .installation-terminal :global([role='tabpanel']:focus-visible) {

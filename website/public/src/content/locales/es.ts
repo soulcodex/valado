@@ -194,7 +194,7 @@ export const messages = {
       instruction: 'Ejecuta en tu terminal',
       copy: 'Copiar comando',
       copied: 'Copiado',
-      success: 'Comando de instalación copiado.',
+      success: 'Comando copiado.',
       failure: 'Selecciona y copia el comando anterior.',
     },
   },
@@ -227,7 +227,7 @@ export const messages = {
     commandsLabel: 'Copiar los comandos de inicio',
     copy: 'Copiar comandos',
     copied: 'Copiado ✓',
-    success: 'Los comandos de inicio se han copiado al portapapeles.',
+    success: 'Comandos copiados.',
     failure: 'Selecciona y copia las instrucciones anteriores.',
   },
   origin: {

@@ -6,15 +6,20 @@ export function enhanceCommandCopy(root: HTMLElement, signal: AbortSignal) {
     ...root.querySelectorAll<HTMLButtonElement>('[data-command]'),
   ];
   const labels = new Map(buttons.map((button) => [button, button.textContent]));
-  const status = root.querySelector<HTMLElement>('[role=status]')!;
+  const statuses = [...root.querySelectorAll<HTMLElement>('[role=status]')];
   const reset = () => {
     clearTimeout(timer);
-    status.textContent = '';
+    statuses.forEach((status) => {
+      status.textContent = '';
+    });
     labels.forEach((label, button) => {
       button.textContent = label;
     });
   };
   buttons.forEach((button) => {
+    const status = button
+      .closest('[data-copy-footer]')!
+      .querySelector<HTMLElement>('[role=status]')!;
     button.hidden = false;
     button.addEventListener(
       'click',

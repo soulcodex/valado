@@ -1,0 +1,24 @@
+---
+interface Props {
+  text: string;
+}
+const { text } = Astro.props;
+---
+
+<span class="copy-caption">
+  <span>{text}</span>
+  <span role="status" aria-live="polite"></span>
+</span>
+<style>
+  .copy-caption {
+    display: grid;
+    grid-template-areas: 'caption';
+    min-width: 0;
+  }
+  .copy-caption > span {
+    grid-area: caption;
+  }
+  .copy-caption:has([role='status']:not(:empty)) > span:first-child {
+    visibility: hidden;
+  }
+</style>

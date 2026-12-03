@@ -278,6 +278,7 @@ copy action, and onward link before the first-policy CTA. Stack the columns on m
 terminal, tabs and feedback usable at narrow widths without horizontal page overflow. Switching
 methods must preserve terminal height and the positions of its controls and following content.
 Size from the tallest method at the current width rather than a fixed pixel height per language.
+Copy feedback reuses the footer caption area. Do not reserve an empty row below the controls.
 
 Both applications show cURL + Bash and Homebrew from one shared method contract. Present installed
 CLI onboarding, not source-building instructions. Keep release preparation out of the installation
