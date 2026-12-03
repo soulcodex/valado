@@ -204,7 +204,7 @@ export const messages = {
       optional: 'Optional',
       instruction: 'Run from your project directory',
       copy: 'Copy command',
-      success: 'Skill installation command copied.',
+      success: 'Command copied.',
       failure: 'Select and copy the command above.',
     },
   },

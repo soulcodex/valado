@@ -1,5 +1,6 @@
 ---
 import { agentSkill, type AgentSkillCommandCopy } from '../agentSkill';
+import CopyCaption from './CopyCaption.astro';
 
 interface Props {
   copy: AgentSkillCommandCopy;
@@ -8,7 +9,7 @@ const { copy } = Astro.props;
 ---
 
 <valado-skill-command
-  class="skill-command"
+  class="skill-command not-content"
   data-command={agentSkill.installCommand}
   data-success={copy.success}
   data-failure={copy.failure}
@@ -19,12 +20,11 @@ const { copy } = Astro.props;
   </div>
   <pre><code>{agentSkill.installCommand}</code></pre>
   <div class="command-actions">
-    <span>{copy.instruction}</span>
+    <CopyCaption text={copy.instruction} />
     <button type="button" hidden>
       {copy.copy}
     </button>
   </div>
-  <p class="copy-feedback" role="status" aria-live="polite"></p>
 </valado-skill-command>
 
 <script>
@@ -127,10 +127,9 @@ const { copy } = Astro.props;
     font-family: Menlo, monospace;
   }
   .command-actions {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    justify-content: space-between;
     gap: 12px;
     padding: 16px 20px;
     border-top: 1px solid #77624c;
@@ -159,14 +158,6 @@ const { copy } = Astro.props;
     outline: 3px solid var(--green);
     outline-offset: 4px;
   }
-  .copy-feedback {
-    margin: 0;
-    padding: 0 20px 16px;
-    min-block-size: calc(2lh + 16px);
-    color: #c7d8a6;
-    font-size: 0.8125rem;
-    line-height: 1.5;
-  }
   @media (min-width: 761px) {
     .command-header,
     .command-actions {
@@ -175,9 +166,6 @@ const { copy } = Astro.props;
     .skill-command pre {
       padding: 28px 24px;
       font-size: 0.9375rem;
-    }
-    .copy-feedback {
-      padding-inline: 24px;
     }
   }
 </style>

@@ -31,7 +31,7 @@ export const messages = {
     optional: 'Opcional',
     instruction: 'Ejecuta en el directorio de tu proyecto',
     copy: 'Copiar comando',
-    success: 'Comando de instalación de la skill copiado.',
+    success: 'Comando copiado.',
     failure: 'Selecciona y copia el comando anterior.',
   },
   learn: 'Empieza con Valado',
