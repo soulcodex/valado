@@ -265,7 +265,7 @@ resources or DNS. Check version retention and asset compatibility for pages alre
 
 Follow the [mandatory design gate](DESIGN.md#mandatory-change-gate). Build/typecheck both apps and
 validate HTML, locale coverage, links, metadata, schema bytes, artwork and actual interactions.
-Inspect desktop/mobile EN/ES previews with the user before publishing.
+Inspect desktop/mobile previews in every registered locale with the user before publishing.
 
 Before cutover, verify anonymous source access, both installer commands and every external CTA. Keep
 the approved cURL + Bash and Homebrew experience. Missing public installer artifacts block public

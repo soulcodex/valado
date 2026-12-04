@@ -39,6 +39,10 @@ export const onRequest = defineRouteMiddleware(({ locals }) => {
     });
   }
   if (route.entry.id === '404') {
+    route.entry = {
+      ...route.entry,
+      data: { ...route.entry.data, draft: false },
+    };
     route.head = route.head.filter(
       (entry) =>
         !(

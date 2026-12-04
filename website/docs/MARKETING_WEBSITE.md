@@ -106,8 +106,9 @@ fail the standard build's type check. There is no silent English fallback at ano
 Review the translation for technical meaning and natural language separately, then inspect its
 rendered desktop/mobile layout and font coverage. Every locale must fit the approved English
 composition. Adapt wording while preserving the same intent, conditions, and actor roles. Do not add
-language-specific CSS, smaller fonts, or alternate layouts. Translate the action `Get started` as
-`Empieza`, not the section name `Primeros pasos`. The longer CTA is `Empieza con Valado`.
+language-specific CSS, smaller fonts, or alternate layouts. Use an action for `Get started`, not a
+section label. Follow the reviewed terminology in
+[copy and localization](COPY_AND_LOCALIZATION.md#translation-language-and-review).
 
 Keep commands, flags, rule IDs, and media filenames literal. Existing footage is English. Each
 story has localized controls, an accurate language label, and a localized summary. Do not claim a

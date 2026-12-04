@@ -1,0 +1,9 @@
+{
+  "search.label": "Buscar",
+  "search.cancelLabel": "Cancelar",
+  "search.devWarning": "A busca só está dispoñible na versión compilada. Compila o sitio e abre a vista previa para probala en local.",
+  "languageSelect.accessibleLabel": "Selecciona o idioma",
+  "themeSelect.accessibleLabel": "Selecciona o tema",
+  "page.draft": "Este contido é un borrador e non se incluirá na versión de produción.",
+  "expressiveCode.copyButtonCopied": "Copiado!"
+}

@@ -1,0 +1,58 @@
+---
+title: Declara a túa arquitectura.
+description: Política arquitectónica independente da linguaxe, comprobacións deterministas de dependencias e achados precisos para desenvolvedores e axentes de programación.
+sidebar:
+  label: Visión xeral
+---
+
+import Introduction from '@components/Introduction.astro';
+
+<Introduction>
+Valado converte os límites que declaras en comprobacións deterministas de dependencias. Ti defines as regras. O teu axente de programación cambia o código. Valado comproba o resultado de forma independente.
+
+**Política independente da linguaxe. Análise específica de cada adaptador.**
+
+</Introduction>
+
+## Unha mesma intención arquitectónica \{#one-architectural-intent\}
+
+Describe que compoñentes poden depender uns doutros. Separa esa intención da linguaxe coa que os
+implementas. Os adaptadores converten o código fonte nos feitos sobre dependencias que avalía o
+motor de políticas.
+
+Mantén a intención arquitectónica entre implementacións co mesmo modelo de políticas. Asocia as
+rutas e os identificadores de cada base de código a esa intención. Cada adaptador define as unidades
+de código fonte e a evidencia que achega. Go está incluído no núcleo. Engade compatibilidade con
+TypeScript cando a necesites. As referencias de [Go](/gl/adapters/go/) e
+[TypeScript](/gl/adapters/typescript/) describen a súa evidencia e os seus límites.
+
+## Un ciclo de traballo curto \{#a-short-working-loop\}
+
+1. **Declara** os compoñentes e os permisos de dependencia en `valado.yaml`.
+2. **Valida** a política con `valado config check .`.
+3. **Comproba** as dependencias directas con `valado check .`.
+4. **Corrixe** a implementación e volve comprobala coa mesma política.
+
+Unha funcionalidade pode funcionar e aínda así cruzar un límite arquitectónico. Valado explicita
+esa restrición e devolve achados sobre os que unha persoa ou un axente de programación pode actuar.
+
+## Escolle o seguinte paso \{#choose-your-next-step\}
+
+- [Executa a primeira comprobación](/gl/guides/getting-started/) co exemplo incluído.
+- [Declara un límite](/gl/guides/first-policy/) e entende cada decisión da política.
+- [Separa frontend e backend](/gl/guides/project-boundaries/) cunha política raíz de TypeScript.
+- [Mantén independente a UI compartida](/gl/guides/react-boundaries/) cun exemplo de React/TSX.
+- [Interpreta e corrixe un achado](/gl/guides/findings/) sen flexibilizar as regras.
+- [Revisa os cambios da política](/gl/guides/policy-diff/) por separado da corrección do código.
+- [Integra as comprobacións no fluxo de traballo](/gl/guides/workflow/).
+
+## Que fai Valado \{#what-valado-does\}
+
+Valado informa de `pass`, `violation`, `incomplete` ou `invalid-policy`. Non modifica o código
+fonte, non escolle a arquitectura nin bloquea unha fusión por si só. Unha comprobación obrigatoria
+en CI e a protección do repositorio fan cumprir a política.
+
+Úsao xunto coas probas de arquitectura. Unha política independente, achados coherentes e a
+comparación semántica de políticas fan visibles as restricións arquitectónicas nas instrucións do
+axente, nas comprobacións locais e en CI. As probas seguen cubrindo o comportamento e as restricións
+que quedan fóra do modelo de dependencias de Valado.

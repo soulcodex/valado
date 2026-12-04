@@ -40,4 +40,8 @@ export const messages = {
   mascot: 'Valado, the hedgehog holding an architectural dependency diagram',
   start: 'Run your first check',
   privacy: 'Privacy',
+  notFound: {
+    body: 'This address has no documentation page.',
+    link: 'Open the English documentation',
+  },
 } satisfies DocumentationCopy;

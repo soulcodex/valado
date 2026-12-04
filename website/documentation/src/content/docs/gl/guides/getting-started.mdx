@@ -1,0 +1,63 @@
+---
+title: Executa a primeira comprobación
+description: Selecciona Go ou TypeScript, declara unha política arquitectónica e comproba o teu repositorio.
+sidebar:
+  label: Comeza
+---
+
+import QuickStart from '@components/QuickStart.astro';
+
+## Comeza con Valado instalado \{#check-installation\}
+
+[Instala con cURL ou Homebrew](/gl/guides/installation/) e confirma que o terminal pode executar:
+
+```sh
+valado --version
+```
+
+Go está integrado no núcleo e necesita unha cadea de ferramentas de Go local compatible. TypeScript
+usa o seu adaptador instalado e os datos do proxecto preparados. Consulta os requisitos da análise
+na referencia de [Go](/gl/adapters/go/) ou [TypeScript](/gl/adapters/typescript/).
+
+Para traballar na política coa axuda dun axente,
+[configura a skill de política opcional](/gl/guides/agent-skill/).
+
+## Crea unha política \{#create-a-policy\}
+
+Sigue estes pasos desde a raíz do repositorio. Escolle a linguaxe, inicializa e edita a política
+antes de executar as comprobacións:
+
+<QuickStart />
+
+`init` crea `valado.yaml` e garda a linguaxe escollida en `analysis.adapter`. Comproba que o
+adaptador está preparado antes de escribir e non sobrescribe unha política existente.
+
+Edita a política inicial para declarar os compoñentes e as dependencias permitidas. A inicialización
+non deduce a arquitectura nin comproba o código. [A primeira política](/gl/guides/first-policy/)
+explica que debes declarar.
+
+## Valida e comproba \{#validate-and-check\}
+
+`valado config check .` valida a declaración e a súa aplicabilidade ao contexto de código fonte
+seleccionado. `valado check .` avalía as dependencias directas cos permisos da política. Ambos len o
+adaptador do manifesto. Non necesitas repetir `--adapter` en cada execución.
+
+Corrixe o código e volve comprobalo coa mesma política. Un `pass` devolve o código de saída **0**.
+Un incumprimento, unha análise incompleta ou unha política non válida devolve **1**. Unha invocación
+non válida devolve **2**. [Xestiona todos os resultados](/gl/guides/findings/#handle-every-result)
+antes de decidir se un cambio pode continuar.
+
+Usa unha raíz explícita ao comprobar un proxecto dentro doutro repositorio Git. Sen ela, o
+descubrimento da raíz pode seleccionar a árbore de traballo exterior.
+
+## Sigue un exemplo concreto \{#follow-a-concrete-example\}
+
+- [Límite e corrección en Go](/gl/guides/first-policy/): o exemplo do repositorio `examples/go`
+  importa código de plataforma desde o dominio de forma deliberada.
+- [Límites entre frontend e backend](/gl/guides/project-boundaries/): unha política TypeScript, dous
+  contextos de compilación e permisos explícitos entre cartafoles.
+- [Límites en React/TSX](/gl/guides/react-boundaries/): UI compartida que accede ao estado dunha
+  funcionalidade.
+
+Consulta a [referencia da CLI](/gl/reference/cli/) para a selección da raíz, as opcións que
+substitúen a configuración e os detalles dos resultados.
