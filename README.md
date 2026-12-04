@@ -40,6 +40,18 @@ A run reports `pass`, `violation`, `incomplete`, or `invalid-policy`. Valado
 does not enforce policy or modify source. A required CI check or repository
 protection supplies enforcement.
 
+<!-- markdownlint-disable MD033 -->
+<p align="center">
+  <a href="docs/assets/valado-policy-story.mp4">
+    <img src="docs/assets/valado-policy-story.gif"
+         alt="Valado compares changed policy permissions before the agent repairs Badge."
+         width="640">
+  </a>
+  <br>
+  <sub>Illustrated example · <a href="docs/assets/valado-policy-story.mp4">Pause and replay</a></sub>
+</p>
+<!-- markdownlint-enable MD033 -->
+
 ## Install
 
 Install with the version-pinned installer:
