@@ -108,7 +108,7 @@ rendered desktop/mobile layout and font coverage. Every locale must fit the appr
 composition. Adapt wording while preserving the same intent, conditions, and actor roles. Do not add
 language-specific CSS, smaller fonts, or alternate layouts. Use an action for `Get started`, not a
 section label. Follow the reviewed terminology in
-[design](DESIGN.md#translation-language-and-review).
+[copy and localization](COPY_AND_LOCALIZATION.md#translation-language-and-review).
 
 Keep commands, flags, rule IDs, and media filenames literal. Existing footage is English. Each
 story has localized controls, an accurate language label, and a localized summary. Do not claim a

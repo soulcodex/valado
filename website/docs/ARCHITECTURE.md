@@ -116,7 +116,8 @@ public translation inventory.
 
 Every translation must pass both a technical-meaning review against the unchanged English source and
 a separate review for natural language. Record those passes per translation unit, then inspect the
-rendered text for truncation and layout defects. [Design](DESIGN.md) owns terminology and tone.
+rendered text for truncation and layout defects. [Copy and localization](COPY_AND_LOCALIZATION.md)
+owns terminology and tone.
 
 The English composition is the layout contract for every language. Adapt translated wording to
 fit its slots while preserving intent, conditions, and actor roles. Do not introduce locale-specific

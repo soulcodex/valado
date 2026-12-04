@@ -1,6 +1,7 @@
 # Website code style and guides
 
-Use [architecture](ARCHITECTURE.md) for ownership and [design](DESIGN.md) for appearance and copy.
+Use [architecture](ARCHITECTURE.md) for ownership, [design](DESIGN.md) for appearance, and
+[copy and localization](COPY_AND_LOCALIZATION.md) for public wording.
 These rules apply to the website workspace, not the Go CLI implementation.
 
 ## Responsibilities and dependencies
@@ -132,7 +133,7 @@ Preserve English copy outside the authorized exceptions. For each translated pag
    review status against the source revision. An English change invalidates the affected review.
 
 Do not report these passes complete until they have actually been performed. Use the terminology
-and media-language rules in [design](DESIGN.md).
+and media-language rules in [copy and localization](COPY_AND_LOCALIZATION.md).
 
 ## Proportionate validation
 
