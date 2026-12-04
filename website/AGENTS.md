@@ -18,7 +18,7 @@ Website guidance does not replace the CLI's architecture or Go contributor rules
 | Public copy, examples, claims, or editorial review | [Copy meaning and review](docs/COPY_AND_LOCALIZATION.md#copy-meaning-and-editorial-review). |
 | Locale content, routing, translation, or localized metadata | [Localization contract](docs/ARCHITECTURE.md#localization), [review checks](docs/CODE_STYLE_AND_GUIDES.md#installation-and-localization-checks), and [copy and localization](docs/COPY_AND_LOCALIZATION.md). |
 | Privacy notice, legal identity/contact, tracking claims, cookies, retention or privacy links | [Privacy ownership and publication gate](docs/PRIVACY.md), plus design and localization checks. |
-| Semantic HTML, heading structure, SEO, URLs, metadata, indexing, or discovery | [Semantics and SEO](docs/SEO.md) and [rendering contract](docs/ARCHITECTURE.md#rendering-and-seo). |
+| Semantic HTML, heading structure, SEO, URLs, metadata, indexing, discovery, or loading performance | [Semantics and SEO](docs/SEO.md) and [rendering contract](docs/ARCHITECTURE.md#rendering-and-seo). |
 | Astro/Starlight setup, public documentation, rollout sequence, or acceptance evidence | [Documentation development](docs/DOCUMENTATION_WEBSITE.md), [marketing development](docs/MARKETING_WEBSITE.md), and [operations](docs/OPERATIONS.md). |
 | Hosting, DNS, CI, deployment tooling, or recovery | [Deployment contract](docs/ARCHITECTURE.md#deployment-and-recovery) and [operations](docs/OPERATIONS.md#deployment-contract). Verify current official provider docs. |
 | Website agent instructions or these foundational guides | This router and the affected guide. Keep the root router and document links consistent. |

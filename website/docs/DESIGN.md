@@ -31,8 +31,8 @@ Read the required detail before changing each affected area:
   [accessibility](ACCESSIBILITY.md).
 - Routes, metadata or hosting: [SEO](SEO.md#seo-and-discovery-standards). Localized changes also
   require [copy and localization](COPY_AND_LOCALIZATION.md).
-- CSS, fonts, artwork, media or hydration: [accessibility](ACCESSIBILITY.md) and the brand rules
-  below.
+- CSS, fonts, artwork, media or hydration: [accessibility](ACCESSIBILITY.md),
+  [loading and performance](SEO.md#seo-and-discovery-standards), and the brand rules below.
 
 Fix affected release-blocking defects before publication: misleading claims, missing required
 translation, inaccessible essential controls, invalid content structure that changes meaning,
