@@ -15,8 +15,8 @@ func TestEvaluatorExceptionIsExactAndSourceScoped(t *testing.T) {
 			mustExactComponent(t, "legacy", "example.com/legacy"),
 		},
 		[]policy.Rule{
-			mustRule(t, "app-deps", "app", 0, policy.RuleKindStandard, nil, nil),
-			mustRule(t, "domain-deps", "domain", 0, policy.RuleKindStandard, nil, nil),
+			mustRule(t, "app-deps", "app", policy.RuleKindStandard, nil, nil),
+			mustRule(t, "domain-deps", "domain", policy.RuleKindStandard, nil, nil),
 		},
 		[]policy.Exception{
 			mustExceptionWithID(t, "app-legacy", "app", "example.com/legacy", "2027-01-31"),
@@ -50,7 +50,7 @@ func TestEvaluatorExceptionIsExactAndSourceScoped(t *testing.T) {
 func TestEvaluatorExpiredExceptionIsIgnored(t *testing.T) {
 	plan := mustPlan(t,
 		[]policy.Component{mustPathComponent(t, "app", "internal/app/**")},
-		[]policy.Rule{mustRule(t, "app-deps", "app", 0, policy.RuleKindStandard, nil, nil)},
+		[]policy.Rule{mustRule(t, "app-deps", "app", policy.RuleKindStandard, nil, nil)},
 		[]policy.Exception{mustExceptionWithID(t, "expired", "app", "example.com/legacy", "2026-01-01")},
 	)
 	evaluator := analysis.NewEvaluator(plan, evaluatorNow)
@@ -119,7 +119,7 @@ func TestEvaluatorDecisionCarriesFactsUsed(t *testing.T) {
 			mustExactComponent(t, "legacy", "example.com/legacy"),
 		},
 		[]policy.Rule{
-			mustRule(t, "app-deps", "app", 0, policy.RuleKindStandard, nil, nil),
+			mustRule(t, "app-deps", "app", policy.RuleKindStandard, nil, nil),
 		},
 		[]policy.Exception{
 			mustExceptionWithID(t, "app-legacy", "app", "example.com/legacy", "2027-01-31"),

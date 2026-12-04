@@ -107,7 +107,7 @@ func compareRules(base, candidate []policy.SemanticRule) []Change {
 			})
 			continue
 		}
-		if before.From != after.From || before.Priority != after.Priority || before.Kind != after.Kind {
+		if before.From != after.From || before.Kind != after.Kind {
 			changes = append(changes, Change{
 				Action:   ActionChanged,
 				Entity:   EntityRule,

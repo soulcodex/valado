@@ -16,12 +16,12 @@ func (e *evaluation) sourceDecision(
 	decision := evaluator.SelectSource(unit)
 	e.decisions[key] = decision
 	explanation := e.sourceExplanation(evaluator, unit, decision)
-	if decision.Tied() {
+	if decision.Ambiguous() {
 		sourceUnit := unit
 		finding, err := e.semantic(
 			domainanalysis.StateInvalidPolicy,
-			codePriorityTie,
-			messagePriorityTie,
+			codeAmbiguousSourceRule,
+			messageAmbiguousSourceRule,
 			domainanalysis.NewSubject(domainanalysis.SubjectInput{SourceUnit: &sourceUnit}),
 			nil,
 		)

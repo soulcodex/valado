@@ -73,7 +73,6 @@ func (e Explanation) IsZero() bool {
 type RuleExplanation struct {
 	id             policy.RuleID
 	component      policy.ComponentName
-	priority       int
 	kind           policy.RuleKind
 	allowedTargets []string
 	allowedKinds   []policy.AllowedKind
@@ -82,8 +81,6 @@ type RuleExplanation struct {
 func (r RuleExplanation) ID() policy.RuleID { return r.id }
 
 func (r RuleExplanation) Component() policy.ComponentName { return r.component }
-
-func (r RuleExplanation) Priority() int { return r.priority }
 
 func (r RuleExplanation) Kind() policy.RuleKind { return r.kind }
 

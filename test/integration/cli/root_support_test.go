@@ -84,32 +84,24 @@ components:
   root:
     paths: ["."]
 rules:
-  - id: all-deps
-    from: all
-    priority: 0
-    allow:
-      kinds: [project]
   - id: app-deps
     from: app
-    priority: 10
     allow:
       components: [root]
       kinds: [project]
   - id: leaf-deps
     from: leaf
-    priority: 10
     allow:
       kinds: [project]
   - id: root-deps
     from: root
-    priority: 10
     allow:
       components: [leaf]
       kinds: [project]
 limits: {max_findings: 10}
 `
 
-const rootOverlapTieManifest = `apiVersion: valado.soulcodex.link/v1alpha1
+const rootOverlapAmbiguousManifest = `apiVersion: valado.soulcodex.link/v1alpha1
 components:
   all:
     paths: ["**"]
@@ -118,12 +110,10 @@ components:
 rules:
   - id: all-deps
     from: all
-    priority: 0
     allow:
       kinds: [project]
   - id: root-deps
     from: root
-    priority: 0
     allow:
       kinds: [project]
 limits: {max_findings: 10}

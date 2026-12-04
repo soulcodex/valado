@@ -18,7 +18,6 @@ func ruleExplanation(rule policy.Rule) RuleExplanation {
 	return RuleExplanation{
 		id:             rule.ID(),
 		component:      rule.From(),
-		priority:       rule.Priority(),
 		kind:           rule.Kind(),
 		allowedTargets: targets,
 		allowedKinds:   allow.Kinds(),

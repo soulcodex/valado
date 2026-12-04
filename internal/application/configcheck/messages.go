@@ -12,7 +12,7 @@ const (
 	codeCapabilityMemberNotFunction  = "capability-member-not-function"
 	codeUnclassifiedFirstPartyUnit   = "unclassified-first-party-unit"
 	codeUnclassifiedFirstPartyTarget = "unclassified-first-party-target"
-	codePriorityTie                  = "priority-tie"
+	codeAmbiguousSourceRule          = "ambiguous-source-rule"
 	codeUndeclaredContext            = "undeclared-context"
 )
 
@@ -24,7 +24,7 @@ const (
 	messageCapabilityMemberNotFunction  = "a declared capability member is not an exported package-level function"
 	messageUnclassifiedFirstPartyUnit   = "the first-party source unit has no selected rule"
 	messageUnclassifiedFirstPartyTarget = "the first-party dependency target has no declared component"
-	messagePriorityTie                  = "the source unit matches more than one top-priority rule"
+	messageAmbiguousSourceRule          = "the source unit matches more than one source rule"
 	messageUndeclaredContext            = "the observed context is not declared"
 )
 

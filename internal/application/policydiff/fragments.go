@@ -20,9 +20,8 @@ func componentFragment(component policy.SemanticComponent) *ComponentFragment {
 
 func ruleFragment(rule policy.SemanticRule) *RuleFragment {
 	return &RuleFragment{
-		From:     rule.From,
-		Priority: rule.Priority,
-		Kind:     rule.Kind,
+		From: rule.From,
+		Kind: rule.Kind,
 	}
 }
 

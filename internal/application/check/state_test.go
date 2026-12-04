@@ -211,7 +211,7 @@ func TestCheckUnclassifiedSourceSuppressesEdgeDecisions(t *testing.T) {
 	}
 }
 
-func TestCheckPriorityTiePrecedesOtherStates(t *testing.T) {
+func TestCheckAmbiguousSourceRulePrecedesOtherStates(t *testing.T) {
 	target := repositoryTarget(t)
 	plan := mustPlan(t, 10,
 		[]policy.Component{
@@ -242,13 +242,13 @@ func TestCheckPriorityTiePrecedesOtherStates(t *testing.T) {
 	if counts.InvalidPolicy != 1 || counts.Incomplete != 1 {
 		t.Fatalf("counts = %+v", counts)
 	}
-	foundTie := false
+	foundAmbiguous := false
 	for _, finding := range result.Findings() {
-		if finding.Code().String() == "priority-tie" {
-			foundTie = true
+		if finding.Code().String() == "ambiguous-source-rule" {
+			foundAmbiguous = true
 		}
 	}
-	if !foundTie {
-		t.Fatalf("findings = %+v, want priority-tie", result.Findings())
+	if !foundAmbiguous {
+		t.Fatalf("findings = %+v, want ambiguous-source-rule", result.Findings())
 	}
 }

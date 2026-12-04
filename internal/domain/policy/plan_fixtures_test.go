@@ -78,9 +78,9 @@ func mustCapability(t *testing.T, name policy.CapabilityName, target policy.Comp
 	return capability
 }
 
-func mustRule(t *testing.T, id policy.RuleID, from policy.ComponentName, priority int, kind policy.RuleKind, allow policy.Allow) policy.Rule {
+func mustRule(t *testing.T, id policy.RuleID, from policy.ComponentName, kind policy.RuleKind, allow policy.Allow) policy.Rule {
 	t.Helper()
-	rule, err := policy.NewRule(id, from, priority, kind, allow)
+	rule, err := policy.NewRule(id, from, kind, allow)
 	if err != nil {
 		t.Fatalf("NewRule: %v", err)
 	}
@@ -161,14 +161,14 @@ func basePlanInput(t *testing.T) policy.PolicyPlanInput {
 	return policy.PolicyPlanInput{
 		Components: []policy.Component{appComponent, domainComponent, infraComponent, sharedComponent},
 		Rules: []policy.Rule{
-			mustRule(t, mustRuleID(t, "domain-is-pure"), domain, 20, policy.RuleKindStandard, mustAllow(t,
+			mustRule(t, mustRuleID(t, "domain-is-pure"), domain, policy.RuleKindStandard, mustAllow(t,
 				[]policy.TargetRef{
 					policy.NewSameTargetRef(domain),
 				},
 				[]policy.CapabilityName{capability},
 				[]policy.AllowedKind{policy.AllowedKindStandardLibrary},
 			)),
-			mustRule(t, mustRuleID(t, "application-depends-inward"), app, 10, policy.RuleKindStandard, mustAllow(t,
+			mustRule(t, mustRuleID(t, "application-depends-inward"), app, policy.RuleKindStandard, mustAllow(t,
 				[]policy.TargetRef{
 					policy.NewComponentTargetRef(domain),
 					policy.NewComponentTargetRef(infra),
@@ -219,7 +219,7 @@ func wildcardPlanInput(t *testing.T, kind policy.RuleKind) policy.PolicyPlanInpu
 	return policy.PolicyPlanInput{
 		Components: []policy.Component{appComponent, domainComponent, exactComponent},
 		Rules: []policy.Rule{
-			mustRule(t, mustRuleID(t, "application-composes"), app, 0, kind,
+			mustRule(t, mustRuleID(t, "application-composes"), app, kind,
 				mustAllow(t, []policy.TargetRef{policy.NewAllFirstPartyTargetRef()}, nil, nil)),
 		},
 		Limits: limits,

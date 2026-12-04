@@ -41,11 +41,10 @@ type SemanticImport struct {
 }
 
 type SemanticRule struct {
-	ID       string        `json:"id"`
-	From     string        `json:"from"`
-	Priority int           `json:"priority"`
-	Kind     string        `json:"kind"`
-	Allow    SemanticAllow `json:"allow"`
+	ID    string        `json:"id"`
+	From  string        `json:"from"`
+	Kind  string        `json:"kind"`
+	Allow SemanticAllow `json:"allow"`
 }
 
 type SemanticAllow struct {
@@ -139,11 +138,10 @@ func (p PolicyPlan) Semantic() SemanticPolicy {
 			allow.Kinds = append(allow.Kinds, string(kind))
 		}
 		semantic.Rules = append(semantic.Rules, SemanticRule{
-			ID:       rule.id.String(),
-			From:     rule.from.String(),
-			Priority: rule.priority,
-			Kind:     rule.kind.String(),
-			Allow:    allow,
+			ID:    rule.id.String(),
+			From:  rule.from.String(),
+			Kind:  rule.kind.String(),
+			Allow: allow,
 		})
 	}
 

@@ -2,8 +2,8 @@ package cli_test
 
 import "testing"
 
-func TestConfigCheckRootOverlapPriorityAndTie(t *testing.T) {
-	t.Run("priority and additive target", func(t *testing.T) {
+func TestConfigCheckRootOverlapSingleRuleAndAmbiguity(t *testing.T) {
+	t.Run("single rule and additive target", func(t *testing.T) {
 		root := rootCheckRepository(t, rootOverlapManifest)
 		status, stdout, stderr := run(t, "config", "check", root, "--format", "json")
 		if status != 0 || stderr != "" {
@@ -38,22 +38,22 @@ func TestConfigCheckRootOverlapPriorityAndTie(t *testing.T) {
 		}
 	})
 
-	t.Run("tie is invalid", func(t *testing.T) {
-		root := rootCheckRepository(t, rootOverlapTieManifest)
+	t.Run("ambiguous overlap is invalid", func(t *testing.T) {
+		root := rootCheckRepository(t, rootOverlapAmbiguousManifest)
 		status, stdout, stderr := run(t, "config", "check", root, "--format", "json")
 		if status != 1 || stderr != "" {
 			t.Fatalf("status = %d, stderr = %q, stdout = %s", status, stderr, stdout)
 		}
 		result := decodeResult(t, stdout)
 		if result.Result != "invalid-policy" || len(result.Findings) != 1 ||
-			result.Findings[0].Code != "priority-tie" {
-			t.Fatalf("result = %+v, want one priority tie", result)
+			result.Findings[0].Code != "ambiguous-source-rule" {
+			t.Fatalf("result = %+v, want one ambiguous source rule", result)
 		}
 		report := decodeReport(t, stdout)
-		if report.Coverage.TiedSourceUnits.Count != 1 ||
-			len(report.Coverage.TiedSourceUnits.Units) != 1 ||
-			report.Coverage.TiedSourceUnits.Units[0] != "." {
-			t.Fatalf("tied units = %+v, want root", report.Coverage.TiedSourceUnits)
+		if report.Coverage.AmbiguousSourceUnits.Count != 1 ||
+			len(report.Coverage.AmbiguousSourceUnits.Units) != 1 ||
+			report.Coverage.AmbiguousSourceUnits.Units[0] != "." {
+			t.Fatalf("ambiguous units = %+v, want root", report.Coverage.AmbiguousSourceUnits)
 		}
 	})
 }

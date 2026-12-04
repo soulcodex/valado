@@ -22,14 +22,14 @@ func TestNewPolicyPlanRejectsInvalidSemantics(t *testing.T) {
 			name: "rule from missing component",
 			mutate: func(input *policy.PolicyPlanInput) {
 				input.Rules[0] = mustRule(t, mustRuleID(t, "domain-is-pure"),
-					mustComponentName(t, "missing"), 20, input.Rules[0].Kind(), input.Rules[0].Allow())
+					mustComponentName(t, "missing"), input.Rules[0].Kind(), input.Rules[0].Allow())
 			},
 		},
 		{
-			name: "top priority tie",
+			name: "duplicate source rule",
 			mutate: func(input *policy.PolicyPlanInput) {
 				input.Rules = append(input.Rules, mustRule(t, mustRuleID(t, "domain-duplicate"),
-					mustComponentName(t, "domain"), 20, input.Rules[0].Kind(), input.Rules[0].Allow()))
+					mustComponentName(t, "domain"), input.Rules[0].Kind(), input.Rules[0].Allow()))
 			},
 		},
 		{
@@ -97,7 +97,7 @@ func TestNewPolicyPlanRejectsInvalidSemantics(t *testing.T) {
 				app := input.Components[0].Name()
 				domain := input.Components[1].Name()
 				shared := mustComponentName(t, "shared")
-				input.Rules[1] = mustRule(t, mustRuleID(t, "application-depends-inward"), app, 10, policy.RuleKindStandard,
+				input.Rules[1] = mustRule(t, mustRuleID(t, "application-depends-inward"), app, policy.RuleKindStandard,
 					mustAllow(t, []policy.TargetRef{
 						policy.NewComponentTargetRef(domain),
 						policy.NewComponentTargetRef(shared),
@@ -108,7 +108,7 @@ func TestNewPolicyPlanRejectsInvalidSemantics(t *testing.T) {
 			name: "capability shadowed by wildcard",
 			mutate: func(input *policy.PolicyPlanInput) {
 				app := input.Components[0].Name()
-				input.Rules[1] = mustRule(t, mustRuleID(t, "application-depends-inward"), app, 10,
+				input.Rules[1] = mustRule(t, mustRuleID(t, "application-depends-inward"), app,
 					policy.RuleKindComposition,
 					mustAllow(t, []policy.TargetRef{policy.NewAllFirstPartyTargetRef()},
 						[]policy.CapabilityName{mustCapabilityName(t, "shared-utilities")}, nil))

@@ -35,7 +35,7 @@ func TestConfigCheckRepresentsRootUnitAndTarget(t *testing.T) {
 	}
 	if report.Coverage.UnclassifiedSourceUnits.Count != 0 ||
 		report.Coverage.UnclassifiedTargetUnits.Count != 0 ||
-		report.Coverage.TiedSourceUnits.Count != 0 {
+		report.Coverage.AmbiguousSourceUnits.Count != 0 {
 		t.Fatalf("coverage = %+v, want none", report.Coverage)
 	}
 	if strings.Contains(stdout, root) {

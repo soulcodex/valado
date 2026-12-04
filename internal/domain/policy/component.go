@@ -96,34 +96,28 @@ func (k RuleKind) allowsWildcardTarget() bool {
 }
 
 type Rule struct {
-	id       RuleID
-	from     ComponentName
-	priority int
-	kind     RuleKind
-	allow    Allow
+	id    RuleID
+	from  ComponentName
+	kind  RuleKind
+	allow Allow
 }
 
-func NewRule(id RuleID, from ComponentName, priority int, kind RuleKind, allow Allow) (Rule, error) {
+func NewRule(id RuleID, from ComponentName, kind RuleKind, allow Allow) (Rule, error) {
 	if id.IsZero() {
 		return Rule{}, fmt.Errorf("rule id must not be zero")
 	}
 	if from.IsZero() {
 		return Rule{}, fmt.Errorf("rule %q source must not be zero", id)
 	}
-	if priority < 0 {
-		return Rule{}, fmt.Errorf("rule %q priority must not be negative", id)
-	}
 	if _, err := ParseRuleKind(kind.String()); err != nil {
 		return Rule{}, fmt.Errorf("rule %q: %w", id, err)
 	}
-	return Rule{id: id, from: from, priority: priority, kind: kind, allow: allow}, nil
+	return Rule{id: id, from: from, kind: kind, allow: allow}, nil
 }
 
 func (r Rule) ID() RuleID { return r.id }
 
 func (r Rule) From() ComponentName { return r.from }
-
-func (r Rule) Priority() int { return r.priority }
 
 func (r Rule) Kind() RuleKind { return r.kind }
 

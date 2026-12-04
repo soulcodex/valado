@@ -87,7 +87,6 @@ func mustRule(
 	rule, err := policy.NewRule(
 		mustRuleID(t, id),
 		mustComponentName(t, from),
-		0,
 		policy.RuleKindStandard,
 		allow,
 	)
@@ -119,7 +118,6 @@ func mustCapabilityRule(
 	rule, err := policy.NewRule(
 		mustRuleID(t, id),
 		mustComponentName(t, from),
-		0,
 		policy.RuleKindStandard,
 		allow,
 	)

@@ -75,8 +75,8 @@ func NewEvaluator(plan policy.PolicyPlan, now time.Time) *Evaluator {
 	return evaluator
 }
 
-// SelectSource chooses the single highest-priority rule whose source component
-// matches the unit. A tie between components is reported instead of guessed.
+// SelectSource chooses the single rule whose source component matches the unit.
+// More than one applicable rule is reported as ambiguous rather than ordered.
 func (e *Evaluator) SelectSource(unit policy.LogicalPath) SourceDecision {
 	if unit.IsZero() {
 		return SourceDecision{}
@@ -87,32 +87,23 @@ func (e *Evaluator) SelectSource(unit policy.LogicalPath) SourceDecision {
 	}
 
 	var (
-		selected   policy.Rule
-		found      bool
-		top        int
-		topMatches int
+		selected policy.Rule
+		count    int
 	)
 	for _, component := range e.pathComponents {
 		if _, ok := matched[component.Name().String()]; !ok {
 			continue
 		}
 		for _, rule := range e.rulesByComponent[component.Name().String()] {
-			switch {
-			case !found || rule.Priority() > top:
-				selected = rule
-				found = true
-				top = rule.Priority()
-				topMatches = 1
-			case rule.Priority() == top:
-				topMatches++
-			}
+			selected = rule
+			count++
 		}
 	}
-	if !found {
+	if count == 0 {
 		return SourceDecision{}
 	}
-	if topMatches > 1 {
-		return SourceDecision{tied: true}
+	if count > 1 {
+		return SourceDecision{ambiguous: true}
 	}
 	decision := SourceDecision{rule: selected, matched: true}
 	for _, component := range e.pathComponents {
@@ -176,30 +167,14 @@ func (e *Evaluator) ImportComponent(id DependencyID) (policy.ComponentName, bool
 	return policy.ComponentName{}, false
 }
 
-// SourceRule returns the unique highest-priority rule declared by one
-// component. A component without a rule, or with a top-priority tie, has none.
+// SourceRule returns the rule declared by one component. A component without a
+// rule has none.
 func (e *Evaluator) SourceRule(component policy.ComponentName) (policy.Rule, bool) {
-	var (
-		selected policy.Rule
-		found    bool
-		top      int
-		count    int
-	)
-	for _, rule := range e.rulesByComponent[component.String()] {
-		switch {
-		case !found || rule.Priority() > top:
-			selected = rule
-			found = true
-			top = rule.Priority()
-			count = 1
-		case rule.Priority() == top:
-			count++
-		}
-	}
-	if !found || count > 1 {
+	rules := e.rulesByComponent[component.String()]
+	if len(rules) == 0 {
 		return policy.Rule{}, false
 	}
-	return selected, true
+	return rules[0], true
 }
 
 func componentContext(component policy.Component, unit policy.LogicalPath) (policy.ContextValue, bool) {

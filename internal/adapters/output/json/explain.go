@@ -44,7 +44,6 @@ type explanationContextDTO struct {
 type explanationRuleDTO struct {
 	ID             string   `json:"id"`
 	Component      string   `json:"component"`
-	Priority       int      `json:"priority"`
 	Kind           string   `json:"kind"`
 	AllowedTargets []string `json:"allowedTargets"`
 	AllowedKinds   []string `json:"allowedKinds"`
@@ -158,7 +157,6 @@ func explanationFor(explanation check.Explanation) *explanationDTO {
 		dto.Rule = &explanationRuleDTO{
 			ID:             rule.ID().String(),
 			Component:      rule.Component().String(),
-			Priority:       rule.Priority(),
 			Kind:           rule.Kind().String(),
 			AllowedTargets: rule.AllowedTargets(),
 			AllowedKinds:   kinds,

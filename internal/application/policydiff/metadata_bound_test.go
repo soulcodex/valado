@@ -46,7 +46,6 @@ components:
 rules:
   - id: app-deps
     from: app
-    priority: 1
     allow: {components: [domain], kinds: [project, standard-library]}
 limits: {max_findings: 5}
 `)

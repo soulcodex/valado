@@ -159,7 +159,7 @@ func writeReport(writer io.Writer, report configcheck.Report) error {
 	}{
 		{name: "unclassified-source-units", unit: report.Coverage.UnclassifiedSourceUnits},
 		{name: "unclassified-target-units", unit: report.Coverage.UnclassifiedTargetUnits},
-		{name: "tied-source-units", unit: report.Coverage.TiedSourceUnits},
+		{name: "ambiguous-source-units", unit: report.Coverage.AmbiguousSourceUnits},
 	} {
 		if err := writef(
 			writer,

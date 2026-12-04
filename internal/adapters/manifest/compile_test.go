@@ -46,11 +46,9 @@ rules:
         - domain
     from: application
     id: application-depends-inward
-    priority: 10
     kind: standard
   - id: domain-is-pure
     from: domain
-    priority: 20
     kind: standard
     allow:
       capabilities: [domain-utility-functions]

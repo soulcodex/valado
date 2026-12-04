@@ -117,9 +117,8 @@ func fragmentText(fragment *policydiff.Fragment) string {
 		return fmt.Sprintf("component name=%s paths=%s", component.Name, formatTextList(component.Paths))
 	case fragment.Rule != nil:
 		return fmt.Sprintf(
-			"rule from=%s priority=%d kind=%s",
+			"rule from=%s kind=%s",
 			fragment.Rule.From,
-			fragment.Rule.Priority,
 			fragment.Rule.Kind,
 		)
 	case fragment.AllowEntry != nil:

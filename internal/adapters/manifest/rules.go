@@ -76,7 +76,7 @@ func compileRules(
 		if err != nil {
 			return nil, source.failure(append(path, "allow"), "invalid-policy", err.Error(), err)
 		}
-		rule, err := policy.NewRule(id, from, definition.Priority, kind, allow)
+		rule, err := policy.NewRule(id, from, kind, allow)
 		if err != nil {
 			return nil, source.failure(path, "invalid-policy", err.Error(), err)
 		}
@@ -86,7 +86,7 @@ func compileRules(
 		rules = append(rules, rule)
 	}
 
-	if failure := checkPriorityTies(source, rules); failure != nil {
+	if failure := checkDuplicateSourceRules(source, rules); failure != nil {
 		return nil, failure
 	}
 	return rules, nil
@@ -154,25 +154,15 @@ func broadlyAllows(allow policy.Allow, from, target policy.ComponentName, compon
 	return false
 }
 
-func checkPriorityTies(source *sourceDocument, rules []policy.Rule) *Failure {
-	topPriority := make(map[string]int, len(rules))
-	for _, rule := range rules {
-		from := rule.From().String()
-		if priority, exists := topPriority[from]; !exists || rule.Priority() > priority {
-			topPriority[from] = rule.Priority()
-		}
-	}
-	seenTop := make(map[string]struct{}, len(rules))
+func checkDuplicateSourceRules(source *sourceDocument, rules []policy.Rule) *Failure {
+	sources := make(map[string]struct{}, len(rules))
 	for index, rule := range rules {
 		from := rule.From().String()
-		if rule.Priority() != topPriority[from] {
-			continue
+		if _, duplicate := sources[from]; duplicate {
+			return source.failure([]string{"rules", strconv.Itoa(index), "from"},
+				"ambiguous-source-rule", fmt.Sprintf("component %q has more than one rule", from), nil)
 		}
-		if _, seen := seenTop[from]; seen {
-			return source.failure([]string{"rules", strconv.Itoa(index), "priority"},
-				"priority-tie", fmt.Sprintf("component %q has a top-priority rule tie", from), nil)
-		}
-		seenTop[from] = struct{}{}
+		sources[from] = struct{}{}
 	}
 	return nil
 }

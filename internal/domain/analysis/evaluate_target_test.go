@@ -16,7 +16,7 @@ func TestEvaluatorRootTargetMatchingIsAdditive(t *testing.T) {
 			mustPathComponent(t, "root", "."),
 		},
 		[]policy.Rule{
-			mustRule(t, "app-deps", "app", 10, policy.RuleKindStandard,
+			mustRule(t, "app-deps", "app", policy.RuleKindStandard,
 				[]policy.TargetRef{policy.NewComponentTargetRef(mustComponentName(t, "root"))}, nil),
 		},
 		nil,
@@ -77,7 +77,7 @@ func TestEvaluatorKindFilterNarrowsComponentMatches(t *testing.T) {
 			mustExactComponent(t, "criteria", "example.com/criteria"),
 		},
 		[]policy.Rule{
-			mustRule(t, "app-deps", "app", 0, policy.RuleKindStandard,
+			mustRule(t, "app-deps", "app", policy.RuleKindStandard,
 				[]policy.TargetRef{
 					policy.NewComponentTargetRef(mustComponentName(t, "domain")),
 					policy.NewComponentTargetRef(mustComponentName(t, "criteria")),
@@ -126,7 +126,7 @@ func TestEvaluatorExactExternalNeverCoversSibling(t *testing.T) {
 			mustExactComponent(t, "criteria", "example.com/criteria"),
 		},
 		[]policy.Rule{
-			mustRule(t, "app-deps", "app", 0, policy.RuleKindStandard,
+			mustRule(t, "app-deps", "app", policy.RuleKindStandard,
 				[]policy.TargetRef{policy.NewComponentTargetRef(mustComponentName(t, "criteria"))},
 				nil),
 		},
@@ -156,7 +156,7 @@ func TestEvaluatorSameAndWildcardTargets(t *testing.T) {
 			mustPathComponent(t, "domain", "internal/domain/**"),
 		},
 		[]policy.Rule{
-			mustRule(t, "app-same", "app", 0, policy.RuleKindStandard,
+			mustRule(t, "app-same", "app", policy.RuleKindStandard,
 				[]policy.TargetRef{policy.NewSameTargetRef(mustComponentName(t, "app"))}, nil),
 		},
 		nil,
@@ -176,7 +176,7 @@ func TestEvaluatorSameAndWildcardTargets(t *testing.T) {
 			mustExactComponent(t, "criteria", "example.com/criteria"),
 		},
 		[]policy.Rule{
-			mustRule(t, "app-composes", "app", 0, policy.RuleKindComposition,
+			mustRule(t, "app-composes", "app", policy.RuleKindComposition,
 				[]policy.TargetRef{policy.NewAllFirstPartyTargetRef()}, nil),
 		},
 		nil,

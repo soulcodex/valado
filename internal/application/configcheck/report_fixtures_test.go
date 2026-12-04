@@ -59,7 +59,6 @@ func mustConfigExactComponent(t *testing.T, name, importPath string) policy.Comp
 func mustConfigRule(
 	t *testing.T,
 	id, from string,
-	priority int,
 	targets []policy.TargetRef,
 	kinds []policy.AllowedKind,
 ) policy.Rule {
@@ -72,7 +71,7 @@ func mustConfigRule(
 	if err != nil {
 		t.Fatalf("NewAllow: %v", err)
 	}
-	rule, err := policy.NewRule(ruleID, mustComponentName(t, from), priority, policy.RuleKindStandard, allow)
+	rule, err := policy.NewRule(ruleID, mustComponentName(t, from), policy.RuleKindStandard, allow)
 	if err != nil {
 		t.Fatalf("NewRule(%q): %v", id, err)
 	}

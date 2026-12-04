@@ -110,11 +110,6 @@
         "from": {
           "$ref": "#/$defs/kebabName"
         },
-        "priority": {
-          "type": "integer",
-          "minimum": 0,
-          "default": 0
-        },
         "kind": {
           "enum": ["standard", "composition", "technical"],
           "default": "standard"

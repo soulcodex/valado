@@ -143,10 +143,10 @@ type decodedReport struct {
 			Count int      `json:"count"`
 			Units []string `json:"units"`
 		} `json:"unclassifiedTargetUnits"`
-		TiedSourceUnits struct {
+		AmbiguousSourceUnits struct {
 			Count int      `json:"count"`
 			Units []string `json:"units"`
-		} `json:"tiedSourceUnits"`
+		} `json:"ambiguousSourceUnits"`
 	} `json:"coverage"`
 }
 

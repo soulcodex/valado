@@ -11,7 +11,7 @@ import (
 func TestConfigCheckReportsInferredContexts(t *testing.T) {
 	plan := mustConfigPlan(t, 10,
 		[]policy.Component{mustConfigComponent(t, "app", "internal/{context}/app/**")},
-		[]policy.Rule{mustConfigRule(t, "app-deps", "app", 0, nil, nil)},
+		[]policy.Rule{mustConfigRule(t, "app-deps", "app", nil, nil)},
 		nil,
 		nil,
 	)
@@ -51,7 +51,7 @@ func TestConfigCheckReportsInferredContexts(t *testing.T) {
 func TestConfigCheckReportsDeclaredDormantContext(t *testing.T) {
 	plan := mustConfigPlan(t, 10,
 		[]policy.Component{mustConfigComponent(t, "app", "internal/{context}/app/**")},
-		[]policy.Rule{mustConfigRule(t, "app-deps", "app", 0, nil, nil)},
+		[]policy.Rule{mustConfigRule(t, "app-deps", "app", nil, nil)},
 		[]string{"accounts", "identity"},
 		nil,
 	)
@@ -84,7 +84,7 @@ func TestConfigCheckReportsDeclaredDormantContext(t *testing.T) {
 func TestConfigCheckRejectsUndeclaredContext(t *testing.T) {
 	plan := mustConfigPlan(t, 10,
 		[]policy.Component{mustConfigComponent(t, "app", "internal/{context}/app/**")},
-		[]policy.Rule{mustConfigRule(t, "app-deps", "app", 0, nil, nil)},
+		[]policy.Rule{mustConfigRule(t, "app-deps", "app", nil, nil)},
 		[]string{"accounts"},
 		nil,
 	)
@@ -117,7 +117,7 @@ func TestConfigCheckRejectsUndeclaredContext(t *testing.T) {
 func TestConfigCheckBoundsInferenceContextReport(t *testing.T) {
 	plan := mustConfigPlan(t, 1,
 		[]policy.Component{mustConfigComponent(t, "app", "internal/{context}/app/**")},
-		[]policy.Rule{mustConfigRule(t, "app-deps", "app", 0, nil, nil)},
+		[]policy.Rule{mustConfigRule(t, "app-deps", "app", nil, nil)},
 		nil,
 		nil,
 	)
@@ -154,7 +154,7 @@ func TestConfigCheckBoundsInferenceContextReport(t *testing.T) {
 func TestConfigCheckBoundsDeclaredContextsWithExactUndeclaredCount(t *testing.T) {
 	plan := mustConfigPlan(t, 1,
 		[]policy.Component{mustConfigComponent(t, "app", "internal/{context}/app/**")},
-		[]policy.Rule{mustConfigRule(t, "app-deps", "app", 0, nil, nil)},
+		[]policy.Rule{mustConfigRule(t, "app-deps", "app", nil, nil)},
 		[]string{"accounts"},
 		nil,
 	)
@@ -204,7 +204,7 @@ func TestConfigCheckBoundsDeclaredContextsWithExactUndeclaredCount(t *testing.T)
 func TestConfigCheckRetainsUndeclaredContextBeyondObservedSubset(t *testing.T) {
 	plan := mustConfigPlan(t, 1,
 		[]policy.Component{mustConfigComponent(t, "app", "internal/{context}/app/**")},
-		[]policy.Rule{mustConfigRule(t, "app-deps", "app", 0, nil, nil)},
+		[]policy.Rule{mustConfigRule(t, "app-deps", "app", nil, nil)},
 		[]string{"alpha"},
 		nil,
 	)
@@ -239,7 +239,7 @@ func TestConfigCheckRetainsUndeclaredContextBeyondObservedSubset(t *testing.T) {
 func TestConfigCheckBoundsDeclaredPolicyContextLists(t *testing.T) {
 	plan := mustConfigPlan(t, 1,
 		[]policy.Component{mustConfigComponent(t, "app", "internal/{context}/app/**")},
-		[]policy.Rule{mustConfigRule(t, "app-deps", "app", 0, nil, nil)},
+		[]policy.Rule{mustConfigRule(t, "app-deps", "app", nil, nil)},
 		[]string{"accounts", "billing", "identity"},
 		nil,
 	)

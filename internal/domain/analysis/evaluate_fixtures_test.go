@@ -43,7 +43,6 @@ func mustExactComponent(t *testing.T, name, exact string) policy.Component {
 func mustRule(
 	t *testing.T,
 	id, from string,
-	priority int,
 	kind policy.RuleKind,
 	components []policy.TargetRef,
 	kinds []policy.AllowedKind,
@@ -56,7 +55,6 @@ func mustRule(
 	rule, err := policy.NewRule(
 		mustRuleID(t, id),
 		mustComponentName(t, from),
-		priority,
 		kind,
 		allow,
 	)
@@ -149,13 +147,13 @@ func evaluatorPlan(t *testing.T) policy.PolicyPlan {
 			mustExactComponent(t, "criteria", "example.com/criteria"),
 		},
 		[]policy.Rule{
-			mustRule(t, "app-deps", "app", 10, policy.RuleKindStandard,
+			mustRule(t, "app-deps", "app", policy.RuleKindStandard,
 				[]policy.TargetRef{policy.NewComponentTargetRef(mustComponentName(t, "domain"))},
 				[]policy.AllowedKind{policy.AllowedKindProject, policy.AllowedKindStandardLibrary}),
-			mustRule(t, "domain-pure", "domain", 20, policy.RuleKindStandard,
+			mustRule(t, "domain-pure", "domain", policy.RuleKindStandard,
 				[]policy.TargetRef{policy.NewSameTargetRef(mustComponentName(t, "domain"))},
 				nil),
-			mustRule(t, "infra-deps", "infra", 10, policy.RuleKindStandard,
+			mustRule(t, "infra-deps", "infra", policy.RuleKindStandard,
 				[]policy.TargetRef{policy.NewComponentTargetRef(mustComponentName(t, "domain"))},
 				nil),
 		},

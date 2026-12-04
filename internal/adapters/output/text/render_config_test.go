@@ -88,7 +88,7 @@ func TestRenderConfigCheckReportTextIsSortedAndSafe(t *testing.T) {
 				Units: []policy.LogicalPath{mustLogicalPath(t, "internal/other")},
 			},
 			UnclassifiedTargetUnits: configcheck.UnitList{Count: 0, Units: []policy.LogicalPath{}},
-			TiedSourceUnits:         configcheck.UnitList{Count: 0, Units: []policy.LogicalPath{}},
+			AmbiguousSourceUnits:    configcheck.UnitList{Count: 0, Units: []policy.LogicalPath{}},
 		},
 	}
 	summary, err := domainanalysis.NewResultSummary(domainanalysis.ResultCounts{Units: 1, Edges: 1}, false)
@@ -119,7 +119,7 @@ func TestRenderConfigCheckReportTextIsSortedAndSafe(t *testing.T) {
   coverage:
     unclassified-source-units: count=1 units=[internal/other]
     unclassified-target-units: count=0 units=[]
-    tied-source-units: count=0 units=[]
+    ambiguous-source-units: count=0 units=[]
 `
 	if !strings.Contains(output.String(), want) {
 		t.Fatalf("text output =\n%s\nwant report section\n%s", output.String(), want)

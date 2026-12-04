@@ -124,8 +124,7 @@ func (p *PolicyPlan) validateAndCanonicalize() error {
 	})
 
 	rules := make(map[string]Rule, len(p.rules))
-	topPriority := make(map[string]int, len(p.rules))
-	topPriorityCount := make(map[string]int, len(p.rules))
+	ruleSources := make(map[string]struct{}, len(p.rules))
 	for _, rule := range p.rules {
 		if rule.IsZero() {
 			return fmt.Errorf("policy contains a zero rule")
@@ -142,6 +141,10 @@ func (p *PolicyPlan) validateAndCanonicalize() error {
 		if source.IsExactImport() {
 			return fmt.Errorf("rule %q source %q must be a path component", rule.ID(), rule.From())
 		}
+		if _, duplicate := ruleSources[rule.From().String()]; duplicate {
+			return fmt.Errorf("component %q has more than one rule", rule.From())
+		}
+		ruleSources[rule.From().String()] = struct{}{}
 		for _, ref := range rule.Allow().Components() {
 			if ref.IsAllFirstParty() {
 				if !rule.Kind().allowsWildcardTarget() {
@@ -179,19 +182,6 @@ func (p *PolicyPlan) validateAndCanonicalize() error {
 					return fmt.Errorf("rule %q broadly allows capability %q target %q", rule.ID(), name, capability.Target())
 				}
 			}
-		}
-
-		currentTop, seenTop := topPriority[rule.From().String()]
-		if !seenTop || rule.Priority() > currentTop {
-			topPriority[rule.From().String()] = rule.Priority()
-			topPriorityCount[rule.From().String()] = 1
-		} else if rule.Priority() == currentTop {
-			topPriorityCount[rule.From().String()]++
-		}
-	}
-	for component, count := range topPriorityCount {
-		if count > 1 {
-			return fmt.Errorf("component %q has a top-priority rule tie", component)
 		}
 	}
 	sort.Slice(p.rules, func(i, j int) bool {

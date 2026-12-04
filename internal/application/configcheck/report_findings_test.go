@@ -10,7 +10,7 @@ import (
 func TestConfigCheckBoundsReportUnitsAndFindingsWithExactCounts(t *testing.T) {
 	plan := mustConfigPlan(t, 1,
 		[]policy.Component{mustConfigComponent(t, "app", "unused/**")},
-		[]policy.Rule{mustConfigRule(t, "app-deps", "app", 0, nil, nil)},
+		[]policy.Rule{mustConfigRule(t, "app-deps", "app", nil, nil)},
 		nil,
 		nil,
 	)
@@ -41,7 +41,7 @@ func TestConfigCheckBoundsReportUnitsAndFindingsWithExactCounts(t *testing.T) {
 func TestConfigCheckReportIsCopySafe(t *testing.T) {
 	plan := mustConfigPlan(t, 10,
 		[]policy.Component{mustConfigComponent(t, "app", "internal/{context}/app/**")},
-		[]policy.Rule{mustConfigRule(t, "app-deps", "app", 0, nil, nil)},
+		[]policy.Rule{mustConfigRule(t, "app-deps", "app", nil, nil)},
 		nil,
 		nil,
 	)

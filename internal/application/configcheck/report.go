@@ -75,7 +75,7 @@ type ContextReport struct {
 type CoverageReport struct {
 	UnclassifiedSourceUnits UnitList
 	UnclassifiedTargetUnits UnitList
-	TiedSourceUnits         UnitList
+	AmbiguousSourceUnits    UnitList
 }
 
 // UnitList carries an exact count and a deterministic, bounded unit subset.
@@ -110,7 +110,7 @@ func cloneReport(report *Report) *Report {
 		Coverage: CoverageReport{
 			UnclassifiedSourceUnits: cloneUnitList(report.Coverage.UnclassifiedSourceUnits),
 			UnclassifiedTargetUnits: cloneUnitList(report.Coverage.UnclassifiedTargetUnits),
-			TiedSourceUnits:         cloneUnitList(report.Coverage.TiedSourceUnits),
+			AmbiguousSourceUnits:    cloneUnitList(report.Coverage.AmbiguousSourceUnits),
 		},
 	}
 	for index, component := range report.Components {
@@ -166,9 +166,9 @@ func sortReport(report *Report) {
 		return report.Coverage.UnclassifiedTargetUnits.Units[i].String() <
 			report.Coverage.UnclassifiedTargetUnits.Units[j].String()
 	})
-	sort.Slice(report.Coverage.TiedSourceUnits.Units, func(i, j int) bool {
-		return report.Coverage.TiedSourceUnits.Units[i].String() <
-			report.Coverage.TiedSourceUnits.Units[j].String()
+	sort.Slice(report.Coverage.AmbiguousSourceUnits.Units, func(i, j int) bool {
+		return report.Coverage.AmbiguousSourceUnits.Units[i].String() <
+			report.Coverage.AmbiguousSourceUnits.Units[j].String()
 	})
 }
 

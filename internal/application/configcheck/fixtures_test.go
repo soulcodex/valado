@@ -131,7 +131,7 @@ func testPlan(t *testing.T, maxFindings int, withCapability bool) policy.PolicyP
 	if err != nil {
 		t.Fatalf("NewAllow: %v", err)
 	}
-	rule, err := policy.NewRule(ruleID, componentName, 0, policy.RuleKindStandard, allow)
+	rule, err := policy.NewRule(ruleID, componentName, policy.RuleKindStandard, allow)
 	if err != nil {
 		t.Fatalf("NewRule: %v", err)
 	}

@@ -42,6 +42,64 @@ func TestConfigCheckInvalidManifestNeverEchoesSelectorText(t *testing.T) {
 	}
 }
 
+const legacyPriorityManifest = `apiVersion: valado.soulcodex.link/v1alpha1
+components:
+  application:
+    paths: ["internal/**"]
+rules:
+  - id: application-deps
+    from: application
+    priority: 0
+    allow:
+      kinds: [standard-library]
+limits: {max_findings: 10}
+`
+
+const duplicateSourceRuleManifest = `apiVersion: valado.soulcodex.link/v1alpha1
+components:
+  application: {paths: [internal/**]}
+  domain: {paths: [internal/domain/**]}
+rules:
+  - id: first-rule
+    from: application
+    allow: {components: [domain]}
+  - id: second-rule
+    from: application
+    allow: {components: [domain]}
+limits: {max_findings: 10}
+`
+
+func TestConfigCheckRejectsLegacyPriorityKey(t *testing.T) {
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, "valado.yaml"), legacyPriorityManifest)
+	status, stdout, stderr := run(t, "config", "check", root, "--format", "json")
+	if status != 1 || stderr != "" {
+		t.Fatalf("status = %d, stderr = %q; stdout=%s", status, stderr, stdout)
+	}
+	result := decodeResult(t, stdout)
+	if result.Result != "invalid-policy" || len(result.Findings) != 1 ||
+		result.Findings[0].Code != "unknown-key" {
+		t.Fatalf("result = %+v, want invalid-policy with unknown-key", result)
+	}
+	if strings.Contains(stdout, "priority") {
+		t.Fatalf("JSON echoed the rejected key: %s", stdout)
+	}
+}
+
+func TestConfigCheckRejectsDuplicateSourceRules(t *testing.T) {
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, "valado.yaml"), duplicateSourceRuleManifest)
+	status, stdout, stderr := run(t, "config", "check", root, "--format", "json")
+	if status != 1 || stderr != "" {
+		t.Fatalf("status = %d, stderr = %q; stdout=%s", status, stderr, stdout)
+	}
+	result := decodeResult(t, stdout)
+	if result.Result != "invalid-policy" || result.PolicyHash != "" ||
+		len(result.Findings) != 1 || result.Findings[0].Code != "ambiguous-source-rule" {
+		t.Fatalf("result = %+v, want invalid-policy without a hash", result)
+	}
+}
+
 func TestConfigCheckMissingConfigUsesSafeTargetFailure(t *testing.T) {
 	root := t.TempDir()
 	status, stdout, stderr := run(t, "config", "check", root, "--format", "json")

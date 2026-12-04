@@ -27,6 +27,14 @@ func TestPolicyHashKnownAnswer(t *testing.T) {
 	}
 }
 
+func TestPolicyHashKnownAnswerWithRule(t *testing.T) {
+	plan := mustPlan(t, basePlanInput(t))
+	const want = "1dcb53b05b020fa91323c6925d51da6dd03818450b09caa8675f97f46eedc318"
+	if got := plan.Hash().String(); got != want {
+		t.Fatalf("policy hash = %s, want %s", got, want)
+	}
+}
+
 func TestPolicyHashRepresentsRootSelectorExplicitly(t *testing.T) {
 	limits, err := policy.NewLimits(100)
 	if err != nil {
@@ -90,7 +98,6 @@ func TestPolicyHashCanonicalizesOrdering(t *testing.T) {
 func TestPolicyHashIncludesSemanticPolicyFields(t *testing.T) {
 	base := mustPlan(t, basePlanInput(t)).Hash()
 
-	domain := mustComponentName(t, "domain")
 	shared := mustComponentName(t, "shared")
 	capabilityName := mustCapabilityName(t, "shared-utilities")
 	app := mustComponentName(t, "application")
@@ -137,13 +144,9 @@ func TestPolicyHashIncludesSemanticPolicyFields(t *testing.T) {
 			}
 			input.Limits = limits
 		},
-		"rule priority": func(input *policy.PolicyPlanInput) {
-			input.Rules[0] = mustRule(t, mustRuleID(t, "domain-is-pure"), domain, 21, input.Rules[0].Kind(),
-				input.Rules[0].Allow())
-		},
 		"rule kind": func(input *policy.PolicyPlanInput) {
 			input.Rules[0] = mustRule(t, input.Rules[0].ID(), input.Rules[0].From(),
-				input.Rules[0].Priority(), policy.RuleKindComposition, input.Rules[0].Allow())
+				policy.RuleKindComposition, input.Rules[0].Allow())
 		},
 	}
 

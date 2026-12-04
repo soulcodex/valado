@@ -36,14 +36,12 @@ capabilities:
 rules:
   - id: domain-is-pure
     from: domain
-    priority: 20
     allow:
       components: [{same: domain}]
       capabilities: [domain-utility-functions]
       kinds: [standard-library]
   - id: application-depends-inward
     from: application
-    priority: 10
     allow:
       components: [domain, utilities]
       kinds: [project, standard-library]

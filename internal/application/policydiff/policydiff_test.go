@@ -29,14 +29,12 @@ capabilities:
 rules:
   - id: app-deps
     from: application
-    priority: 10
     allow:
       components: [domain, infrastructure, criteria]
       capabilities: [shared-utils]
       kinds: [project, external, standard-library]
   - id: domain-pure
     from: domain
-    priority: 20
     allow:
       components: [{same: domain}]
       kinds: [standard-library]
@@ -129,9 +127,9 @@ func TestSemanticChangesCoverEveryEntityClass(t *testing.T) {
 			action:      ActionRemoved,
 		},
 		{
-			name:        "rule priority",
-			old:         "priority: 10",
-			replacement: "priority: 11",
+			name:        "rule source",
+			old:         "from: application",
+			replacement: "from: unused",
 			entity:      EntityRule,
 			action:      ActionChanged,
 		},

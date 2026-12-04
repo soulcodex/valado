@@ -97,11 +97,11 @@ selectors, or `imports.exact` for one direct external import. Path selectors sup
 segments, `*` for one segment, `**` for zero or more, `.` for the root, and `{context}` captures.
 Exact imports are target classifiers only and are never first-party sources.
 
-A rule is selected for a source unit by the unique highest `priority` among matching path
-components. `priority` defaults to 0, and `kind` defaults to `standard`. Ties are invalid policy.
-Every path component that owns source code needs a rule, otherwise the unit is unclassified.
-`config check` treats an unclassified source unit as `invalid-policy`, while `check` treats it as a
-violation.
+A source unit is selected by the single rule declared by any matching path component. `kind`
+defaults to `standard`. If more than one matching component declares a rule, the unit is ambiguous
+and the policy is invalid; there is no precedence by declaration order, component name, or selector
+specificity. A unit with no matching rule is unclassified. `config check` treats an unclassified
+source unit as `invalid-policy`, while `check` treats it as a violation.
 
 `allow.components` accepts component names, `{same: name}` for the rule's own source component, and
 `"*"` only in `composition` or `technical` rules. `"*"` expands only declared path components.

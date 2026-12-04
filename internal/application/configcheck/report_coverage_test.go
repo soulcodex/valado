@@ -11,7 +11,7 @@ import (
 func TestConfigCheckReportsSourceAndTargetCoverage(t *testing.T) {
 	plan := mustConfigPlan(t, 10,
 		[]policy.Component{mustConfigComponent(t, "app", "internal/app/**")},
-		[]policy.Rule{mustConfigRule(t, "app-deps", "app", 0, nil, nil)},
+		[]policy.Rule{mustConfigRule(t, "app-deps", "app", nil, nil)},
 		nil,
 		nil,
 	)
@@ -47,15 +47,15 @@ func TestConfigCheckReportsSourceAndTargetCoverage(t *testing.T) {
 	}
 }
 
-func TestConfigCheckReportsCrossComponentPriorityTie(t *testing.T) {
+func TestConfigCheckReportsCrossComponentAmbiguity(t *testing.T) {
 	plan := mustConfigPlan(t, 10,
 		[]policy.Component{
 			mustConfigComponent(t, "app", "internal/{context}/app/**"),
 			mustConfigComponent(t, "infra", "internal/infra/**"),
 		},
 		[]policy.Rule{
-			mustConfigRule(t, "app-deps", "app", 10, nil, nil),
-			mustConfigRule(t, "infra-deps", "infra", 10, nil, nil),
+			mustConfigRule(t, "app-deps", "app", nil, nil),
+			mustConfigRule(t, "infra-deps", "infra", nil, nil),
 		},
 		nil,
 		nil,
@@ -65,17 +65,17 @@ func TestConfigCheckReportsCrossComponentPriorityTie(t *testing.T) {
 		t.Fatalf("state = %q, want invalid-policy", result.State())
 	}
 	report := resultReport(t, result)
-	if report.Coverage.TiedSourceUnits.Count != 1 ||
-		len(report.Coverage.TiedSourceUnits.Units) != 1 ||
-		report.Coverage.TiedSourceUnits.Units[0].String() != "internal/infra/app" {
-		t.Fatalf("tied source = %+v", report.Coverage.TiedSourceUnits)
+	if report.Coverage.AmbiguousSourceUnits.Count != 1 ||
+		len(report.Coverage.AmbiguousSourceUnits.Units) != 1 ||
+		report.Coverage.AmbiguousSourceUnits.Units[0].String() != "internal/infra/app" {
+		t.Fatalf("ambiguous source = %+v", report.Coverage.AmbiguousSourceUnits)
 	}
 	if report.Overlaps.Count != 1 || len(report.Overlaps.Units) != 1 ||
 		len(report.Overlaps.Units[0].Components) != 2 {
 		t.Fatalf("overlaps = %+v, want one two-component overlap", report.Overlaps)
 	}
-	if result.Findings()[0].Code().String() != "priority-tie" {
-		t.Fatalf("findings = %+v, want priority-tie", result.Findings())
+	if result.Findings()[0].Code().String() != "ambiguous-source-rule" {
+		t.Fatalf("findings = %+v, want ambiguous-source-rule", result.Findings())
 	}
 }
 
@@ -87,8 +87,7 @@ func TestConfigCheckReportsComponentCountsOverlapAndImportMatches(t *testing.T) 
 			mustConfigExactComponent(t, "library", "example.com/library"),
 		},
 		[]policy.Rule{
-			mustConfigRule(t, "app-deps", "app", 10, nil, nil),
-			mustConfigRule(t, "infra-deps", "infra", 20, nil, nil),
+			mustConfigRule(t, "app-deps", "app", nil, nil),
 		},
 		nil,
 		nil,
@@ -118,8 +117,7 @@ func TestConfigCheckReportsComponentCountsOverlapAndImportMatches(t *testing.T) 
 		t.Fatalf("app component = %+v", app)
 	}
 	infra := byName["infra"]
-	if infra.SourceUnits != 1 || infra.TargetUnits != 1 || infra.SelectedRule == nil ||
-		infra.SelectedRule.String() != "infra-deps" {
+	if infra.SourceUnits != 1 || infra.TargetUnits != 1 || infra.SelectedRule != nil {
 		t.Fatalf("infra component = %+v", infra)
 	}
 	library := byName["library"]
@@ -142,7 +140,7 @@ func TestConfigCheckDoesNotEvaluateOrdinaryDeniedEdges(t *testing.T) {
 			mustConfigComponent(t, "app", "internal/app/**"),
 			mustConfigComponent(t, "domain", "internal/domain/**"),
 		},
-		[]policy.Rule{mustConfigRule(t, "app-deps", "app", 0, nil, nil)},
+		[]policy.Rule{mustConfigRule(t, "app-deps", "app", nil, nil)},
 		nil,
 		nil,
 	)

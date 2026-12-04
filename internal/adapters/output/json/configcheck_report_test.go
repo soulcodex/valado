@@ -58,7 +58,7 @@ func TestRenderConfigCheckReportUsesSortedSafeJSON(t *testing.T) {
 				Units: []policy.LogicalPath{mustLogicalPath(t, "internal/other")},
 			},
 			UnclassifiedTargetUnits: configcheck.UnitList{Count: 0, Units: []policy.LogicalPath{}},
-			TiedSourceUnits:         configcheck.UnitList{Count: 0, Units: []policy.LogicalPath{}},
+			AmbiguousSourceUnits:    configcheck.UnitList{Count: 0, Units: []policy.LogicalPath{}},
 		},
 	}
 	summary, err := domainanalysis.NewResultSummary(domainanalysis.ResultCounts{Units: 2, Edges: 1}, false)
@@ -88,7 +88,7 @@ func TestRenderConfigCheckReportUsesSortedSafeJSON(t *testing.T) {
 		`"inferred":[]`,
 		`"undeclared":[]`,
 		`"unclassifiedTargetUnits":{"count":0,"units":[]}`,
-		`"tiedSourceUnits":{"count":0,"units":[]}`,
+		`"ambiguousSourceUnits":{"count":0,"units":[]}`,
 	} {
 		if !strings.Contains(output.String(), emptyArray) {
 			t.Fatalf("report JSON lost %s: %s", emptyArray, output.String())

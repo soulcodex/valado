@@ -129,10 +129,9 @@ func writeExplanation(writer io.Writer, explanation check.Explanation) error {
 		}
 		if err := writef(
 			writer,
-			"  rule: %s component=%s priority=%d kind=%s allowed-targets=%s allowed-kinds=%s\n",
+			"  rule: %s component=%s kind=%s allowed-targets=%s allowed-kinds=%s\n",
 			rule.ID(),
 			rule.Component(),
-			rule.Priority(),
 			rule.Kind(),
 			formatStrings(rule.AllowedTargets()),
 			formatStrings(renderedKinds),

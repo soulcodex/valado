@@ -38,6 +38,20 @@ func TestFindingIDKnownAnswer(t *testing.T) {
 	}
 }
 
+func TestFindingIDKnownAnswerWithRulePolicy(t *testing.T) {
+	plan := mustPlan(t,
+		[]policy.Component{mustPathComponent(t, "application", "internal/**")},
+		[]policy.Rule{mustRule(t, "application-deps", "application", policy.RuleKindStandard, nil, nil)},
+		nil,
+	)
+	input := baseFindingInput(t)
+	input.PolicyHash = plan.Hash()
+	const want = "f1_1e76bc79f38ff6ee2767b308886e1df7133c8504960703132faae1d6277cb1df"
+	if got := mustFinding(t, input).ID().String(); got != want {
+		t.Fatalf("finding ID = %s, want %s", got, want)
+	}
+}
+
 func TestFindingIDChangesForFingerprintFields(t *testing.T) {
 	base := mustFinding(t, baseFindingInput(t)).ID()
 

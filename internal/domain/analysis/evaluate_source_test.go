@@ -22,46 +22,45 @@ func TestEvaluatorSelectsDeterministicSourceRule(t *testing.T) {
 	}
 
 	unclassified := evaluator.SelectSource(mustLogicalPath(t, "internal/other/service"))
-	if _, ok := unclassified.Rule(); ok || unclassified.Tied() {
+	if _, ok := unclassified.Rule(); ok || unclassified.Ambiguous() {
 		t.Fatal("unmatched unit selected a rule")
 	}
 }
 
-func TestEvaluatorReportsCrossComponentPriorityTie(t *testing.T) {
+func TestEvaluatorReportsCrossComponentAmbiguity(t *testing.T) {
 	plan := mustPlan(t,
 		[]policy.Component{
 			mustPathComponent(t, "app", "internal/**"),
 			mustPathComponent(t, "infra", "internal/app/**"),
 		},
 		[]policy.Rule{
-			mustRule(t, "app-deps", "app", 10, policy.RuleKindStandard, nil, nil),
-			mustRule(t, "infra-deps", "infra", 10, policy.RuleKindStandard, nil, nil),
+			mustRule(t, "app-deps", "app", policy.RuleKindStandard, nil, nil),
+			mustRule(t, "infra-deps", "infra", policy.RuleKindStandard, nil, nil),
 		},
 		nil,
 	)
 	decision := analysis.NewEvaluator(plan, evaluatorNow).SelectSource(mustLogicalPath(t, "internal/app/service"))
-	if !decision.Tied() {
-		t.Fatal("cross-component top-priority tie was not reported")
+	if !decision.Ambiguous() {
+		t.Fatal("cross-component ambiguity was not reported")
 	}
 	if _, ok := decision.Rule(); ok {
-		t.Fatal("tied source selection returned a rule")
+		t.Fatal("ambiguous source selection returned a rule")
 	}
 }
 
-func TestEvaluatorRootOverlapUsesNormalPriorityAndTie(t *testing.T) {
+func TestEvaluatorRootOverlapSelectsSingleRuleAndReportsAmbiguity(t *testing.T) {
 	root := policy.NewRootLogicalPath()
 	components := []policy.Component{
 		mustPathComponent(t, "all", "**"),
 		mustPathComponent(t, "root", "."),
 	}
-	prioritized := mustPlan(t, components,
+	single := mustPlan(t, components,
 		[]policy.Rule{
-			mustRule(t, "all-deps", "all", 10, policy.RuleKindStandard, nil, nil),
-			mustRule(t, "root-deps", "root", 20, policy.RuleKindStandard, nil, nil),
+			mustRule(t, "root-deps", "root", policy.RuleKindStandard, nil, nil),
 		},
 		nil,
 	)
-	evaluator := analysis.NewEvaluator(prioritized, evaluatorNow)
+	evaluator := analysis.NewEvaluator(single, evaluatorNow)
 	decision := evaluator.SelectSource(root)
 	rule, ok := decision.Rule()
 	if !ok || rule.ID().String() != "root-deps" {
@@ -72,15 +71,15 @@ func TestEvaluatorRootOverlapUsesNormalPriorityAndTie(t *testing.T) {
 		t.Fatalf("root source components = %v, want [all root]", sources)
 	}
 
-	tied := mustPlan(t, components,
+	ambiguous := mustPlan(t, components,
 		[]policy.Rule{
-			mustRule(t, "all-deps", "all", 10, policy.RuleKindStandard, nil, nil),
-			mustRule(t, "root-deps", "root", 10, policy.RuleKindStandard, nil, nil),
+			mustRule(t, "all-deps", "all", policy.RuleKindStandard, nil, nil),
+			mustRule(t, "root-deps", "root", policy.RuleKindStandard, nil, nil),
 		},
 		nil,
 	)
-	if decision := analysis.NewEvaluator(tied, evaluatorNow).SelectSource(root); !decision.Tied() {
-		t.Fatal("root overlap tie was not reported")
+	if decision := analysis.NewEvaluator(ambiguous, evaluatorNow).SelectSource(root); !decision.Ambiguous() {
+		t.Fatal("root overlap ambiguity was not reported")
 	}
 }
 
@@ -92,8 +91,7 @@ func TestEvaluatorRootOverlapInventsNoContext(t *testing.T) {
 			mustPathComponent(t, "all", "**"),
 		},
 		[]policy.Rule{
-			mustRule(t, "root-deps", "root", 10, policy.RuleKindStandard, nil, nil),
-			mustRule(t, "all-deps", "all", 0, policy.RuleKindStandard, nil, nil),
+			mustRule(t, "root-deps", "root", policy.RuleKindStandard, nil, nil),
 		},
 		nil,
 	)
@@ -112,7 +110,7 @@ func TestEvaluatorCapturesWinningSourceContext(t *testing.T) {
 			mustPathComponent(t, "app", "internal/**", "internal/{context}/app/**"),
 		},
 		[]policy.Rule{
-			mustRule(t, "app-deps", "app", 0, policy.RuleKindStandard, nil, nil),
+			mustRule(t, "app-deps", "app", policy.RuleKindStandard, nil, nil),
 		},
 		nil,
 	)
@@ -131,7 +129,7 @@ func TestEvaluatorUsesFirstCanonicalContextSelector(t *testing.T) {
 			mustPathComponent(t, "app", "**/{context}/service", "internal/{context}/app/**"),
 		},
 		[]policy.Rule{
-			mustRule(t, "app-deps", "app", 0, policy.RuleKindStandard, nil, nil),
+			mustRule(t, "app-deps", "app", policy.RuleKindStandard, nil, nil),
 		},
 		nil,
 	)
@@ -151,8 +149,7 @@ func TestEvaluatorContextRequiresWinningSourceComponent(t *testing.T) {
 			mustPathComponent(t, "unscoped", "internal/**"),
 		},
 		[]policy.Rule{
-			mustRule(t, "contextual-deps", "contextual", 10, policy.RuleKindStandard, nil, nil),
-			mustRule(t, "unscoped-deps", "unscoped", 20, policy.RuleKindStandard, nil, nil),
+			mustRule(t, "unscoped-deps", "unscoped", policy.RuleKindStandard, nil, nil),
 		},
 		nil,
 	)
@@ -168,26 +165,26 @@ func TestEvaluatorContextRequiresWinningSourceComponent(t *testing.T) {
 	}
 }
 
-func TestEvaluatorTieSuppliesNoContext(t *testing.T) {
+func TestEvaluatorAmbiguitySuppliesNoContext(t *testing.T) {
 	plan := mustPlan(t,
 		[]policy.Component{
 			mustPathComponent(t, "alpha", "internal/{context}/**"),
 			mustPathComponent(t, "beta", "internal/**"),
 		},
 		[]policy.Rule{
-			mustRule(t, "alpha-deps", "alpha", 10, policy.RuleKindStandard, nil, nil),
-			mustRule(t, "beta-deps", "beta", 10, policy.RuleKindStandard, nil, nil),
+			mustRule(t, "alpha-deps", "alpha", policy.RuleKindStandard, nil, nil),
+			mustRule(t, "beta-deps", "beta", policy.RuleKindStandard, nil, nil),
 		},
 		nil,
 	)
 	decision := analysis.NewEvaluator(plan, evaluatorNow).SelectSource(
 		mustLogicalPath(t, "internal/billing/app"),
 	)
-	if !decision.Tied() {
-		t.Fatal("tie was not reported")
+	if !decision.Ambiguous() {
+		t.Fatal("ambiguity was not reported")
 	}
 	if context, ok := decision.Context(); ok {
-		t.Fatalf("tied source supplied context %q", context)
+		t.Fatalf("ambiguous source supplied context %q", context)
 	}
 }
 
@@ -199,8 +196,8 @@ func TestEvaluatorMatchesComponentsDeterministically(t *testing.T) {
 			mustExactComponent(t, "library", "example.com/library"),
 		},
 		[]policy.Rule{
-			mustRule(t, "a-deps", "a-app", 0, policy.RuleKindStandard, nil, nil),
-			mustRule(t, "z-deps", "z-app", 0, policy.RuleKindStandard, nil, nil),
+			mustRule(t, "a-deps", "a-app", policy.RuleKindStandard, nil, nil),
+			mustRule(t, "z-deps", "z-app", policy.RuleKindStandard, nil, nil),
 		},
 		nil,
 	)
@@ -228,21 +225,29 @@ func TestEvaluatorMatchesComponentsDeterministically(t *testing.T) {
 	}
 }
 
-func TestEvaluatorHigherPriorityBeatsTie(t *testing.T) {
-	plan := mustPlan(t,
-		[]policy.Component{
-			mustPathComponent(t, "app", "internal/**"),
-			mustPathComponent(t, "infra", "internal/app/**"),
-		},
-		[]policy.Rule{
-			mustRule(t, "app-deps", "app", 10, policy.RuleKindStandard, nil, nil),
-			mustRule(t, "infra-deps", "infra", 30, policy.RuleKindStandard, nil, nil),
-		},
-		nil,
-	)
-	decision := analysis.NewEvaluator(plan, evaluatorNow).SelectSource(mustLogicalPath(t, "internal/app/service"))
-	rule, ok := decision.Rule()
-	if !ok || rule.ID().String() != "infra-deps" {
-		t.Fatalf("source rule = %v, %v, want infra-deps", rule.ID(), ok)
+func TestEvaluatorAmbiguityDoesNotDependOnDeclarationOrder(t *testing.T) {
+	components := []policy.Component{
+		mustPathComponent(t, "alpha", "internal/app/**"),
+		mustPathComponent(t, "beta", "internal/**"),
+	}
+	rules := []policy.Rule{
+		mustRule(t, "alpha-deps", "alpha", policy.RuleKindStandard, nil, nil),
+		mustRule(t, "beta-deps", "beta", policy.RuleKindStandard, nil, nil),
+	}
+	unit := mustLogicalPath(t, "internal/app/service")
+	for name, plan := range map[string]policy.PolicyPlan{
+		"original": mustPlan(t, components, rules, nil),
+		"reversed": mustPlan(t,
+			[]policy.Component{components[1], components[0]},
+			[]policy.Rule{rules[1], rules[0]},
+			nil),
+	} {
+		decision := analysis.NewEvaluator(plan, evaluatorNow).SelectSource(unit)
+		if !decision.Ambiguous() {
+			t.Fatalf("%s: ambiguity was not reported", name)
+		}
+		if _, ok := decision.Rule(); ok {
+			t.Fatalf("%s: ambiguous selection returned a rule", name)
+		}
 	}
 }

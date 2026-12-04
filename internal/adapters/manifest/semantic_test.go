@@ -32,8 +32,8 @@ limits: {max_findings: 10}
 `,
 		},
 		{
-			name: "top priority tie",
-			code: "priority-tie",
+			name: "duplicate source rule",
+			code: "ambiguous-source-rule",
 			values: `apiVersion: valado.soulcodex.link/v1alpha1
 components:
   application: {paths: [internal/app/**]}
@@ -45,6 +45,20 @@ rules:
   - id: second-rule
     from: application
     allow: {components: [domain]}
+limits: {max_findings: 10}
+`,
+		},
+		{
+			name: "legacy priority key",
+			code: "unknown-key",
+			values: `apiVersion: valado.soulcodex.link/v1alpha1
+components:
+  application: {paths: [internal/app/**]}
+rules:
+  - id: application-deps
+    from: application
+    priority: 0
+    allow: {}
 limits: {max_findings: 10}
 `,
 		},

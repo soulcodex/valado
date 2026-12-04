@@ -75,7 +75,8 @@ directory.
 The Go adapter represents a package at the selected repository root as the logical unit and project
 target `.`; a module root below it keeps its ordinary relative path. Root matching follows normal
 selector semantics: `**` includes its zero segments, `*` and captures require a segment, and a `.`
-component overlaps a `**` component through ordinary priority, tie, and additive target handling.
+component overlaps a `**` component. An overlapping source unit with more than one applicable rule
+is ambiguous, while target matching stays additive.
 The root source and target flow through the existing typed records, framing, digest, evaluation, and
 outputs. Root files keep ordinary logical locations such as `root.go`; the adapter and application
 location constructors reject `.` as a file location or config provenance.
@@ -126,9 +127,10 @@ published bytes identical. The schema rejects unknown keys and expresses the pub
 and repository-dependent rules belong to semantic compilation.
 
 The semantic compiler validates selectors, identities, references, duplicate exact imports,
-priority ties, contexts, capability shadowing, exception expiry, and limits through the domain
-constructors and `NewPolicyPlan`. `limits.max_findings` is required and positive. An exception is
-evaluated at an explicit instant and is invalid from 00:00:00Z on the day after `expires_on`.
+duplicate source rules, contexts, capability shadowing, exception expiry, and limits through the
+domain constructors and `NewPolicyPlan`. `limits.max_findings` is required and positive. An
+exception is evaluated at an explicit instant and is invalid from 00:00:00Z on the day after
+`expires_on`.
 Diagnostics carry only the repository-relative config provenance and logical one-based line and
 column; they never expose a host path or raw YAML or JSON-Schema error text.
 
@@ -184,7 +186,7 @@ and results carrying analysis diagnostics omit it. The report contains only appl
 
 - `components` lists every declared component in name order with `paths` or `imports.exact` kind,
   distinct matching source and project-target unit counts, distinct matching exact-import identity
-  count, and the component's unique top-priority source rule when one exists;
+  count, and the component's source rule when one exists;
 - `overlaps` lists the distinct source units that match more than one path component;
 - `contexts` carries `inferred` or `declared` mode, observed values, declarations, dormant
   declarations, and undeclared observations. Each context array is paired with an exact count field
@@ -193,7 +195,7 @@ and results carrying analysis diagnostics omit it. The report contains only appl
   `inferred` equal to `observed`, including their counts, and emits no declaration lists; declared
   mode compares observed values to lower-kebab declarations exactly, including case;
 - `coverage` carries distinct unclassified source units, distinct unclassified project target units,
-  and distinct cross-component source priority ties.
+  and distinct source units with more than one applicable source rule.
 
 Every report context list, report unit list, and retained finding list is bounded by
 `limits.max_findings`, keeping a deterministic sorted subset while counts remain exact.
@@ -201,8 +203,8 @@ Every report context list, report unit list, and retained finding list is bounde
 report is also present when capability or applicability checks make the result `invalid-policy`. It
 never exposes an accepted source-to-dependency pairing, dependency-identity list, edge-to-location
 pairing, raw adapter text, or absolute path, and it does not imply that source conforms to ordinary
-dependency policy. Unclassified source or target units, priority ties, undeclared contexts, and
-capability mismatches are fixed safe `invalid-policy` findings.
+dependency policy. Unclassified source or target units, ambiguous source rules, undeclared contexts,
+and capability mismatches are fixed safe `invalid-policy` findings.
 
 A baseline finding carries only its safe `state`, lower-kebab `code`, fixed safe `message`, and
 optional logical `location` with a positive line and a column only when known. It deliberately has
@@ -282,16 +284,16 @@ findings with stable `f1_` IDs and only applicable safe subject fields (`source`
 exported package-level functions; package identity, target membership, and member-existence
 mismatches are `invalid-policy`, and unresolved source or type evidence stays `incomplete`. Context
 observation uses the winning source component and its first canonical matching selector carrying
-`{context}`; a tied or absent source selection emits no context. An observed context value is a safe
-single logical-path segment that preserves its observed case and value. In declared mode, each
-distinct observed value absent from the lower-kebab declarations produces one `undeclared-context`
-violation with only a context subject and the fixed message `the observed context is not declared`;
-inference mode never fails for an undeclared context. A declared value missing from observed
-evidence is dormant and valid. A target or manifest failure before compilation has no policy hash or
-finding ID. An adapter-description failure also has no finding ID because no adapter identity is
-available, so it is rendered as the same safe baseline incomplete result. Baseline findings carry
-only fixed safe state, code, message, and logical location. A pass has no findings and no accepted
-edge trace.
+`{context}`; an ambiguous or absent source selection emits no context. An observed context value is
+a safe single logical-path segment that preserves its observed case and value. In declared mode,
+each distinct observed value absent from the lower-kebab declarations produces one
+`undeclared-context` violation with only a context subject and the fixed message
+`the observed context is not declared`; inference mode never fails for an undeclared context. A
+declared value missing from observed evidence is dormant and valid. A target or manifest failure
+before compilation has no policy hash or finding ID. An adapter-description failure also has no
+finding ID because no adapter identity is available, so it is rendered as the same safe baseline
+incomplete result. Baseline findings carry only fixed safe state, code, message, and logical
+location. A pass has no findings and no accepted edge trace.
 
 ## Explain result contract
 
@@ -318,8 +320,8 @@ from the same evaluator decision:
 
 - `source` carries the source unit and matching declared components, plus observed context `value`,
   `mode` (`inferred` or `declared`), and exact `declared` membership when applicable;
-- `rule` carries the selected rule ID, source component, priority, kind, allowed target
-  descriptions, and allowed kinds;
+- `rule` carries the selected rule ID, source component, kind, allowed target descriptions, and
+  allowed kinds;
 - `target` carries the project target unit when present, dependency kind, and matching component
   names;
 - `decision` carries the evaluator verdict (`allowed`, `denied`, or `unclassified-target`) and the

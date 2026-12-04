@@ -74,7 +74,7 @@ type contextReportDTO struct {
 type coverageReportDTO struct {
 	UnclassifiedSourceUnits unitListDTO `json:"unclassifiedSourceUnits"`
 	UnclassifiedTargetUnits unitListDTO `json:"unclassifiedTargetUnits"`
-	TiedSourceUnits         unitListDTO `json:"tiedSourceUnits"`
+	AmbiguousSourceUnits    unitListDTO `json:"ambiguousSourceUnits"`
 }
 
 type unitListDTO struct {
@@ -196,7 +196,7 @@ func reportFor(report configcheck.Report) *reportDTO {
 		Coverage: coverageReportDTO{
 			UnclassifiedSourceUnits: unitList(report.Coverage.UnclassifiedSourceUnits),
 			UnclassifiedTargetUnits: unitList(report.Coverage.UnclassifiedTargetUnits),
-			TiedSourceUnits:         unitList(report.Coverage.TiedSourceUnits),
+			AmbiguousSourceUnits:    unitList(report.Coverage.AmbiguousSourceUnits),
 		},
 	}
 	for _, component := range report.Components {

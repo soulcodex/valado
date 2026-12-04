@@ -68,13 +68,12 @@ type SourceDecision struct {
 	context    policy.ContextValue
 	matched    bool
 	hasContext bool
-	tied       bool
+	ambiguous  bool
 }
 
-// Rule returns the selected rule when exactly one highest-priority rule
-// matched.
+// Rule returns the selected rule when exactly one rule matched.
 func (d SourceDecision) Rule() (policy.Rule, bool) {
-	if !d.matched || d.tied {
+	if !d.matched || d.ambiguous {
 		return policy.Rule{}, false
 	}
 	return d.rule, true
@@ -83,11 +82,11 @@ func (d SourceDecision) Rule() (policy.Rule, bool) {
 // Context returns the value captured by {context} in the winning source
 // component, if any.
 func (d SourceDecision) Context() (policy.ContextValue, bool) {
-	if !d.matched || d.tied || !d.hasContext {
+	if !d.matched || d.ambiguous || !d.hasContext {
 		return policy.ContextValue{}, false
 	}
 	return d.context, true
 }
 
-// Tied reports that more than one component supplied a top-priority rule.
-func (d SourceDecision) Tied() bool { return d.tied }
+// Ambiguous reports that more than one source rule is applicable to the unit.
+func (d SourceDecision) Ambiguous() bool { return d.ambiguous }

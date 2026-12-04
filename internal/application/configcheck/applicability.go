@@ -37,7 +37,7 @@ func assessApplicability(
 		Coverage: CoverageReport{
 			UnclassifiedSourceUnits: UnitList{Units: []policy.LogicalPath{}},
 			UnclassifiedTargetUnits: UnitList{Units: []policy.LogicalPath{}},
-			TiedSourceUnits:         UnitList{Units: []policy.LogicalPath{}},
+			AmbiguousSourceUnits:    UnitList{Units: []policy.LogicalPath{}},
 		},
 	}
 
@@ -47,7 +47,7 @@ func assessApplicability(
 	observedContexts := make(map[string]policy.ContextValue)
 	overlaps := make([]OverlapUnit, 0)
 	unclassifiedSources := make([]policy.LogicalPath, 0)
-	tiedSources := make([]policy.LogicalPath, 0)
+	ambiguousSources := make([]policy.LogicalPath, 0)
 	unclassifiedTargets := make([]policy.LogicalPath, 0)
 
 	for _, unit := range units {
@@ -59,8 +59,8 @@ func assessApplicability(
 			overlaps = append(overlaps, OverlapUnit{Unit: unit, Components: matched})
 		}
 		decision := evaluator.SelectSource(unit)
-		if decision.Tied() {
-			tiedSources = append(tiedSources, unit)
+		if decision.Ambiguous() {
+			ambiguousSources = append(ambiguousSources, unit)
 			continue
 		}
 		if _, ok := decision.Rule(); !ok {
@@ -110,7 +110,7 @@ func assessApplicability(
 		overlapTruncated    bool
 		sourceTruncated     bool
 		targetTruncated     bool
-		tiedTruncated       bool
+		ambiguousTruncated  bool
 		inferredTruncated   bool
 		declaredTruncated   bool
 		observedTruncated   bool
@@ -121,7 +121,7 @@ func assessApplicability(
 	report.Overlaps.Count = len(overlaps)
 	report.Coverage.UnclassifiedSourceUnits, sourceTruncated = boundUnits(unclassifiedSources, limit)
 	report.Coverage.UnclassifiedTargetUnits, targetTruncated = boundUnits(unclassifiedTargets, limit)
-	report.Coverage.TiedSourceUnits, tiedTruncated = boundUnits(tiedSources, limit)
+	report.Coverage.AmbiguousSourceUnits, ambiguousTruncated = boundUnits(ambiguousSources, limit)
 
 	observed := sortedContextValues(observedContexts)
 	report.Contexts.ObservedCount, report.Contexts.Observed, observedTruncated =
@@ -160,8 +160,8 @@ func assessApplicability(
 			return applicability{}, err
 		}
 	}
-	for range tiedSources {
-		if err := emitIssue(codePriorityTie, messagePriorityTie); err != nil {
+	for range ambiguousSources {
+		if err := emitIssue(codeAmbiguousSourceRule, messageAmbiguousSourceRule); err != nil {
 			return applicability{}, err
 		}
 	}
@@ -174,7 +174,7 @@ func assessApplicability(
 	return applicability{
 		report:     report,
 		issueCount: issueCount,
-		truncated: overlapTruncated || sourceTruncated || targetTruncated || tiedTruncated ||
+		truncated: overlapTruncated || sourceTruncated || targetTruncated || ambiguousTruncated ||
 			inferredTruncated || declaredTruncated || observedTruncated ||
 			dormantTruncated || undeclaredTruncated,
 	}, nil

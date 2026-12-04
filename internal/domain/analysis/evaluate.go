@@ -3,7 +3,7 @@ package analysis
 import "github.com/soulcodex/valado/internal/domain/policy"
 
 // Evaluate classifies one verified direct dependency edge against the selected
-// rule. Callers must not evaluate edges for tied or unclassified units.
+// rule. Callers must not evaluate edges for ambiguous or unclassified units.
 func (e *Evaluator) Evaluate(source SourceDecision, edge DependencyEdge) EdgeVerdict {
 	return e.EvaluateWithCapability(source, edge, nil)
 }

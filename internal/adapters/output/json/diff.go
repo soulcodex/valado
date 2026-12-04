@@ -60,9 +60,8 @@ type diffImportFragmentDTO struct {
 }
 
 type diffRuleFragmentDTO struct {
-	From     string `json:"from"`
-	Priority int    `json:"priority"`
-	Kind     string `json:"kind"`
+	From string `json:"from"`
+	Kind string `json:"kind"`
 }
 
 type diffAllowEntryFragmentDTO struct {
@@ -198,9 +197,8 @@ func diffFragment(fragment *policydiff.Fragment) *diffFragmentDTO {
 	}
 	if fragment.Rule != nil {
 		dto.Rule = &diffRuleFragmentDTO{
-			From:     fragment.Rule.From,
-			Priority: fragment.Rule.Priority,
-			Kind:     fragment.Rule.Kind,
+			From: fragment.Rule.From,
+			Kind: fragment.Rule.Kind,
 		}
 	}
 	if fragment.AllowEntry != nil {

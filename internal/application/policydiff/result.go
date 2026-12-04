@@ -61,9 +61,8 @@ type ImportFragment struct {
 }
 
 type RuleFragment struct {
-	From     string
-	Priority int
-	Kind     string
+	From string
+	Kind string
 }
 
 type AllowEntryFragment struct {

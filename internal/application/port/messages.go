@@ -92,8 +92,8 @@ func FailureMessage(failure Failure) string {
 		return "a capability is broadly allowed by its rule"
 	case "wildcard-rule-kind":
 		return "the wildcard target is not allowed for this rule kind"
-	case "priority-tie":
-		return "a component has a tied top-priority rule"
+	case "ambiguous-source-rule":
+		return "a component has more than one rule"
 	case "invalid-exception":
 		return "an exception declaration is invalid"
 	case "exception-expired":

@@ -22,11 +22,10 @@ type importDocument struct {
 }
 
 type ruleDocument struct {
-	ID       string        `yaml:"id"`
-	From     string        `yaml:"from"`
-	Priority int           `yaml:"priority"`
-	Kind     string        `yaml:"kind"`
-	Allow    allowDocument `yaml:"allow"`
+	ID    string        `yaml:"id"`
+	From  string        `yaml:"from"`
+	Kind  string        `yaml:"kind"`
+	Allow allowDocument `yaml:"allow"`
 }
 
 type allowDocument struct {

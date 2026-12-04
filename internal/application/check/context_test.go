@@ -223,13 +223,13 @@ func TestCheckContextViolationDoesNotOverrideInvalidPolicy(t *testing.T) {
 	}
 	counts := result.Summary().Counts()
 	if counts.InvalidPolicy != 1 || counts.Violations != 1 {
-		t.Fatalf("counts = %+v, want one tied unit and one undeclared context", counts)
+		t.Fatalf("counts = %+v, want one ambiguous unit and one undeclared context", counts)
 	}
 	codes := make(map[string]struct{})
 	for _, finding := range result.Findings() {
 		codes[finding.Code().String()] = struct{}{}
 	}
-	for _, want := range []string{"priority-tie", "undeclared-context"} {
+	for _, want := range []string{"ambiguous-source-rule", "undeclared-context"} {
 		if _, ok := codes[want]; !ok {
 			t.Fatalf("codes = %v, missing %q", codes, want)
 		}
