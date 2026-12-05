@@ -1,11 +1,12 @@
 # Valado architecture
 
-Valado has a language-independent policy core and adapter contract. It compiles a declared
-dependency policy into a plan and reports one of four policy states: `pass`, `violation`,
-`incomplete`, or `invalid-policy`. The v1 release ships one analysis adapter for Go, which analyzes
-direct Go dependencies in the selected local build context without network resolution. Product
-behavior is defined by the tested public contracts. This document records the boundaries every
-change must preserve.
+Valado checks developer-declared architectural boundaries through declarative fitness checks. Its
+language-independent policy core compiles the components and rules in `valado.yaml` into a plan and
+reports `pass`, `violation`, `incomplete`, or `invalid-policy`. Native Go analysis runs in process
+and observes direct imports in the selected local build context without network resolution. It does
+not infer architecture or compute transitive dependency closure. Language support follows each
+verified adapter contract, not the policy schema alone. Product behavior is defined by the tested
+public contracts. This document records the boundaries every change must preserve.
 
 ## Documentation and implementation boundary
 

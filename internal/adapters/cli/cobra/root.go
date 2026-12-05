@@ -5,13 +5,14 @@ import "github.com/spf13/cobra"
 func (c *Command) rootCommand() *cobra.Command {
 	root := &cobra.Command{
 		Use:     "valado",
-		Short:   "Advisory dependency-boundary CLI",
+		Short:   "Advisory architectural fitness CLI",
 		Version: c.version.Display(),
-		Long: "Valado has a language-independent policy core and adapter contract. " +
-			"It compiles a declared dependency policy into an analysis plan and checks direct " +
-			"dependencies against it. This release ships one analysis adapter, the Go adapter, " +
-			"which analyzes direct imports in the selected local Go build context without network " +
-			"resolution.\n\n" +
+		Long: "Valado checks developer-declared architectural boundaries through declarative " +
+			"fitness functions. A Go-owned, language-independent policy core compiles the declared " +
+			"dependency policy into an analysis plan and checks components against their allowed " +
+			"direct dependencies. This release ships one analysis adapter, the Go adapter, which " +
+			"performs native in-process analysis of direct imports in the selected local Go build " +
+			"context without network resolution.\n\n" +
 			"Valado reports results. It does not enforce policy or modify source.",
 		SilenceErrors:     true,
 		SilenceUsage:      true,

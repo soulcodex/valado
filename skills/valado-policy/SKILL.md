@@ -5,10 +5,10 @@ description: Create, review, validate, and explain Valado dependency-boundary po
 
 # Valado policy
 
-Valado is an advisory dependency-boundary CLI. Its policy model is language-independent: components
-describe architectural units and rules describe allowed direct dependencies. A source-language
-adapter supplies the analyzed units, dependency kinds, and capability evidence. Valado reports
-results and does not enforce policy or edit source.
+Valado checks developer-declared architectural boundaries through declarative fitness functions. Its
+policy model is language-independent: components describe architectural units and rules describe
+allowed direct dependencies. A source-language adapter supplies the analyzed units, dependency
+kinds, and capability evidence. Valado reports results and does not enforce policy or edit source.
 
 ## Before writing policy
 

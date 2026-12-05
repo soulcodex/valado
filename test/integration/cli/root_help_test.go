@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-func TestRootHelpStatesLanguageIndependentCoreAndShippedGoAdapter(t *testing.T) {
+func TestRootHelpStatesArchitecturalFitnessAndShippedGoAdapter(t *testing.T) {
 	status, stdout, stderr := run(t, "--help")
 	if status != 0 {
 		t.Fatalf("status = %d, stderr = %q", status, stderr)
@@ -15,7 +15,10 @@ func TestRootHelpStatesLanguageIndependentCoreAndShippedGoAdapter(t *testing.T) 
 	}
 	help := strings.ToLower(stdout)
 	for _, want := range []string{
-		"language-independent policy core",
+		"developer-declared architectural boundaries",
+		"declarative fitness functions",
+		"go-owned, language-independent policy core",
+		"native in-process analysis of direct imports",
 		"ships one analysis adapter",
 		"the go adapter",
 	} {

@@ -29,12 +29,13 @@
 </p>
 <!-- markdownlint-enable MD033 -->
 
-Valado is an advisory dependency-boundary CLI. A language-independent policy
-core evaluates a declared policy for components and their allowed dependencies.
-Language-specific adapters translate source into the dependency facts that core
-checks. The repository includes a Go adapter, which analyzes direct imports in
-the selected local Go build context without network resolution. It does not
-analyze transitive dependencies.
+Valado checks developer-declared architectural boundaries through declarative
+fitness functions. A Go-owned, language-independent policy core evaluates
+components and their allowed direct dependencies. Language-specific adapters
+translate source into the dependency facts that core checks. This release ships
+one adapter, which performs native in-process Go analysis of direct imports in
+the selected local build context without network resolution. It does not analyze
+transitive dependencies.
 
 A run reports `pass`, `violation`, `incomplete`, or `invalid-policy`. Valado
 does not enforce policy or modify source. A required CI check or repository
