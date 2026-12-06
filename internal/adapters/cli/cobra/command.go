@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/soulcodex/valado/internal/application/changeguard"
 	checkapp "github.com/soulcodex/valado/internal/application/check"
 	"github.com/soulcodex/valado/internal/application/configcheck"
 	"github.com/soulcodex/valado/internal/application/explain"
@@ -50,6 +51,10 @@ type ExplainRenderer interface {
 	RenderExplain(io.Writer, explain.Result) error
 }
 
+type GuardRenderer interface {
+	RenderGuard(io.Writer, changeguard.Result) error
+}
+
 // Command adapts application use cases and rendering to the CLI.
 type Command struct {
 	configCheck *configcheck.ConfigCheck
@@ -57,6 +62,7 @@ type Command struct {
 	policyDiff  *policydiff.Diff
 	explain     *explain.Explain
 	initializer *initapp.Init
+	guard       *changeguard.Guard
 	configText  ConfigCheckRenderer
 	configJSON  ConfigCheckRenderer
 	checkText   CheckRenderer
@@ -65,6 +71,8 @@ type Command struct {
 	diffJSON    PolicyDiffRenderer
 	explainText ExplainRenderer
 	explainJSON ExplainRenderer
+	guardText   GuardRenderer
+	guardJSON   GuardRenderer
 	version     buildversion.Version
 	exitCode    int
 }
@@ -77,10 +85,12 @@ func New(
 	policyDiffer *policydiff.Diff,
 	findingExplainer *explain.Explain,
 	policyInitializer *initapp.Init,
+	guard *changeguard.Guard,
 	configText, configJSON ConfigCheckRenderer,
 	checkText, checkJSON CheckRenderer,
 	diffText, diffJSON PolicyDiffRenderer,
 	explainText, explainJSON ExplainRenderer,
+	guardText, guardJSON GuardRenderer,
 	version buildversion.Version,
 ) *Command {
 	return &Command{
@@ -89,6 +99,7 @@ func New(
 		policyDiff:  policyDiffer,
 		explain:     findingExplainer,
 		initializer: policyInitializer,
+		guard:       guard,
 		configText:  configText,
 		configJSON:  configJSON,
 		checkText:   checkText,
@@ -97,6 +108,8 @@ func New(
 		diffJSON:    diffJSON,
 		explainText: explainText,
 		explainJSON: explainJSON,
+		guardText:   guardText,
+		guardJSON:   guardJSON,
 		version:     version,
 	}
 }

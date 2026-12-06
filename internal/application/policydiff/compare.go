@@ -6,6 +6,12 @@ import (
 	"github.com/soulcodex/valado/internal/domain/policy"
 )
 
+// ComparePlans returns the deterministic semantic changes between two compiled
+// policies. It performs no source or applicability work.
+func ComparePlans(base, candidate policy.PolicyPlan) []Change {
+	return comparePlans(base, candidate)
+}
+
 func comparePlans(base, candidate policy.PolicyPlan) []Change {
 	baseSemantic := base.Semantic()
 	candidateSemantic := candidate.Semantic()

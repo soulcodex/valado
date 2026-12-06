@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/soulcodex/valado/internal/application/changeguard"
 	"github.com/soulcodex/valado/internal/application/explain"
 	initapp "github.com/soulcodex/valado/internal/application/init"
 	"github.com/soulcodex/valado/internal/application/policydiff"
@@ -166,6 +167,88 @@ func (c *Command) runPolicyDiff(command *cobra.Command, args []string) error {
 		return fmt.Errorf("%w: render policy diff result", errOutput)
 	}
 	if result.State().IsNonPass() {
+		c.exitCode = exitNonPass
+	}
+	return nil
+}
+
+func (c *Command) runGuard(command *cobra.Command, args []string) error {
+	format, err := command.Flags().GetString("format")
+	if err != nil || (format != "text" && format != "json") {
+		return errInvalidInvocation
+	}
+	base, err := command.Flags().GetString("base")
+	if err != nil {
+		return errInvalidInvocation
+	}
+	candidate, err := command.Flags().GetString("candidate")
+	if err != nil {
+		return errInvalidInvocation
+	}
+	staged, err := command.Flags().GetBool("staged")
+	if err != nil {
+		return errInvalidInvocation
+	}
+	configFile, err := command.Flags().GetString("config")
+	if err != nil {
+		return errInvalidInvocation
+	}
+	goVersion, err := command.Flags().GetString("go-version")
+	if err != nil {
+		return errInvalidInvocation
+	}
+	goos, err := command.Flags().GetString("goos")
+	if err != nil {
+		return errInvalidInvocation
+	}
+	goarch, err := command.Flags().GetString("goarch")
+	if err != nil {
+		return errInvalidInvocation
+	}
+	rawCGO, err := command.Flags().GetString("cgo")
+	if err != nil || (rawCGO != "0" && rawCGO != "1") {
+		return errInvalidInvocation
+	}
+	controls, err := command.Flags().GetStringArray("control")
+	if err != nil {
+		return errInvalidInvocation
+	}
+	input := changeguard.RequestInput{
+		Base:      base,
+		Candidate: candidate,
+		Staged:    staged,
+		Config:    configFile,
+		Controls:  controls,
+		Expected: changeguard.ExpectedContext{
+			GoVersion: goVersion,
+			GOOS:      goos,
+			GOARCH:    goarch,
+			CGO:       rawCGO == "1",
+		},
+	}
+	if len(args) == 1 {
+		input.Root = args[0]
+	}
+	request, err := changeguard.NewRequest(input)
+	if err != nil {
+		return errInvalidInvocation
+	}
+	renderer := c.guardText
+	if format == "json" {
+		renderer = c.guardJSON
+	}
+	result, err := c.guard.Guard(command.Context(), request)
+	if err != nil {
+		if errors.Is(err, port.ErrInvalidInvocation) ||
+			errors.Is(err, changeguard.ErrInvalidInvocation) {
+			return errInvalidInvocation
+		}
+		return fmt.Errorf("%w: guard change", errExecution)
+	}
+	if err := renderer.RenderGuard(command.OutOrStdout(), result); err != nil {
+		return fmt.Errorf("%w: render guard result", errOutput)
+	}
+	if !result.TechnicalReady() {
 		c.exitCode = exitNonPass
 	}
 	return nil

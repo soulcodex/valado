@@ -46,7 +46,13 @@ func New(dependencies Dependencies) (*Check, error) {
 
 // Check completes one read-only dependency policy evaluation.
 func (c *Check) Check(ctx context.Context, request port.Request) (Result, error) {
-	execution, err := c.execute(ctx, request, nil)
+	return c.CheckAt(ctx, request, time.Now())
+}
+
+// CheckAt completes one read-only dependency policy evaluation at the supplied
+// evaluation instant so expiry-sensitive work can share one coherent instant.
+func (c *Check) CheckAt(ctx context.Context, request port.Request, at time.Time) (Result, error) {
+	execution, err := c.executeAt(ctx, request, nil, at)
 	return execution.Result(), err
 }
 
@@ -61,15 +67,15 @@ func (c *Check) Observe(
 	if target.IsZero() {
 		return Execution{}, fmt.Errorf("observed finding id must not be zero")
 	}
-	return c.execute(ctx, request, &target)
+	return c.executeAt(ctx, request, &target, time.Now())
 }
 
-func (c *Check) execute(
+func (c *Check) executeAt(
 	ctx context.Context,
 	request port.Request,
 	target *domainanalysis.FindingID,
+	at time.Time,
 ) (Execution, error) {
-	at := time.Now()
 	repositoryTarget, failure := c.targets.ResolveRead(ctx, request)
 	if failure != nil {
 		return executionForResult(baselineForFailure(*failure))

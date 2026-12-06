@@ -168,6 +168,15 @@ The starter manifest is valid for an empty repository, declares an explicit posi
 Text output reports the repository-relative created path and short next steps with a link to the
 repository documentation. It never creates CI, ownership, provider, or branch artifacts.
 
+## Baseline-aware guard contract
+
+`valado guard` compares exact approved-base and candidate snapshots, rejects cumulative mixed
+policy/other-file changes and reports full technical readiness separately from owner approval.
+Read the [guard contract](POLICY_GUARD.md) before changing its pure domain decision, application
+assessment collaborators, Git snapshot, Go-input, CLI or JSON DTO boundary. Native integration stays
+behind application-owned ports. Domain decisions and existing analysis contracts remain independent
+of Git, transport and provider approval.
+
 ## Config-check result contract
 
 `valado config check` publishes `ConfigCheckResult` with `apiVersion`

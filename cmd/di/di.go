@@ -9,7 +9,9 @@ import (
 	"github.com/soulcodex/valado/internal/adapters/manifest"
 	jsonoutput "github.com/soulcodex/valado/internal/adapters/output/json"
 	textoutput "github.com/soulcodex/valado/internal/adapters/output/text"
+	gitrevision "github.com/soulcodex/valado/internal/adapters/revision/git"
 	"github.com/soulcodex/valado/internal/adapters/target"
+	"github.com/soulcodex/valado/internal/application/changeguard"
 	checkapp "github.com/soulcodex/valado/internal/application/check"
 	"github.com/soulcodex/valado/internal/application/configcheck"
 	"github.com/soulcodex/valado/internal/application/explain"
@@ -63,12 +65,28 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer, rawVersio
 		writeCompositionFailure(stderr)
 		return 2
 	}
+	guard, err := changeguard.New(changeguard.Dependencies{
+		Snapshots:    gitrevision.Snapshotter{},
+		Context:      goadapter.Adapter{},
+		Controls:     goadapter.Adapter{},
+		ConfigChecks: checker,
+		Checks:       dependencyCheck,
+		Targets:      target.ConfigResolver{},
+		Manifests:    manifest.ConfigCompiler{},
+	})
+	if err != nil {
+		writeCompositionFailure(stderr)
+		return 2
+	}
 	command := cobracli.New(
 		checker,
 		dependencyCheck,
 		policyDiff,
 		findingExplain,
 		policyInitializer,
+		guard,
+		textoutput.Renderer{},
+		jsonoutput.Renderer{},
 		textoutput.Renderer{},
 		jsonoutput.Renderer{},
 		textoutput.Renderer{},

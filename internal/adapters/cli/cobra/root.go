@@ -100,10 +100,34 @@ func (c *Command) rootCommand() *cobra.Command {
 	policyDiff.Flags().String("format", "text", "output format: text or json")
 	policy.AddCommand(policyDiff)
 
+	guard := &cobra.Command{
+		Use:   "guard [root]",
+		Short: "Classify a complete baseline-to-candidate change",
+		Long: "Compare complete Git revisions or the caller's staged index against a trusted baseline.\n\n" +
+			"Detect semantic policy changes, reached control changes and mixed changes from cumulative\n" +
+			"content. A semantic policy change with any other changed path is rejected even when the\n" +
+			"candidate code passes under the weaker policy. Policy-only proposals and reached control\n" +
+			"changes require independent review; technical readiness is not approval.\n\n" +
+			"For scripts and CI, use --format json. Text output is for people.",
+		Args: guardArguments,
+		RunE: c.runGuard,
+	}
+	guard.Flags().String("base", "", "baseline commit object id")
+	guard.Flags().String("candidate", "", "candidate commit object id")
+	guard.Flags().Bool("staged", false, "use the caller's staged index as the candidate")
+	guard.Flags().String("config", "", "policy file relative to the repository root")
+	guard.Flags().String("format", "text", "output format: text or json")
+	guard.Flags().String("go-version", "", "expected native Go version")
+	guard.Flags().String("goos", "", "expected native GOOS")
+	guard.Flags().String("goarch", "", "expected native GOARCH")
+	guard.Flags().String("cgo", "", "expected native CGO setting: 0 or 1")
+	guard.Flags().StringArray("control", nil, "trusted repository-relative control file")
+
 	root.AddCommand(config)
 	root.AddCommand(dependencyCheck)
 	root.AddCommand(findingExplain)
 	root.AddCommand(initialize)
 	root.AddCommand(policy)
+	root.AddCommand(guard)
 	return root
 }
