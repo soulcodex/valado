@@ -235,6 +235,13 @@ func (d Decision) ReviewRequired() bool {
 	return d.classification == PolicyProposal || d.classification == ControlChange
 }
 
+// LocalSubmissionPermitted reports whether a local submit operation may
+// proceed: technically ready work, or exactly a complete reviewable policy
+// proposal submitted for review rather than activation.
+func (d Decision) LocalSubmissionPermitted() bool {
+	return d.TechnicalReady() || (d.classification == PolicyProposal && d.ProposalReviewable())
+}
+
 func (d Decision) Issues() []Issue {
 	if len(d.issues) == 0 {
 		return nil

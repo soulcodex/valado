@@ -227,6 +227,8 @@ func (r Result) ProposalReviewable() bool { return r.decision.ProposalReviewable
 
 func (r Result) ReviewRequired() bool { return r.decision.ReviewRequired() }
 
+func (r Result) LocalSubmissionPermitted() bool { return r.decision.LocalSubmissionPermitted() }
+
 func clonePathSet(set PathSet) PathSet {
 	return PathSet{
 		Count:     set.Count,

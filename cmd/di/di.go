@@ -6,6 +6,7 @@ import (
 
 	goadapter "github.com/soulcodex/valado/internal/adapters/analysis/go"
 	cobracli "github.com/soulcodex/valado/internal/adapters/cli/cobra"
+	githooks "github.com/soulcodex/valado/internal/adapters/hooks/git"
 	"github.com/soulcodex/valado/internal/adapters/manifest"
 	jsonoutput "github.com/soulcodex/valado/internal/adapters/output/json"
 	textoutput "github.com/soulcodex/valado/internal/adapters/output/text"
@@ -16,6 +17,7 @@ import (
 	"github.com/soulcodex/valado/internal/application/configcheck"
 	"github.com/soulcodex/valado/internal/application/explain"
 	initapp "github.com/soulcodex/valado/internal/application/init"
+	"github.com/soulcodex/valado/internal/application/localhooks"
 	"github.com/soulcodex/valado/internal/application/policydiff"
 	"github.com/soulcodex/valado/internal/pkg/buildversion"
 )
@@ -26,7 +28,7 @@ const (
 )
 
 // Run composes the CLI and executes one invocation.
-func Run(ctx context.Context, args []string, stdout, stderr io.Writer, rawVersion string) int {
+func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer, rawVersion string) int {
 	version, err := buildversion.Parse(rawVersion)
 	if err != nil {
 		writeSafe(stderr, buildVersionFailure)
@@ -78,6 +80,20 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer, rawVersio
 		writeCompositionFailure(stderr)
 		return 2
 	}
+	hookAdapter := githooks.Hooks{}
+	managedHooks, err := localhooks.New(localhooks.Dependencies{
+		Repository:   hookAdapter,
+		Snapshots:    gitrevision.Snapshotter{},
+		Context:      goadapter.Adapter{},
+		ConfigChecks: checker,
+		Store:        hookAdapter,
+		Executable:   hookAdapter,
+		Submission:   guard,
+	})
+	if err != nil {
+		writeCompositionFailure(stderr)
+		return 2
+	}
 	command := cobracli.New(
 		checker,
 		dependencyCheck,
@@ -85,6 +101,7 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer, rawVersio
 		findingExplain,
 		policyInitializer,
 		guard,
+		managedHooks,
 		textoutput.Renderer{},
 		jsonoutput.Renderer{},
 		textoutput.Renderer{},
@@ -97,7 +114,7 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer, rawVersio
 		jsonoutput.Renderer{},
 		version,
 	)
-	return command.Execute(ctx, args, stdout, stderr)
+	return command.Execute(ctx, args, stdin, stdout, stderr)
 }
 
 func writeSafe(stderr io.Writer, message string) {

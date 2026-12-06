@@ -63,3 +63,30 @@ func guardArguments(_ *cobra.Command, args []string) error {
 	}
 	return nil
 }
+
+func hooksSetupArguments(_ *cobra.Command, args []string) error {
+	if len(args) > 1 {
+		return errInvalidInvocation
+	}
+	if len(args) == 1 && args[0] == "" {
+		return errInvalidInvocation
+	}
+	return nil
+}
+
+func hooksRemoveArguments(_ *cobra.Command, args []string) error {
+	if len(args) > 1 {
+		return errInvalidInvocation
+	}
+	if len(args) == 1 && args[0] == "" {
+		return errInvalidInvocation
+	}
+	return nil
+}
+
+func hooksCheckArguments(_ *cobra.Command, args []string) error {
+	if len(args) != 0 {
+		return errInvalidInvocation
+	}
+	return nil
+}

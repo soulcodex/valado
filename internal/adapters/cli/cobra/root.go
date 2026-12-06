@@ -78,6 +78,46 @@ func (c *Command) rootCommand() *cobra.Command {
 		RunE: c.runInit,
 	}
 	initialize.Flags().String("config", "", "policy file relative to the repository root")
+	initialize.Flags().Bool("hooks", false, "explain deferred managed hook enrollment")
+
+	hooks := &cobra.Command{
+		Use:   "hooks",
+		Short: "Manage explicit local staged-snapshot hooks",
+		Args:  noArguments,
+		RunE:  helpRunE,
+	}
+	hooksSetup := &cobra.Command{
+		Use:   "setup [root]",
+		Short: "Install managed local hooks for an existing committed policy",
+		Long: "Validate a committed HEAD, explicit ancestor baseline and the selected policy in that\n" +
+			"baseline, then install a default shared-hook pre-commit check after explicit consent.\n\n" +
+			"Setup never stages, commits or changes Git configuration. Existing hooks, configured native\n" +
+			"hooks and custom hook paths are preserved with instructions instead of being replaced.",
+		Args: hooksSetupArguments,
+		RunE: c.runHooksSetup,
+	}
+	hooksSetup.Flags().String("base", "", "trusted baseline commit object id")
+	hooksSetup.Flags().String("config", "", "policy file relative to the repository root")
+	hooksSetup.Flags().StringArray("control", nil, "trusted repository-relative control file")
+	hooksSetup.Flags().Bool("yes", false, "explicitly proceed with installation")
+	hooksRemove := &cobra.Command{
+		Use:   "remove [root]",
+		Short: "Remove the exact unchanged managed local hooks",
+		Args:  hooksRemoveArguments,
+		RunE:  c.runHooksRemove,
+	}
+	hooksRemove.Flags().Bool("yes", false, "explicitly proceed with removal")
+	hooksCheck := &cobra.Command{
+		Use:   "check --receipt-sha256 <digest>",
+		Short: "Run the generated hook's receipt-bound staged check",
+		Args:  hooksCheckArguments,
+		RunE:  c.runHooksCheck,
+	}
+	hooksCheck.Flags().String("receipt-sha256", "", "exact managed receipt byte digest")
+	hooksCheck.Flags().String("format", "text", "output format: text or json")
+	hooks.AddCommand(hooksSetup)
+	hooks.AddCommand(hooksRemove)
+	hooks.AddCommand(hooksCheck)
 
 	policy := &cobra.Command{
 		Use:   "policy",
@@ -127,6 +167,7 @@ func (c *Command) rootCommand() *cobra.Command {
 	root.AddCommand(dependencyCheck)
 	root.AddCommand(findingExplain)
 	root.AddCommand(initialize)
+	root.AddCommand(hooks)
 	root.AddCommand(policy)
 	root.AddCommand(guard)
 	return root

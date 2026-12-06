@@ -131,6 +131,7 @@ func TestConfigCheckOutputWriteFailureIsSafeStatusTwo(t *testing.T) {
 	status := di.Run(
 		t.Context(),
 		[]string{"config", "check", root, "--format", "json"},
+		bytes.NewReader(nil),
 		failingWriter{},
 		&stderr,
 		testVersion,

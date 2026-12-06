@@ -11,6 +11,7 @@ import (
 	"github.com/soulcodex/valado/internal/application/configcheck"
 	"github.com/soulcodex/valado/internal/application/explain"
 	initapp "github.com/soulcodex/valado/internal/application/init"
+	"github.com/soulcodex/valado/internal/application/localhooks"
 	"github.com/soulcodex/valado/internal/application/policydiff"
 	"github.com/soulcodex/valado/internal/application/port"
 	"github.com/soulcodex/valado/internal/pkg/buildversion"
@@ -21,12 +22,14 @@ const (
 	exitNonPass             = 1
 	exitInvalidInvocation   = 2
 	invalidInvocationOutput = "valado: invalid invocation\n"
+	consentRequiredOutput   = "valado: hooks setup or removal needs --yes when input is not a terminal\n"
 	outputFailureOutput     = "valado: output could not be written\n"
 	executionFailureOutput  = "valado: command could not be completed\n"
 )
 
 var (
 	errInvalidInvocation = errors.New("invalid invocation")
+	errConsentRequired   = errors.New("explicit hook consent is required")
 	errOutput            = errors.New("output unavailable")
 	errExecution         = errors.New("execution failed")
 )
@@ -63,6 +66,7 @@ type Command struct {
 	explain     *explain.Explain
 	initializer *initapp.Init
 	guard       *changeguard.Guard
+	hooks       *localhooks.Hooks
 	configText  ConfigCheckRenderer
 	configJSON  ConfigCheckRenderer
 	checkText   CheckRenderer
@@ -86,6 +90,7 @@ func New(
 	findingExplainer *explain.Explain,
 	policyInitializer *initapp.Init,
 	guard *changeguard.Guard,
+	hooks *localhooks.Hooks,
 	configText, configJSON ConfigCheckRenderer,
 	checkText, checkJSON CheckRenderer,
 	diffText, diffJSON PolicyDiffRenderer,
@@ -100,6 +105,7 @@ func New(
 		explain:     findingExplainer,
 		initializer: policyInitializer,
 		guard:       guard,
+		hooks:       hooks,
 		configText:  configText,
 		configJSON:  configJSON,
 		checkText:   checkText,
@@ -115,10 +121,11 @@ func New(
 }
 
 // Execute parses one command invocation and returns the process status.
-func (c *Command) Execute(ctx context.Context, args []string, stdout, stderr io.Writer) int {
+func (c *Command) Execute(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	c.exitCode = exitSuccess
 	root := c.rootCommand()
 	root.SetArgs(args)
+	root.SetIn(stdin)
 	root.SetOut(&outputWriter{writer: stdout})
 	root.SetErr(stderr)
 	if err := root.ExecuteContext(ctx); err != nil {
@@ -152,6 +159,8 @@ func (c *Command) reportError(stderr io.Writer, err error) int {
 		writeSafe(stderr, outputFailureOutput)
 	case errors.Is(err, errExecution):
 		writeSafe(stderr, executionFailureOutput)
+	case errors.Is(err, errConsentRequired):
+		writeSafe(stderr, consentRequiredOutput)
 	case errors.Is(err, errInvalidInvocation), errors.Is(err, port.ErrInvalidInvocation):
 		writeSafe(stderr, invalidInvocationOutput)
 	default:

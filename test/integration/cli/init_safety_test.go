@@ -18,7 +18,7 @@ func run(t *testing.T, args ...string) (int, string, string) {
 	t.Helper()
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
-	status := di.Run(t.Context(), args, &stdout, &stderr, testVersion)
+	status := di.Run(t.Context(), args, bytes.NewReader(nil), &stdout, &stderr, testVersion)
 	return status, stdout.String(), stderr.String()
 }
 

@@ -14,7 +14,7 @@ func runVersion(t *testing.T, version string, args ...string) (int, string, stri
 	t.Helper()
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
-	status := di.Run(t.Context(), args, &stdout, &stderr, version)
+	status := di.Run(t.Context(), args, bytes.NewReader(nil), &stdout, &stderr, version)
 	return status, stdout.String(), stderr.String()
 }
 
@@ -122,7 +122,7 @@ func TestMalformedVersionFailsBeforeFilesystemSideEffects(t *testing.T) {
 
 func TestVersionFlagOutputWriteFailureIsSafeStatusTwo(t *testing.T) {
 	var stderr bytes.Buffer
-	status := di.Run(t.Context(), []string{"--version"}, failingWriter{}, &stderr, testVersion)
+	status := di.Run(t.Context(), []string{"--version"}, bytes.NewReader(nil), failingWriter{}, &stderr, testVersion)
 	assert.Equal(t, 2, status)
 	assert.Equal(t, "valado: output could not be written\n", stderr.String())
 }

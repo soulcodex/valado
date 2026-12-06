@@ -1,0 +1,245 @@
+package cobracli
+
+import (
+	"bufio"
+	"errors"
+	"fmt"
+	"io"
+	"strings"
+
+	"github.com/soulcodex/valado/internal/application/localhooks"
+	"github.com/soulcodex/valado/internal/application/port"
+	"github.com/spf13/cobra"
+	"golang.org/x/term"
+)
+
+func (c *Command) runHooksSetup(command *cobra.Command, args []string) error {
+	base, err := command.Flags().GetString("base")
+	if err != nil {
+		return errInvalidInvocation
+	}
+	configFile, err := command.Flags().GetString("config")
+	if err != nil {
+		return errInvalidInvocation
+	}
+	controls, err := command.Flags().GetStringArray("control")
+	if err != nil {
+		return errInvalidInvocation
+	}
+	yes, err := command.Flags().GetBool("yes")
+	if err != nil {
+		return errInvalidInvocation
+	}
+	if !yes && !interactiveInput(command.InOrStdin()) {
+		return errConsentRequired
+	}
+	input := localhooks.SetupRequest{Base: base, Config: configFile, Controls: controls}
+	if len(args) == 1 {
+		input.Root = args[0]
+	}
+	prepared, err := c.hooks.PrepareSetup(command.Context(), input)
+	if err != nil {
+		return c.completeHooksFailure(command, err)
+	}
+	if prepared.AlreadyInstalled() {
+		return writeHooksAlreadyInstalled(command.OutOrStdout(), prepared)
+	}
+	if err := writeSetupDisclosure(command.OutOrStdout(), prepared); err != nil {
+		return fmt.Errorf("%w: render hooks disclosure", errOutput)
+	}
+	if !yes {
+		approved, err := promptHooksConsent(command)
+		if err != nil {
+			return err
+		}
+		if !approved {
+			return writeHooksString(command.OutOrStdout(), "hooks: not installed\n")
+		}
+	}
+	result, err := c.hooks.Install(command.Context(), prepared)
+	if err != nil {
+		return c.completeHooksFailure(command, err)
+	}
+	return writeSetupResult(command.OutOrStdout(), result)
+}
+
+func (c *Command) runHooksRemove(command *cobra.Command, args []string) error {
+	yes, err := command.Flags().GetBool("yes")
+	if err != nil {
+		return errInvalidInvocation
+	}
+	if !yes && !interactiveInput(command.InOrStdin()) {
+		return errConsentRequired
+	}
+	input := localhooks.RemovalRequest{}
+	if len(args) == 1 {
+		input.Root = args[0]
+	}
+	prepared, err := c.hooks.PrepareRemoval(command.Context(), input)
+	if err != nil {
+		return c.completeHooksFailure(command, err)
+	}
+	if prepared.NothingToRemove() {
+		return writeHooksString(command.OutOrStdout(), "hooks: nothing to remove\n")
+	}
+	if err := writeHooksString(
+		command.OutOrStdout(),
+		"hooks: remove\n"+
+			"scope: removes only the unchanged Valado-managed pair from the repository's shared "+
+			"default Git hooks directory; applies to this repository and every linked worktree\n",
+	); err != nil {
+		return fmt.Errorf("%w: render hooks disclosure", errOutput)
+	}
+	if !yes {
+		approved, err := promptHooksConsent(command)
+		if err != nil {
+			return err
+		}
+		if !approved {
+			return writeHooksString(command.OutOrStdout(), "hooks: not removed\n")
+		}
+	}
+	result, err := c.hooks.Remove(command.Context(), prepared)
+	if err != nil {
+		return c.completeHooksFailure(command, err)
+	}
+	if result.State() == localhooks.RemovalRemoved {
+		return writeHooksString(command.OutOrStdout(), "hooks: removed\n")
+	}
+	return writeHooksString(command.OutOrStdout(), "hooks: nothing to remove\n")
+}
+
+func (c *Command) runHooksCheck(command *cobra.Command, args []string) error {
+	format, err := command.Flags().GetString("format")
+	if err != nil || (format != "text" && format != "json") {
+		return errInvalidInvocation
+	}
+	digest, err := command.Flags().GetString("receipt-sha256")
+	if err != nil {
+		return errInvalidInvocation
+	}
+	result, err := c.hooks.Check(command.Context(), localhooks.CheckRequest{Digest: digest})
+	if err != nil {
+		return c.completeHooksFailure(command, err)
+	}
+	renderer := c.guardText
+	if format == "json" {
+		renderer = c.guardJSON
+	}
+	if err := renderer.RenderGuard(command.OutOrStdout(), result.Guard()); err != nil {
+		return fmt.Errorf("%w: render hooks check result", errOutput)
+	}
+	if !result.Permitted() {
+		c.exitCode = exitNonPass
+	}
+	return nil
+}
+
+func interactiveInput(input io.Reader) bool {
+	file, ok := input.(interface{ Fd() uintptr })
+	return ok && term.IsTerminal(int(file.Fd()))
+}
+
+func promptHooksConsent(command *cobra.Command) (bool, error) {
+	output := command.OutOrStdout()
+	if _, err := io.WriteString(output, "Proceed? [y/N] "); err != nil {
+		return false, fmt.Errorf("%w: render hooks prompt", errOutput)
+	}
+	reader := bufio.NewReader(command.InOrStdin())
+	line, err := reader.ReadString('\n')
+	if err != nil && !errors.Is(err, io.EOF) {
+		return false, fmt.Errorf("%w: read hooks consent", errExecution)
+	}
+	if _, err := io.WriteString(output, "\n"); err != nil {
+		return false, fmt.Errorf("%w: render hooks prompt", errOutput)
+	}
+	if command.Context().Err() != nil {
+		return false, fmt.Errorf("%w: hooks consent canceled", errExecution)
+	}
+	if errors.Is(err, io.EOF) {
+		return false, nil
+	}
+	answer := strings.ToLower(strings.TrimSpace(line))
+	return answer == "y" || answer == "yes", nil
+}
+
+func (c *Command) completeHooksFailure(command *cobra.Command, err error) error {
+	switch {
+	case errors.Is(err, localhooks.ErrInvalidInvocation),
+		errors.Is(err, port.ErrInvalidInvocation):
+		return errInvalidInvocation
+	case errors.Is(err, localhooks.ErrHooksUnavailable),
+		errors.Is(err, localhooks.ErrHooksUnsupported),
+		errors.Is(err, localhooks.ErrBaselineInvalid),
+		errors.Is(err, localhooks.ErrInstallationChanged),
+		errors.Is(err, localhooks.ErrInstallationInvalid),
+		errors.Is(err, localhooks.ErrInstallationFailed),
+		errors.Is(err, localhooks.ErrExecutableUnavailable),
+		errors.Is(err, localhooks.ErrCheckFailed):
+		writeSafe(command.ErrOrStderr(), hooksFailureMessage(err))
+		c.exitCode = exitNonPass
+		return nil
+	default:
+		return fmt.Errorf("%w: hooks operation", errExecution)
+	}
+}
+
+func hooksFailureMessage(err error) string {
+	switch {
+	case errors.Is(err, localhooks.ErrHooksUnavailable):
+		return "hooks: native Git hooks configuration could not be read; no changes were made\n"
+	case errors.Is(err, localhooks.ErrHooksUnsupported):
+		return "hooks: no changes were made. Valado installs only into the default shared hooks " +
+			"directory when there is no core.hooksPath override, configured native hook, or existing " +
+			"pre-commit hook. Keep existing hooks unchanged and call Valado's guard explicitly if desired.\n"
+	case errors.Is(err, localhooks.ErrBaselineInvalid):
+		return "hooks setup: the baseline is not a committed ancestor of HEAD with a valid applicable " +
+			"policy; no changes were made\n"
+	case errors.Is(err, localhooks.ErrInstallationChanged):
+		return "hooks: existing managed files are changed or ambiguous; nothing was overwritten or removed\n"
+	case errors.Is(err, localhooks.ErrInstallationFailed):
+		return "hooks: the managed file operation could not be completed; verify the installation state\n"
+	case errors.Is(err, localhooks.ErrExecutableUnavailable):
+		return "hooks setup: the running Valado executable could not be bound; no changes were made\n"
+	case errors.Is(err, localhooks.ErrInstallationInvalid):
+		return "hooks: managed hook installation is invalid\n"
+	case errors.Is(err, localhooks.ErrCheckFailed):
+		return "hooks check: blocked; the managed hook receipt, baseline, or staged evidence is unavailable\n"
+	default:
+		return "hooks: command could not be completed\n"
+	}
+}
+
+func writeSetupDisclosure(writer io.Writer, prepared localhooks.PreparedSetup) error {
+	context := prepared.Context()
+	text := fmt.Sprintf(
+		"hooks: setup\nbase: %s\npolicy: %s\ncontext: go=%s goos=%s goarch=%s cgo=%t\n",
+		prepared.Base(), prepared.Policy(),
+		context.GoVersion, context.GOOS, context.GOARCH, context.CGO,
+	)
+	if controls := prepared.Controls(); len(controls) > 0 {
+		text += "controls: " + strings.Join(controls, ", ") + "\n"
+	}
+	text += "scope: installs only in the repository's shared default Git hooks directory; applies " +
+		"to this repository and every linked worktree\n"
+	return writeHooksString(writer, text)
+}
+
+func writeSetupResult(writer io.Writer, result localhooks.SetupResult) error {
+	if result.State() == localhooks.SetupAlreadyInstalled {
+		return writeHooksString(writer, "hooks: already installed and unchanged\n")
+	}
+	return writeHooksString(writer, "hooks: installed for the repository and every linked worktree\n")
+}
+
+func writeHooksAlreadyInstalled(writer io.Writer, prepared localhooks.PreparedSetup) error {
+	text := "hooks: already installed and unchanged\nbase: " + prepared.Base() + "\n"
+	return writeHooksString(writer, text)
+}
+
+func writeHooksString(writer io.Writer, text string) error {
+	if _, err := io.WriteString(writer, text); err != nil {
+		return fmt.Errorf("%w: render hooks result", errOutput)
+	}
+	return nil
+}
