@@ -1,0 +1,70 @@
+name: Valado policy guard
+description: >-
+  Classify a pull request against a trusted baseline with a signed pinned Valado CLI.
+author: soulcodex
+inputs:
+  cli-version:
+    description: Exact stable vX.Y.Z release with guard support; no default or latest.
+    required: true
+  base:
+    description: github.event.pull_request.base.sha as a full lowercase object ID.
+    required: true
+  candidate:
+    description: Exact github.sha, the pull request merge result, as a full lowercase object ID.
+    required: true
+  head:
+    description: github.event.pull_request.head.sha as a full lowercase object ID.
+    required: true
+  go-version:
+    description: Expected full native go1.N.P toolchain identity.
+    required: true
+  goos:
+    description: Explicit native GOOS expected by the guard.
+    required: true
+  goarch:
+    description: Explicit native GOARCH expected by the guard.
+    required: true
+  cgo:
+    description: Exact expected native CGO setting, 0 or 1.
+    required: true
+  config:
+    description: Repository-relative policy file.
+    required: false
+    default: valado.yaml
+  controls:
+    description: Newline-separated concrete repository-relative control file paths.
+    required: false
+    default: ""
+outputs:
+  classification:
+    description: Validated GuardResult classification.
+    value: ${{ steps.guard.outputs['classification'] }}
+  technical-ready:
+    description: True only for a fully ready validated GuardResult.
+    value: ${{ steps.guard.outputs['technical-ready'] }}
+  proposal-reviewable:
+    description: Validated GuardResult proposalReviewable field.
+    value: ${{ steps.guard.outputs['proposal-reviewable'] }}
+  review-required:
+    description: Validated GuardResult reviewRequired field; never approval.
+    value: ${{ steps.guard.outputs['review-required'] }}
+  result-path:
+    description: Absolute job-local file with the unmodified complete guard JSON.
+    value: ${{ steps.guard.outputs['result-path'] }}
+runs:
+  using: composite
+  steps:
+    - id: guard
+      shell: bash
+      env:
+        VALADO_CLI_VERSION: ${{ inputs['cli-version'] }}
+        VALADO_BASE: ${{ inputs.base }}
+        VALADO_CANDIDATE: ${{ inputs.candidate }}
+        VALADO_HEAD: ${{ inputs.head }}
+        VALADO_GO_VERSION: ${{ inputs['go-version'] }}
+        VALADO_GOOS: ${{ inputs.goos }}
+        VALADO_GOARCH: ${{ inputs.goarch }}
+        VALADO_CGO: ${{ inputs.cgo }}
+        VALADO_CONFIG: ${{ inputs.config }}
+        VALADO_CONTROLS: ${{ inputs.controls }}
+      run: python3 -I "$GITHUB_ACTION_PATH/guard.py"

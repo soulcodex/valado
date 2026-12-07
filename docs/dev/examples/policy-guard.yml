@@ -1,0 +1,65 @@
+# Non-active consumer template. Copy this file to
+# .github/workflows/policy-guard.yml and replace both placeholders before enabling it.
+# It does not run in this repository.
+#
+# Replace the all-zero Action SHA with the full 40-character revision whose source you
+# reviewed. Set VALADO_CLI_VERSION to an exact available stable vX.Y.Z release that
+# contains guard support. Both are consumer-owned trusted controls; there is no default,
+# latest, or version-range fallback.
+#
+# This step must remain a required check on the protected target. Do not add
+# continue-on-error. A green result is ordinary implementation or a technically ready
+# policy-only/control proposal whose review-required output is true. Review required is
+# not approval. A policy+other-file mixed change, including one split across separate
+# commits, fails, as does a non-ready proposal or missing evidence.
+#
+# The consumer owns base-approved CODEOWNERS/policy/control/workflow coverage, complete
+# required checks, independent policy-owner approval, current-revision validation,
+# renewal or dismissal of stale approvals, protected target configuration, and
+# agent/bypass credential separation. Path-based review can over-approximate semantic
+# changes. A candidate-owned workflow can skip or neutralize a named check; use protected
+# required checks or centrally required workflows where the platform provides them.
+# This template cannot enforce merge blocking by itself.
+name: Policy guard
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  policy-guard:
+    name: Policy guard
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Check out the pull request merge result with full history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Go 1.27.4
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.4'
+          cache: false
+
+      - name: Guard the complete pull request change
+        id: policy-guard
+        uses: soulcodex/valado/.github/actions/policy-guard@0000000000000000000000000000000000000000 # replace with a reviewed full Action revision
+        with:
+          cli-version: ${{ vars.VALADO_CLI_VERSION }}
+          base: ${{ github.event.pull_request.base.sha }}
+          candidate: ${{ github.sha }}
+          head: ${{ github.event.pull_request.head.sha }}
+          go-version: 'go1.27.4'
+          goos: 'linux'
+          goarch: 'amd64'
+          cgo: '1'
+          config: valado.yaml
+          controls: |
+            go.mod
+            .github/workflows/policy-guard.yml
+            .github/CODEOWNERS

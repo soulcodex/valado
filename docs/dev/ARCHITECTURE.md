@@ -177,6 +177,11 @@ assessment collaborators, Git snapshot, Go-input, CLI or JSON DTO boundary. Nati
 behind application-owned ports. Domain decisions and existing analysis contracts remain independent
 of Git, transport and provider approval.
 
+The independently versioned GitHub Action is a thin trusted caller, not another policy evaluator.
+Read the [Action consumer contract](GITHUB_ACTION.md) before changing its acquisition,
+event/revision binding, result outputs or consumer workflow example. Consumer-owned mandatory
+invocation and independent approval remain outside both the Action and the CLI.
+
 ## Config-check result contract
 
 `valado config check` publishes `ConfigCheckResult` with `apiVersion`

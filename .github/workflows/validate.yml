@@ -186,3 +186,6 @@ jobs:
 
       - name: Test release verifier
         run: python3 .github/release/test_verify.py
+
+      - name: Test policy guard Action driver
+        run: python3 -B .github/actions/policy-guard/test_policy_guard.py
