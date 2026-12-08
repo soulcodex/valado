@@ -13,6 +13,7 @@ export const documentationPaths = {
   policyDiff: 'guides/policy-diff/',
   workflow: 'guides/workflow/',
   architecture: 'concepts/architecture/',
+  fitnessFunctions: 'concepts/fitness-functions/',
   go: 'adapters/go/',
   typescript: 'adapters/typescript/',
   cli: 'reference/cli/',

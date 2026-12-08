@@ -1,0 +1,66 @@
+---
+title: Architectural fitness functions
+description: Turn an architectural decision into a repeatable dependency check and enforce its result through your workflow.
+sidebar:
+  label: Fitness functions
+---
+
+import FitnessDecision from '@components/FitnessDecision.astro';
+import FitnessRuleReview from '@components/FitnessRuleReview.astro';
+
+Keep an architectural decision checkable as the code evolves.
+
+An architectural fitness function evaluates whether a system meets a defined architectural goal.
+It can assess concerns such as performance, availability or dependency boundaries.
+
+Valado provides declarative checks for the dependency boundaries you choose. You define the policy.
+Language-specific analysis supplies dependency facts. Valado evaluates those facts against the
+policy.
+
+## From decision to check \{#decision-to-check\}
+
+Suppose shared UI must remain independent of feature state.
+
+<FitnessDecision
+  rows={[
+    { term: 'Decision', description: 'Keep shared UI reusable.' },
+    {
+      term: 'Policy',
+      description: 'Shared UI cannot depend on feature hooks.',
+    },
+    {
+      term: 'Check',
+      description: 'A Badge → useBoard dependency violates that boundary.',
+    },
+  ]}
+/>
+
+The policy describes the constraint. Evaluating a revision against it makes the decision a
+repeatable fitness check. [Declare your first policy](/guides/first-policy/).
+
+## Run it as the project changes \{#run-the-check\}
+
+```sh
+valado config check .
+valado check .
+```
+
+Validate the policy, then check the selected source. Resolve violations and incomplete analysis
+before treating the revision as conforming.
+
+## Make the result matter \{#enforcement\}
+
+Run the check in CI against the revision being merged. Require its status on the protected branch
+and restrict applicable bypasses. Valado reports the result. Repository protection controls merging.
+
+[Set up the workflow and required check](/guides/workflow/).
+
+<FitnessRuleReview title="When the architectural rule changes">
+
+A pass under a relaxed policy is a different architectural decision. Use{' '} [semantic policy
+comparison](/guides/policy-diff/) to review changed permissions separately from the code repair.
+
+</FitnessRuleReview>
+
+Concept background:
+[Fitness function-driven development · Thoughtworks](https://www.thoughtworks.com/insights/articles/fitness-function-driven-development).

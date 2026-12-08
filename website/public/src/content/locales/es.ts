@@ -1,4 +1,5 @@
 import type { MarketingCopy } from '../types';
+import { fitness } from '../fitness/es';
 
 export const messages = {
   meta: {
@@ -115,8 +116,8 @@ export const messages = {
       eyebrow: 'DECLARA LO QUE PERMITE TU ARQUITECTURA',
       title: 'Convierte tus reglas',
       emphasis: 'en comprobaciones.',
-      body: 'Define tus componentes y las dependencias que pueden utilizar. Valida la política antes de comprobar el código.',
-      cta: 'Escribe tu primera política',
+      body: fitness.definition,
+      cta: fitness.cta,
     },
     feedback: {
       eyebrow: 'INFORMACIÓN PRECISA PARA EL SIGUIENTE CAMBIO',
@@ -133,14 +134,7 @@ export const messages = {
       cta: 'Revisa los cambios de política',
     },
   },
-  policy: {
-    title: 'TU ARQUITECTURA, POR ESCRITO',
-    points: [
-      'Selectores explícitos de componentes',
-      'Permisos de dependencia declarados',
-      'Validación de la política antes del análisis',
-    ],
-  },
+  fitness,
   finding: {
     title: 'HALLAZGOS PARA TUS HERRAMIENTAS',
     where: 'DÓNDE',

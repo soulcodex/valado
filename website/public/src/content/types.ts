@@ -1,5 +1,6 @@
 import type { InstallationCopy, QuickStartCopy } from '@shared/installation';
 import type { AgentSkillCommandCopy } from '@shared/agentSkill';
+import type { FitnessCopy } from './fitness/types';
 export type ChapterId = 'story' | 'rule-repair' | 'code-policy' | 'workflow';
 export type CapabilityId = 'policy' | 'feedback' | 'decision';
 
@@ -73,7 +74,7 @@ export type MarketingCopy = {
       }
     >
   >;
-  readonly policy: { title: string; points: readonly string[] };
+  readonly fitness: FitnessCopy;
   readonly finding: {
     title: string;
     where: string;
