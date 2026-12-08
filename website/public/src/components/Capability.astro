@@ -1,5 +1,5 @@
 ---
-import PolicyNote from '@components/capability/PolicyNote.astro';
+import FitnessExample from '@components/capability/FitnessExample.astro';
 import FindingNote from '@components/capability/FindingNote.astro';
 import DecisionStamps from '@components/capability/DecisionStamps.astro';
 import Icon from './Icon.astro';
@@ -14,19 +14,20 @@ interface Props {
 const { kind, copy, locale } = Astro.props;
 const text = copy.capabilities[kind];
 const destinations: Record<CapabilityId, DocumentationPage> = {
-  policy: 'policy',
+  policy: 'fitnessFunctions',
   feedback: 'findings',
   decision: 'policyDiff',
 };
 ---
 
 <section
+  id={kind === 'policy' ? 'fitness-functions' : undefined}
   class:list={['capability', `cta-${kind}`]}
   aria-labelledby={`${kind}-cta-title`}
   data-reveal
 >
   <div class="cta-copy">
-    <div class="eyebrow">{text.eyebrow}</div>
+    {kind !== 'policy' && <div class="eyebrow">{text.eyebrow}</div>}
     <h2 id={`${kind}-cta-title`}>
       {text.title}
       {text.emphasis && (
@@ -37,6 +38,7 @@ const destinations: Record<CapabilityId, DocumentationPage> = {
       )}
     </h2>
     <p>{text.body}</p>
+    {kind === 'policy' && <p>{copy.fitness.application}</p>}
     <a
       href={docsLink(locale, destinations[kind])}
       class:list={[
@@ -47,11 +49,30 @@ const destinations: Record<CapabilityId, DocumentationPage> = {
       {text.cta}
       <Icon />
     </a>
+    {kind === 'policy' && (
+      <p class="ownership">
+        {copy.fitness.ownership.map((sentence) => (
+          <span>{sentence}</span>
+        ))}
+      </p>
+    )}
   </div>
-  {kind === 'policy' && <PolicyNote copy={copy.policy} />}
+  {kind === 'policy' && (
+    <FitnessExample copy={copy.fitness.example} mascotAlt={copy.hero.mascot} />
+  )}
   {kind === 'feedback' && <FindingNote copy={copy.finding} />}
   {kind === 'decision' && <DecisionStamps copy={copy.stamps} />}
 </section>
+{kind === 'policy' && (
+  <div class="enforcement-line">
+    <Icon name="check" />
+    <p>{copy.fitness.enforcement}</p>
+    <a class="text-link" href={docsLink(locale, 'workflow')}>
+      {copy.fitness.enforcementLink}
+      <Icon />
+    </a>
+  </div>
+)}
 <style>
   .capability {
     max-width: 1200px;
@@ -95,8 +116,41 @@ const destinations: Record<CapabilityId, DocumentationPage> = {
   .cta-policy em {
     color: #c0d29a;
   }
+  .cta-policy h2 {
+    margin-top: 0;
+  }
   .cta-policy .cta-copy > p {
     color: #e6d7bf;
+  }
+  .cta-policy .cta-copy > .ownership {
+    margin: 24px 0 0;
+    color: #d4dfb8;
+    font-size: 1rem;
+    line-height: 1.65;
+  }
+  .ownership span {
+    display: block;
+  }
+  .enforcement-line {
+    display: flex;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+    max-width: 1200px;
+    margin: 22px var(--gutter) 0;
+    font-size: 0.9375rem;
+    line-height: 1.7;
+  }
+  .enforcement-line > :global(svg) {
+    flex: none;
+    color: var(--green-dark);
+  }
+  .enforcement-line p {
+    flex: 1;
+    min-width: min(210px, 100%);
+  }
+  .enforcement-line a {
+    color: var(--green-dark);
   }
   .cta-feedback {
     background: var(--sage);
@@ -162,6 +216,9 @@ const destinations: Record<CapabilityId, DocumentationPage> = {
     }
   }
   @media (min-width: 1361px) {
+    .enforcement-line {
+      margin-inline: auto;
+    }
     .capability {
       margin-inline: auto;
       padding: 56px;

@@ -1,0 +1,49 @@
+---
+interface Props {
+  rows: readonly { term: string; description: string }[];
+}
+const { rows } = Astro.props;
+---
+
+<dl class="decision-chain not-content">
+  {rows.map(({ term, description }) => (
+    <div>
+      <dt>{term}</dt>
+      <dd>{description}</dd>
+    </div>
+  ))}
+</dl>
+<style>
+  .decision-chain {
+    margin-block: 18px 22px;
+    padding: 5px 15px;
+    background: var(--sage);
+    border: 1px solid #b4c18e;
+    border-radius: 10px;
+  }
+  .decision-chain div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+    padding-block: 12px;
+  }
+  .decision-chain div + div {
+    border-top: 1px solid #bccba0;
+  }
+  dt {
+    font-weight: 700;
+    color: var(--green-dark);
+  }
+  dd {
+    margin: 0;
+  }
+  @media (min-width: 481px) {
+    .decision-chain {
+      padding-inline: 20px;
+    }
+    .decision-chain div {
+      grid-template-columns: 8rem minmax(0, 1fr);
+      gap: 12px;
+    }
+  }
+</style>

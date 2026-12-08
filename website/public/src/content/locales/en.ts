@@ -1,4 +1,5 @@
 import type { MarketingCopy } from '../types';
+import { fitness } from '../fitness/en';
 
 export const messages = {
   meta: {
@@ -113,8 +114,8 @@ export const messages = {
       eyebrow: 'DECLARE WHAT YOUR ARCHITECTURE ALLOWS',
       title: 'Make architectural intent',
       emphasis: 'checkable.',
-      body: 'Define your components and the dependencies they’re allowed to use. Validate the policy before checking the code.',
-      cta: 'Write your first policy',
+      body: fitness.definition,
+      cta: fitness.cta,
     },
     feedback: {
       eyebrow: 'PRECISE FEEDBACK FOR THE NEXT CHANGE',
@@ -131,14 +132,7 @@ export const messages = {
       cta: 'Review policy changes',
     },
   },
-  policy: {
-    title: 'YOUR ARCHITECTURE, WRITTEN DOWN',
-    points: [
-      'Explicit component selectors',
-      'Declared dependency permissions',
-      'Policy validation before analysis',
-    ],
-  },
+  fitness,
   finding: {
     title: 'A FINDING YOUR TOOLS CAN USE',
     where: 'WHERE',

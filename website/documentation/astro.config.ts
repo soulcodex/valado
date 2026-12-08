@@ -93,6 +93,7 @@ export default defineConfig({
           translations: translations('understand'),
           items: [
             { slug: 'concepts/architecture' },
+            { slug: 'concepts/fitness-functions' },
             { slug: 'adapters/go' },
             { slug: 'adapters/typescript' },
           ],

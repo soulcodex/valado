@@ -1,0 +1,73 @@
+---
+title: Fitness functions arquitectónicas
+description: Convierte una decisión arquitectónica en una comprobación repetible de dependencias y aplica su resultado en tu flujo de trabajo.
+sidebar:
+  label: Fitness functions
+---
+
+import FitnessDecision from '@components/FitnessDecision.astro';
+import FitnessRuleReview from '@components/FitnessRuleReview.astro';
+
+Comprueba que una decisión arquitectónica se mantiene mientras evoluciona el código.
+
+Una fitness function arquitectónica evalúa si un sistema cumple un objetivo arquitectónico definido.
+Puede evaluar aspectos como el rendimiento, la disponibilidad o las dependencias entre componentes.
+
+Valado ofrece comprobaciones declarativas de las dependencias que permite tu arquitectura. Tú
+defines la política. El análisis del lenguaje aporta datos sobre las dependencias. Valado los evalúa
+con esa política.
+
+## De la decisión a la comprobación \{#decision-to-check\}
+
+Supongamos que la UI compartida debe ser independiente del estado de una funcionalidad.
+
+<FitnessDecision
+  rows={[
+    {
+      term: 'Decisión',
+      description: 'Mantener la UI compartida reutilizable.',
+    },
+    {
+      term: 'Política',
+      description:
+        'La UI compartida no puede depender de hooks de funcionalidades.',
+    },
+    {
+      term: 'Comprobación',
+      description:
+        'Una dependencia de Badge hacia useBoard incumple ese límite.',
+    },
+  ]}
+/>
+
+La política describe la restricción. Evaluar una revisión con ella convierte la decisión en una
+comprobación arquitectónica repetible. [Declara tu primera política](/es/guides/first-policy/).
+
+## Comprueba el proyecto con cada cambio \{#run-the-check\}
+
+```sh
+valado config check .
+valado check .
+```
+
+Valida la política y comprueba el código seleccionado. Resuelve los incumplimientos y los análisis
+incompletos antes de dar la revisión por conforme.
+
+## Haz que el resultado cuente \{#enforcement\}
+
+Ejecuta la comprobación en CI sobre la revisión que se va a integrar. Configúrala como obligatoria
+en la rama protegida y restringe las vías para omitirla. Valado informa del resultado. La protección
+del repositorio controla la integración.
+
+[Configura el flujo de trabajo y la comprobación obligatoria](/es/guides/workflow/).
+
+<FitnessRuleReview title="Cuando cambia la regla arquitectónica">
+
+Un resultado conforme tras flexibilizar la política supone una decisión arquitectónica distinta.
+Usa la{' '} [comparación semántica de políticas](/es/guides/policy-diff/){' '} para revisar los
+permisos modificados por separado de la corrección del código.
+
+</FitnessRuleReview>
+
+Más sobre el concepto:
+[Fitness function-driven development · Thoughtworks (en inglés)](https://www.thoughtworks.com/insights/articles/fitness-function-driven-development).

@@ -1,0 +1,238 @@
+---
+import mascot from '@shared/assets/valado-pet.webp';
+import {
+  fitnessRevisions,
+  initialFitnessRevision,
+  type FitnessExampleCopy,
+} from '@content/fitness/types';
+import FitnessDiagram from './FitnessDiagram.astro';
+interface Props {
+  copy: FitnessExampleCopy;
+  mascotAlt: string;
+}
+const { copy, mascotAlt } = Astro.props;
+const id = 'policy-fitness';
+---
+
+<div class="fitness-example">
+  <div class="declared-rule">
+    <span class="rule-label">{copy.boundaryLabel}</span>
+    <p>{copy.boundary}</p>
+    <span class="fixed-policy">
+      <svg viewBox="0 0 20 20" aria-hidden="true">
+        <path d="M6 9V6a4 4 0 0 1 8 0v3M5 9h10v8H5z" />
+      </svg>
+      {copy.unchanged}
+    </span>
+  </div>
+  <FitnessDiagram id={id} copy={copy} />
+  <fieldset class="states">
+    <legend>{copy.change}</legend>
+    {fitnessRevisions.map((revision) => (
+      <label>
+        <input
+          type="radio"
+          name={id}
+          value={revision}
+          checked={revision === initialFitnessRevision}
+          aria-describedby={`${id}-${revision}-result`}
+        />
+        <span>{copy.revisions[revision].label}</span>
+      </label>
+    ))}
+  </fieldset>
+  <div class="finding" aria-live="polite" aria-atomic="true">
+    {fitnessRevisions.map((revision) => (
+      <div
+        id={`${id}-${revision}-result`}
+        class="result"
+        data-revision={revision}
+      >
+        <strong>{copy.revisions[revision].title}</strong>
+        <p>{copy.revisions[revision].body}</p>
+      </div>
+    ))}
+    <img
+      src={mascot.src}
+      width="90"
+      height="90"
+      alt={mascotAlt}
+      loading="lazy"
+      decoding="async"
+    />
+  </div>
+</div>
+<style>
+  .fitness-example {
+    --fitness-warning: #b25133;
+    min-width: 0;
+    width: 100%;
+    color: var(--ink);
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .declared-rule {
+    padding: 18px 16px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .rule-label {
+    font-size: 0.8125rem;
+    color: var(--muted);
+    font-weight: 700;
+  }
+  .declared-rule p {
+    max-width: 28ch;
+    margin: 8px 0 10px;
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+  .fixed-policy {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.8125rem;
+    color: var(--green-dark);
+  }
+  .fixed-policy svg {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .states {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-width: 0;
+    margin: 0;
+    padding: 0 12px 18px;
+    border: 0;
+  }
+  legend {
+    padding: 0 0 8px;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  label {
+    position: relative;
+    flex: 1 1 max-content;
+    min-width: max-content;
+    cursor: pointer;
+  }
+  input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+  }
+  label span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 8px 6px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+  input:checked + span {
+    background: var(--sage);
+    border-color: var(--green-dark);
+    color: var(--green-dark);
+  }
+  input:focus-visible + span {
+    outline: 3px solid var(--green-dark);
+    outline-offset: 2px;
+  }
+  .finding {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 70px;
+    align-items: center;
+    gap: 8px;
+    min-height: 146px;
+    padding: 14px 12px;
+    border-top: 1px solid var(--line);
+    background: #f4eadb;
+  }
+  .result {
+    grid-area: 1 / 1;
+    visibility: hidden;
+  }
+  .result[data-revision='violation'] {
+    visibility: visible;
+  }
+  .result strong {
+    font-size: 1.0625rem;
+    line-height: 1.5;
+    color: var(--fitness-warning);
+  }
+  .result p {
+    margin-top: 4px;
+    font-size: 0.875rem;
+    line-height: 1.6;
+  }
+  .finding img {
+    grid-area: 1 / 2;
+    width: 70px;
+    height: 70px;
+    object-fit: contain;
+  }
+  .fitness-example:has(input[value='original']:checked),
+  .fitness-example:has(input[value='repaired']:checked) {
+    --fitness-edge-visibility: hidden;
+  }
+  .fitness-example:has(input[value='original']:checked) .finding,
+  .fitness-example:has(input[value='repaired']:checked) .finding {
+    background: var(--sage);
+  }
+  .fitness-example:has(input[value='original']:checked) .result strong,
+  .fitness-example:has(input[value='repaired']:checked) .result strong {
+    color: var(--green-dark);
+  }
+  .fitness-example:has(input[value='original']:checked)
+    .result[data-revision='violation'],
+  .fitness-example:has(input[value='repaired']:checked)
+    .result[data-revision='violation'] {
+    visibility: hidden;
+  }
+  .fitness-example:has(input[value='original']:checked)
+    .result[data-revision='original'],
+  .fitness-example:has(input[value='repaired']:checked)
+    .result[data-revision='repaired'] {
+    visibility: visible;
+  }
+  @media (min-width: 481px) {
+    .declared-rule {
+      padding: 20px 24px 15px;
+    }
+    .declared-rule p {
+      font-size: 1.1875rem;
+    }
+    .states {
+      padding-inline: 18px;
+    }
+    .finding {
+      grid-template-columns: minmax(0, 1fr) 90px;
+      min-height: 126px;
+      padding: 16px 18px;
+    }
+    .finding img {
+      width: 90px;
+      height: 90px;
+    }
+    .result strong {
+      font-size: 1.125rem;
+    }
+  }
+</style>

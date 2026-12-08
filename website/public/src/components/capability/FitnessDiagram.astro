@@ -1,0 +1,161 @@
+---
+import type { FitnessExampleCopy } from '@content/fitness/types';
+interface Props {
+  id: string;
+  copy: FitnessExampleCopy;
+}
+const { id, copy } = Astro.props;
+---
+
+<div class="diagram" role="img" aria-label={copy.diagram}>
+  <svg viewBox="0 0 450 210" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <marker
+        id={`${id}-allowed`}
+        viewBox="0 0 10 10"
+        refX="9"
+        refY="5"
+        markerWidth="7"
+        markerHeight="7"
+        orient="auto-start-reverse"
+      >
+        <path
+          d="m1 1 8 4-8 4"
+          fill="none"
+          stroke="var(--green-dark)"
+          stroke-width="2"
+        />
+      </marker>
+      <marker
+        id={`${id}-denied`}
+        viewBox="0 0 10 10"
+        refX="9"
+        refY="5"
+        markerWidth="7"
+        markerHeight="7"
+        orient="auto-start-reverse"
+      >
+        <path
+          d="m1 1 8 4-8 4"
+          fill="none"
+          stroke="var(--fitness-warning)"
+          stroke-width="2"
+        />
+      </marker>
+    </defs>
+    <path
+      class="allowed"
+      d="M195 62 96 107"
+      marker-end={`url(#${id}-allowed)`}
+    />
+    <path
+      class="allowed"
+      d="M255 62 354 107"
+      marker-end={`url(#${id}-allowed)`}
+    />
+    <path
+      class="forbidden"
+      d="M190 145H256"
+      marker-end={`url(#${id}-denied)`}
+    />
+  </svg>
+  <div class="node board">
+    <strong>Board</strong>
+    <span>{copy.boardRole}</span>
+  </div>
+  <div class="node badge">
+    <strong>Badge</strong>
+    <span>{copy.badgeRole}</span>
+  </div>
+  <div class="node hook">
+    <strong>useBoard</strong>
+    <span>{copy.hookRole}</span>
+  </div>
+  <span class="edge-label">{copy.newImport}</span>
+</div>
+<style>
+  .diagram {
+    position: relative;
+    height: 210px;
+    margin: 20px 12px 0;
+  }
+  svg {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    inset: 0;
+    overflow: visible;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .allowed {
+    stroke: var(--green-dark);
+    stroke-width: 2.5;
+  }
+  .forbidden {
+    stroke: var(--fitness-warning);
+    stroke-width: 3;
+  }
+  .forbidden,
+  .edge-label {
+    visibility: var(--fitness-edge-visibility, visible);
+  }
+  .node {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    min-height: 64px;
+    padding: 3px;
+    border: 1.5px solid var(--ink);
+    border-radius: 9px;
+    background: var(--cream);
+    line-height: 1.45;
+    text-align: center;
+  }
+  strong {
+    font-size: 1.0625rem;
+    letter-spacing: -0.02em;
+  }
+  .node span {
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+  .board {
+    width: 38%;
+    left: 31%;
+    top: 0;
+  }
+  .badge {
+    width: 42%;
+    left: 0;
+    top: 110px;
+  }
+  .hook {
+    width: 42%;
+    right: 0;
+    top: 110px;
+  }
+  .edge-label {
+    position: absolute;
+    top: 178px;
+    inset-inline: 0;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: var(--fitness-warning);
+    text-align: center;
+  }
+  @media (min-width: 481px) {
+    .diagram {
+      margin-inline: 18px;
+    }
+    strong {
+      font-size: 1.1875rem;
+    }
+    .node span {
+      font-size: 0.8125rem;
+    }
+  }
+</style>
