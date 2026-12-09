@@ -1,0 +1,209 @@
+---
+import {
+  boundaryRevisions,
+  initialBoundaryRevision,
+  type BoundaryCopy,
+} from '@content/boundary/types';
+import BoundaryDiagram from './BoundaryDiagram.astro';
+import BoundaryResult from './BoundaryResult.astro';
+interface Props {
+  copy: BoundaryCopy;
+  mascotAlt: string;
+}
+const { copy, mascotAlt } = Astro.props;
+---
+
+<valado-boundary-example
+  class="boundary-example"
+  data-revision={initialBoundaryRevision}
+>
+  <div class="rule-heading">
+    <span>{copy.ruleLabel}</span>
+    <p>{copy.rule}</p>
+  </div>
+  <BoundaryDiagram copy={copy} />
+  <fieldset class="states">
+    <legend class="sr-only">{copy.change}</legend>
+    {boundaryRevisions.map((revision) => (
+      <label>
+        <input
+          type="radio"
+          name="boundary-map"
+          value={revision}
+          checked={revision === initialBoundaryRevision}
+          aria-describedby={`boundary-${revision}-result`}
+        />
+        <span class="state-label">
+          <span class="full-label">{copy.revisions[revision].label}</span>
+          <span class="compact-label">
+            {copy.revisions[revision].compactLabel}
+          </span>
+        </span>
+      </label>
+    ))}
+  </fieldset>
+  <BoundaryResult copy={copy} mascotAlt={mascotAlt} />
+  <div class="playback">
+    <button
+      type="button"
+      data-replay
+      data-replay-label={copy.playback.replay}
+      data-pause-label={copy.playback.pause}
+      data-resume-label={copy.playback.resume}
+      data-next-label={copy.playback.next}
+    >
+      <svg viewBox="0 0 20 20" aria-hidden="true">
+        <path d="m7 4 9 6-9 6Z" />
+      </svg>
+      <span data-playback-label>{copy.playback.replay}</span>
+    </button>
+  </div>
+</valado-boundary-example>
+<script>
+  import { BoundaryPlaybackElement } from '@features/boundary/playback';
+  customElements.define('valado-boundary-example', BoundaryPlaybackElement);
+</script>
+<style>
+  .boundary-example {
+    --boundary-warning: #a3492b;
+    --boundary-original: hidden;
+    --boundary-violation: visible;
+    --boundary-repaired: hidden;
+    --boundary-finding-background: #f1e2cf;
+    --boundary-result-ink: var(--boundary-warning);
+    display: block;
+    min-width: 0;
+    color: var(--ink);
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .rule-heading {
+    padding: 18px 16px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .rule-heading > span {
+    font-size: 0.75rem;
+    color: var(--muted);
+    font-weight: 700;
+  }
+  .rule-heading p {
+    margin-top: 8px;
+    font-size: 1.0625rem;
+    line-height: 1.45;
+    font-weight: 700;
+  }
+  .states {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    min-width: 0;
+    margin: 20px 0 0;
+    padding: 16px 12px;
+    border: 0;
+    border-top: 1px solid var(--line);
+    background: var(--cream);
+  }
+  label {
+    position: relative;
+    min-width: 0;
+    cursor: pointer;
+  }
+  input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+  }
+  .state-label {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 44px;
+    padding: 10px 6px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.4;
+    white-space: nowrap;
+    background: var(--paper);
+  }
+  .full-label {
+    display: none;
+  }
+  input:checked + .state-label {
+    background: var(--sage);
+    border-color: var(--green-dark);
+    color: var(--green-dark);
+  }
+  input:focus-visible + .state-label {
+    outline: 3px solid var(--green-dark);
+    outline-offset: 2px;
+  }
+  .playback {
+    display: none;
+    padding: 9px 16px;
+    border-top: 1px solid var(--line);
+  }
+  [data-enhanced] .playback {
+    display: flex;
+  }
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 3px;
+    border: 0;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: var(--green-dark);
+    background: transparent;
+  }
+  button svg {
+    width: 17px;
+    height: 17px;
+    fill: currentColor;
+  }
+  .boundary-example:has(input[value='original']:checked),
+  .boundary-example:has(input[value='repaired']:checked) {
+    --boundary-edge: hidden;
+    --boundary-violation: hidden;
+    --boundary-finding-background: var(--sage);
+    --boundary-result-ink: var(--green-dark);
+  }
+  .boundary-example:has(input[value='original']:checked) {
+    --boundary-original: visible;
+  }
+  .boundary-example:has(input[value='repaired']:checked) {
+    --boundary-repaired: visible;
+  }
+  @media (min-width: 761px) {
+    .rule-heading {
+      padding: 20px 22px 18px;
+    }
+    .rule-heading > span {
+      font-size: 0.8125rem;
+    }
+    .rule-heading p {
+      font-size: 1.125rem;
+    }
+    .states {
+      gap: 7px;
+      margin-top: 24px;
+      padding: 20px 18px;
+    }
+    .state-label {
+      font-size: 0.8125rem;
+      padding: 10px 8px;
+    }
+    .full-label {
+      display: inline;
+    }
+    .compact-label {
+      display: none;
+    }
+  }
+</style>

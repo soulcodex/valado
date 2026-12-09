@@ -1,0 +1,261 @@
+---
+import type { BoundaryCopy } from '@content/boundary/types';
+interface Props {
+  copy: BoundaryCopy;
+}
+const { copy } = Astro.props;
+const layers = [
+  { id: 'feature', identifier: 'Board', copy: copy.layers.feature },
+  { id: 'shared', identifier: 'Badge', copy: copy.layers.shared },
+  { id: 'state', identifier: 'useBoard', copy: copy.layers.state },
+];
+---
+
+<div class="boundary-diagram" role="img" aria-label={copy.diagram}>
+  <svg viewBox="0 0 500 350" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <marker
+        id="boundary-allowed"
+        viewBox="0 0 12 12"
+        refX="10"
+        refY="6"
+        markerWidth="7"
+        markerHeight="7"
+        orient="auto-start-reverse"
+      >
+        <path
+          d="m2 2 8 4-8 4"
+          fill="none"
+          stroke="var(--green-dark)"
+          stroke-width="2"
+          stroke-linejoin="round"
+        />
+      </marker>
+      <marker
+        id="boundary-denied"
+        viewBox="0 0 12 12"
+        refX="10"
+        refY="6"
+        markerWidth="7"
+        markerHeight="7"
+        orient="auto-start-reverse"
+      >
+        <path
+          d="m2 2 8 4-8 4"
+          fill="none"
+          stroke="var(--boundary-warning)"
+          stroke-width="2"
+          stroke-linejoin="round"
+        />
+      </marker>
+    </defs>
+    <path
+      class="edge allowed"
+      d="M260 86V143"
+      marker-end="url(#boundary-allowed)"
+    />
+    <path
+      class="edge allowed"
+      d="M370 54H433Q453 54 453 74V278Q453 296 433 296H375"
+      marker-end="url(#boundary-allowed)"
+    />
+    <path
+      class="edge forbidden"
+      d="M260 211V267"
+      marker-end="url(#boundary-denied)"
+    />
+  </svg>
+  {layers.map((layer) => (
+    <div class:list={['layer', `layer-${layer.id}`]}>
+      <small>{layer.copy.caption}</small>
+      <strong>{layer.copy.title}</strong>
+      <span class="identifier">{layer.identifier}</span>
+    </div>
+  ))}
+  <span class="forbidden edge-note">{copy.forbidden}</span>
+  <span class="allowed-label">{copy.allowed}</span>
+</div>
+<style>
+  .boundary-diagram {
+    position: relative;
+    height: 286px;
+    margin-inline: 8px;
+    isolation: isolate;
+  }
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .edge {
+    fill: none;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .allowed {
+    stroke: var(--green-dark);
+  }
+  .forbidden {
+    visibility: var(--boundary-edge, visible);
+    stroke: var(--boundary-warning);
+    stroke-dasharray: 6 5;
+  }
+  .layer {
+    position: absolute;
+    left: 8%;
+    width: 66%;
+    height: 62px;
+    padding: 8px 10px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: center;
+    column-gap: 5px;
+    background: var(--cream);
+    border: 2px solid var(--ink);
+    border-radius: 12px;
+  }
+  .layer-feature {
+    top: 14px;
+  }
+  .layer-shared {
+    top: 118px;
+    background: var(--sage);
+  }
+  .layer-state {
+    top: 222px;
+  }
+  small {
+    grid-column: 1/-1;
+    color: var(--muted);
+    font-size: 0.6875rem;
+    line-height: 1.5;
+  }
+  strong {
+    font-size: 1.0625rem;
+    line-height: 1.5;
+  }
+  .identifier {
+    display: none;
+    font-size: 0.75rem;
+    color: var(--muted);
+    align-self: center;
+  }
+  .edge-note {
+    position: absolute;
+    top: 187px;
+    left: 1%;
+    max-width: 44%;
+    background: var(--paper);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    line-height: 1.4;
+    color: var(--boundary-warning);
+  }
+  .allowed-label {
+    position: absolute;
+    top: 132px;
+    right: 0;
+    writing-mode: vertical-rl;
+    padding-block: 5px;
+    background: var(--paper);
+    font-size: 0.75rem;
+    color: var(--green-dark);
+  }
+  :global(valado-boundary-example[data-playing='true']) .edge {
+    animation-duration: 800ms;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  :global(
+      valado-boundary-example[data-playing='true'][data-revision='original']
+    )
+    .edge {
+    animation-name: draw-original;
+  }
+  :global(
+      valado-boundary-example[data-playing='true'][data-revision='violation']
+    )
+    .edge {
+    animation-name: draw-violation;
+  }
+  :global(
+      valado-boundary-example[data-playing='true'][data-revision='repaired']
+    )
+    .edge {
+    animation-name: draw-repaired;
+  }
+  @keyframes draw-original {
+    from {
+      stroke-dasharray: 650;
+      stroke-dashoffset: 650;
+    }
+    to {
+      stroke-dasharray: 650;
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes draw-violation {
+    from {
+      stroke-dasharray: 650;
+      stroke-dashoffset: 650;
+    }
+    to {
+      stroke-dasharray: 650;
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes draw-repaired {
+    from {
+      stroke-dasharray: 650;
+      stroke-dashoffset: 650;
+    }
+    to {
+      stroke-dasharray: 650;
+      stroke-dashoffset: 0;
+    }
+  }
+  @media (min-width: 761px) {
+    .boundary-diagram {
+      height: 350px;
+      margin-inline: 14px;
+    }
+    .layer {
+      height: 74px;
+      padding: 10px 16px;
+    }
+    .layer-feature {
+      top: 18px;
+    }
+    .layer-shared {
+      top: 145px;
+    }
+    .layer-state {
+      top: 272px;
+    }
+    strong {
+      font-size: 1.25rem;
+    }
+    .identifier {
+      display: block;
+    }
+    .edge-note {
+      top: 236px;
+      left: 9%;
+      max-width: none;
+      padding-inline: 6px;
+      font-size: 0.75rem;
+      line-height: 1.5;
+    }
+    .allowed-label {
+      top: 168px;
+      font-size: 0.6875rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .edge {
+      animation: none !important;
+    }
+  }
+</style>

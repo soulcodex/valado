@@ -1,5 +1,6 @@
 import type { MarketingCopy } from '../types';
 import { fitness } from '../fitness/gl';
+import { boundary } from '../boundary/gl';
 
 export const messages = {
   meta: {
@@ -135,6 +136,7 @@ export const messages = {
     },
   },
   fitness,
+  boundary,
   finding: {
     title: 'UN ACHADO PARA AS TÚAS FERRAMENTAS',
     where: 'ONDE',
