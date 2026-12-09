@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "module": "node16",
+    "moduleResolution": "node16",
+    "strict": true
+  },
+  "include": ["src"],
+  "exclude": ["generated"]
+}

@@ -15,6 +15,7 @@ agent guidance stays under `website/docs/`. Neither is public website content.
 | --- | --- |
 | Anything under `website/`, including website engineering guidance | [Website router](website/AGENTS.md). |
 | Product behavior or capability claims, including CLI flags, installation, policy, adapters and results | [Code and website alignment](#code-and-website-alignment), the affected CLI contract, and the [website router](website/AGENTS.md). |
+| Native Rust collector source, tests, build or profile | [TypeScript collector router](tools/typescript-collector/AGENTS.md). |
 | Go ownership, composition, dependency direction, or cross-layer contracts | [CLI architecture](docs/dev/ARCHITECTURE.md). |
 | Go implementation, tests, errors, composition, or required checks | [Go style and guides](docs/dev/CODE_STYLE_AND_GUIDES.md), plus CLI architecture for affected boundaries. |
 | Policy syntax or semantics | [Policy reference](website/documentation/src/content/docs/reference/policy.md), the normative schema, and the relevant implementation contract. |

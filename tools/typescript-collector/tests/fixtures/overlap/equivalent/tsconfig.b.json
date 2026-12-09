@@ -1,0 +1,1 @@
+{"compilerOptions":{"module":"preserve","moduleResolution":"bundler","baseUrl":".","paths":{"alias":["target.ts"]},"strict":false,"target":"ES2022"},"files":["main.ts"],"include":[]}

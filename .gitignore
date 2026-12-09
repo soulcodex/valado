@@ -2,3 +2,4 @@
 /.github/release/__pycache__/
 /.venv-quality/
 **/.DS_Store
+/tools/typescript-collector/target/

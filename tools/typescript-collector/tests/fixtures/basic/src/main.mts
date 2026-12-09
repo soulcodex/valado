@@ -1,0 +1,21 @@
+import "./side.js";
+import { dep } from "./dep.js";
+import type { Shape } from "./types.js";
+export { other } from "./reexport.js";
+export * from "./all.js";
+import equals = require("./eq");
+const req = require("./req");
+import { createRequire as make } from "node:module";
+const load = make(import.meta.url);
+load("./loaded");
+require("./template");
+const tpl = require(`./tpl`);
+import("./lazy.js");
+import(new URL("./url.ts", import.meta.url).href);
+import "../generated/excluded.js";
+import "lib";
+import "node:fs";
+function shadow() { const require = (value: string) => value; require("./shadowed"); }
+const emoji = "😀"; import "./after.js";
+const shape: Shape = { value: dep + equals.equals + req.required + tpl.tpl + load.loaded + (shadow() ? 0 : 1) };
+void shape;
