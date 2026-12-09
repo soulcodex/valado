@@ -73,8 +73,6 @@ export const messages = {
       nextLabel: 'Seguinte: corrixir un incumprimento',
       label: 'Introdución aos límites arquitectónicos',
       indexLabel: 'A premisa',
-      summary:
-        'O desenvolvedor declara límites arquitectónicos. O axente implementa unha funcionalidade. Valado comproba as dependencias resultantes segundo a política declarada e sinala un límite traspasado para que o axente corrixa o código.',
     },
     'rule-repair': {
       eyebrow: 'DA REGRA Á CORRECCIÓN',
@@ -84,8 +82,6 @@ export const messages = {
       nextLabel: 'Seguinte: código ou política?',
       label: 'Regra, incumprimento e corrección',
       indexLabel: 'A corrección',
-      summary:
-        'Unha regra declarada non permite unha dependencia. O axente introdúcea ao implementar un cambio. Valado identifica o incumprimento. O axente corrixe o código e compróbao coa política sen modificar.',
     },
     'code-policy': {
       eyebrow: 'MANTÉN A DECISIÓN Á VISTA',
@@ -96,8 +92,6 @@ export const messages = {
       nextLabel: 'Seguinte: comprobacións no fluxo de traballo',
       label: 'Corrixir código ou cambiar a política arquitectónica',
       indexLabel: 'A decisión',
-      summary:
-        'Corrixir a implementación e flexibilizar unha política son decisións distintas. O mesmo código pode superar a comprobación tras cambiar un permiso. A comparación semántica de políticas fai visible ese cambio para unha revisión arquitectónica separada.',
     },
     workflow: {
       eyebrow: 'COMPROBA ONDE IMPORTA',
@@ -108,8 +102,6 @@ export const messages = {
       nextLabel: 'Seguinte: declara o teu primeiro límite',
       label: 'Instrucións, hooks locais de Git e CI obrigatoria',
       indexLabel: 'O fluxo de traballo',
-      summary:
-        'As instrucións do axente expresan a intención do desenvolvedor. Un hook local de Git pode avisar cedo, pero pódese omitir. Unha comprobación obrigatoria en CI nunha rama protexida é unha barreira máis forte cando se restrinxen as excepcións aplicables. Valado informa do resultado e a configuración do repositorio controla a integración.',
     },
   },
   capabilities: {
@@ -169,10 +161,6 @@ export const messages = {
     download: 'Descarga o MP4.',
     failure: 'Usa os controis do vídeo para reproducilo ou',
     open: 'abre o MP4',
-    language: 'Vídeo en inglés',
-    summary: 'Le o resumo en galego',
-    caveat:
-      'Estes exemplos gravados de Go non executan Valado no teu repositorio.',
   },
   installation: {
     title: 'Instala Valado.',

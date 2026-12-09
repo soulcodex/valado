@@ -12,30 +12,36 @@ const { id, headingId, title, body } = Astro.props;
   <div class="section-divider" aria-hidden="true">
     <span></span>
   </div>
-  <div class="section-copy">
-    <h2 id={headingId}>{title}</h2>
-    <p>{body}</p>
-    <slot />
-  </div>
-  <slot name="panel" />
-  {Astro.slots.has('next') && (
-    <div class="next-step">
-      <slot name="next" />
+  <div class="onboarding-content">
+    <div class="section-copy">
+      <h2 id={headingId}>{title}</h2>
+      <p>{body}</p>
+      <slot />
     </div>
-  )}
+    <slot name="panel" />
+    {Astro.slots.has('next') && (
+      <div class="next-step">
+        <slot name="next" />
+      </div>
+    )}
+  </div>
 </section>
 
 <style>
   .onboarding {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-items: center;
-    gap: 32px;
+    gap: 20px;
     padding: 64px max(var(--gutter), calc((100vw - 1200px) / 2));
     padding-block-start: 16px;
   }
+  .onboarding-content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    gap: 32px;
+    min-width: 0;
+  }
   .section-divider {
-    grid-column: 1/-1;
     display: flex;
     align-items: center;
     gap: 16px;
@@ -76,9 +82,12 @@ const { id, headingId, title, body } = Astro.props;
   }
   @media (min-width: 1021px) {
     .onboarding {
+      gap: 24px;
+      padding-block: 24px 88px;
+    }
+    .onboarding-content {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
       gap: 40px 64px;
-      padding-block: 24px 88px;
     }
     .next-step {
       grid-column: 1/-1;

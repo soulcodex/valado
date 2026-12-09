@@ -13,7 +13,6 @@ export type ChapterCopy = {
   readonly nextLabel: string;
   readonly label: string;
   readonly indexLabel: string;
-  readonly summary: string;
 };
 
 export type MarketingCopy = {
@@ -106,9 +105,6 @@ export type MarketingCopy = {
     download: string;
     failure: string;
     open: string;
-    language: string;
-    summary: string;
-    caveat: string;
   };
   readonly installation: {
     readonly title: string;

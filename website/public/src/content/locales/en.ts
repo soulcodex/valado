@@ -72,8 +72,6 @@ export const messages = {
       nextLabel: 'Next: repair a violation',
       label: 'Architectural boundaries overview',
       indexLabel: 'The premise',
-      summary:
-        'The developer declares architectural boundaries. The agent implements a feature. Valado checks the resulting dependencies against the declared policy and reports a crossed boundary so the agent can repair the code.',
     },
     'rule-repair': {
       eyebrow: 'FROM RULE TO REPAIR',
@@ -83,8 +81,6 @@ export const messages = {
       nextLabel: 'Next: code or policy?',
       label: 'Rule, violation and agent repair',
       indexLabel: 'The repair',
-      summary:
-        'A declared rule disallows a dependency. The agent introduces that dependency while implementing a change. Valado identifies the violation. The agent repairs the code and checks it against the unchanged policy.',
     },
     'code-policy': {
       eyebrow: 'KEEP THE DECISION VISIBLE',
@@ -94,8 +90,6 @@ export const messages = {
       nextLabel: 'Next: workflow checks',
       label: 'Code repair versus architectural policy change',
       indexLabel: 'The decision',
-      summary:
-        'Repairing the implementation and relaxing a policy are different decisions. The same code can pass after a permission changes. A semantic policy comparison makes that change visible for a separate architectural review.',
     },
     workflow: {
       eyebrow: 'PUT CHECKS WHERE THEY MATTER',
@@ -106,8 +100,6 @@ export const messages = {
       nextLabel: 'Next: declare your first boundary',
       label: 'Agent instructions, local Git hooks and required CI',
       indexLabel: 'The workflow',
-      summary:
-        'Agent instructions communicate the developer’s intent. A local Git hook can give early feedback but can be bypassed. A required CI check on a protected branch is a stronger gate when applicable bypasses are restricted. Valado reports the result and repository settings control merging.',
     },
   },
   capabilities: {
@@ -167,9 +159,6 @@ export const messages = {
     download: 'Download the MP4.',
     failure: 'Use the video controls to play, or',
     open: 'open the MP4',
-    language: 'Video in English',
-    summary: 'Read the story summary',
-    caveat: 'These recorded Go examples do not run Valado on your repository.',
   },
   installation: {
     title: 'Install Valado.',
