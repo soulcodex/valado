@@ -59,14 +59,6 @@ const video = `/videos/${chapter.slug}.mp4`;
   <p class="video-error" role="status" hidden>
     {media.failure} <a href={video}>{media.open}</a>.
   </p>
-  <details class="video-summary">
-    <summary>
-      {media.summary}
-      <span>{media.language}</span>
-    </summary>
-    <p>{copy.summary}</p>
-    <p>{media.caveat}</p>
-  </details>
 </valado-video>
 <script>
   class ValadoVideo extends HTMLElement {
@@ -246,25 +238,6 @@ const video = `/videos/${chapter.slug}.mp4`;
   }
   .video-error a {
     text-decoration: underline;
-  }
-  .video-summary {
-    margin-top: 12px;
-    font-size: 0.875rem;
-    line-height: 1.6;
-    color: var(--muted);
-  }
-  summary {
-    min-height: 44px;
-    padding-block: 10px;
-  }
-  summary > span {
-    display: block;
-    font-size: 0.8125rem;
-    padding-left: 16px;
-  }
-  .video-summary p {
-    margin: 12px 0;
-    max-width: 65ch;
   }
   @media (min-width: 761px) {
     .video-shell {

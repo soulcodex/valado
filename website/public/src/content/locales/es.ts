@@ -73,8 +73,6 @@ export const messages = {
       nextLabel: 'Siguiente: corregir un incumplimiento',
       label: 'Introducción a los límites arquitectónicos',
       indexLabel: 'La premisa',
-      summary:
-        'El desarrollador declara los límites arquitectónicos. El agente implementa una funcionalidad. Valado comprueba las dependencias resultantes según la política declarada y señala un límite que se ha cruzado para que el agente pueda corregir el código.',
     },
     'rule-repair': {
       eyebrow: 'DE LA REGLA A LA CORRECCIÓN',
@@ -84,8 +82,6 @@ export const messages = {
       nextLabel: 'Siguiente: ¿código o política?',
       label: 'Regla, incumplimiento y corrección',
       indexLabel: 'La corrección',
-      summary:
-        'Una regla declarada prohíbe una dependencia. El agente la introduce al implementar un cambio. Valado identifica el incumplimiento. El agente corrige el código y lo comprueba sin modificar la política.',
     },
     'code-policy': {
       eyebrow: 'MANTÉN LA DECISIÓN A LA VISTA',
@@ -96,8 +92,6 @@ export const messages = {
       nextLabel: 'Siguiente: comprobaciones en el flujo de trabajo',
       label: 'Corregir código o cambiar la política',
       indexLabel: 'La decisión',
-      summary:
-        'Corregir la implementación y flexibilizar una política son decisiones distintas. El mismo código puede superar la comprobación tras un cambio de permisos. La comparación semántica de políticas hace visible ese cambio para revisarlo como una decisión arquitectónica independiente.',
     },
     workflow: {
       eyebrow: 'COMPRUEBA DONDE IMPORTA',
@@ -108,8 +102,6 @@ export const messages = {
       nextLabel: 'Siguiente: declara tu primer límite',
       label: 'Instrucciones, hooks locales de Git y CI obligatorio',
       indexLabel: 'El flujo de trabajo',
-      summary:
-        'Las instrucciones al agente comunican la intención del desarrollador. Un hook local de Git permite comprobar el cambio antes, pero se puede omitir. Una comprobación obligatoria en CI sobre una rama protegida ofrece un control más sólido cuando se restringen las excepciones que permiten omitirla. Valado informa del resultado y la configuración del repositorio controla la integración.',
     },
   },
   capabilities: {
@@ -169,10 +161,6 @@ export const messages = {
     download: 'Descargar el MP4.',
     failure: 'Utiliza los controles del vídeo para reproducirlo o',
     open: 'abre el MP4',
-    language: 'Vídeo en inglés',
-    summary: 'Leer el resumen en español',
-    caveat:
-      'Estos ejemplos grabados de Go no ejecutan Valado en tu repositorio.',
   },
   installation: {
     title: 'Instala Valado.',
