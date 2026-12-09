@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.2.0](https://github.com/soulcodex/valado/compare/v0.1.0...v0.2.0) (2026-12-09)
+
+
+### Features
+
+* **website:** add galician and streamline design guidance ([#4](https://github.com/soulcodex/valado/issues/4)) ([c0c25ec](https://github.com/soulcodex/valado/commit/c0c25ec33230a22824e3b3e9f1abd4466ec40f82))
+* **website:** add interactive boundary map ([#6](https://github.com/soulcodex/valado/issues/6)) ([5b027de](https://github.com/soulcodex/valado/commit/5b027de1c4c079212d37f5b942fbfd433177dbc4))
+* **website:** add language adapter onboarding ([e0771fe](https://github.com/soulcodex/valado/commit/e0771fe48a349fc63b53694c676e1706a2d1c982))
+* **website:** explain architectural fitness functions ([#5](https://github.com/soulcodex/valado/issues/5)) ([c460cd4](https://github.com/soulcodex/valado/commit/c460cd435599c553e59ad2f8f81a4480eb00f00d))
+
+
+### Bug Fixes
+
+* **website:** balance onboarding footer spacing ([7c4a058](https://github.com/soulcodex/valado/commit/7c4a05808eaf02b68442072cca091206ee9165a8))
+* **website:** simplify videos and tighten setup gap ([#7](https://github.com/soulcodex/valado/issues/7)) ([a2b312a](https://github.com/soulcodex/valado/commit/a2b312a38a786a9574ddc7dfc5462e9c79bad13a))
+
 ## 0.1.0 (2026-11-30)
 
 

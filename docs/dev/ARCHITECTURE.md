@@ -158,7 +158,7 @@ The starter manifest is valid for an empty repository, declares an explicit posi
 
 <!-- x-release-please-start-version -->
 ```yaml
-# yaml-language-server: $schema=https://raw.githubusercontent.com/soulcodex/valado/v0.1.0/schemas/valado.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/soulcodex/valado/v0.2.0/schemas/valado.schema.json
 ```
 <!-- x-release-please-end -->
 

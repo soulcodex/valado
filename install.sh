@@ -5,7 +5,7 @@ set -eu
 # Configuration
 # ---------------------------------------------------------------------------
 
-DEFAULT_VERSION="v0.1.0" # x-release-please-version
+DEFAULT_VERSION="v0.2.0" # x-release-please-version
 EXPECTED_PRIMARY_FINGERPRINT="1FB33621EA1E320CB534E4EF0CDE73F1F87D01DB"
 EXPECTED_SIGNING_SUBKEY_FINGERPRINT="F9CD055DC254F2154F47AF4FA23DAFF82D91392D"
 EXPECTED_PUBLIC_KEY_SHA256="030ce2568ab391b652e61ccc98f1acf6851d3c6df14e59ba219afc58b2bdf48b"

@@ -14,7 +14,7 @@ import (
 	"github.com/soulcodex/valado/cmd/di"
 )
 
-const initModeline = "# yaml-language-server: $schema=https://raw.githubusercontent.com/soulcodex/valado/v0.1.0/schemas/valado.schema.json" // x-release-please-version
+const initModeline = "# yaml-language-server: $schema=https://raw.githubusercontent.com/soulcodex/valado/v0.2.0/schemas/valado.schema.json" // x-release-please-version
 
 type initCheckResult struct {
 	Result string `json:"result"`
