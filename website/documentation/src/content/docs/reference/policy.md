@@ -18,7 +18,7 @@ For `valado init . --adapter go`, the v1alpha1 starter uses the pinned release m
 <!-- x-release-please-start-version -->
 
 ```yaml
-# yaml-language-server: $schema=https://raw.githubusercontent.com/soulcodex/valado/v0.1.0/schemas/valado.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/soulcodex/valado/v0.2.0/schemas/valado.schema.json
 apiVersion: valado.soulcodex.link/v1alpha1
 analysis:
   adapter: go
