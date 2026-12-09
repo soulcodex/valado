@@ -3,6 +3,7 @@ import Page from '@layouts/Page.astro';
 import SiteHeader from './SiteHeader.astro';
 import Hero from './Hero.astro';
 import Problem from './Problem.astro';
+import BoundaryStory from './BoundaryStory.astro';
 import Chapter from './Chapter.astro';
 import Capability from './Capability.astro';
 import StoryConnector from './StoryConnector.astro';
@@ -44,6 +45,7 @@ const sections = storyChapters.map((chapter, index) => ({
     <main id="main" tabindex="-1">
       <Hero copy={copy} locale={locale} />
       <Problem copy={copy.problem} />
+      <BoundaryStory copy={copy} locale={locale} />
       {sections.map(({ chapter, index, capability }) => (
         <>
           <StoryConnector flip={index % 2 !== 0} />
