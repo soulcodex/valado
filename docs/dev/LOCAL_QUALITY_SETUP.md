@@ -73,6 +73,9 @@ official binary when no matching system copy exists. Go commands run with
 
 These are not checked or installed by `scripts/setup.sh`:
 
+- Native TypeScript collector work needs Rust `1.100.1`, including rustfmt and
+  Clippy, prepared separately. Ordinary Go work needs no Rust. See
+  [native collector build](native-collector/BUILD.md).
 - Website work needs its own Node and pnpm versions from
   `website/package.json`; follow the [website operations guide](../../website/docs/OPERATIONS.md)
   and run pnpm from `website/`.
@@ -241,6 +244,40 @@ Release-verifier tests, using the local Python 3.12 environment:
 GOTOOLCHAIN=local go mod download
 .venv-quality/python/bin/python .github/release/test_verify.py
 ```
+
+### Native TypeScript collector (optional)
+
+`scripts/setup.sh` neither installs nor checks Rust. Ordinary Go commands above do not inspect or
+build native inputs. The following preparation is for TypeScript collector and integration work
+only, using the pinned toolchain and already prepared locked dependencies described in
+[native collector build](native-collector/BUILD.md).
+
+Install the pinned toolchain explicitly when it is not already available. This network-enabled
+developer action is not part of `scripts/setup.sh`:
+
+```sh
+rustup toolchain install 1.100.1 --component rustfmt --component clippy
+```
+
+Build the collector and the tagged development core from the repository root:
+
+```sh
+cd tools/typescript-collector
+RUSTUP_AUTO_INSTALL=0 rustup run 1.100.1 cargo build --locked --offline --release --target-dir target
+cd ../..
+go build -tags valado_dev -o tools/typescript-collector/target/valado-dev ./cmd/valado
+VALADO_DEVELOPMENT_CHECKOUT="$PWD" go test -tags valado_dev -count=1 ./test/integration/typescript/
+```
+
+The build command never installs a toolchain or component implicitly. Prepare locked dependency
+sources separately before running the offline Cargo build. These outputs stay in the checkout. Do
+not copy them into an XDG or Homebrew installed family.
+
+Rebuild the collector after Rust source, lock, feature, profile or toolchain changes, and rebuild
+the development core after Go wiring or contract changes. The opt-in suite prepares the exact fixed
+outputs again before product invocations and stops on preparation failure; it never runs an older
+local or installed fallback. Only the tagged development core reads `VALADO_DEVELOPMENT_CHECKOUT`,
+and it cannot enroll or replay installed TypeScript hooks.
 
 CI also uses `uvx`, the pinned Pyright action, and the `shell-quality` job's
 preinstalled ShellCheck `0.11.0`. Those are CI mechanisms; the local setup uses

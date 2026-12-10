@@ -15,9 +15,9 @@ kinds, and capability evidence. Valado reports results and does not enforce poli
 Establish the installed Valado version from its release metadata, or from `valado --version` if that
 release provides it. Read the documentation and adapter reference that match that version. The
 policy reference states which source units, dependency kinds, and capability evidence the adapter
-can produce. Do not infer adapter support from the schema, examples, or component names. If you
-cannot establish that the installed release analyzes the project's language and repository shape,
-state that coverage is uncertain and do not claim a pass.
+can produce. Do not infer adapter support from the schema, examples, component names, or a command
+flag. If you cannot establish that the installed release analyzes the project's language and
+repository shape, state that coverage is uncertain and do not claim a pass.
 
 Establish architectural intent from the request, the existing policy, and repository structure. Ask
 only about unresolved decisions, such as which components own source paths, which dependencies are
@@ -34,13 +34,38 @@ release version before routing a policy-writing task.
 | Task | Check first | Route |
 | --- | --- | --- |
 | Compose or review a Go policy for a module rooted by `go.mod` or `go.work` | Go packages plus a Go adapter documented by the installed release | Read the [Go policy resource](references/go.md), then confirm details in that release's adapter documentation. |
+| Compose or review a TypeScript or TSX policy | A TypeScript adapter documented by the installed release, and the selected `tsconfig` projects | Read the [TypeScript policy resource](references/typescript.md), then confirm details in that release's adapter documentation. |
 | Compose or review policy for another language or a mixed repository | The source language, installed release version, and documented adapters | Check the installed release and its adapter documentation. No bundled language resource is provided here. |
 | Adapter support or installed-version compatibility is unknown | The installed release version and adapter evidence | Report the uncertainty. Do not invent fields or claim a pass. |
 
-Do not reuse Go-only fields such as `go.package` or `go.functions` for another language. The schema
-does not prove adapter support, and a bundled resource guides authoring for one adapter rather than
-proving coverage. The shared policy model, result interpretation, and advisory semantics apply
-unchanged.
+Do not reuse Go-only fields such as `go.package` or `go.functions` for another language, and do not
+add an adapter or project selector to the manifest. The schema does not prove adapter support, and a
+bundled resource guides authoring for one adapter rather than proving coverage. The shared policy
+model, result interpretation, and advisory semantics apply unchanged.
+
+## Implementation and change workflow
+
+Valado reports evidence. It does not enforce policy, approve architecture, or modify source. Default
+to repairing code against the approved policy, and route workflow questions to the
+[change workflow resource](references/workflow.md).
+
+- Ordinary implementation leaves policy meaning and reached checking controls unchanged. Run the
+  complete check on the result.
+- A policy-only proposal changes only the configured policy path, with its rationale in the PR or MR
+  description. It starts from the approved target, not a branch already carrying implementation
+  changes.
+- A semantic policy change plus any other changed path is a mixed change and never passes, even when
+  the other file is a test, a document, a checking control, or one side of a rename. Splitting the
+  edits across commits in one PR does not change the cumulative decision.
+- No force, approved, intent, or migration flag waives that split. Do not edit the baseline, weaken
+  a rule, widen an allow list, or add an exception to turn a result into pass.
+- If the code cannot satisfy the approved policy, stop and report the architectural conflict. When
+  neither code nor policy can safely go first, use separately reviewed finite steps: a policy-only
+  bridge that recognizes both exact old and new paths, a code-only move, then a policy-only
+  tightening.
+- Technical readiness is not independent approval. The repository owner controls protected branches,
+  mandatory trusted invocation, approval freshness, bypass actors, and separation of agent and
+  approver credentials.
 
 ## Policy shape
 
@@ -113,7 +138,8 @@ authoritative: captured values must appear in the declaration, and declared valu
 observed remain valid. An omitted `contexts` key only reports observations. Capabilities admit only
 the exact documented target API subset, not the whole package. The v1alpha1 capability object
 carries an adapter-specific API block, so use only the block documented for the installed adapter
-and never invent fields. Exceptions are exact, owned, and time-bounded. Read the
+and never invent fields. When the installed adapter reports capability evidence as unavailable, do
+not declare capabilities. Exceptions are exact, owned, and time-bounded. Read the
 documentation site's policy reference, or the version-matched source fallback, before using these
 features.
 
@@ -154,6 +180,11 @@ accepts a temporary exact deviation with its required owner, reason, reference, 
 Use the public documentation site as the primary reference:
 <https://docs.valado.soulcodex.link>. It may not be live yet. If a page is unavailable, use the
 version-matched source references below or the documentation shipped with the installed release.
+
+Packaged resources ship with this skill and resolve relative to this file:
+[Go policy](references/go.md), [TypeScript policy](references/typescript.md), and
+[change workflow](references/workflow.md). They teach authoring and workflow; the installed
+release's own documentation remains authoritative for exact fields, flags, and results.
 
 - Policy reference and advanced contracts:
   <https://docs.valado.soulcodex.link/reference/policy/>

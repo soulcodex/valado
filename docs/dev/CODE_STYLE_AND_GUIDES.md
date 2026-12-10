@@ -41,6 +41,12 @@ These rules are specific to Valado. Use ordinary Go style for everything they do
 - Prefer evidence at the observable boundary: CLI JSON/text result and exit status, policy fixture
   acceptance or rejection, verified analysis stream, and emitted analysis records. Formatting,
   config parsing, and schema-byte shape are static gates, not behavioral proof.
+- After writing or materially changing a test, compare its assertions with the subject's actual
+  responsibility. Name the protected rule or credible consumer/safety regression, the realistic
+  change that would break that rule, and why this layer provides distinct protection. Improve or
+  remove self-derived expectations, source-shape checks, private choreography and duplicate coverage
+  that survive loss of the behavior they claim to protect. Controlled mutation is useful when risk
+  or uncertainty warrants it, not a mandatory programme or per-test comment/receipt requirement.
 - Tests MUST be deterministic and hermetic. Go analysis evidence MUST use contained local modules
   and MUST NOT require network resolution or undeclared host state.
 - Do NOT add mocks, ports, wrappers, build tags, or exported hooks solely to test an implementation

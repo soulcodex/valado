@@ -30,6 +30,40 @@ object IDs. Staged identity is a named digest of the complete index entries, not
 commit. Baseline ancestry and required objects must be available locally; checking never fetches,
 installs, repairs or updates dependencies. A guard cannot prove its own mandatory invocation.
 
+## Complete checking in another CI system
+
+Use the same CLI operation outside GitHub. Prepare a trusted compatible checker before the job,
+then supply full immutable `APPROVED_BASE` and `CANDIDATE_COMMIT` identities from the consumer's
+approved/current revision contract. A provider diff-base, branch name or candidate-supplied
+variable is not automatically an approved baseline. Both commits and ancestry must already be
+available locally. Checking does not fetch or advance them.
+
+For a native Go linux/amd64 job with the pinned Go toolchain and CGO enabled:
+
+```sh
+valado guard . --base "$APPROVED_BASE" --candidate "$CANDIDATE_COMMIT" \
+  --adapter go --go-version go1.27.4 --goos linux --goarch amd64 --cgo 1 --format json
+```
+
+For a compatible prepared TypeScript family, selecting one complete project union:
+
+```sh
+valado guard . --base "$APPROVED_BASE" --candidate "$CANDIDATE_COMMIT" \
+  --adapter typescript --project tsconfig.json --format json
+```
+
+Add repeatable `--control` arguments for the actual pipeline, invocation and ownership files.
+Protect those inputs through independent base-approved authority, not a list editable solely by
+the candidate. Go context values describe the real supported native job, not cross-compilation
+settings. TypeScript sends no Go-only context flags.
+
+Require the complete guard outcome on every applicable change, with no report-only success,
+path-filter escape or swallowed nonzero result. Apply the classification/readiness table below,
+and require independent policy/control approval even for technically ready proposals. The
+[provider reference cards](GITHUB_ACTION.md#provider-reference-cards) identify native controls and
+gaps, not automatic configuration or exercised enforcement. Local tests and snippets cannot prove
+that the consumer's actual pipeline ran or blocked adoption.
+
 ## Automatic classification
 
 Classification uses complete compiled semantics, the complete cumulative path delta and actual

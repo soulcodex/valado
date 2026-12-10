@@ -32,10 +32,15 @@
 Valado checks developer-declared architectural boundaries through declarative
 fitness functions. A Go-owned, language-independent policy core evaluates
 components and their allowed direct dependencies. Language-specific adapters
-translate source into the dependency facts that core checks. This release ships
-one adapter, which performs native in-process Go analysis of direct imports in
-the selected local build context without network resolution. It does not analyze
-transitive dependencies.
+translate source into the dependency facts that core checks. Go analysis runs in
+process against direct imports in the selected local build context without
+network resolution. TypeScript analysis reads static source facts from a
+separately prepared native collector built on public Oxc parser and resolver
+APIs. Go reports direct imports for each selected package; TypeScript follows
+the required source and import closure and reports each required file's direct
+imports. Neither adapter invents a transitive A-to-C edge from a chain of direct
+dependencies. The [adapter documentation](docs/adapters/README.md) records
+support and scope for the release you install.
 
 A run reports `pass`, `violation`, `incomplete`, or `invalid-policy`. Valado
 does not enforce policy or modify source. A required CI check or repository
@@ -104,17 +109,29 @@ The [CLI reference](website/documentation/src/content/docs/reference/cli.md)
 covers commands, exit status, and the canonical JSON result contract. The
 [policy reference](website/documentation/src/content/docs/reference/policy.md)
 covers manifest fields, selectors, contexts, capabilities, exceptions, and the
-schema pin. The [Go example](examples/go/README.md) is a runnable repository with
-one deliberate violation, and the
-[documentation index](website/documentation/src/content/docs/index.mdx) links the
-guides.
+schema pin. The [adapter documentation](docs/adapters/README.md) and
+[TypeScript support](docs/adapters/TYPESCRIPT.md) describe language scope and
+selection.
+
+The [Go example](examples/go/README.md) is a runnable repository with one
+deliberate violation. The [TypeScript examples](examples/typescript/README.md)
+are architectural source examples, including a nested issue-board boundary, and
+are not runnable applications. The [change guard](docs/dev/POLICY_GUARD.md) and
+[trusted GitHub Action](docs/dev/GITHUB_ACTION.md) guides cover strict
+policy-change review and CI checking. The
+[packaged policy skill](skills/valado-policy/SKILL.md) routes coding agents
+through the same workflow.
 
 ## Development
 
 Run `go vet ./...` and `go test ./...`. Concurrency changes also require
 `go test -race ./...`. Markdown changes must pass `rumdl check .` and
 `rumdl fmt --check .`. See [Go style and guides](docs/dev/CODE_STYLE_AND_GUIDES.md)
-and the [CI and release process](docs/dev/CI_AND_RELEASE.md).
+and the [CI and release process](docs/dev/CI_AND_RELEASE.md). Native TypeScript
+collector work additionally follows the
+[native collector build contract](docs/dev/native-collector/BUILD.md) and
+[local quality setup](docs/dev/LOCAL_QUALITY_SETUP.md). Ordinary Go work needs
+no Rust.
 
 ## About the name
 

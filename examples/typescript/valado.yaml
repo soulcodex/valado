@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/soulcodex/valado/v0.1.0/schemas/valado.schema.json # x-release-please-version
+apiVersion: valado.soulcodex.link/v1alpha1
+components:
+  frontend:
+    paths:
+      - frontend/main.ts
+      - frontend/board.ts
+      - frontend/preferences.ts
+  backend:
+    paths:
+      - backend/service.ts
+  shared:
+    paths:
+      - shared/types.ts
+rules:
+  - id: frontend-boundary
+    from: frontend
+    allow:
+      components:
+        - same: frontend
+        - shared
+      kinds:
+        - project
+  - id: backend-boundary
+    from: backend
+    allow:
+      components:
+        - same: backend
+        - shared
+      kinds:
+        - project
+  - id: shared-is-isolated
+    from: shared
+    allow:
+      components:
+        - same: shared
+      kinds:
+        - project
+limits:
+  max_findings: 100

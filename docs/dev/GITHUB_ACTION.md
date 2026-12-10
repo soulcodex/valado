@@ -34,6 +34,27 @@ merge-base, head substitution, per-commit exemption or baseline advancement. A s
 still have a valid merge result whose first parent is the event base. Conflicting PRs without an
 available merge result cannot establish technical readiness through this profile.
 
+## Set up the trusted invocation
+
+1. Start from the [non-active consumer template](examples/policy-guard.yml). Choose a reviewed
+   immutable Action revision and an available compatible stable CLI release. Do not enable a
+   placeholder pin, copy candidate checker source into the job or assume a version-shaped release
+   supplies every optional native component.
+2. Keep the ordinary PR merge-result checkout, full history, read-only permissions and disabled
+   persisted credentials. Bind base/head/candidate to the event exactly as above. The Action's
+   profile is ordinary `pull_request`, not a merge-queue or arbitrary manual-event integration.
+3. Make complete checking mandatory through consumer-owned trusted invocation. Protect the actual
+   caller, ownership and policy/control files, dismiss or renew stale approvals, and separate
+   coding-agent credentials from policy-owner and bypass authority. A required name alone is not
+   proof that the intended workflow ran.
+4. Exercise ordinary implementation, a forbidden dependency, a separate policy-only proposal and a
+   rejected cumulative mixed change on the real protected target before claiming enforcement.
+   Verify approval/freshness/bypass behavior separately from the technical result.
+
+Other providers use the
+[complete CLI invocation](POLICY_GUARD.md#complete-checking-in-another-ci-system), not an unofficial
+Action or an invented provider-specific approval client.
+
 ## Inputs and preparation
 
 | Input | Contract |
@@ -152,3 +173,73 @@ Local tests and static workflow validation do not prove real event invocation, h
 merge blocking. Those claims require separately authorized current-revision PR/review/merge tests
 in the consumer repository, including unapproved policy, changed work, workflow/ownership tampering
 and approved adoption.
+
+## Provider reference cards
+
+These are native configuration references, not activated integrations or exercised merge evidence.
+Use an unfiltered complete guard check and protect the actual pipeline/ownership/control files.
+Reviewer path matching can be narrower, but must cover every controlling input. Verify the current
+consumer plan/tier, identities and effective settings instead of assuming parity between providers.
+
+| Provider | Required technical checking | Independent authority, freshness and limitations |
+| --- | --- | --- |
+| GitHub | Protected target/ruleset with the actual required check and expected status publisher. A required `success`, `skipped` or `neutral` conclusion can satisfy the gate, so attest actual trusted invocation rather than merely a green name. | Base-branch CODEOWNERS plus required owner review, protected workflow/ownership files and stale-approval dismissal or renewal. An expected App identifies the publisher, often GitHub Actions, not a Valado-owned App or a particular workflow/ref/input. Inspect all admin/custom bypass actors. |
+| GitLab | Protected target and Pipelines must succeed, with skipped pipelines not counted as successful. Verify the actual MR/branch/fork pipeline used, not an imported/retained result. | Code Owners and required owner approval/settings need Premium/Ultimate. Protect CODEOWNERS and CI configuration, prevent author/committer self-approval and MR approval-rule editing, and reset approvals on relevant changes. Allowed-to-push-and-merge actors can bypass MR/owner rules. |
+| Bitbucket Cloud | Branch permissions plus Premium enforced merge checks for the current build and approvals, including prevent merge with unresolved checks. Without enforcement, warnings do not prevent merging. | CODEOWNERS suggests reviewers, not native mandatory path-owner approval. Default-reviewer/branch-wide approval is not path parity. Reset approvals on source changes and identify direct-write/merge actors. If path authority cannot be enforced, report it unsupported rather than adding a custom service. |
+| Azure Repos | Required automatic branch-policy build validation, not merely a YAML PR trigger. Select expiration that revalidates changes to the protected target and keep complete guard checking unfiltered. | Required automatically included reviewers use server-side path filters, not CODEOWNERS. Disable requestor self-approval for each relevant policy and prohibit most-recent-pusher approval. Verify reset/freshness interaction with separately required-reviewer policies. Restrict both bypass-on-completion and bypass-on-push permissions. |
+
+### Protect the actual artifacts
+
+For GitHub, a consumer-owned example in base-branch `.github/CODEOWNERS` is:
+
+```text
+/valado.yaml             @org/policy-owners
+/.github/CODEOWNERS      @org/policy-owners
+/.github/workflows/      @org/policy-owners
+```
+
+Replace the team with an actual independent owner, add the reached language/config/tool controls,
+and require Code Owner approval. Multiple owners on one line do not mean every owner must approve.
+GitLab uses its supported CODEOWNERS location plus `.gitlab-ci.yml` and the selected ownership file.
+Bitbucket `.bitbucket/CODEOWNERS` is reviewer discovery only. Azure uses required-reviewer branch
+policies over policy, pipeline and controlling paths. None of these declarations installs a checker.
+
+### Operator verification
+
+- GitHub: read effective branch protection/rulesets, required check publisher and base CODEOWNERS.
+  A skipped job reports success. A whole workflow skipped by path/branch filtering can leave its
+  check pending. Verify trusted invocation and stale-review/bypass settings with real PR events.
+- GitLab: inspect protected-branch push/merge actors, Code Owner approval, pipeline/skip settings,
+  approval-rule editing and author/committer restrictions. A diff-base variable is not proof of an
+  independently approved current base. Read actual immutable identities before invoking the guard.
+- Bitbucket: inspect branch restrictions, plan and enforced merge checks. Confirm that unresolved
+  checks truly block and approvals reset. Do not claim required path ownership from suggested
+  owners.
+- Azure: read the effective build/reviewer policies, required/automatic/path/expiration settings
+  and both bypass permissions. Verify how target updates and source iterations invalidate evidence
+  and approvals in that organization. Do not assume a branch-name variable is a full target OID.
+
+Actual fail/block, policy approval, changed-work freshness, workflow tampering and bypass behavior
+require separately authorized consumer PR/review/build/merge events. Docs, local mocks, templates
+and website builds do not prove them.
+
+### Official provider references
+
+- GitHub:
+  [protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches),
+  [Code Owners](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners)
+  and
+  [required-check troubleshooting](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks).
+- GitLab: [Code Owners and tier](https://docs.gitlab.com/user/project/codeowners/),
+  [protected branches](https://docs.gitlab.com/user/project/repository/branches/protected/),
+  [approval settings](https://docs.gitlab.com/user/project/merge_requests/approvals/settings/) and
+  [pipeline success](https://docs.gitlab.com/user/project/merge_requests/auto_merge/).
+- Bitbucket Cloud:
+  [branch permissions](https://support.atlassian.com/bitbucket-cloud/docs/use-branch-permissions/),
+  [merge checks](https://support.atlassian.com/bitbucket-cloud/docs/suggest-or-require-checks-before-a-merge/)
+  and
+  [suggested Code Owners](https://support.atlassian.com/bitbucket-cloud/docs/set-up-and-use-code-owners/).
+- Azure Repos:
+  [branch policies](https://learn.microsoft.com/en-us/azure/devops/repos/git/branch-policies?view=azure-devops)
+  and
+  [pipeline variables](https://learn.microsoft.com/en-us/azure/devops/pipelines/build/variables?view=azure-devops).

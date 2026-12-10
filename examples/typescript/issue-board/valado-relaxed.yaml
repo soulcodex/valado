@@ -1,0 +1,105 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/soulcodex/valado/v0.1.0/schemas/valado.schema.json # x-release-please-version
+apiVersion: valado.soulcodex.link/v1alpha1
+components:
+  app:
+    paths:
+      - src/main.tsx
+      - src/app/**
+  pages:
+    paths:
+      - src/pages/**
+  board-features:
+    paths:
+      - src/components/board/**
+  ui:
+    paths:
+      - src/components/ui/**
+  hooks:
+    paths:
+      - src/hooks/**
+  services:
+    paths:
+      - src/services/**
+  lib:
+    paths:
+      - src/lib/**
+  types:
+    paths:
+      - src/types/**
+rules:
+  - id: app-composes-pages
+    from: app
+    allow:
+      components:
+        - same: app
+        - pages
+      kinds:
+        - project
+  - id: pages-use-features-hooks-services
+    from: pages
+    allow:
+      components:
+        - same: pages
+        - board-features
+        - hooks
+        - services
+        - types
+      kinds:
+        - project
+  - id: features-use-ui-hooks-lib-types
+    from: board-features
+    allow:
+      components:
+        - same: board-features
+        - ui
+        - hooks
+        - lib
+        - types
+      kinds:
+        - project
+  - id: ui-uses-lib-types
+    from: ui
+    allow:
+      components:
+        - same: ui
+        - hooks
+        - lib
+        - types
+      kinds:
+        - project
+  - id: hooks-use-services-lib-types
+    from: hooks
+    allow:
+      components:
+        - same: hooks
+        - services
+        - lib
+        - types
+      kinds:
+        - project
+  - id: services-use-lib-types
+    from: services
+    allow:
+      components:
+        - same: services
+        - lib
+        - types
+      kinds:
+        - project
+  - id: lib-uses-types
+    from: lib
+    allow:
+      components:
+        - same: lib
+        - types
+      kinds:
+        - project
+  - id: types-are-local
+    from: types
+    allow:
+      components:
+        - same: types
+      kinds:
+        - project
+limits:
+  max_findings: 100
