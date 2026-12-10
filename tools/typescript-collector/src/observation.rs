@@ -12,6 +12,20 @@ pub enum Meta {
     Symlink,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EntryKind {
+    File,
+    Directory,
+    Symlink,
+    Other,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DirectoryEntry {
+    pub name: String,
+    pub kind: EntryKind,
+}
+
 #[derive(Clone, Default)]
 pub struct Observations {
     pub files: BTreeMap<PathBuf, Vec<u8>>,
@@ -19,6 +33,7 @@ pub struct Observations {
     pub links: BTreeMap<PathBuf, PathBuf>,
     pub real: BTreeMap<PathBuf, PathBuf>,
     pub missing: BTreeSet<PathBuf>,
+    pub directories: BTreeMap<PathBuf, Vec<DirectoryEntry>>,
 }
 
 #[derive(Clone, Default)]
@@ -74,6 +89,12 @@ impl Log {
             });
         }
     }
+
+    fn record_directory(&self, path: &Path, entries: Vec<DirectoryEntry>) {
+        self.with(|observations| {
+            observations.directories.insert(path.to_path_buf(), entries);
+        });
+    }
 }
 
 #[derive(Clone)]
@@ -91,9 +112,16 @@ impl ObservedFs {
     }
 
     pub fn read_bytes(&self, path: &Path) -> io::Result<Vec<u8>> {
-        let bytes = self.inner.read(path)?;
-        self.log.record_read(path, &bytes);
-        Ok(bytes)
+        let bytes = self.inner.read(path);
+        match &bytes {
+            Ok(bytes) => self.log.record_read(path, bytes),
+            Err(error) => self.log.record_missing(path, error),
+        }
+        bytes
+    }
+
+    pub fn record_directory(&self, path: &Path, entries: Vec<DirectoryEntry>) {
+        self.log.record_directory(path, entries);
     }
 
     pub fn observe_symlink(&self, path: &Path) -> Option<PathBuf> {

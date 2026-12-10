@@ -5,15 +5,24 @@ from __future__ import annotations
 import json
 import re
 import tempfile
+import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Mapping
 
-from guard_result import GuardDriverError, NativeContext, fail, object_at, string_at
+from guard_result import (
+    GuardDriverError,
+    NativeContext,
+    TypeScriptExpected,
+    fail,
+    object_at,
+    string_at,
+)
 
 STABLE_CLI_VERSION = re.compile(r"^v(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)$")
 PULL_MERGE_REF = re.compile(r"^refs/pull/[1-9][0-9]*/merge$")
 ACTION_ROOT_PARENT_INDEX = 2
+DEFAULT_TYPESCRIPT_PROJECT = "tsconfig.json"
 
 
 @dataclass(frozen=True)
@@ -22,6 +31,8 @@ class ActionInputs:
     base: str
     candidate: str
     head: str
+    adapter: str
+    projects: tuple[str, ...]
     go_version: str
     goos: str
     goarch: str
@@ -29,8 +40,11 @@ class ActionInputs:
     config: str
     controls: tuple[str, ...]
 
-    def expected_context(self) -> NativeContext:
-        return NativeContext(self.go_version, self.goos, self.goarch, self.cgo == "1")
+    def expected_context(self) -> NativeContext | TypeScriptExpected:
+        if self.adapter == "go":
+            return NativeContext(self.go_version, self.goos, self.goarch, self.cgo == "1")
+        selected = self.projects or (DEFAULT_TYPESCRIPT_PROJECT,)
+        return TypeScriptExpected(normalized_projects(selected))
 
 
 @dataclass(frozen=True)
@@ -54,32 +68,61 @@ def require_value(environment: Mapping[str, str], key: str) -> str:
     return value
 
 
-def parse_controls(value: str) -> tuple[str, ...]:
+def parse_lines(value: str, label: str) -> tuple[str, ...]:
     if value == "":
         return ()
     entries = value.split("\n")
     if entries[-1] == "":
         entries.pop()
     if any(entry == "" for entry in entries):
-        fail("controls contains an empty entry")
+        fail(f"{label} contains an empty entry")
     return tuple(entries)
+
+
+def normalized_projects(projects: tuple[str, ...]) -> tuple[str, ...]:
+    normalized = tuple(sorted(unicodedata.normalize("NFC", project) for project in projects))
+    if len(set(normalized)) != len(normalized):
+        fail("projects contains duplicate normalized entries")
+    return normalized
 
 
 def read_inputs(environment: Mapping[str, str]) -> ActionInputs:
     cli_version = require_value(environment, "VALADO_CLI_VERSION")
     if STABLE_CLI_VERSION.fullmatch(cli_version) is None:
         fail("cli-version must be an exact stable vX.Y.Z release")
+    adapter = environment.get("VALADO_ADAPTER", "go")
+    if adapter not in {"go", "typescript"}:
+        fail("adapter must be go or typescript")
+    projects = parse_lines(environment.get("VALADO_PROJECTS", ""), "projects")
+    go_values = {
+        "go-version": environment.get("VALADO_GO_VERSION", ""),
+        "goos": environment.get("VALADO_GOOS", ""),
+        "goarch": environment.get("VALADO_GOARCH", ""),
+        "cgo": environment.get("VALADO_CGO", ""),
+    }
+    if adapter == "go":
+        if projects:
+            fail("projects require the typescript adapter")
+        missing = [name for name, value in go_values.items() if value == ""]
+        if missing:
+            fail(f"missing Go-only input: {missing[0]}")
+        if go_values["cgo"] not in {"0", "1"}:
+            fail("cgo must be 0 or 1")
+    elif any(go_values.values()):
+        fail("Go-only inputs must be empty in TypeScript mode")
     return ActionInputs(
         cli_version=cli_version,
         base=require_value(environment, "VALADO_BASE"),
         candidate=require_value(environment, "VALADO_CANDIDATE"),
         head=require_value(environment, "VALADO_HEAD"),
-        go_version=require_value(environment, "VALADO_GO_VERSION"),
-        goos=require_value(environment, "VALADO_GOOS"),
-        goarch=require_value(environment, "VALADO_GOARCH"),
-        cgo=require_value(environment, "VALADO_CGO"),
+        adapter=adapter,
+        projects=projects,
+        go_version=go_values["go-version"],
+        goos=go_values["goos"],
+        goarch=go_values["goarch"],
+        cgo=go_values["cgo"],
         config=environment.get("VALADO_CONFIG", "valado.yaml"),
-        controls=parse_controls(environment.get("VALADO_CONTROLS", "")),
+        controls=parse_lines(environment.get("VALADO_CONTROLS", ""), "controls"),
     )
 
 

@@ -15,12 +15,12 @@ func TestNewRequestIsImmutableToCallerControls(t *testing.T) {
 		Base:      strings.Repeat("a", 40),
 		Candidate: strings.Repeat("b", 40),
 		Controls:  controls,
-		Expected: changeguard.ExpectedContext{
+		Expected: changeguard.NewGoExpectedContext(changeguard.GoContext{
 			GoVersion: "go1.27.4",
 			GOOS:      "darwin",
 			GOARCH:    "arm64",
 			CGO:       true,
-		},
+		}),
 	})
 	require.NoError(t, err)
 	controls[0] = "controls/other.txt"

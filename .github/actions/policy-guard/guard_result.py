@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Mapping, NoReturn, cast
@@ -13,6 +14,21 @@ GUARD_RESULT_STATES = frozenset({"pass"})
 CLASSIFICATIONS = frozenset(
     {"implementation", "policy-proposal", "control-change", "mixed-change", "unknown"}
 )
+TS_ADAPTER = "typescript/v1"
+TS_PROTOCOL = "valado-typescript-facts/v1"
+TS_PROFILE = "oxc-static-v1"
+HEX_64 = re.compile(r"^[0-9a-f]{64}$")
+TS_STABLE_KEYS = (
+    "adapter",
+    "protocol",
+    "profile",
+    "projects",
+    "buildId",
+    "lockSha256",
+    "target",
+    "executableSha256",
+)
+TS_DIGESTS = ("configuration", "requiredSource", "resolutionInput")
 
 
 class GuardDriverError(Exception):
@@ -25,6 +41,11 @@ class NativeContext:
     goos: str
     goarch: str
     cgo: bool
+
+
+@dataclass(frozen=True)
+class TypeScriptExpected:
+    projects: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -73,12 +94,41 @@ def verify_context_value(value: object, expected: NativeContext, label: str) -> 
         fail(f"guard {label} cgo does not match the Action input")
 
 
-def verify_context(value: object, expected: NativeContext) -> None:
+def verify_context(value: object, expected: NativeContext | TypeScriptExpected) -> None:
     context = object_at(value, "guard context")
     if context.get("verified") is not True:
         fail("guard context is not verified")
-    verify_context_value(context.get("expected"), expected, "expected")
-    verify_context_value(context.get("observed"), expected, "observed")
+    if isinstance(expected, NativeContext):
+        verify_context_value(context.get("expected"), expected, "expected")
+        verify_context_value(context.get("observed"), expected, "observed")
+    else:
+        verify_type_script_context(context, expected)
+
+
+def verify_type_script_context(context: Mapping[str, object], expected: TypeScriptExpected) -> None:
+    expected_value = object_at(context.get("expected"), "guard expected context")
+    if (
+        expected_value.get("adapter") != TS_ADAPTER
+        or expected_value.get("protocol") != TS_PROTOCOL
+        or expected_value.get("profile") != TS_PROFILE
+    ):
+        fail("guard expected TypeScript identity does not match the released contract")
+    if expected_value.get("projects") != list(expected.projects):
+        fail("guard expected projects do not match the Action inputs")
+    for key in TS_STABLE_KEYS[4:]:
+        value = expected_value.get(key)
+        if not isinstance(value, str) or value == "":
+            fail(f"guard expected TypeScript {key} is missing")
+    observed = object_at(context.get("observed"), "guard observed context")
+    for key in TS_STABLE_KEYS:
+        if observed.get(key) != expected_value.get(key):
+            fail(f"guard observed TypeScript {key} does not match the expected compatibility")
+    for snapshot in ("baseline", "candidate"):
+        entry = object_at(observed.get(snapshot), f"guard observed {snapshot}")
+        for digest in TS_DIGESTS:
+            value = entry.get(digest)
+            if not isinstance(value, str) or HEX_64.fullmatch(value) is None:
+                fail(f"guard observed {snapshot} digest is invalid")
 
 
 def verify_result_header(result: Mapping[str, object]) -> tuple[str, bool, bool, bool]:
@@ -105,7 +155,7 @@ def verify_result_header(result: Mapping[str, object]) -> tuple[str, bool, bool,
 
 
 def decode_guard_result(
-    raw: bytes, base: str, candidate: str, expected: NativeContext
+    raw: bytes, base: str, candidate: str, expected: NativeContext | TypeScriptExpected
 ) -> GuardEnvelope:
     try:
         document = json.loads(raw)

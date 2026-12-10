@@ -1,0 +1,69 @@
+package typescript
+
+import (
+	"encoding/json"
+	"fmt"
+)
+
+var (
+	projectTargetKeys  = []string{"kind", "unit", "lexicalPath", "realPath"}
+	externalTargetKeys = []string{"kind", "identity", "lexicalPath", "realPath"}
+	libraryTargetKeys  = []string{"kind", "identity"}
+)
+
+func decodeTarget(raw json.RawMessage) (nativeTarget, error) {
+	tag := struct {
+		Kind string `json:"kind"`
+	}{}
+	if err := json.Unmarshal(raw, &tag); err != nil {
+		return nativeTarget{}, fmt.Errorf("target: %w", err)
+	}
+	target := nativeTarget{}
+	switch tag.Kind {
+	case "project":
+		value := nativeProjectTarget{}
+		if err := decodeExactObject(raw, projectTargetKeys, projectTargetKeys, &value); err != nil {
+			return nativeTarget{}, fmt.Errorf("project target: %w", err)
+		}
+		target.project = &value
+	case "external":
+		value := nativeExternalTarget{}
+		if err := decodeExactObject(raw, externalTargetKeys, externalTargetKeys, &value); err != nil {
+			return nativeTarget{}, fmt.Errorf("external target: %w", err)
+		}
+		target.external = &value
+	case "standard-library":
+		value := struct {
+			Identity string `json:"identity"`
+		}{}
+		if err := decodeExactObject(raw, libraryTargetKeys, libraryTargetKeys, &value); err != nil {
+			return nativeTarget{}, fmt.Errorf("standard-library target: %w", err)
+		}
+		target.standardLibrary = value.Identity
+	default:
+		return nativeTarget{}, fmt.Errorf("target kind %q is unsupported", tag.Kind)
+	}
+	if err := target.validate(); err != nil {
+		return nativeTarget{}, err
+	}
+	return target, nil
+}
+
+func (t nativeTarget) validate() error {
+	switch {
+	case t.project != nil:
+		if !isLogicalPath(t.project.Unit) || !isLogicalPath(t.project.LexicalPath) ||
+			!isLogicalPath(t.project.RealPath) || t.project.Unit != t.project.RealPath {
+			return fmt.Errorf("project target is inconsistent")
+		}
+	case t.external != nil:
+		if t.external.Identity == "" || !isLogicalPath(t.external.LexicalPath) ||
+			!isLogicalPath(t.external.RealPath) {
+			return fmt.Errorf("external target is inconsistent")
+		}
+	case t.standardLibrary != "":
+	default:
+		return fmt.Errorf("target is missing")
+	}
+	return nil
+}

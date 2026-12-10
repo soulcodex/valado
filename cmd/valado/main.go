@@ -3,7 +3,9 @@ package main
 import (
 	"context"
 	"os"
+	"os/signal"
 	"runtime/debug"
+	"syscall"
 
 	"github.com/soulcodex/valado/cmd/di"
 )
@@ -12,9 +14,11 @@ import (
 var version string
 
 func main() {
+	context, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
 	info, ok := debug.ReadBuildInfo()
 	os.Exit(di.Run(
-		context.Background(),
+		context,
 		os.Args[1:],
 		os.Stdin,
 		os.Stdout,

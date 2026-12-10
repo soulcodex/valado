@@ -1,0 +1,125 @@
+package typescript
+
+import (
+	"encoding/json"
+	"fmt"
+)
+
+var (
+	fileInputKeys      = []string{"path", "role", "state", "sha256"}
+	missingInputKeys   = []string{"path", "role", "state"}
+	symlinkInputKeys   = []string{"path", "role", "state", "linkTarget"}
+	directoryInputKeys = []string{"path", "role", "state", "entries"}
+	inputEntryTypes    = map[string]struct{}{"file": {}, "directory": {}, "symlink": {}, "other": {}}
+)
+
+func decodeInput(raw json.RawMessage) (nativeInput, error) {
+	tag := struct {
+		State string `json:"state"`
+	}{}
+	if err := json.Unmarshal(raw, &tag); err != nil {
+		return nativeInput{}, fmt.Errorf("input: %w", err)
+	}
+	var (
+		input nativeInput
+		err   error
+	)
+	switch tag.State {
+	case "file":
+		input, err = decodeFileInput(raw)
+	case "missing":
+		input, err = decodeMissingInput(raw)
+	case "symlink":
+		input, err = decodeSymlinkInput(raw)
+	case "directory":
+		input, err = decodeDirectoryInput(raw)
+	default:
+		return nativeInput{}, fmt.Errorf("input has unsupported state %q", tag.State)
+	}
+	if err != nil {
+		return nativeInput{}, err
+	}
+	if !isRootOrLogicalPath(input.Path) {
+		return nativeInput{}, fmt.Errorf("input path %q is not repository-relative", input.Path)
+	}
+	return input, nil
+}
+
+func decodeFileInput(raw json.RawMessage) (nativeInput, error) {
+	input := nativeInput{}
+	if err := decodeExactObject(raw, fileInputKeys, fileInputKeys, &input); err != nil {
+		return nativeInput{}, err
+	}
+	if !isLowerHex64(input.SHA256) {
+		return nativeInput{}, fmt.Errorf("input %q has an invalid digest", input.Path)
+	}
+	if input.Role != "config" && input.Role != "package-manifest" {
+		return nativeInput{}, fmt.Errorf("input %q file state is inconsistent", input.Path)
+	}
+	return input, nil
+}
+
+func decodeMissingInput(raw json.RawMessage) (nativeInput, error) {
+	input := nativeInput{}
+	if err := decodeExactObject(raw, missingInputKeys, missingInputKeys, &input); err != nil {
+		return nativeInput{}, err
+	}
+	if input.Role != "config" && input.Role != "resolution-probe" {
+		return nativeInput{}, fmt.Errorf("input %q missing state is inconsistent", input.Path)
+	}
+	return input, nil
+}
+
+func decodeSymlinkInput(raw json.RawMessage) (nativeInput, error) {
+	input := nativeInput{}
+	if err := decodeExactObject(raw, symlinkInputKeys, symlinkInputKeys, &input); err != nil {
+		return nativeInput{}, err
+	}
+	if !isLogicalPath(input.LinkTarget) || input.Role != "workspace-link" {
+		return nativeInput{}, fmt.Errorf("input %q symlink state is inconsistent", input.Path)
+	}
+	return input, nil
+}
+
+func decodeDirectoryInput(raw json.RawMessage) (nativeInput, error) {
+	value := struct {
+		Path    string            `json:"path"`
+		Role    string            `json:"role"`
+		State   string            `json:"state"`
+		Entries []json.RawMessage `json:"entries"`
+	}{}
+	if err := decodeExactObject(raw, directoryInputKeys, directoryInputKeys, &value); err != nil {
+		return nativeInput{}, err
+	}
+	if value.Role != "source-directory" {
+		return nativeInput{}, fmt.Errorf("input %q directory state is inconsistent", value.Path)
+	}
+	entries, err := decodeEntries(value.Entries)
+	if err != nil {
+		return nativeInput{}, err
+	}
+	return nativeInput{Path: value.Path, Role: value.Role, State: value.State, entries: entries}, nil
+}
+
+func decodeEntries(raw []json.RawMessage) ([]nativeEntry, error) {
+	entries := make([]nativeEntry, 0, len(raw))
+	for _, item := range raw {
+		entry := nativeEntry{}
+		if err := decodeExactObject(
+			item,
+			[]string{"name", "type"},
+			[]string{"name", "type"},
+			&entry,
+		); err != nil {
+			return nil, fmt.Errorf("directory entry: %w", err)
+		}
+		if entry.Name == "" || entry.Name == "." || entry.Name == ".." {
+			return nil, fmt.Errorf("directory entry has an invalid name")
+		}
+		if _, ok := inputEntryTypes[entry.Type]; !ok {
+			return nil, fmt.Errorf("directory entry has an invalid type")
+		}
+		entries = append(entries, entry)
+	}
+	return entries, nil
+}

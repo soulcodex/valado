@@ -21,6 +21,8 @@ func TestGuardVerifyFailureIsNonPass(t *testing.T) {
 	baseDir := proposalRepository(t, proposalManifest)
 	candidateDir := proposalRepository(t, proposalManifest)
 	expected := observedContext(t)
+	goContext, ok := expected.Go()
+	require.True(t, ok)
 	adapter := goadapter.Adapter{}
 	configChecker, err := configcheck.New(configcheck.Dependencies{
 		Targets:   target.ConfigResolver{},
@@ -42,7 +44,7 @@ func TestGuardVerifyFailureIsNonPass(t *testing.T) {
 			CandidateCommit: strings.Repeat("b", 40),
 			Verify:          func() error { return changeguard.ErrSnapshotUnsafe },
 		}},
-		Context:      fakeContext{value: changeguard.NativeContext(expected)},
+		Context:      fakeContext{value: changeguard.NewGoObservedContext(goContext)},
 		Controls:     fakeControls{},
 		ConfigChecks: configChecker,
 		Checks:       checker,
@@ -78,10 +80,10 @@ func observedContext(t *testing.T) changeguard.ExpectedContext {
 		CGOEnabled string `json:"CGO_ENABLED"`
 	}
 	require.NoError(t, json.Unmarshal(output, &values))
-	return changeguard.ExpectedContext{
+	return changeguard.NewGoExpectedContext(changeguard.GoContext{
 		GoVersion: values.GoVersion,
 		GOOS:      values.GOOS,
 		GOARCH:    values.GOARCH,
 		CGO:       values.CGOEnabled == "1",
-	}
+	})
 }

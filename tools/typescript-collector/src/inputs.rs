@@ -1,24 +1,16 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use crate::observation::{Meta, Observations};
-use crate::protocol::wire::{
-    Diagnostic, DiagnosticCode, Input, InputEntry, InputEntryType, InputRole, InputState,
-};
-use crate::util::{is_dependency_storage, nfc, sha256_hex, symlink_target, wire_path};
-
-pub struct BuiltInputs {
-    pub inputs: Vec<Input>,
-    pub diagnostics: Vec<Diagnostic>,
-}
+use crate::observation::{DirectoryEntry, EntryKind, Meta, Observations};
+use crate::protocol::wire::{Input, InputEntry, InputEntryType, InputRole, InputState};
+use crate::util::{is_dependency_storage, sha256_hex, symlink_target, wire_path};
 
 pub fn build_inputs(
     root: &Path,
     observations: &Observations,
     configs: &BTreeSet<PathBuf>,
-) -> BuiltInputs {
+) -> Vec<Input> {
     let mut inputs = BTreeMap::<String, Input>::new();
-    let mut diagnostics = Vec::new();
     for (path, bytes) in &observations.files {
         let role = if configs.contains(path) {
             InputRole::Config
@@ -31,28 +23,19 @@ pub fn build_inputs(
             insert(&mut inputs, input);
         }
     }
+    for (path, entries) in &observations.directories {
+        if !path.starts_with(root) {
+            continue;
+        }
+        if let Some(input) = directory_input(root, path, entries) {
+            insert(&mut inputs, input);
+        }
+    }
     for (path, meta) in &observations.metadata {
-        match meta {
-            Meta::Directory => {
-                if !path.starts_with(root) {
-                    continue;
-                }
-                match directory_input(root, path) {
-                    Some(input) => insert(&mut inputs, input),
-                    None => diagnostics.push(Diagnostic {
-                        code: DiagnosticCode::InputRead,
-                        path: input_path(root, path),
-                        line: None,
-                        column: None,
-                    }),
-                }
-            }
-            Meta::Symlink => {
-                if let Some(input) = workspace_link(root, observations, path) {
-                    insert(&mut inputs, input);
-                }
-            }
-            Meta::File => {}
+        if *meta == Meta::Symlink
+            && let Some(input) = workspace_link(root, observations, path)
+        {
+            insert(&mut inputs, input);
         }
     }
     for path in &observations.missing {
@@ -75,10 +58,7 @@ pub fn build_inputs(
             );
         }
     }
-    BuiltInputs {
-        inputs: inputs.into_values().collect(),
-        diagnostics,
-    }
+    inputs.into_values().collect()
 }
 
 fn input_path(root: &Path, path: &Path) -> Option<String> {
@@ -130,23 +110,19 @@ fn workspace_link(root: &Path, observations: &Observations, path: &Path) -> Opti
     })
 }
 
-fn directory_input(root: &Path, path: &Path) -> Option<Input> {
-    let mut entries = Vec::new();
-    {
-        let read_dir = std::fs::read_dir(path).ok()?;
-        for entry in read_dir {
-            let entry = entry.ok()?;
-            let name = nfc(&entry.file_name().to_string_lossy());
-            let entry_type = match entry.file_type() {
-                Ok(file_type) if file_type.is_symlink() => InputEntryType::Symlink,
-                Ok(file_type) if file_type.is_dir() => InputEntryType::Directory,
-                Ok(file_type) if file_type.is_file() => InputEntryType::File,
-                _ => InputEntryType::Other,
-            };
-            entries.push(InputEntry { name, entry_type });
-        }
-    }
-    entries.sort_by(|left, right| left.name.cmp(&right.name));
+fn directory_input(root: &Path, path: &Path, entries: &[DirectoryEntry]) -> Option<Input> {
+    let entries = entries
+        .iter()
+        .map(|entry| InputEntry {
+            name: entry.name.clone(),
+            entry_type: match entry.kind {
+                EntryKind::File => InputEntryType::File,
+                EntryKind::Directory => InputEntryType::Directory,
+                EntryKind::Symlink => InputEntryType::Symlink,
+                EntryKind::Other => InputEntryType::Other,
+            },
+        })
+        .collect();
     Some(Input {
         path: input_path(root, path)?,
         role: InputRole::SourceDirectory,

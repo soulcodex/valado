@@ -131,3 +131,48 @@ fn conflicting_closure_owner_suppresses_only_ambiguous_source_occurrences() {
     assert_eq!(end(&frames)["occurrences"], 2);
     assert_eq!(end(&frames)["diagnostics"], 1);
 }
+
+#[test]
+fn contexts_are_emitted_in_normalized_id_order_without_changing_selection() {
+    let root = std::env::temp_dir().join(format!(
+        "valado-typescript-context-order-{}",
+        std::process::id()
+    ));
+    let _ = std::fs::remove_dir_all(&root);
+    for name in ["z", "a"] {
+        let directory = root.join(name);
+        std::fs::create_dir_all(&directory).expect("create context directory");
+        std::fs::write(
+            directory.join("tsconfig.json"),
+            "{\"compilerOptions\":{\"module\":\"node16\",\"moduleResolution\":\"node16\"},\"files\":[]}",
+        )
+        .expect("write context config");
+    }
+    let request = Request {
+        schema: "valado-typescript-facts/v1".to_string(),
+        profile: "oxc-static-v1".to_string(),
+        root: root.clone(),
+        projects: vec![
+            PathBuf::from("z/tsconfig.json"),
+            PathBuf::from("a/tsconfig.json"),
+        ],
+    };
+    let frames: Vec<Value> = collect(&request)
+        .expect("collect ordered contexts")
+        .frames()
+        .into_iter()
+        .map(|frame| serde_json::to_value(frame).expect("serialize frame"))
+        .collect();
+    let _ = std::fs::remove_dir_all(&root);
+
+    let ids: Vec<&str> = kind(&frames, "context")
+        .into_iter()
+        .map(|context| context["id"].as_str().expect("context id"))
+        .collect();
+    assert_eq!(ids, vec!["a/tsconfig.json", "z/tsconfig.json"]);
+    assert_eq!(kind(&frames, "diagnostic").len(), 0);
+    assert_eq!(
+        kind(&frames, "start")[0]["projects"],
+        serde_json::json!(["z/tsconfig.json", "a/tsconfig.json"])
+    );
+}

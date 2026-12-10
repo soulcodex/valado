@@ -9,6 +9,7 @@ import (
 	"io"
 	"strings"
 
+	"github.com/gowebpki/jcs"
 	"github.com/soulcodex/valado/internal/application/changeguard"
 	"github.com/soulcodex/valado/internal/application/localhooks"
 )
@@ -36,16 +37,83 @@ type contextWire struct {
 	CGO       bool   `json:"cgo"`
 }
 
+type receiptWireV2 struct {
+	Schema     string        `json:"schema"`
+	Executable string        `json:"executable"`
+	Base       string        `json:"base"`
+	Policy     string        `json:"policy"`
+	Controls   *[]string     `json:"controls"`
+	Context    *contextWire2 `json:"context"`
+}
+
+type contextWire2 struct {
+	Adapter          string    `json:"adapter"`
+	Protocol         string    `json:"protocol"`
+	Profile          string    `json:"profile"`
+	Projects         *[]string `json:"projects"`
+	BuildID          string    `json:"buildId"`
+	LockSHA256       string    `json:"lockSha256"`
+	Target           string    `json:"target"`
+	ExecutableSHA256 string    `json:"executableSha256"`
+}
+
 func encodeReceipt(receipt localhooks.Receipt) []byte {
+	switch receipt.Schema() {
+	case localhooks.ReceiptSchemaV1:
+		return encodeReceiptV1(receipt)
+	case localhooks.ReceiptSchemaV2:
+		return encodeReceiptV2(receipt)
+	default:
+		return nil
+	}
+}
+
+func encodeReceiptV1(receipt localhooks.Receipt) []byte {
+	goContext, ok := receipt.Context.Go()
+	if !ok {
+		return nil
+	}
 	controls := append([]string{}, receipt.Controls...)
 	context := contextWire{
-		GoVersion: receipt.Context.GoVersion,
-		GOOS:      receipt.Context.GOOS,
-		GOARCH:    receipt.Context.GOARCH,
-		CGO:       receipt.Context.CGO,
+		GoVersion: goContext.GoVersion,
+		GOOS:      goContext.GOOS,
+		GOARCH:    goContext.GOARCH,
+		CGO:       goContext.CGO,
 	}
 	wire := receiptWire{
-		Schema:     localhooks.ReceiptSchema,
+		Schema:     localhooks.ReceiptSchemaV1,
+		Executable: receipt.Executable,
+		Base:       receipt.Base,
+		Policy:     receipt.Policy,
+		Controls:   &controls,
+		Context:    &context,
+	}
+	encoded, err := json.Marshal(wire)
+	if err != nil {
+		return nil
+	}
+	return append(encoded, '\n')
+}
+
+func encodeReceiptV2(receipt localhooks.Receipt) []byte {
+	typeScript, ok := receipt.Context.TypeScript()
+	if !ok {
+		return nil
+	}
+	controls := append([]string{}, receipt.Controls...)
+	projects := append([]string{}, typeScript.Projects...)
+	context := contextWire2{
+		Adapter:          changeguard.TypeScriptAdapterIdentity,
+		Protocol:         typeScript.Protocol,
+		Profile:          typeScript.Profile,
+		Projects:         &projects,
+		BuildID:          typeScript.BuildID,
+		LockSHA256:       typeScript.LockSHA256,
+		Target:           typeScript.Target,
+		ExecutableSHA256: typeScript.ExecutableSHA256,
+	}
+	wire := receiptWireV2{
+		Schema:     localhooks.ReceiptSchemaV2,
 		Executable: receipt.Executable,
 		Base:       receipt.Base,
 		Policy:     receipt.Policy,
@@ -60,6 +128,23 @@ func encodeReceipt(receipt localhooks.Receipt) []byte {
 }
 
 func decodeReceipt(data []byte) (localhooks.Receipt, error) {
+	var header struct {
+		Schema string `json:"schema"`
+	}
+	if err := json.Unmarshal(data, &header); err != nil {
+		return localhooks.Receipt{}, localhooks.ErrInstallationInvalid
+	}
+	switch header.Schema {
+	case localhooks.ReceiptSchemaV1:
+		return decodeReceiptV1(data)
+	case localhooks.ReceiptSchemaV2:
+		return decodeReceiptV2(data)
+	default:
+		return localhooks.Receipt{}, localhooks.ErrInstallationInvalid
+	}
+}
+
+func decodeReceiptV1(data []byte) (localhooks.Receipt, error) {
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.DisallowUnknownFields()
 	var wire receiptWire
@@ -70,7 +155,7 @@ func decodeReceipt(data []byte) (localhooks.Receipt, error) {
 	if err := decoder.Decode(&trailing); !errors.Is(err, io.EOF) {
 		return localhooks.Receipt{}, localhooks.ErrInstallationInvalid
 	}
-	if wire.Schema != localhooks.ReceiptSchema || wire.Controls == nil || wire.Context == nil {
+	if wire.Schema != localhooks.ReceiptSchemaV1 || wire.Controls == nil || wire.Context == nil {
 		return localhooks.Receipt{}, localhooks.ErrInstallationInvalid
 	}
 	return localhooks.NewReceipt(
@@ -78,12 +163,52 @@ func decodeReceipt(data []byte) (localhooks.Receipt, error) {
 		wire.Base,
 		wire.Policy,
 		*wire.Controls,
-		changeguard.ExpectedContext{
+		changeguard.NewGoExpectedContext(changeguard.GoContext{
 			GoVersion: wire.Context.GoVersion,
 			GOOS:      wire.Context.GOOS,
 			GOARCH:    wire.Context.GOARCH,
 			CGO:       wire.Context.CGO,
-		},
+		}),
+	)
+}
+
+func decodeReceiptV2(data []byte) (localhooks.Receipt, error) {
+	if _, err := jcs.Transform(data); err != nil {
+		return localhooks.Receipt{}, localhooks.ErrInstallationInvalid
+	}
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	var wire receiptWireV2
+	if err := decoder.Decode(&wire); err != nil {
+		return localhooks.Receipt{}, localhooks.ErrInstallationInvalid
+	}
+	var trailing any
+	if err := decoder.Decode(&trailing); !errors.Is(err, io.EOF) {
+		return localhooks.Receipt{}, localhooks.ErrInstallationInvalid
+	}
+	if wire.Schema != localhooks.ReceiptSchemaV2 || wire.Controls == nil ||
+		wire.Context == nil || wire.Context.Projects == nil ||
+		wire.Context.Adapter != changeguard.TypeScriptAdapterIdentity {
+		return localhooks.Receipt{}, localhooks.ErrInstallationInvalid
+	}
+	context, err := changeguard.NewTypeScriptExpectedContext(changeguard.TypeScriptContext{
+		Protocol:         wire.Context.Protocol,
+		Profile:          wire.Context.Profile,
+		Projects:         *wire.Context.Projects,
+		BuildID:          wire.Context.BuildID,
+		LockSHA256:       wire.Context.LockSHA256,
+		Target:           wire.Context.Target,
+		ExecutableSHA256: wire.Context.ExecutableSHA256,
+	})
+	if err != nil {
+		return localhooks.Receipt{}, localhooks.ErrInstallationInvalid
+	}
+	return localhooks.NewReceipt(
+		wire.Executable,
+		wire.Base,
+		wire.Policy,
+		*wire.Controls,
+		context,
 	)
 }
 

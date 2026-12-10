@@ -39,23 +39,28 @@ available merge result cannot establish technical readiness through this profile
 | Input | Contract |
 | --- | --- |
 | `cli-version` | Required exact stable `vX.Y.Z`; no default, range or fallback. |
-| `go-version` | Required full expected native identity, such as `go1.27.4`. |
-| `goos` | Required expected native operating system, such as `linux`. |
-| `goarch` | Required expected native architecture, such as `amd64`. |
-| `cgo` | Required exact `0` or `1`. |
+| `adapter` | `go` or `typescript`, default `go`. |
+| `projects` | Optional newline-separated TypeScript project files. Omitted means root `tsconfig.json` and supported references. |
+| `go-version` | Required only in Go mode. Full expected native identity, such as `go1.27.4`. |
+| `goos` | Required only in Go mode. Expected native operating system, such as `linux`. |
+| `goarch` | Required only in Go mode. Expected native architecture, such as `amd64`. |
+| `cgo` | Required only in Go mode. Exact `0` or `1`. |
 | `config` | Policy path relative to the repository root; default `valado.yaml`. |
 | `controls` | Optional newline-separated concrete checking-control file paths. |
 
-The checked root is `GITHUB_WORKSPACE`. Each control line becomes one `--control` argument; spaces
-and commas are not separators. Empty interior entries are invalid. The CLI owns contained-path
-and native-context validation. Select actual workflow, ownership and other caller controls, not
-wildcard patterns or a list supplied by the candidate.
+The checked root is `GITHUB_WORKSPACE`. Each control line becomes one `--control` argument, and
+each project line becomes one `--project` argument. Spaces and commas are not separators. Empty
+interior entries are invalid. An explicit project list replaces the TypeScript default and selects
+one complete union on both snapshots. Projects are invalid in Go mode. TypeScript rejects nonempty
+Go-only inputs and sends no Go context flags. The CLI owns contained-path and native-context
+validation. Select actual workflow, ownership and other caller controls, not wildcard patterns or
+a list supplied by the candidate.
 
-Prepare the exact Go toolchain through a pinned trusted setup action, without running subject
-scripts or installing dependencies to make a check pass. The example uses Go 1.27.4 and native
-linux/amd64 with native CGO enabled. These flags describe the observed native context; they do not
-override the guard's hermetic Go environment. Missing dependency evidence remains non-pass. The
-guard keeps its existing offline analysis and source/index/Git metadata preservation contract.
+In Go mode, prepare the exact toolchain through a pinned trusted setup action, without running
+subject scripts or installing dependencies to make a check pass. The example uses Go 1.27.4 and
+native linux/amd64 with native CGO enabled. These flags describe the observed native context; they
+do not override the guard's hermetic Go environment. Missing dependency evidence remains non-pass.
+The guard keeps its existing offline analysis and source/index/Git metadata preservation contract.
 
 The Action runs the installer bundled with its own pinned revision, with the explicit CLI version,
 a new private `RUNNER_TEMP` destination and `--strict-signature`. The installer authenticates the
@@ -64,6 +69,14 @@ The Action verifies the acquired CLI's reported version and invokes that private
 workspace or PATH `valado`. It never executes the candidate installer or builds a trusted checker
 from candidate source. A CLI release must support the guard contract; version-shaped input alone
 does not establish compatibility or artifact availability.
+
+In TypeScript mode, acquisition requests `--adapter typescript` from that same bundled installer
+and uses a new job-owned `XDG_DATA_HOME` for acquisition and execution. Successful preparation must
+supply the compatible prebuilt native family. An installer that does not support the selector, an
+unavailable native family or incompatible profile fails without fallback. The Action does not own
+a second downloader, catalog or source-build path. A version-shaped release selection is not proof
+that its native acquisition path is available. Supported user checking needs no Rust, Cargo, Node
+or Oxc setup.
 
 Trusted acquisition can use the network before checking. The Action does not change PATH, write
 `GITHUB_PATH`, install globally or enable hooks. Its binary, raw result and diagnostics live in one
@@ -84,8 +97,11 @@ On successful completion, the composite exposes:
 | `result-path` | Absolute job-local path to the unmodified complete guard JSON. |
 
 Outputs are valid only when the Action succeeds. The Action validates the consumed result fields
-and exact revision/context binding before publishing outputs. It does not reclassify findings or
-reconstruct policy semantics. Do not use partial output from a failed step as approval.
+and exact revision/context binding before publishing outputs. TypeScript validation checks the
+released adapter/protocol/profile tag, normalized selected projects, matching stable native
+compatibility and both snapshots' digest summaries. Different source digests are normal evidence,
+not a context mismatch. Go retains its existing context validation. The Action does not reclassify
+findings or reconstruct policy semantics. Do not use partial output from a failed step as approval.
 
 The CLI's nonzero exit is preserved. Mixed changes, non-ready proposals, incomplete analysis,
 missing objects/tooling, acquisition failure and malformed or contradictory results cannot pass.

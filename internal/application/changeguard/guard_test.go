@@ -64,10 +64,10 @@ func (f fakeSnapshots) Snapshots(context.Context, changeguard.SnapshotRequest) (
 }
 
 type fakeContext struct {
-	value changeguard.NativeContext
+	value changeguard.ObservedContext
 }
 
-func (f fakeContext) ObserveContext(context.Context, string) (changeguard.NativeContext, error) {
+func (f fakeContext) ObserveContext(context.Context, string, string) (changeguard.ObservedContext, error) {
 	return f.value, nil
 }
 
@@ -97,9 +97,9 @@ func TestGuardIncompleteCandidateImpactIsNotReviewable(t *testing.T) {
 		Adapter:   adapter,
 	})
 	require.NoError(t, err)
-	expected := changeguard.ExpectedContext{
+	expected := changeguard.NewGoExpectedContext(changeguard.GoContext{
 		GoVersion: "go1.27.4", GOOS: "darwin", GOARCH: "arm64", CGO: true,
-	}
+	})
 	guard, err := changeguard.New(changeguard.Dependencies{
 		Snapshots: fakeSnapshots{pair: changeguard.SnapshotPair{
 			Base:            changeguard.Snapshot{Directory: baseDir, Files: policyFiles("a")},
@@ -107,7 +107,9 @@ func TestGuardIncompleteCandidateImpactIsNotReviewable(t *testing.T) {
 			BaseCommit:      strings.Repeat("a", 40),
 			CandidateCommit: strings.Repeat("b", 40),
 		}},
-		Context:      fakeContext{value: changeguard.NativeContext(expected)},
+		Context: fakeContext{value: changeguard.NewGoObservedContext(changeguard.GoContext{
+			GoVersion: "go1.27.4", GOOS: "darwin", GOARCH: "arm64", CGO: true,
+		})},
 		Controls:     fakeControls{},
 		ConfigChecks: configChecker,
 		Checks:       checker,

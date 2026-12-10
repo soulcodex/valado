@@ -39,9 +39,9 @@ type GuardRevision struct {
 }
 
 type GuardContext struct {
-	Expected GuardContextValue `json:"expected"`
-	Observed GuardContextValue `json:"observed"`
-	Verified bool              `json:"verified"`
+	Expected any  `json:"expected"`
+	Observed any  `json:"observed,omitempty"`
+	Verified bool `json:"verified"`
 }
 
 type GuardContextValue struct {
@@ -144,23 +144,26 @@ func guardRevision(revision changeguard.Revision) GuardRevision {
 }
 
 func guardContext(result changeguard.Result) GuardContext {
-	return GuardContext{
-		Expected: guardContextValue(result.Expected()),
-		Observed: guardObservedValue(result.Observed()),
-		Verified: result.ContextVerified(),
+	expected := result.Expected()
+	if goContext, ok := expected.Go(); ok {
+		observed, _ := result.Observed().Go()
+		return GuardContext{
+			Expected: guardGoContextValue(goContext),
+			Observed: guardGoContextValue(observed),
+			Verified: result.ContextVerified(),
+		}
 	}
+	context := GuardContext{Verified: result.ContextVerified()}
+	if typeScript, ok := expected.TypeScript(); ok {
+		context.Expected = guardTypeScriptExpectedValue(typeScript)
+	}
+	if observation, ok := result.Observed().TypeScript(); ok {
+		context.Observed = guardTypeScriptObservedValue(observation)
+	}
+	return context
 }
 
-func guardContextValue(context changeguard.ExpectedContext) GuardContextValue {
-	return GuardContextValue{
-		GoVersion: context.GoVersion,
-		GOOS:      context.GOOS,
-		GOARCH:    context.GOARCH,
-		CGO:       context.CGO,
-	}
-}
-
-func guardObservedValue(context changeguard.NativeContext) GuardContextValue {
+func guardGoContextValue(context changeguard.GoContext) GuardContextValue {
 	return GuardContextValue{
 		GoVersion: context.GoVersion,
 		GOOS:      context.GOOS,

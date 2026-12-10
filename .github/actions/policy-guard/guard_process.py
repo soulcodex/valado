@@ -104,11 +104,17 @@ def verify_merge_parents(
         fail("candidate merge parents do not match the event")
 
 
-def execution_environment(environment: Mapping[str, str], work: WorkDirectory) -> dict[str, str]:
+def execution_environment(
+    environment: Mapping[str, str], work: WorkDirectory, adapter: str
+) -> dict[str, str]:
     result = dict(environment)
     result["TMPDIR"] = str(work.temp)
     result["TEMP"] = str(work.temp)
     result["TMP"] = str(work.temp)
+    if adapter == "typescript":
+        xdg = work.root / "xdg"
+        xdg.mkdir(exist_ok=True)
+        result["XDG_DATA_HOME"] = str(xdg)
     return result
 
 
@@ -149,7 +155,9 @@ def acquire(binding: EventBinding, work: WorkDirectory, environment: Mapping[str
         str(bin_dir),
         "--strict-signature",
     ]
-    execution_env = execution_environment(environment, work)
+    if binding.inputs.adapter == "typescript":
+        command.extend(("--adapter", "typescript"))
+    execution_env = execution_environment(environment, work, binding.inputs.adapter)
     returncode = run_to_files(
         command,
         cwd=work.root,
@@ -166,9 +174,7 @@ def acquire(binding: EventBinding, work: WorkDirectory, environment: Mapping[str
     return binary
 
 
-def invoke_guard(
-    binary: Path, binding: EventBinding, work: WorkDirectory, environment: Mapping[str, str]
-) -> int:
+def guard_command(binary: Path, binding: EventBinding) -> list[str]:
     inputs = binding.inputs
     command = [
         str(binary),
@@ -178,25 +184,41 @@ def invoke_guard(
         inputs.base,
         "--candidate",
         inputs.candidate,
+        "--adapter",
+        inputs.adapter,
         "--format",
         "json",
-        "--go-version",
-        inputs.go_version,
-        "--goos",
-        inputs.goos,
-        "--goarch",
-        inputs.goarch,
-        "--cgo",
-        inputs.cgo,
         "--config",
         inputs.config,
     ]
+    if inputs.adapter == "go":
+        command.extend(
+            (
+                "--go-version",
+                inputs.go_version,
+                "--goos",
+                inputs.goos,
+                "--goarch",
+                inputs.goarch,
+                "--cgo",
+                inputs.cgo,
+            )
+        )
+    else:
+        for project in inputs.projects:
+            command.extend(("--project", project))
     for control in inputs.controls:
         command.extend(("--control", control))
+    return command
+
+
+def invoke_guard(
+    binary: Path, binding: EventBinding, work: WorkDirectory, environment: Mapping[str, str]
+) -> int:
     return run_to_files(
-        command,
+        guard_command(binary, binding),
         cwd=work.root,
-        env=execution_environment(environment, work),
+        env=execution_environment(environment, work, binding.inputs.adapter),
         stdout=work.root / "guard-result.json",
         stderr=work.root / "guard.stderr",
     )

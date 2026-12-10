@@ -74,8 +74,8 @@ func (g *Guard) Guard(ctx context.Context, request Request) (Result, error) {
 	if err != nil {
 		return Result{}, fmt.Errorf("assess controls: %w", err)
 	}
-	observed, contextErr := g.context.ObserveContext(ctx, pair.Candidate.Directory)
-	contextVerified := contextErr == nil && observed == expectedNative(request.Expected())
+	observed, contextErr := g.context.ObserveContext(ctx, pair.Base.Directory, pair.Candidate.Directory)
+	contextVerified := contextErr == nil && observed.Verify(request.Expected())
 	if pair.Verify != nil {
 		if err := pair.Verify(); err != nil {
 			return g.rejected(request, pair)
@@ -84,10 +84,7 @@ func (g *Guard) Guard(ctx context.Context, request Request) (Result, error) {
 
 	changed := diffSnapshots(pair.Base, pair.Candidate)
 	otherChanged := excludePolicy(changed, request.PolicyPath())
-	decision, err := decide(policy, controls, contextVerified, len(otherChanged))
-	if err != nil {
-		return Result{}, fmt.Errorf("decide guard outcome: %w", err)
-	}
+	decision := decide(policy, controls, contextVerified, len(otherChanged))
 	return assessment{
 		decision:     decision,
 		revisions:    revisionEvidence{base: revisionFor(pair, false), candidate: revisionFor(pair, true)},
@@ -103,22 +100,19 @@ func decide(
 	controls controlEvidence,
 	contextVerified bool,
 	otherChanged int,
-) (changeguarddomain.Decision, error) {
-	change, err := changeguarddomain.NewChange(
+) changeguarddomain.Decision {
+	change := changeguarddomain.NewChange(
 		policy.comparison.Comparable && !policy.comparison.Equivalent,
 		otherChanged,
 		controls.changed.Count,
 	)
-	if err != nil {
-		return changeguarddomain.Decision{}, err
-	}
 	verification := changeguarddomain.NewVerification(contextVerified, controls.complete)
 	return changeguarddomain.NewEvidence(
 		policy.baseline,
 		policy.candidate,
 		verification,
 		change,
-	).Decision(), nil
+	).Decision()
 }
 
 func revisionFor(pair SnapshotPair, candidate bool) Revision {
@@ -133,8 +127,4 @@ func revisionFor(pair SnapshotPair, candidate bool) Revision {
 		}
 	}
 	return Revision{Kind: RevisionCommit, OID: pair.CandidateCommit}
-}
-
-func expectedNative(expected ExpectedContext) NativeContext {
-	return NativeContext(expected)
 }

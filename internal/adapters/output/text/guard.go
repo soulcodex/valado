@@ -25,14 +25,7 @@ func (Renderer) RenderGuard(writer io.Writer, result changeguard.Result) error {
 	} else if err := writef(writer, "candidate: %s\n", candidate.OID); err != nil {
 		return err
 	}
-	expected, observed := result.Expected(), result.Observed()
-	if err := writef(
-		writer,
-		"context: expected go=%s goos=%s goarch=%s cgo=%t observed go=%s goos=%s goarch=%s cgo=%t verified=%t\n",
-		expected.GoVersion, expected.GOOS, expected.GOARCH, expected.CGO,
-		observed.GoVersion, observed.GOOS, observed.GOARCH, observed.CGO,
-		result.ContextVerified(),
-	); err != nil {
+	if err := writeGuardContext(writer, result); err != nil {
 		return err
 	}
 	comparison := result.Policy()
@@ -98,6 +91,47 @@ func (Renderer) RenderGuard(writer io.Writer, result changeguard.Result) error {
 		}
 	}
 	return nil
+}
+
+func writeGuardContext(writer io.Writer, result changeguard.Result) error {
+	expected := result.Expected()
+	if goContext, ok := expected.Go(); ok {
+		observed, _ := result.Observed().Go()
+		return writef(
+			writer,
+			"context: expected go=%s goos=%s goarch=%s cgo=%t observed go=%s goos=%s goarch=%s cgo=%t verified=%t\n",
+			goContext.GoVersion, goContext.GOOS, goContext.GOARCH, goContext.CGO,
+			observed.GoVersion, observed.GOOS, observed.GOARCH, observed.CGO,
+			result.ContextVerified(),
+		)
+	}
+	typeScript, ok := expected.TypeScript()
+	if !ok {
+		return writef(writer, "context: expected unavailable verified=%t\n", result.ContextVerified())
+	}
+	observed, observedOK := result.Observed().TypeScript()
+	if !observedOK {
+		return writef(
+			writer,
+			"context: expected adapter=%s protocol=%s profile=%s projects=[%s] build=%s lock=%s target=%s executable=%s observed=unavailable verified=%t\n",
+			changeguard.TypeScriptAdapterIdentity, typeScript.Protocol, typeScript.Profile,
+			strings.Join(typeScript.Projects, ","), typeScript.BuildID, typeScript.LockSHA256,
+			typeScript.Target, typeScript.ExecutableSHA256, result.ContextVerified(),
+		)
+	}
+	return writef(
+		writer,
+		"context: expected adapter=%s protocol=%s profile=%s projects=[%s] build=%s lock=%s target=%s executable=%s observed build=%s lock=%s target=%s executable=%s baseline=%s/%s/%s candidate=%s/%s/%s verified=%t\n",
+		changeguard.TypeScriptAdapterIdentity, typeScript.Protocol, typeScript.Profile,
+		strings.Join(typeScript.Projects, ","), typeScript.BuildID, typeScript.LockSHA256,
+		typeScript.Target, typeScript.ExecutableSHA256,
+		observed.BuildID, observed.LockSHA256, observed.Target, observed.ExecutableSHA256,
+		observed.Baseline.ConfigurationDigest, observed.Baseline.RequiredSourceDigest,
+		observed.Baseline.ResolutionInputDigest,
+		observed.Candidate.ConfigurationDigest, observed.Candidate.RequiredSourceDigest,
+		observed.Candidate.ResolutionInputDigest,
+		result.ContextVerified(),
+	)
 }
 
 func writePathSet(writer io.Writer, name string, set changeguard.PathSet) error {

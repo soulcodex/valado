@@ -3,10 +3,12 @@
 Valado checks developer-declared architectural boundaries through declarative fitness checks. Its
 language-independent policy core compiles the components and rules in `valado.yaml` into a plan and
 reports `pass`, `violation`, `incomplete`, or `invalid-policy`. Native Go analysis runs in process
-and observes direct imports in the selected local build context without network resolution. It does
-not infer architecture or compute transitive dependency closure. Language support follows each
-verified adapter contract, not the policy schema alone. Product behavior is defined by the tested
-public contracts. This document records the boundaries every change must preserve.
+and observes direct imports in the selected local build context without network resolution.
+TypeScript analysis uses a private native Rust facts producer through public Oxc APIs. The Go core
+retains policy, applicability, canonical verification, findings and rendering for both adapters.
+Valado does not infer architecture or compute transitive dependency closure. Language support
+follows each verified adapter contract, not the policy schema alone. Product behavior is defined
+by the tested public contracts. This document records the boundaries every change must preserve.
 
 ## Documentation and implementation boundary
 
@@ -102,6 +104,55 @@ directories, so symlink or path replacement cannot produce a false-empty result.
 symlink, an unreadable entry, or an inspection error remains `root-module-missing` and incomplete.
 The language-independent core takes no language, module, or source assumption from this exception.
 
+## Selected TypeScript facts boundary
+
+Cobra maps `--adapter go|typescript` and repeatable `--project` into one closed application
+selection. Go remains the default and accepts no project selector. TypeScript's omitted selection
+uses root `tsconfig.json` and supported references. Explicit projects replace that default and form
+one normalized contained root-relative union, not separately passing per-project checks. Diff uses
+the same selection independently on each root. Selection never comes from policy YAML, subject
+scripts or source-extension inference. `cmd/di` alone constructs the selected adapter and use cases.
+
+The native component at `tools/typescript-collector` produces private source/context/input,
+occurrence, target and diagnostic facts. Its public Oxc parser, semantic and resolver APIs do not
+own policy decisions, finding identities or canonical records. The
+[private wire types](../../tools/typescript-collector/src/protocol/wire.rs) stay inside the adapter
+boundary. Go admits trusted protocol/profile/lock/host and executable identity, plus exact installed
+build compatibility. Checkout construction validates the returned build identity against its trusted
+compiled output instead of inventing a version from a package manifest. Go validates the complete
+bounded wire evidence and rechecks observed source/input identities before completing the existing
+canonical record stream. Go's `CanonicalFrame` and verifier remain the only canonical
+framing/count/digest owners. Required source coverage, actual project targets, occurrence
+multiplicity and logical locations cannot be replaced with invented edges or weaker fallback.
+
+One admitted child handles each complete selected analysis request. Cancellation and process,
+transport or evidence failure remain safe non-pass, without raw stderr/host paths, retry or another
+collector. Supported static forms are checked across the complete required source roster. Excluded
+arbitrary runtime loaders alone do not make an otherwise complete static check incomplete, but
+missing required inputs, failed supported-form resolution and incompatible profiles do. Capability
+resolution remains unavailable for TypeScript, so requested unsupported semantics cannot be ignored.
+This is not a complete runtime graph or an operating-system source sandbox.
+
+Installed construction selects one trusted Homebrew or XDG family from the core location and admits
+its fixed executable/profile metadata. It never searches a subject/PATH tool, crosses to another
+family, downloads or builds during checking. Installed family, profile and executable paths must be
+outside every subject root, including resolved symlink targets. Selected construction carries both
+diff roots and the original guard/hook repository root, not only temporary analysis snapshots. The
+adapter checks actual analysis roots again before starting its child. A subject-owned installed
+component is unavailable evidence, never permission to execute it. The tagged contributor path
+instead accepts an explicit trusted checkout and fixed outputs. Ordinary binaries contain no
+development environment lookup. [Contributor preparation](native-collector/BUILD.md) rebuilds before
+use, not by scanning source freshness. Missing or incompatible preparation is incomplete, not
+permission to run Go or an older installed tool.
+
+Workflow context is language-specific. TypeScript compares stable adapter/protocol/profile,
+normalized projects and admitted native compatibility. Separate Go-computed configuration,
+required-source and resolution-input digests describe the exact baseline and candidate snapshots.
+Those digests may change during ordinary source work and are not stable-context equality fields.
+The adapter retains only operation-owned summaries and reached controls from the same validated
+analyses, clears earlier evidence before a later analysis, and does not start another child merely
+to inspect controls. There is no global, persistent, cross-invocation or full-source cache.
+
 ## Policy manifest contract
 
 Every manifest read performs the same pipeline:
@@ -176,6 +227,11 @@ Read the [guard contract](POLICY_GUARD.md) before changing its pure domain decis
 assessment collaborators, Git snapshot, Go-input, CLI or JSON DTO boundary. Native integration stays
 behind application-owned ports. Domain decisions and existing analysis contracts remain independent
 of Git, transport and provider approval.
+
+Managed local hooks replay the same guard from exact receipt-bound context and staged evidence. Read
+the [local hook contract](LOCAL_HOOKS.md) before changing enrollment, v1/v2 receipt compatibility,
+launcher/digest ownership, runtime selection or removal. Local submission feedback is not remote
+policy approval or a same-user tamper-proof control.
 
 The independently versioned GitHub Action is a thin trusted caller, not another policy evaluator.
 Read the [Action consumer contract](GITHUB_ACTION.md) before changing its acquisition,

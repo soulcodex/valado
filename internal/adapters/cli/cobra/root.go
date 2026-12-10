@@ -10,9 +10,13 @@ func (c *Command) rootCommand() *cobra.Command {
 		Long: "Valado checks developer-declared architectural boundaries through declarative " +
 			"fitness functions. A Go-owned, language-independent policy core compiles the declared " +
 			"dependency policy into an analysis plan and checks components against their allowed " +
-			"direct dependencies. This release ships one analysis adapter, the Go adapter, which " +
+			"direct dependencies. This release ships two analysis adapters. The default Go adapter " +
 			"performs native in-process analysis of direct imports in the selected local Go build " +
-			"context without network resolution.\n\n" +
+			"context without network resolution. The TypeScript adapter reports static source facts " +
+			"from a separately prepared native collector.\n\n" +
+			"Select an adapter with --adapter go or --adapter typescript on check, config check, " +
+			"explain, policy diff and guard. TypeScript projects are repeatable --project files " +
+			"relative to the repository root.\n\n" +
 			"Valado reports results. It does not enforce policy or modify source.",
 		SilenceErrors:     true,
 		SilenceUsage:      true,
@@ -40,6 +44,7 @@ func (c *Command) rootCommand() *cobra.Command {
 	}
 	configCheck.Flags().String("config", "", "policy file relative to the repository root")
 	configCheck.Flags().String("format", "text", "output format: text or json")
+	addSelectionFlags(configCheck)
 	config.AddCommand(configCheck)
 
 	dependencyCheck := &cobra.Command{
@@ -52,6 +57,7 @@ func (c *Command) rootCommand() *cobra.Command {
 	}
 	dependencyCheck.Flags().String("config", "", "policy file relative to the repository root")
 	dependencyCheck.Flags().String("format", "text", "output format: text or json")
+	addSelectionFlags(dependencyCheck)
 
 	findingExplain := &cobra.Command{
 		Use:   "explain <finding-id> [root]",
@@ -67,6 +73,7 @@ func (c *Command) rootCommand() *cobra.Command {
 	}
 	findingExplain.Flags().String("config", "", "policy file relative to the repository root")
 	findingExplain.Flags().String("format", "text", "output format: text or json")
+	addSelectionFlags(findingExplain)
 
 	initialize := &cobra.Command{
 		Use:   "init [root]",
@@ -91,8 +98,10 @@ func (c *Command) rootCommand() *cobra.Command {
 		Short: "Install managed local hooks for an existing committed policy",
 		Long: "Validate a committed HEAD, explicit ancestor baseline and the selected policy in that\n" +
 			"baseline, then install a default shared-hook pre-commit check after explicit consent.\n\n" +
-			"Setup never stages, commits or changes Git configuration. Existing hooks, configured native\n" +
-			"hooks and custom hook paths are preserved with instructions instead of being replaced.",
+			"Select --adapter go or --adapter typescript; TypeScript projects are repeatable --project\n" +
+			"files relative to the repository root. Setup never stages, commits or changes Git\n" +
+			"configuration. Existing hooks, configured native hooks and custom hook paths are preserved\n" +
+			"with instructions instead of being replaced.",
 		Args: hooksSetupArguments,
 		RunE: c.runHooksSetup,
 	}
@@ -100,6 +109,7 @@ func (c *Command) rootCommand() *cobra.Command {
 	hooksSetup.Flags().String("config", "", "policy file relative to the repository root")
 	hooksSetup.Flags().StringArray("control", nil, "trusted repository-relative control file")
 	hooksSetup.Flags().Bool("yes", false, "explicitly proceed with installation")
+	addSelectionFlags(hooksSetup)
 	hooksRemove := &cobra.Command{
 		Use:   "remove [root]",
 		Short: "Remove the exact unchanged managed local hooks",
@@ -138,6 +148,7 @@ func (c *Command) rootCommand() *cobra.Command {
 	policyDiff.Flags().String("base-config", "", "base policy file relative to the base root")
 	policyDiff.Flags().String("candidate-config", "", "candidate policy file relative to the candidate root")
 	policyDiff.Flags().String("format", "text", "output format: text or json")
+	addSelectionFlags(policyDiff)
 	policy.AddCommand(policyDiff)
 
 	guard := &cobra.Command{
@@ -162,6 +173,7 @@ func (c *Command) rootCommand() *cobra.Command {
 	guard.Flags().String("goarch", "", "expected native GOARCH")
 	guard.Flags().String("cgo", "", "expected native CGO setting: 0 or 1")
 	guard.Flags().StringArray("control", nil, "trusted repository-relative control file")
+	addSelectionFlags(guard)
 
 	root.AddCommand(config)
 	root.AddCommand(dependencyCheck)

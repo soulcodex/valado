@@ -4,8 +4,9 @@ use std::path::{Path, PathBuf};
 use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
 
 use crate::config::ConfigContext;
+use crate::observation::{DirectoryEntry, EntryKind, ObservedFs};
 use crate::protocol::wire::{Diagnostic, DiagnosticCode};
-use crate::util::wire_path;
+use crate::util::{nfc, wire_path};
 
 pub struct Seeds {
     pub files: Vec<PathBuf>,
@@ -13,7 +14,7 @@ pub struct Seeds {
     pub diagnostics: Vec<Diagnostic>,
 }
 
-pub fn seeds(root: &Path, context: &ConfigContext) -> Seeds {
+pub fn seeds(root: &Path, context: &ConfigContext, fs: &ObservedFs) -> Seeds {
     let mut diagnostics = Vec::new();
     let mut required = Vec::new();
     let explicit: BTreeSet<PathBuf> = context
@@ -35,7 +36,7 @@ pub fn seeds(root: &Path, context: &ConfigContext) -> Seeds {
     let mut files = BTreeSet::new();
     let mut walked = Vec::new();
     let mut walk_errors = Vec::new();
-    walk(&context.dir, &mut walked, &mut walk_errors);
+    walk(&context.dir, fs, &mut walked, &mut walk_errors);
     for path in walk_errors {
         diagnostics.push(diagnostic(root, DiagnosticCode::InputRead, &path));
     }
@@ -170,7 +171,7 @@ fn wildcard_skip(root: &Path, path: &Path) -> bool {
     })
 }
 
-fn walk(directory: &Path, files: &mut Vec<PathBuf>, errors: &mut Vec<PathBuf>) {
+fn walk(directory: &Path, fs: &ObservedFs, files: &mut Vec<PathBuf>, errors: &mut Vec<PathBuf>) {
     let read_dir = match std::fs::read_dir(directory) {
         Ok(read_dir) => read_dir,
         Err(_) => {
@@ -189,6 +190,7 @@ fn walk(directory: &Path, files: &mut Vec<PathBuf>, errors: &mut Vec<PathBuf>) {
         }
     }
     entries.sort_by_key(std::fs::DirEntry::file_name);
+    let mut enumerated = Vec::with_capacity(entries.len());
     for entry in entries {
         let path = entry.path();
         let file_type = match entry.file_type() {
@@ -198,6 +200,10 @@ fn walk(directory: &Path, files: &mut Vec<PathBuf>, errors: &mut Vec<PathBuf>) {
                 continue;
             }
         };
+        enumerated.push(DirectoryEntry {
+            name: nfc(&entry.file_name().to_string_lossy()),
+            kind: entry_kind(&file_type),
+        });
         if file_type.is_dir() {
             let name = entry.file_name();
             let name = name.to_string_lossy();
@@ -207,10 +213,23 @@ fn walk(directory: &Path, files: &mut Vec<PathBuf>, errors: &mut Vec<PathBuf>) {
             ) {
                 continue;
             }
-            walk(&path, files, errors);
+            walk(&path, fs, files, errors);
         } else if file_type.is_file() {
             files.push(path);
         }
+    }
+    fs.record_directory(directory, enumerated);
+}
+
+fn entry_kind(file_type: &std::fs::FileType) -> EntryKind {
+    if file_type.is_symlink() {
+        EntryKind::Symlink
+    } else if file_type.is_dir() {
+        EntryKind::Directory
+    } else if file_type.is_file() {
+        EntryKind::File
+    } else {
+        EntryKind::Other
     }
 }
 

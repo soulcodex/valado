@@ -2,56 +2,44 @@ package localhooks
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"time"
 
 	"github.com/soulcodex/valado/internal/application/changeguard"
-	"github.com/soulcodex/valado/internal/application/port"
-	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
 )
 
 // Dependencies are the application-owned ports consumed by managed hooks.
 type Dependencies struct {
-	Repository   Repository
-	Snapshots    changeguard.Snapshotter
-	Context      changeguard.ContextObserver
-	ConfigChecks BaselineChecker
-	Store        Store
-	Executable   Executable
-	Submission   Submission
+	Repository Repository
+	Snapshots  changeguard.Snapshotter
+	Selector   Selector
+	Store      Store
+	Executable Executable
 }
 
 // Hooks owns explicit managed local hook setup, removal and runtime checking.
 type Hooks struct {
-	repository   Repository
-	snapshots    changeguard.Snapshotter
-	context      changeguard.ContextObserver
-	configChecks BaselineChecker
-	store        Store
-	executable   Executable
-	submission   Submission
+	repository Repository
+	snapshots  changeguard.Snapshotter
+	selector   Selector
+	store      Store
+	executable Executable
 }
 
 // New constructs the managed local hooks use case.
 func New(dependencies Dependencies) (*Hooks, error) {
 	if dependencies.Repository == nil ||
 		dependencies.Snapshots == nil ||
-		dependencies.Context == nil ||
-		dependencies.ConfigChecks == nil ||
+		dependencies.Selector == nil ||
 		dependencies.Store == nil ||
-		dependencies.Executable == nil ||
-		dependencies.Submission == nil {
+		dependencies.Executable == nil {
 		return nil, fmt.Errorf("managed hooks dependencies must be set")
 	}
 	return &Hooks{
-		repository:   dependencies.Repository,
-		snapshots:    dependencies.Snapshots,
-		context:      dependencies.Context,
-		configChecks: dependencies.ConfigChecks,
-		store:        dependencies.Store,
-		executable:   dependencies.Executable,
-		submission:   dependencies.Submission,
+		repository: dependencies.Repository,
+		snapshots:  dependencies.Snapshots,
+		selector:   dependencies.Selector,
+		store:      dependencies.Store,
+		executable: dependencies.Executable,
 	}, nil
 }
 
@@ -68,23 +56,42 @@ func (h *Hooks) PrepareSetup(ctx context.Context, input SetupRequest) (PreparedS
 	if err := setupLocation(layout); err != nil {
 		return PreparedSetup{}, err
 	}
-	observed, err := h.context.ObserveContext(ctx, layout.Root)
+	if input.Selection.IsZero() {
+		return PreparedSetup{}, ErrInvalidInvocation
+	}
+	selected, err := h.selector.SelectHooks(input.Selection, []string{layout.Root})
+	if err != nil {
+		return PreparedSetup{}, ErrHooksUnsupported
+	}
+	initial, err := h.initialExpected(ctx, layout.Root, input.Selection, selected)
 	if err != nil {
 		return PreparedSetup{}, ErrBaselineInvalid
 	}
-	request, err := changeguard.NewRequest(changeguard.RequestInput{
+	shape, err := changeguard.NewRequest(changeguard.RequestInput{
 		Root:     layout.Root,
 		Base:     input.Base,
 		Staged:   true,
 		Config:   input.Config,
 		Controls: input.Controls,
-		Expected: expectedContext(observed),
+		Expected: initial,
 	})
 	if err != nil {
 		return PreparedSetup{}, ErrInvalidInvocation
 	}
-	if err := h.validateBaseline(ctx, request); err != nil {
+	expected, err := h.validateBaseline(ctx, shape, selected, initial)
+	if err != nil {
 		return PreparedSetup{}, err
+	}
+	request, err := changeguard.NewRequest(changeguard.RequestInput{
+		Root:     shape.Root(),
+		Base:     shape.Base(),
+		Staged:   true,
+		Config:   shape.Config(),
+		Controls: shape.Controls(),
+		Expected: expected,
+	})
+	if err != nil {
+		return PreparedSetup{}, ErrInvalidInvocation
 	}
 	executable, err := h.executable.Resolve()
 	if err != nil {
@@ -208,6 +215,14 @@ func (h *Hooks) Check(ctx context.Context, request CheckRequest) (CheckResult, e
 		return CheckResult{}, ErrCheckFailed
 	}
 	receipt := installation.Receipt
+	selection, err := receiptSelection(receipt.Context)
+	if err != nil {
+		return CheckResult{}, ErrCheckFailed
+	}
+	selected, err := h.selector.SelectHooks(selection, []string{layout.Root})
+	if err != nil {
+		return CheckResult{}, ErrCheckFailed
+	}
 	guardRequest, err := changeguard.NewRequest(changeguard.RequestInput{
 		Root:     layout.Root,
 		Base:     receipt.Base,
@@ -219,48 +234,11 @@ func (h *Hooks) Check(ctx context.Context, request CheckRequest) (CheckResult, e
 	if err != nil {
 		return CheckResult{}, ErrCheckFailed
 	}
-	result, err := h.submission.Guard(ctx, guardRequest)
+	result, err := selected.Submission.Guard(ctx, guardRequest)
 	if err != nil {
 		return CheckResult{}, ErrCheckFailed
 	}
 	return CheckResult{result: result}, nil
-}
-
-func (h *Hooks) validateBaseline(ctx context.Context, request changeguard.Request) error {
-	pair, err := h.snapshots.Snapshots(ctx, changeguard.SnapshotRequest{
-		Root:      request.Root(),
-		Base:      request.Base(),
-		Candidate: "HEAD",
-	})
-	if err != nil {
-		return baselineFailure(err)
-	}
-	if pair.Cleanup != nil {
-		defer pair.Cleanup()
-	}
-	validation, err := h.configChecks.ValidateAt(ctx, port.Request{
-		Root:   pair.Base.Directory,
-		Config: request.Config(),
-	}, time.Now())
-	if err != nil {
-		return ErrBaselineInvalid
-	}
-	if validation.Result().State() != domainanalysis.StatePass {
-		return ErrBaselineInvalid
-	}
-	if pair.Verify != nil {
-		if err := pair.Verify(); err != nil {
-			return ErrBaselineInvalid
-		}
-	}
-	return nil
-}
-
-func baselineFailure(err error) error {
-	if errors.Is(err, changeguard.ErrInvalidInvocation) {
-		return ErrInvalidInvocation
-	}
-	return ErrBaselineInvalid
 }
 
 func setupLocation(layout Layout) error {
@@ -274,10 +252,6 @@ func setupLocation(layout Layout) error {
 		return ErrHooksUnsupported
 	}
 	return nil
-}
-
-func expectedContext(observed changeguard.NativeContext) changeguard.ExpectedContext {
-	return changeguard.ExpectedContext(observed)
 }
 
 func validDigest(value string) bool {

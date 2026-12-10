@@ -2,7 +2,11 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::path::{Path, PathBuf};
 
 use crate::config::{ConfigContext, ContextIdentity};
-use crate::protocol::wire::{Diagnostic, Occurrence, Source};
+use crate::diagnostics;
+use crate::discovery;
+use crate::observation::ObservedFs;
+use crate::profile::MAX_OCCURRENCES;
+use crate::protocol::wire::{Diagnostic, DiagnosticCode, Occurrence, Source};
 use crate::util::{claim_logical, wire_path};
 
 pub struct State {
@@ -17,6 +21,82 @@ pub struct State {
 }
 
 impl State {
+    pub fn register_seeds(
+        &mut self,
+        root: &Path,
+        context: &ConfigContext,
+        fs: &ObservedFs,
+    ) -> BTreeSet<PathBuf> {
+        let seeds = discovery::seeds(root, context, fs);
+        self.diagnostics.extend(seeds.diagnostics);
+        let mut required: BTreeSet<PathBuf> = seeds.required.into_iter().collect();
+        for file in seeds.files {
+            required.insert(file.clone());
+            let owners = self.owners.entry(file.clone()).or_default();
+            if owners
+                .first()
+                .is_some_and(|(_, identity)| identity != &context.identity)
+            {
+                self.conflicts.insert(file.clone());
+                self.diagnostics.push(diagnostics::at(
+                    root,
+                    DiagnosticCode::ConflictingContext,
+                    Some(&file),
+                    None,
+                    None,
+                ));
+            }
+            owners.push((context.id.clone(), context.identity.clone()));
+        }
+        required
+    }
+
+    pub fn start_queue(&mut self) {
+        self.queue = self
+            .owners
+            .iter()
+            .filter_map(|(path, owners)| owners.first().map(|(id, _)| (path.clone(), id.clone())))
+            .collect();
+    }
+
+    pub fn insert_occurrence(
+        &mut self,
+        root: &Path,
+        source: String,
+        occurrence: Occurrence,
+        line: u32,
+        column: u32,
+    ) {
+        if self.occurrences.len() >= MAX_OCCURRENCES {
+            self.diagnostics.push(diagnostics::at(
+                root,
+                DiagnosticCode::LimitExceeded,
+                None,
+                Some(line),
+                Some(column),
+            ));
+            return;
+        }
+        let key = (
+            source.clone(),
+            occurrence.span.start,
+            occurrence.span.end,
+            occurrence.form as u8,
+        );
+        if let Some(existing) = self.occurrences.get(&key) {
+            if existing.target != occurrence.target {
+                self.diagnostics.push(Diagnostic {
+                    code: DiagnosticCode::ConflictingContext,
+                    path: Some(source),
+                    line: Some(line),
+                    column: Some(column),
+                });
+            }
+            return;
+        }
+        self.occurrences.insert(key, occurrence);
+    }
+
     pub fn ensure_source(
         &mut self,
         root: &Path,

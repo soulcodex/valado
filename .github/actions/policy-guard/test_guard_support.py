@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Mapping, cast
@@ -72,11 +73,13 @@ printf 'attempted\\n' >> "$VALADO_TEST_INSTALLER_MARKER"
 
 version=
 bin_dir=
+adapter=go
 strict=0
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --version) version=$2; shift 2 ;;
     --bin-dir) bin_dir=$2; shift 2 ;;
+    --adapter) adapter=$2; shift 2 ;;
     --strict-signature) strict=1; shift ;;
     *) echo "unexpected argument" >&2; exit 64 ;;
   esac
@@ -84,6 +87,9 @@ done
 
 [ "$strict" -eq 1 ]
 [ "$version" = "v0.1.0" ]
+if [ "$adapter" = "typescript" ]; then
+  [ -n "${XDG_DATA_HOME:-}" ] || exit 65
+fi
 mkdir -p "$bin_dir"
 cp "$VALADO_TEST_INSTALL_SOURCE" "$bin_dir/valado"
 chmod 0755 "$bin_dir/valado"
@@ -124,6 +130,8 @@ class DriverSelection:
     candidate: str
     native: Native
     cli_version: str = CLI_VERSION
+    adapter: str = "go"
+    projects: tuple[str, ...] = ()
 
 
 @dataclass
@@ -391,13 +399,29 @@ def driver_environment(
         "VALADO_BASE": selection.base,
         "VALADO_CANDIDATE": selection.candidate,
         "VALADO_HEAD": selection.head,
-        "VALADO_GO_VERSION": selection.native.go_version,
-        "VALADO_GOOS": selection.native.goos,
-        "VALADO_GOARCH": selection.native.goarch,
-        "VALADO_CGO": selection.native.cgo,
+        "VALADO_ADAPTER": selection.adapter,
+        "VALADO_PROJECTS": "\n".join(selection.projects),
         "VALADO_CONFIG": "valado.yaml",
         "VALADO_CONTROLS": "",
     }
+    if selection.adapter == "go":
+        environment.update(
+            {
+                "VALADO_GO_VERSION": selection.native.go_version,
+                "VALADO_GOOS": selection.native.goos,
+                "VALADO_GOARCH": selection.native.goarch,
+                "VALADO_CGO": selection.native.cgo,
+            }
+        )
+    else:
+        environment.update(
+            {
+                "VALADO_GO_VERSION": "",
+                "VALADO_GOOS": "",
+                "VALADO_GOARCH": "",
+                "VALADO_CGO": "",
+            }
+        )
     if overrides is not None:
         environment.update(overrides)
     if extra is not None:
@@ -449,6 +473,9 @@ fi
 
 if [ "${{1:-}}" = "guard" ]; then
   printf 'guard\\n' >> "$VALADO_TEST_GUARD_MARKER"
+  if [ "${{VALADO_TEST_REQUIRE_XDG:-0}}" = "1" ]; then
+    [ -n "${{XDG_DATA_HOME:-}}" ] || exit 66
+  fi
   if [ "${{VALADO_TEST_SIGNAL:-0}}" = "1" ]; then
     kill -TERM $$
   fi
@@ -501,6 +528,7 @@ def run_fake_driver(
             "VALADO_TEST_RESULT_FILE": str(result_path),
             "VALADO_TEST_EXIT": str(case.exit_code),
             "VALADO_TEST_SIGNAL": "1" if case.signal else "0",
+            "VALADO_TEST_REQUIRE_XDG": "1" if selection.adapter == "typescript" else "0",
         },
     )
     completed = run_driver(fixture, environment)
@@ -525,6 +553,7 @@ def run_live_driver(
         extra={
             "VALADO_TEST_INSTALL_SOURCE": str(binary),
             "VALADO_TEST_INSTALLER_MARKER": str(fixture.installer_marker),
+            "VALADO_TEST_REQUIRE_XDG": "1" if selection.adapter == "typescript" else "0",
         },
     )
     completed = run_driver(fixture, environment)
@@ -592,12 +621,18 @@ def repository_manifest(root: Path) -> dict[str, tuple[str, int]]:
     return manifest
 
 
-def valid_envelope(selection: DriverSelection) -> dict[str, object]:
-    context = {
-        "expected": context_value(selection.native),
-        "observed": context_value(selection.native),
-        "verified": True,
-    }
+def valid_envelope(
+    selection: DriverSelection, projects: tuple[str, ...] | None = None
+) -> dict[str, object]:
+    context = (
+        type_script_context(selection, projects)
+        if selection.adapter == "typescript"
+        else {
+            "expected": context_value(selection.native),
+            "observed": context_value(selection.native),
+            "verified": True,
+        }
+    )
     return {
         "apiVersion": "valado.soulcodex.link/v1alpha1",
         "kind": "GuardResult",
@@ -620,6 +655,35 @@ def context_value(native: Native) -> dict[str, object]:
         "goarch": native.goarch,
         "cgo": native.cgo == "1",
     }
+
+
+def type_script_context(
+    selection: DriverSelection, projects: tuple[str, ...] | None = None
+) -> dict[str, object]:
+    selected = selection.projects if projects is None else projects
+    normalized = sorted(unicodedata.normalize("NFC", project) for project in selected)
+    stable: dict[str, object] = {
+        "adapter": "typescript/v1",
+        "protocol": "valado-typescript-facts/v1",
+        "profile": "oxc-static-v1",
+        "projects": normalized,
+        "buildId": "valado-typescript-collector/0.1.0",
+        "lockSha256": "a" * 64,
+        "target": "linux/amd64",
+        "executableSha256": "b" * 64,
+    }
+    observed = dict(stable)
+    observed["baseline"] = {
+        "configuration": "c" * 64,
+        "requiredSource": "d" * 64,
+        "resolutionInput": "e" * 64,
+    }
+    observed["candidate"] = {
+        "configuration": "f" * 64,
+        "requiredSource": "1" * 64,
+        "resolutionInput": "2" * 64,
+    }
+    return {"expected": stable, "observed": observed, "verified": True}
 
 
 def encode_json(value: object) -> bytes:

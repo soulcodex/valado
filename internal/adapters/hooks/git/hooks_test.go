@@ -63,9 +63,9 @@ func testReceipt(t *testing.T, base string) localhooks.Receipt {
 	require.NoError(t, err)
 	receipt, err := localhooks.NewReceipt(
 		resolved, base, "valado.yaml", nil,
-		changeguard.ExpectedContext{
+		changeguard.NewGoExpectedContext(changeguard.GoContext{
 			GoVersion: "go1.27.4", GOOS: "darwin", GOARCH: "arm64", CGO: true,
-		},
+		}),
 	)
 	require.NoError(t, err)
 	return receipt

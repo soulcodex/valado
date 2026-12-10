@@ -14,13 +14,6 @@ const defaultPolicyPath = "valado.yaml"
 
 var goVersionPattern = regexp.MustCompile(`^go1\.[0-9]+\.[0-9]+$`)
 
-type ExpectedContext struct {
-	GoVersion string
-	GOOS      string
-	GOARCH    string
-	CGO       bool
-}
-
 type RequestInput struct {
 	Root      string
 	Base      string
@@ -60,11 +53,8 @@ func NewRequest(input RequestInput) (Request, error) {
 			return Request{}, fmt.Errorf("%w: configured policy cannot also be a trusted control", ErrInvalidInvocation)
 		}
 	}
-	if !goVersionPattern.MatchString(input.Expected.GoVersion) {
-		return Request{}, fmt.Errorf("%w: expected go version is invalid", ErrInvalidInvocation)
-	}
-	if !safeIdentifier(input.Expected.GOOS) || !safeIdentifier(input.Expected.GOARCH) {
-		return Request{}, fmt.Errorf("%w: expected goos and goarch are invalid", ErrInvalidInvocation)
+	if err := validateExpectedContext(input.Expected); err != nil {
+		return Request{}, err
 	}
 	input.Controls = append([]string{}, input.Controls...)
 	return Request{input: input, policyPath: selectedPolicy}, nil
@@ -85,6 +75,23 @@ func (r Request) Controls() []string { return append([]string{}, r.input.Control
 func (r Request) Expected() ExpectedContext { return r.input.Expected }
 
 func (r Request) PolicyPath() string { return r.policyPath }
+
+func validateExpectedContext(expected ExpectedContext) error {
+	switch expected.Language() {
+	case ContextLanguageGo:
+		context, _ := expected.Go()
+		if !goVersionPattern.MatchString(context.GoVersion) {
+			return fmt.Errorf("%w: expected go version is invalid", ErrInvalidInvocation)
+		}
+		if !safeIdentifier(context.GOOS) || !safeIdentifier(context.GOARCH) {
+			return fmt.Errorf("%w: expected goos and goarch are invalid", ErrInvalidInvocation)
+		}
+	case ContextLanguageTypeScript:
+	default:
+		return fmt.Errorf("%w: expected context is not set", ErrInvalidInvocation)
+	}
+	return nil
+}
 
 func policyPath(config string) string {
 	if config == "" {

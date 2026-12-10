@@ -78,3 +78,15 @@ type BaselineChecker interface {
 type Submission interface {
 	Guard(context.Context, changeguard.Request) (changeguard.Result, error)
 }
+
+// Selected binds one analysis selection to its own observation, baseline
+// validation and guard submission.
+type Selected struct {
+	Context      changeguard.ContextObserver
+	ConfigChecks BaselineChecker
+	Submission   Submission
+}
+
+type Selector interface {
+	SelectHooks(port.AnalysisSelection, []string) (Selected, error)
+}

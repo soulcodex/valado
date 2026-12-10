@@ -57,7 +57,5 @@ func issueStates(decision domain.Decision) []domainanalysis.ResultState {
 
 func mustChange(t *testing.T, semantic bool, other, controls int) domain.Change {
 	t.Helper()
-	change, err := domain.NewChange(semantic, other, controls)
-	require.NoError(t, err)
-	return change
+	return domain.NewChange(semantic, other, controls)
 }

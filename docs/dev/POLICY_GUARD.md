@@ -2,9 +2,9 @@
 
 This contract owns the change guard's domain, application, snapshot and consumer boundaries. Read it
 before changing `internal/domain/changeguard`, `internal/application/changeguard`,
-`internal/adapters/revision/git`, guard CLI/output or
-Go execution/control inspection. Existing check/config/diff/explain contracts remain unchanged.
-The guard does not configure a repository, approve architecture or manage Git history.
+`internal/adapters/revision/git`, guard CLI/output or language-specific execution/control
+inspection. Existing check/config/diff/explain contracts remain unchanged. The guard does not
+configure a repository, approve architecture or manage Git history.
 
 ## Invocation and trusted inputs
 
@@ -12,9 +12,16 @@ The guard does not configure a repository, approve architecture or manage Git hi
 approved baseline with an exact committed or staged candidate. The selected root must be the Git
 worktree root. `--config` selects a contained policy and `--format` accepts text/json.
 
-Expected `--go-version`, `--goos`, `--goarch` and `--cgo` describe the supported native build
-context. The observed toolchain context must match under the same hermetic environment as native
-analysis. Custom build tags and cross-compilation overrides are not inferred. Repeatable `--control`
+`--adapter go|typescript` selects one complete analysis, defaulting to Go. Repeatable `--project`
+selects the same normalized TypeScript project union on both snapshots. Omitted TypeScript
+projects use root `tsconfig.json` and supported references, while explicit projects replace that
+default. The policy manifest is unchanged.
+
+In Go mode, expected `--go-version`, `--goos`, `--goarch` and `--cgo` describe the supported native
+build context. The observed toolchain context must match under the same hermetic environment as
+native analysis. Custom build tags and cross-compilation overrides are not inferred. TypeScript
+rejects explicitly supplied Go-only flags, even empty values. Its expected context comes from
+trusted native admission, not caller-selected profile or executable flags. Repeatable `--control`
 names additional concrete repository-relative caller/tool/invocation control files.
 
 The caller owns trustworthy baseline, candidate, root, config, context and explicit control inputs.
@@ -76,6 +83,15 @@ its branch commit be submitted for discussion. It must not swallow arbitrary non
 admit mixed/incomplete/malformed results. Protected-target CI still rejects a non-ready final pair.
 Pending human review alone must not keep an otherwise ready proposal's technical check red.
 
+Go retains its existing context JSON fields. TypeScript uses a tagged expected/observed context
+with normalized projects and stable protocol/profile/build/lock/host/executable compatibility.
+Observed context includes separate baseline and candidate configuration, required-source and
+resolution-input digests. Source edits and roster additions may change those digests without
+requiring control approval. Stable context verification does not demand snapshot-digest equality.
+Unavailable native preparation leaves context unverified and the result non-pass, with no
+fabricated observation. Context and reached-control summaries come from the same selected
+analyses, not a second collector invocation.
+
 ## Finite policy evolution
 
 Ordinary implementation repairs code against the approved policy. If the task cannot fit, report
@@ -126,6 +142,13 @@ the union of reached inputs across both complete snapshots. A newly reached but 
 replacement is not itself a control edit; inactive fixture metadata is not universally locked.
 Adding/removing a nested module boundary that can prune selected source must be detected. Unknown
 required influence is incomplete, not guessed away.
+
+TypeScript input knowledge likewise belongs to its facts adapter. Reuse validated selected,
+inherited and referenced configs, reached package/workspace manifests and relevant absent
+manifest/binding probes. Compare both snapshots' reached-control union so a deleted or newly nearer
+manifest cannot disappear from review. Ordinary source targets, source-directory entries and the
+changed source roster are not blanket control paths. Unknown required influence stays incomplete.
+Existing Git snapshot mode support is unchanged, including safe refusal of unsupported modes.
 
 The repository owner supplies trusted mandatory checking, protected target branches, sufficient
 policy/control/workflow/ownership coverage, independent owner review, approval freshness and agent/

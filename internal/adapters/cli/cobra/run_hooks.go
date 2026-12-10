@@ -30,10 +30,16 @@ func (c *Command) runHooksSetup(command *cobra.Command, args []string) error {
 	if err != nil {
 		return errInvalidInvocation
 	}
+	selection, err := analysisSelection(command)
+	if err != nil {
+		return err
+	}
 	if !yes && !interactiveInput(command.InOrStdin()) {
 		return errConsentRequired
 	}
-	input := localhooks.SetupRequest{Base: base, Config: configFile, Controls: controls}
+	input := localhooks.SetupRequest{
+		Base: base, Config: configFile, Controls: controls, Selection: selection,
+	}
 	if len(args) == 1 {
 		input.Root = args[0]
 	}
@@ -211,12 +217,19 @@ func hooksFailureMessage(err error) string {
 }
 
 func writeSetupDisclosure(writer io.Writer, prepared localhooks.PreparedSetup) error {
-	context := prepared.Context()
-	text := fmt.Sprintf(
-		"hooks: setup\nbase: %s\npolicy: %s\ncontext: go=%s goos=%s goarch=%s cgo=%t\n",
-		prepared.Base(), prepared.Policy(),
-		context.GoVersion, context.GOOS, context.GOARCH, context.CGO,
-	)
+	text := fmt.Sprintf("hooks: setup\nbase: %s\npolicy: %s\n", prepared.Base(), prepared.Policy())
+	if goContext, ok := prepared.Context().Go(); ok {
+		text += fmt.Sprintf(
+			"context: go=%s goos=%s goarch=%s cgo=%t\n",
+			goContext.GoVersion, goContext.GOOS, goContext.GOARCH, goContext.CGO,
+		)
+	} else if typeScript, ok := prepared.Context().TypeScript(); ok {
+		text += fmt.Sprintf(
+			"context: adapter=typescript/v1 protocol=%s profile=%s projects=[%s] build=%s lock=%s target=%s executable=%s\n",
+			typeScript.Protocol, typeScript.Profile, strings.Join(typeScript.Projects, ","),
+			typeScript.BuildID, typeScript.LockSHA256, typeScript.Target, typeScript.ExecutableSHA256,
+		)
+	}
 	if controls := prepared.Controls(); len(controls) > 0 {
 		text += "controls: " + strings.Join(controls, ", ") + "\n"
 	}

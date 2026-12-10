@@ -14,6 +14,31 @@ Separate protocol/input validation, filesystem observation, source discovery, AS
 resolution and output when they own different decisions. Do not scatter one decision among
 forwarding helpers, generic registries, callback pipelines or interfaces with no real consumer.
 
+Run the direct file cap from `tools/typescript-collector`, including new untracked source:
+
+```sh
+git ls-files -z --cached --others --exclude-standard -- '*.rs' | xargs -0 awk 'FNR == 301 { print FILENAME " exceeds 300 physical lines"; failed = 1 } END { exit failed }'
+```
+
+Git discovery is NUL-safe. Awk counts blank/comment lines and an unterminated final line. This is a
+physical-file check, not Clippy's function-body measurement. Real build output stays ignored, while
+tracked authored code is not exempt merely because it is labelled generated.
+
+## Function size and control flow
+
+The crate's `Cargo.toml` enables `too_many_lines` and `excessive_nesting`. `clippy.toml` sets the
+nesting threshold to 5. The required all-target Clippy command denies warnings, enforcing both
+signals. `too_many_lines` uses the pinned tool's default 100 function body-code lines, excluding
+blanks/comments and some closure/macro expansions. It does not replace the physical 300 file cap.
+
+Review actual control-flow and cyclomatic complexity independently. Pinned Clippy does not provide
+a true cyclomatic metric, and its cognitive heuristic is not used as one. Passing lint thresholds
+is not proof that a routine has one responsibility. Separate independently changing decisions such
+as Oxc frontend evidence, resolution, ownership-state invariants and fact assembly when that makes
+the boundary clearer. Do not extract an arbitrary tail, forwarding helper or stateful framework
+merely to reduce a score. A cohesive routine close to a threshold requires deliberate review before
+growth, not automatic fragmentation.
+
 ## Rust and readability
 
 Use idiomatic Rust with explicit ownership/borrowing, typed closed variants, exhaustive matches

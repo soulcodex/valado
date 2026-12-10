@@ -25,16 +25,8 @@ func TestChangeClassification(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			change, err := domain.NewChange(test.semantic, test.other, test.controls)
-			require.NoError(t, err)
+			change := domain.NewChange(test.semantic, test.other, test.controls)
 			require.Equal(t, test.want, change.Classification())
 		})
 	}
-}
-
-func TestNewChangeRejectsNegativeCounts(t *testing.T) {
-	_, err := domain.NewChange(false, -1, 0)
-	require.ErrorIs(t, err, domain.ErrInvalidEvidence)
-	_, err = domain.NewChange(false, 0, -1)
-	require.ErrorIs(t, err, domain.ErrInvalidEvidence)
 }

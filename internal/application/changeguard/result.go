@@ -108,7 +108,7 @@ type revisionEvidence struct {
 
 type contextEvidence struct {
 	expected ExpectedContext
-	observed NativeContext
+	observed ObservedContext
 	verified bool
 }
 
@@ -126,7 +126,7 @@ type Result struct {
 	base            Revision
 	candidate       Revision
 	expected        ExpectedContext
-	observed        NativeContext
+	observed        ObservedContext
 	contextVerified bool
 	policy          PolicyComparison
 	changedPaths    PathSet
@@ -198,7 +198,7 @@ func (r Result) Candidate() Revision { return r.candidate }
 
 func (r Result) Expected() ExpectedContext { return r.expected }
 
-func (r Result) Observed() NativeContext { return r.observed }
+func (r Result) Observed() ObservedContext { return r.observed }
 
 func (r Result) ContextVerified() bool { return r.contextVerified }
 

@@ -60,12 +60,8 @@ type GuardRenderer interface {
 
 // Command adapts application use cases and rendering to the CLI.
 type Command struct {
-	configCheck *configcheck.ConfigCheck
-	check       *checkapp.Check
-	policyDiff  *policydiff.Diff
-	explain     *explain.Explain
+	factory     SelectionFactory
 	initializer *initapp.Init
-	guard       *changeguard.Guard
 	hooks       *localhooks.Hooks
 	configText  ConfigCheckRenderer
 	configJSON  ConfigCheckRenderer
@@ -84,12 +80,8 @@ type Command struct {
 // New constructs the CLI adapter from the composed use cases and output
 // renderers.
 func New(
-	configChecker *configcheck.ConfigCheck,
-	checker *checkapp.Check,
-	policyDiffer *policydiff.Diff,
-	findingExplainer *explain.Explain,
+	factory SelectionFactory,
 	policyInitializer *initapp.Init,
-	guard *changeguard.Guard,
 	hooks *localhooks.Hooks,
 	configText, configJSON ConfigCheckRenderer,
 	checkText, checkJSON CheckRenderer,
@@ -99,12 +91,8 @@ func New(
 	version buildversion.Version,
 ) *Command {
 	return &Command{
-		configCheck: configChecker,
-		check:       checker,
-		policyDiff:  policyDiffer,
-		explain:     findingExplainer,
+		factory:     factory,
 		initializer: policyInitializer,
-		guard:       guard,
 		hooks:       hooks,
 		configText:  configText,
 		configJSON:  configJSON,

@@ -49,15 +49,8 @@ type Snapshotter interface {
 	Snapshots(context.Context, SnapshotRequest) (SnapshotPair, error)
 }
 
-type NativeContext struct {
-	GoVersion string
-	GOOS      string
-	GOARCH    string
-	CGO       bool
-}
-
 type ContextObserver interface {
-	ObserveContext(context.Context, string) (NativeContext, error)
+	ObserveContext(context.Context, string, string) (ObservedContext, error)
 }
 
 type ControlInspector interface {

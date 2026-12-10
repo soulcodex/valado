@@ -17,9 +17,10 @@ required checks, CODEOWNERS, or provider-side enforcement.
 
 ## Validation workflow
 
-The validation workflow runs three read-only jobs under workflow-level
-`contents: read` permissions. All jobs run for pull requests and pushes to
-`main`.
+The validation workflow starts for pull requests and pushes to `main`. It uses read-only
+permissions. `Repository contracts`, `Shell quality` and `Python quality` retain their own
+conditions below. `Detect native inputs` selects whether `Native collector quality` is needed,
+without suppressing the entire workflow.
 
 The `Repository contracts` job checks:
 
@@ -77,11 +78,44 @@ pymaxlines are also development- and CI-only: `uvx` installs the exact versions
 into an isolated cache and adds no Python dependency to the Go module, images,
 or release artifacts.
 
+### Native collector quality
+
+`Detect native inputs` uses the pinned `dorny/paths-filter` action with `contents: read` and
+`pull-requests: read`. Its checkout has full history and does not persist credentials. PR detection
+uses the cumulative PR file list. Main pushes use the previous tip and new head. The native filter
+covers the collector, Go composition and internal/schema consumers, Go module inputs, native
+integration tests, the thin policy-guard Action and the validation workflow. Unrelated website or
+document copy does not select native checks. Existing Go, Shell and Python jobs are not gated by
+this native filter.
+
+The GitHub PR files API is capped at 3,000 files, and the action does not detect truncation.
+Boundary-sized or unknown counts conservatively select native checks. A push without `before`
+fails detection instead of using a last-commit-only comparison. Detection failure explicitly fails
+the native gate, rather than turning it into skipped success. An unrelated change can intentionally
+skip the native job. GitHub treats a skipped job as successful for required-check purposes, while
+a workflow omitted by an event path filter can leave required checks pending. Required-check and
+mandatory-invocation protection are separately configured consumer responsibilities.
+
+The native job does not persist checkout credentials. It sets up exact Go `1.27.4` and Rust
+`1.100.1` with rustfmt/Clippy through pinned actions. Trusted Go-module and locked Cargo dependency
+preparation precede offline checks. Its owned Cargo home is shared by the direct native commands
+and opt-in product tests, not an installed user profile. The job checks:
+
+- the [300-physical-line cap and function/control-flow lint signals](native-collector/QUALITY.md);
+- rustfmt, all-target Cargo check, Clippy with warnings denied, native tests and the release build;
+- the `valado_dev` Go/native product suite with an explicit trusted checkout, preparing the current
+  fixed collector/core outputs before product calls without installed fallback.
+
+Ordinary local Go commands remain Rust-independent. A local command result or passing actionlint
+check does not establish that a GitHub event ran. New YAML jobs do not configure required checks.
+Workflow approval requirements for token-created release PRs still apply.
+
 ### Release pull request exclusion
 
 The `Repository contracts` job is skipped only when every identity condition
-below matches. The `Shell quality` and `Python quality` jobs have no identity
-condition and are not skipped by this table. The condition is job-level because
+below matches. The `Shell quality`, `Python quality` and native detection/gate jobs have no identity
+condition and are not skipped by this table. The native gate still follows its affected-input
+selection. The condition is job-level because
 `pull_request.branches-ignore` filters the base branch, not the release pull
 request's head branch, and `paths-ignore` would be unsafe because release pull
 requests update production `init.go`.
@@ -94,14 +128,12 @@ requests update production `init.go`.
 | `pull_request` | fork or other repository | any | any | any | runs |
 | `push` to `main` | not applicable | not applicable | not applicable | any | runs |
 
-A human push to the release branch changes `github.actor`, so the
-`Repository contracts` job runs on the updated head. A fork or user-authored
-pull request runs even when its branch name matches. A skipped job can still
-appear as a skipped check, and GitHub may still create an approval-required
-workflow record. For pull-request `opened`, `synchronize`, and `reopened`
-events, GitHub may require approval before running workflows for
-`GITHUB_TOKEN`-created or updated pull requests. Tag and release events created
-with `GITHUB_TOKEN` do not normally trigger workflows. Do not assume either
+A human push to the release branch changes `github.actor`, so the `Repository contracts` job runs on
+the updated head. A fork or user-authored pull request runs even when its branch name matches. A
+skipped job can still appear as a skipped check, and GitHub may still create an approval-required
+workflow record. For pull-request `opened`, `synchronize`, and `reopened` events, GitHub may require
+approval before running workflows for `GITHUB_TOKEN`-created or updated pull requests. Tag and
+release events created with `GITHUB_TOKEN` do not normally trigger workflows. Do not assume any
 validation job ran for a release pull request.
 
 GitHub reruns retain the initial triggering actor. This identity condition is

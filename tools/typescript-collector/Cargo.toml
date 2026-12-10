@@ -9,6 +9,10 @@ publish = false
 [workspace]
 resolver = "3"
 
+[lints.clippy]
+too_many_lines = "warn"
+excessive_nesting = "warn"
+
 [dependencies]
 globset = { version = "=0.4.22", default-features = false }
 json-strip-comments = "=3.1.3"

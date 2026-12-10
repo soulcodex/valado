@@ -1,5 +1,4 @@
 use crate::config;
-use crate::discovery;
 use crate::frames::Facts;
 use crate::inputs;
 use crate::observation::{Log, ObservedFs};
@@ -39,35 +38,9 @@ pub fn collect(request: &Request) -> Result<Facts, CollectError> {
     let mut required = BTreeSet::new();
     for context in &configs.contexts {
         resolvers.insert(context.id.clone(), Resolvers::new(context, &fs));
-        let seeds = discovery::seeds(&root, context);
-        state.diagnostics.extend(seeds.diagnostics);
-        required.extend(seeds.required);
-        for file in seeds.files {
-            required.insert(file.clone());
-            let owners = state.owners.entry(file.clone()).or_default();
-            if owners
-                .first()
-                .is_some_and(|(_, identity)| identity != &context.identity)
-            {
-                state.conflicts.insert(file.clone());
-                state.diagnostics.push(crate::diagnostics::at(
-                    &root,
-                    crate::protocol::wire::DiagnosticCode::ConflictingContext,
-                    Some(&file),
-                    None,
-                    None,
-                ));
-            }
-            owners.push((context.id.clone(), context.identity.clone()));
-        }
+        required.extend(state.register_seeds(&root, context, &fs));
     }
-    let mut queue = VecDeque::new();
-    for (path, owners) in &state.owners {
-        if let Some((id, _)) = owners.first() {
-            queue.push_back((path.clone(), id.clone()));
-        }
-    }
-    state.queue = queue;
+    state.start_queue();
     let contexts: BTreeMap<&str, &config::ConfigContext> = configs
         .contexts
         .iter()
@@ -80,13 +53,12 @@ pub fn collect(request: &Request) -> Result<Facts, CollectError> {
         };
         processor.run(path, context);
     }
-    let mut state = processor.state;
+    let state = processor.state;
     required.extend(state.owners.keys().cloned());
     let required_sources = required.len();
-    let mut built = inputs::build_inputs(&root, &log.snapshot(), &configs.config_paths);
-    state.diagnostics.append(&mut built.diagnostics);
-    let inputs = built.inputs;
-    let contexts: Vec<Context> = configs.contexts.iter().map(context_wire).collect();
+    let inputs = inputs::build_inputs(&root, &log.snapshot(), &configs.config_paths);
+    let mut contexts: Vec<Context> = configs.contexts.iter().map(context_wire).collect();
+    contexts.sort_by(|left, right| left.id.cmp(&right.id));
     let mut diagnostics = state.diagnostics;
     if required_sources > MAX_REQUIRED_SOURCES {
         diagnostics.push(Diagnostic {
