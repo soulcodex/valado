@@ -1,4 +1,4 @@
-"""Behavior tests for native installer help and platform selection."""
+"""Behavior tests for installer help and platform selection."""
 
 from __future__ import annotations
 

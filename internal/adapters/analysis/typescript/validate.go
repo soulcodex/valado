@@ -2,7 +2,7 @@ package typescript
 
 import "fmt"
 
-func validateStream(stream *nativeStream) error {
+func validateStream(stream *collectorStream) error {
 	if stream.start.Schema != protocolName || stream.start.Profile != profileName {
 		return fmt.Errorf("typescript stream has no admitted start")
 	}
@@ -17,7 +17,7 @@ func validateStream(stream *nativeStream) error {
 		return fmt.Errorf("typescript completed source count exceeds the required set")
 	}
 	if completed < stream.end.RequiredSources && !hasSourceFailureEvidence(stream.diagnostics) {
-		return fmt.Errorf("typescript missing required sources have no native evidence")
+		return fmt.Errorf("typescript missing required sources have no collector evidence")
 	}
 	if stream.end.CompletedSources != completed ||
 		stream.end.Sources != uint64(len(stream.sources)) ||
@@ -40,7 +40,7 @@ func validateStream(stream *nativeStream) error {
 	return validateOccurrenceOrder(stream)
 }
 
-func hasSourceFailureEvidence(diagnostics []nativeDiagnostic) bool {
+func hasSourceFailureEvidence(diagnostics []collectorDiagnostic) bool {
 	for _, diagnostic := range diagnostics {
 		switch diagnostic.Code {
 		case "missing-required-source", "unsupported-source", "input-read", "limit-exceeded", "unrepresentable-path":
@@ -50,7 +50,7 @@ func hasSourceFailureEvidence(diagnostics []nativeDiagnostic) bool {
 	return false
 }
 
-func validateContexts(stream *nativeStream) (map[string]struct{}, error) {
+func validateContexts(stream *collectorStream) (map[string]struct{}, error) {
 	contexts := make(map[string]struct{}, len(stream.contexts))
 	previous := ""
 	for _, context := range stream.contexts {
@@ -63,7 +63,7 @@ func validateContexts(stream *nativeStream) (map[string]struct{}, error) {
 	return contexts, nil
 }
 
-func validateSources(stream *nativeStream, contexts map[string]struct{}) error {
+func validateSources(stream *collectorStream, contexts map[string]struct{}) error {
 	previous := ""
 	for _, source := range stream.sources {
 		if previous >= source.Path {
@@ -79,7 +79,7 @@ func validateSources(stream *nativeStream, contexts map[string]struct{}) error {
 	return nil
 }
 
-func validateInputs(stream *nativeStream) error {
+func validateInputs(stream *collectorStream) error {
 	previous := ""
 	for _, input := range stream.inputs {
 		key := input.Role + "\x00" + input.State + "\x00" + input.Path
@@ -91,7 +91,7 @@ func validateInputs(stream *nativeStream) error {
 	return nil
 }
 
-func validateOccurrenceOrder(stream *nativeStream) error {
+func validateOccurrenceOrder(stream *collectorStream) error {
 	sources := make(map[string]struct{}, len(stream.sources))
 	for _, source := range stream.sources {
 		sources[source.Path] = struct{}{}

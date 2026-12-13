@@ -3,10 +3,10 @@ package typescript
 import "encoding/json"
 
 const (
-	profileSchema    = "valado-typescript-profile/v1"
-	protocolName     = "valado-typescript-facts/v1"
-	profileName      = "oxc-static-v1"
-	nativeBuildIDKey = "valado-typescript-collector/"
+	profileSchema       = "valado-typescript-profile/v1"
+	protocolName        = "valado-typescript-facts/v1"
+	profileName         = "oxc-static-v1"
+	collectorBuildIDKey = "valado-typescript-collector/"
 )
 
 // ProfileID is the installed family directory name for this source profile.
@@ -19,7 +19,7 @@ type hostTarget struct {
 
 func (t hostTarget) String() string { return t.OS + "/" + t.Arch }
 
-type nativeStart struct {
+type collectorStart struct {
 	Schema          string          `json:"schema"`
 	Profile         string          `json:"profile"`
 	BuildID         string          `json:"buildID"`
@@ -31,7 +31,7 @@ type nativeStart struct {
 	target          hostTarget
 }
 
-type nativeContext struct {
+type collectorContext struct {
 	ID                string   `json:"id"`
 	References        []string `json:"references"`
 	Module            string   `json:"module"`
@@ -40,21 +40,21 @@ type nativeContext struct {
 	RequireConditions []string `json:"requireConditions"`
 }
 
-type nativeEntry struct {
+type collectorEntry struct {
 	Name string `json:"name"`
 	Type string `json:"type"`
 }
 
-type nativeInput struct {
+type collectorInput struct {
 	Path       string `json:"path"`
 	Role       string `json:"role"`
 	State      string `json:"state"`
 	SHA256     string `json:"sha256"`
 	LinkTarget string `json:"linkTarget"`
-	entries    []nativeEntry
+	entries    []collectorEntry
 }
 
-type nativeSource struct {
+type collectorSource struct {
 	Path      string   `json:"path"`
 	SHA256    string   `json:"sha256"`
 	Media     string   `json:"media"`
@@ -63,30 +63,30 @@ type nativeSource struct {
 	Format    *string  `json:"format"`
 }
 
-type nativeSpan struct {
+type collectorSpan struct {
 	Start uint64 `json:"start"`
 	End   uint64 `json:"end"`
 }
 
-type nativeProjectTarget struct {
+type collectorProjectTarget struct {
 	Unit        string `json:"unit"`
 	LexicalPath string `json:"lexicalPath"`
 	RealPath    string `json:"realPath"`
 }
 
-type nativeExternalTarget struct {
+type collectorExternalTarget struct {
 	Identity    string `json:"identity"`
 	LexicalPath string `json:"lexicalPath"`
 	RealPath    string `json:"realPath"`
 }
 
-type nativeTarget struct {
-	project         *nativeProjectTarget
-	external        *nativeExternalTarget
+type collectorTarget struct {
+	project         *collectorProjectTarget
+	external        *collectorExternalTarget
 	standardLibrary string
 }
 
-type nativeOccurrence struct {
+type collectorOccurrence struct {
 	Source    string          `json:"source"`
 	Span      json.RawMessage `json:"span"`
 	Raw       string          `json:"raw"`
@@ -96,18 +96,18 @@ type nativeOccurrence struct {
 	Line      uint64          `json:"line"`
 	Column    uint64          `json:"column"`
 	Target    json.RawMessage `json:"target"`
-	span      nativeSpan
-	target    nativeTarget
+	span      collectorSpan
+	target    collectorTarget
 }
 
-type nativeDiagnostic struct {
+type collectorDiagnostic struct {
 	Code   string  `json:"code"`
 	Path   *string `json:"path"`
 	Line   *uint64 `json:"line"`
 	Column *uint64 `json:"column"`
 }
 
-type nativeEnd struct {
+type collectorEnd struct {
 	RequiredSources  uint64 `json:"requiredSources"`
 	CompletedSources uint64 `json:"completedSources"`
 	Contexts         uint64 `json:"contexts"`
@@ -117,28 +117,28 @@ type nativeEnd struct {
 	Diagnostics      uint64 `json:"diagnostics"`
 }
 
-type nativeFrame struct {
+type collectorFrame struct {
 	Sequence uint64          `json:"sequence"`
 	Kind     string          `json:"kind"`
 	Payload  json.RawMessage `json:"payload"`
 }
 
-type nativeStream struct {
-	start       nativeStart
-	contexts    []nativeContext
-	inputs      []nativeInput
-	sources     []nativeSource
-	occurrences []nativeOccurrence
-	diagnostics []nativeDiagnostic
-	end         nativeEnd
+type collectorStream struct {
+	start       collectorStart
+	contexts    []collectorContext
+	inputs      []collectorInput
+	sources     []collectorSource
+	occurrences []collectorOccurrence
+	diagnostics []collectorDiagnostic
+	end         collectorEnd
 }
 
-var nativeForms = map[string]struct{}{
+var collectorForms = map[string]struct{}{
 	"static-import": {}, "side-effect-import": {}, "re-export": {}, "import-type": {},
 	"dynamic-import": {}, "require": {}, "import-equals": {}, "create-require": {}, "file-url": {},
 }
 
-var nativeDiagnosticMessages = map[string]string{
+var collectorDiagnosticMessages = map[string]string{
 	"unsupported-profile":     "typescript profile is unsupported",
 	"config-load":             "typescript configuration could not be loaded",
 	"config-diagnostic":       "typescript configuration has diagnostics",

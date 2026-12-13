@@ -13,15 +13,15 @@ var (
 	inputEntryTypes    = map[string]struct{}{"file": {}, "directory": {}, "symlink": {}, "other": {}}
 )
 
-func decodeInput(raw json.RawMessage) (nativeInput, error) {
+func decodeInput(raw json.RawMessage) (collectorInput, error) {
 	tag := struct {
 		State string `json:"state"`
 	}{}
 	if err := json.Unmarshal(raw, &tag); err != nil {
-		return nativeInput{}, fmt.Errorf("input: %w", err)
+		return collectorInput{}, fmt.Errorf("input: %w", err)
 	}
 	var (
-		input nativeInput
+		input collectorInput
 		err   error
 	)
 	switch tag.State {
@@ -34,54 +34,54 @@ func decodeInput(raw json.RawMessage) (nativeInput, error) {
 	case "directory":
 		input, err = decodeDirectoryInput(raw)
 	default:
-		return nativeInput{}, fmt.Errorf("input has unsupported state %q", tag.State)
+		return collectorInput{}, fmt.Errorf("input has unsupported state %q", tag.State)
 	}
 	if err != nil {
-		return nativeInput{}, err
+		return collectorInput{}, err
 	}
 	if !isRootOrLogicalPath(input.Path) {
-		return nativeInput{}, fmt.Errorf("input path %q is not repository-relative", input.Path)
+		return collectorInput{}, fmt.Errorf("input path %q is not repository-relative", input.Path)
 	}
 	return input, nil
 }
 
-func decodeFileInput(raw json.RawMessage) (nativeInput, error) {
-	input := nativeInput{}
+func decodeFileInput(raw json.RawMessage) (collectorInput, error) {
+	input := collectorInput{}
 	if err := decodeExactObject(raw, fileInputKeys, fileInputKeys, &input); err != nil {
-		return nativeInput{}, err
+		return collectorInput{}, err
 	}
 	if !isLowerHex64(input.SHA256) {
-		return nativeInput{}, fmt.Errorf("input %q has an invalid digest", input.Path)
+		return collectorInput{}, fmt.Errorf("input %q has an invalid digest", input.Path)
 	}
 	if input.Role != "config" && input.Role != "package-manifest" {
-		return nativeInput{}, fmt.Errorf("input %q file state is inconsistent", input.Path)
+		return collectorInput{}, fmt.Errorf("input %q file state is inconsistent", input.Path)
 	}
 	return input, nil
 }
 
-func decodeMissingInput(raw json.RawMessage) (nativeInput, error) {
-	input := nativeInput{}
+func decodeMissingInput(raw json.RawMessage) (collectorInput, error) {
+	input := collectorInput{}
 	if err := decodeExactObject(raw, missingInputKeys, missingInputKeys, &input); err != nil {
-		return nativeInput{}, err
+		return collectorInput{}, err
 	}
 	if input.Role != "config" && input.Role != "resolution-probe" {
-		return nativeInput{}, fmt.Errorf("input %q missing state is inconsistent", input.Path)
+		return collectorInput{}, fmt.Errorf("input %q missing state is inconsistent", input.Path)
 	}
 	return input, nil
 }
 
-func decodeSymlinkInput(raw json.RawMessage) (nativeInput, error) {
-	input := nativeInput{}
+func decodeSymlinkInput(raw json.RawMessage) (collectorInput, error) {
+	input := collectorInput{}
 	if err := decodeExactObject(raw, symlinkInputKeys, symlinkInputKeys, &input); err != nil {
-		return nativeInput{}, err
+		return collectorInput{}, err
 	}
 	if !isLogicalPath(input.LinkTarget) || input.Role != "workspace-link" {
-		return nativeInput{}, fmt.Errorf("input %q symlink state is inconsistent", input.Path)
+		return collectorInput{}, fmt.Errorf("input %q symlink state is inconsistent", input.Path)
 	}
 	return input, nil
 }
 
-func decodeDirectoryInput(raw json.RawMessage) (nativeInput, error) {
+func decodeDirectoryInput(raw json.RawMessage) (collectorInput, error) {
 	value := struct {
 		Path    string            `json:"path"`
 		Role    string            `json:"role"`
@@ -89,22 +89,22 @@ func decodeDirectoryInput(raw json.RawMessage) (nativeInput, error) {
 		Entries []json.RawMessage `json:"entries"`
 	}{}
 	if err := decodeExactObject(raw, directoryInputKeys, directoryInputKeys, &value); err != nil {
-		return nativeInput{}, err
+		return collectorInput{}, err
 	}
 	if value.Role != "source-directory" {
-		return nativeInput{}, fmt.Errorf("input %q directory state is inconsistent", value.Path)
+		return collectorInput{}, fmt.Errorf("input %q directory state is inconsistent", value.Path)
 	}
 	entries, err := decodeEntries(value.Entries)
 	if err != nil {
-		return nativeInput{}, err
+		return collectorInput{}, err
 	}
-	return nativeInput{Path: value.Path, Role: value.Role, State: value.State, entries: entries}, nil
+	return collectorInput{Path: value.Path, Role: value.Role, State: value.State, entries: entries}, nil
 }
 
-func decodeEntries(raw []json.RawMessage) ([]nativeEntry, error) {
-	entries := make([]nativeEntry, 0, len(raw))
+func decodeEntries(raw []json.RawMessage) ([]collectorEntry, error) {
+	entries := make([]collectorEntry, 0, len(raw))
 	for _, item := range raw {
-		entry := nativeEntry{}
+		entry := collectorEntry{}
 		if err := decodeExactObject(
 			item,
 			[]string{"name", "type"},

@@ -1,4 +1,4 @@
-"""Stage the closed native supplier text inventory from trusted immutable inputs."""
+"""Stage the closed TypeScript collector supplier text inventory from trusted inputs."""
 
 from __future__ import annotations
 
@@ -9,12 +9,12 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from release_contract import require_table, require_table_list
-from release_native_graph import reached_packages
 from release_notices import require_regular_file
+from release_typescript_graph import reached_packages
 from verification_support import fail, sha256_file
 
-NATIVE_NOTICE_SCHEMA = "valado-typescript-notices/v1"
-NATIVE_NOTICE_PATH = "third_party/notices.json"
+TYPESCRIPT_NOTICE_SCHEMA = "valado-typescript-notices/v1"
+TYPESCRIPT_NOTICE_PATH = "third_party/notices.json"
 RUST_LIBRARY_PREFIX = "third_party/licenses/rust"
 RUST_TOOLCHAIN = "1.100.1"
 RUST_MANIFEST_VERSION_PREFIX = "1.100.1 ("
@@ -237,7 +237,7 @@ def rust_library_notice(
     return notice, files
 
 
-def build_native_inventory(
+def build_typescript_inventory(
     metadata: dict[str, object],
     supplier_root: Path,
     rust_docs: Path,
@@ -269,7 +269,7 @@ def build_native_inventory(
             files[archive_path] = source
     rust_library, rust_files = rust_library_notice(rust_docs, rust_manifest, triple)
     inventory: dict[str, object] = {
-        "schema": NATIVE_NOTICE_SCHEMA,
+        "schema": TYPESCRIPT_NOTICE_SCHEMA,
         "rustLibrary": rust_library,
         "packages": notices,
     }

@@ -13,7 +13,7 @@ correctly shaped policy.
 - The adapter reports direct module dependencies as `project`, `external` or `standard-library`.
   Path aliases that resolve into the repository stay project dependencies. An `imports.exact`
   component classifies one exact external import identity and is never a source.
-- Static facts come from a private native collector through public Oxc parser, semantic and resolver
+- Static facts come from a private collector through public Oxc parser, semantic and resolver
   APIs. Go keeps policy compilation, applicability, canonical verification, finding identity and
   rendering. Capability evidence is unavailable, so a policy that declares capabilities is invalid
   for TypeScript checking.
@@ -167,7 +167,7 @@ unsupported loaders or runtime behavior, and it never justifies weakening an int
 
 ## Setup and versions
 
-Installed checking needs a compatible prebuilt native collector family for the release. It must live
+Installed checking needs a compatible prebuilt collector family for the release. It must live
 outside every analyzed root, and a missing, incompatible or subject-owned family is non-pass.
 Checking never downloads, builds, installs, repairs or falls back during the operation. Supported
 users do not need Rust, Cargo, Node, npm or Oxc setup and do not compile anything during
@@ -177,6 +177,6 @@ Contributor verification is separate: it passes explicit prepared core, collecto
 paths to the opt-in integration suite, which builds nothing and must rebuild those inputs before
 use. An ordinary development-identity core uses the same family profile admission and hook receipt
 binding, and the route must never be described as a user installation. Presence of
-`--adapter typescript` does not prove that the installed release ships an available native family.
-Confirm the release and its installation documentation; otherwise report that TypeScript coverage
-is uncertain and do not claim a pass.
+`--adapter typescript` does not prove that the installed release ships an available collector
+family. Confirm the release and its installation documentation; otherwise report that TypeScript
+coverage is uncertain and do not claim a pass.

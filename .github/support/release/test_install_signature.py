@@ -1,4 +1,4 @@
-"""Behavior tests for strict native installer signature and key binding."""
+"""Behavior tests for strict installer signature and key binding."""
 
 from __future__ import annotations
 

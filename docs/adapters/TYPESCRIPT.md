@@ -3,7 +3,7 @@
 The TypeScript adapter supplies static source facts to Valado's language-independent policy core.
 Go keeps policy compilation, applicability, canonical verification, finding identity and result
 rendering. Use this page with the installed release's policy and CLI references; the selector does
-not by itself prove that a release ships a compatible native collector.
+not by itself prove that a release ships a compatible TypeScript collector.
 
 ## Evidence and ownership
 
@@ -13,7 +13,7 @@ not by itself prove that a release ships a compatible native collector.
 - The adapter reports direct module dependencies as `project`, `external` or `standard-library`
   edges. A path alias that resolves into the repository remains a project edge and needs the same
   permission as a relative import.
-- The private native collector uses public Oxc parser, semantic and resolver APIs. It does not
+- The private collector uses public Oxc parser, semantic and resolver APIs. It does not
   evaluate policy. Go admits its protocol and profile identity, validates the complete bounded
   evidence, and rechecks observed inputs before completing canonical records.
 - Capability evidence is unavailable for this adapter. A policy that declares capabilities is
@@ -148,7 +148,7 @@ dependency.
 
 ## Setup and versions
 
-Installed checking selects one version-matched native collector family from the core executable's
+Installed checking selects one version-matched collector family from the core executable's
 installation route. The family carries its own profile metadata and must live outside every analyzed
 repository root. A missing, incompatible or subject-owned family is a non-pass result. Checking
 never downloads, builds, installs, repairs or falls back to another collector during the operation.

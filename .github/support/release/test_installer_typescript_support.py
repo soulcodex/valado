@@ -15,8 +15,8 @@ from test_installer_support import (
 from test_release_fixtures import PUBLIC_KEY
 from test_release_support import file_digest
 
-NATIVE_PROFILE_ID = "oxc-static-v1"
-NATIVE_EXTRA_MEMBER = "third_party/licenses/rust/test-package/LICENSE"
+TYPESCRIPT_PROFILE_ID = "oxc-static-v1"
+TYPESCRIPT_EXTRA_MEMBER = "third_party/licenses/rust/test-package/LICENSE"
 
 FAKE_MV = """\
 #!/bin/sh
@@ -65,22 +65,22 @@ exec /bin/mv "$@"
 FAKE_GPG = """\
 #!/bin/sh
 verify=0
-native=0
+typescript=0
 signature=
 for argument in "$@"; do
   case $argument in
     --verify) verify=1 ;;
-    *TYPESCRIPT_SHA256SUMS.sig) native=1; signature=${argument##*/} ;;
+    *TYPESCRIPT_SHA256SUMS.sig) typescript=1; signature=${argument##*/} ;;
     *SHA256SUMS.sig) signature=${argument##*/} ;;
   esac
 done
 if [ "$verify" -eq 1 ]; then
   [ -z "$signature" ] || printf '%s\\n' "$signature" >>"$FAKE_GPG_LOG"
-  if [ "$native" -eq 1 ]; then
+  if [ "$typescript" -eq 1 ]; then
     while IFS= read -r status_line; do
       printf '%s\\n' "$status_line"
-    done <"$FAKE_GPG_NATIVE_STATUS"
-    exit "${FAKE_GPG_NATIVE_EXIT:-0}"
+    done <"$FAKE_GPG_TYPESCRIPT_STATUS"
+    exit "${FAKE_GPG_TYPESCRIPT_EXIT:-0}"
   fi
   while IFS= read -r status_line; do
     printf '%s\\n' "$status_line"
@@ -98,7 +98,7 @@ def install_constant(name: str) -> str:
     return match.group(1)
 
 
-def native_archive_name(version: str, target: str) -> str:
+def typescript_archive_name(version: str, target: str) -> str:
     return f"valado-typescript_{version.removeprefix('v')}_{target}.tar.gz"
 
 
@@ -112,24 +112,24 @@ def valid_status(subkey: str, primary: str) -> str:
     )
 
 
-def native_binary(version: str, target: str) -> bytes:
+def typescript_binary(version: str, target: str) -> bytes:
     return f"#!/bin/sh\n# valado-typescript-collector {version} {target}\n".encode()
 
 
-def native_profile(version: str, target: str) -> bytes:
+def typescript_profile(version: str, target: str) -> bytes:
     return f'{{"coreVersion":"{version}","target":"{target}"}}\n'.encode()
 
 
-def native_entries(version: str, target: str) -> list[TarEntry]:
+def typescript_entries(version: str, target: str) -> list[TarEntry]:
     return [
-        TarEntry("bin/valado-typescript-collector", data=native_binary(version, target)),
-        TarEntry("profile.json", data=native_profile(version, target)),
+        TarEntry("bin/valado-typescript-collector", data=typescript_binary(version, target)),
+        TarEntry("profile.json", data=typescript_profile(version, target)),
         TarEntry("build.json", data=b'{"schema":"valado-typescript-build/v1"}\n'),
-        TarEntry("LICENSE", data=b"native license\n"),
-        TarEntry("NOTICE", data=b"native notice\n"),
-        TarEntry("THIRD_PARTY_NOTICES.md", data=b"native third party notices\n"),
+        TarEntry("LICENSE", data=b"license\n"),
+        TarEntry("NOTICE", data=b"notice\n"),
+        TarEntry("THIRD_PARTY_NOTICES.md", data=b"third party notices\n"),
         TarEntry("third_party/notices.json", data=b'{"packages":[]}\n'),
-        TarEntry(NATIVE_EXTRA_MEMBER, data=b"supplier license text\n"),
+        TarEntry(TYPESCRIPT_EXTRA_MEMBER, data=b"supplier license text\n"),
     ]
 
 
@@ -142,14 +142,14 @@ def replace_entry(
     return result
 
 
-class NativeInstallerSupport(InstallerTestSupport):
+class TypeScriptInstallerSupport(InstallerTestSupport):
     def setUp(self) -> None:
         super().setUp()
         self.core_status = self.root / "core-status.txt"
-        self.native_status = self.root / "native-status.txt"
+        self.typescript_status = self.root / "typescript-status.txt"
         self.gpg_log = self.root / "gpg.log"
         self.core_status.write_text(self.status_text(), encoding="utf-8")
-        self.native_status.write_text(self.status_text(), encoding="utf-8")
+        self.typescript_status.write_text(self.status_text(), encoding="utf-8")
         self.write_executable(self.fake_bin / "gpg", FAKE_GPG)
 
     def status_text(self) -> str:
@@ -163,41 +163,41 @@ class NativeInstallerSupport(InstallerTestSupport):
         if "XDG_DATA_HOME" not in overrides:
             environment["XDG_DATA_HOME"] = ""
         environment.setdefault("FAKE_GPG_CORE_STATUS", str(self.core_status))
-        environment.setdefault("FAKE_GPG_NATIVE_STATUS", str(self.native_status))
+        environment.setdefault("FAKE_GPG_TYPESCRIPT_STATUS", str(self.typescript_status))
         environment.setdefault("FAKE_GPG_LOG", str(self.gpg_log))
         return environment
 
-    def make_native_release(self, version: str) -> None:
+    def make_typescript_release(self, version: str) -> None:
         self.make_release(version)
         for target in TARGETS:
             self.write_fixture(
-                native_archive_name(version, target),
-                make_archive(native_entries(version, target)),
+                typescript_archive_name(version, target),
+                make_archive(typescript_entries(version, target)),
             )
-        self.write_native_manifest_lines(self.native_manifest_lines(version))
+        self.write_typescript_manifest_lines(self.typescript_manifest_lines(version))
         self.write_fixture("SHA256SUMS.sig", b"core signature")
-        self.write_fixture("TYPESCRIPT_SHA256SUMS.sig", b"native signature")
+        self.write_fixture("TYPESCRIPT_SHA256SUMS.sig", b"typescript signature")
         self.write_fixture("public.asc", PUBLIC_KEY.read_bytes())
 
-    def native_manifest_lines(self, version: str) -> list[str]:
+    def typescript_manifest_lines(self, version: str) -> list[str]:
         return [
-            f"{file_digest(self.fixtures / native_archive_name(version, target))}  "
-            f"{native_archive_name(version, target)}"
+            f"{file_digest(self.fixtures / typescript_archive_name(version, target))}  "
+            f"{typescript_archive_name(version, target)}"
             for target in TARGETS
         ]
 
-    def write_native_manifest_lines(self, lines: list[str]) -> None:
+    def write_typescript_manifest_lines(self, lines: list[str]) -> None:
         (self.fixtures / "TYPESCRIPT_SHA256SUMS").write_text(
             "\n".join(lines) + "\n", encoding="utf-8"
         )
 
-    def set_native_archive(self, version: str, target: str, entries: list[TarEntry]) -> None:
-        self.write_fixture(native_archive_name(version, target), make_archive(entries))
-        self.write_native_manifest_lines(self.native_manifest_lines(version))
+    def set_typescript_archive(self, version: str, target: str, entries: list[TarEntry]) -> None:
+        self.write_fixture(typescript_archive_name(version, target), make_archive(entries))
+        self.write_typescript_manifest_lines(self.typescript_manifest_lines(version))
 
     def family_dir(self, base: Path | None = None) -> Path:
         data_home = base or (self.home / ".local" / "share")
-        return data_home / "valado" / "tools" / "typescript" / NATIVE_PROFILE_ID
+        return data_home / "valado" / "tools" / "typescript" / TYPESCRIPT_PROFILE_ID
 
     def family_parent(self, base: Path | None = None) -> Path:
         return self.family_dir(base).parent
@@ -207,7 +207,7 @@ class NativeInstallerSupport(InstallerTestSupport):
             return []
         return self.gpg_log.read_text(encoding="utf-8").splitlines()
 
-    def assert_native_absent(self, base: Path | None = None) -> None:
+    def assert_typescript_absent(self, base: Path | None = None) -> None:
         parent = self.family_parent(base)
         self.assertFalse(self.family_dir(base).exists())
         self.assertEqual(list(parent.glob(".valado-typescript.*")), [])

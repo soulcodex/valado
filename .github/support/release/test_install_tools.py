@@ -1,4 +1,4 @@
-"""Environment and tool discovery tests for the native installer."""
+"""Environment and tool discovery tests for the installer."""
 
 from __future__ import annotations
 

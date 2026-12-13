@@ -5,10 +5,14 @@ from __future__ import annotations
 from pathlib import Path
 
 from test_install_key_support import require_real_gpg
-from test_installer_native_support import FAKE_MV, NativeInstallerSupport, native_archive_name
+from test_installer_typescript_support import (
+    FAKE_MV,
+    TypeScriptInstallerSupport,
+    typescript_archive_name,
+)
 
 
-class NativePreservationInstallTests(NativeInstallerSupport):
+class TypeScriptPreservationInstallTests(TypeScriptInstallerSupport):
     def write_previous_family(self) -> Path:
         family = self.family_dir()
         family.mkdir(parents=True)
@@ -22,7 +26,7 @@ class NativePreservationInstallTests(NativeInstallerSupport):
     def test_existing_family_requires_force_and_replaces_on_success(self) -> None:
         require_real_gpg()
         version = self.default_version
-        self.make_native_release(version)
+        self.make_typescript_release(version)
         family = self.family_dir()
         family.mkdir(parents=True)
         sentinel = family / "previous-sentinel"
@@ -42,7 +46,7 @@ class NativePreservationInstallTests(NativeInstallerSupport):
 
     def test_foreign_selection_types_are_refused(self) -> None:
         version = self.default_version
-        self.make_native_release(version)
+        self.make_typescript_release(version)
         target = self.root / "foreign-target"
         target.mkdir()
         sentinel = target / "sentinel"
@@ -75,7 +79,7 @@ class NativePreservationInstallTests(NativeInstallerSupport):
         self.assert_not_installed(binary)
 
     def test_relative_xdg_data_home_is_refused_before_download(self) -> None:
-        self.make_native_release(self.default_version)
+        self.make_typescript_release(self.default_version)
         result = self.run_install("--adapter", "typescript", XDG_DATA_HOME="relative/data")
         self.assert_failed(result, "XDG_DATA_HOME must be an absolute path")
         self.assert_no_curl()
@@ -83,7 +87,7 @@ class NativePreservationInstallTests(NativeInstallerSupport):
 
     def test_homebrew_cellar_destination_is_refused(self) -> None:
         version = self.default_version
-        self.make_native_release(version)
+        self.make_typescript_release(version)
         cellar_bin = self.root / "homebrew" / "Cellar" / "valado" / "1.2.3" / "bin"
         cellar_bin.mkdir(parents=True)
         link = self.root / "cellar-link"
@@ -102,16 +106,16 @@ class NativePreservationInstallTests(NativeInstallerSupport):
                 self.assert_no_curl()
         self.assertFalse(self.family_dir().exists())
 
-    def test_native_failure_after_core_install_preserves_previous_family(self) -> None:
+    def test_typescript_failure_after_core_install_preserves_previous_family(self) -> None:
         require_real_gpg()
         version = self.default_version
-        self.make_native_release(version)
+        self.make_typescript_release(version)
         family = self.family_dir()
         family.mkdir(parents=True)
         sentinel = family / "previous-sentinel"
         sentinel.write_text("previous family\n", encoding="utf-8")
-        selected = native_archive_name(version, "darwin_arm64")
-        (self.fixtures / selected).write_bytes(b"corrupt native archive")
+        selected = typescript_archive_name(version, "darwin_arm64")
+        (self.fixtures / selected).write_bytes(b"corrupt typescript archive")
 
         result = self.run_install("--adapter", "typescript", "--force")
         self.assert_failed(result, "TypeScript collector was not prepared")
@@ -128,7 +132,7 @@ class NativePreservationInstallTests(NativeInstallerSupport):
     def test_failed_candidate_rename_restores_previous_family(self) -> None:
         require_real_gpg()
         version = self.default_version
-        self.make_native_release(version)
+        self.make_typescript_release(version)
         sentinel = self.write_previous_family()
         self.enable_fake_mv()
         result = self.run_install(
@@ -139,7 +143,7 @@ class NativePreservationInstallTests(NativeInstallerSupport):
         )
         self.assert_failed(result, "TypeScript collector was not prepared")
         self.assertIn("valado core remains installed", result.stderr)
-        self.assertIn("native staging path", result.stderr)
+        self.assertIn("TypeScript staging path", result.stderr)
         self.assertEqual(sentinel.read_text(encoding="utf-8"), "previous family\n")
         family = self.family_dir()
         self.assertFalse((family / "bin" / "valado-typescript-collector").exists())
@@ -152,7 +156,7 @@ class NativePreservationInstallTests(NativeInstallerSupport):
     def test_handled_termination_after_aside_restores_previous_family(self) -> None:
         require_real_gpg()
         version = self.default_version
-        self.make_native_release(version)
+        self.make_typescript_release(version)
         sentinel = self.write_previous_family()
         self.enable_fake_mv()
         result = self.run_install(
@@ -163,7 +167,7 @@ class NativePreservationInstallTests(NativeInstallerSupport):
         )
         self.assert_failed(result, "TypeScript collector was not prepared")
         self.assertIn("valado core remains installed", result.stderr)
-        self.assertIn("native staging path", result.stderr)
+        self.assertIn("TypeScript staging path", result.stderr)
         self.assertNotIn("retained the previous TypeScript collector", result.stderr)
         self.assertEqual(sentinel.read_text(encoding="utf-8"), "previous family\n")
         family = self.family_dir()
@@ -177,7 +181,7 @@ class NativePreservationInstallTests(NativeInstallerSupport):
     def test_failed_restore_retains_previous_family(self) -> None:
         require_real_gpg()
         version = self.default_version
-        self.make_native_release(version)
+        self.make_typescript_release(version)
         self.write_previous_family()
         self.enable_fake_mv()
         result = self.run_install(

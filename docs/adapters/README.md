@@ -51,7 +51,7 @@ dependencies. See the [Go policy resource](../../skills/valado-policy/references
 
 ### TypeScript
 
-TypeScript analysis reads static source facts from a separately prepared native collector. The
+TypeScript analysis reads static source facts from a separately prepared TypeScript collector. The
 collector uses public Oxc parser, semantic and resolver APIs; the Go core keeps policy decisions and
 canonical results. The supported configuration presets, static forms and limits are in
 [TypeScript support](TYPESCRIPT.md).
@@ -60,7 +60,7 @@ canonical results. The supported configuration presets, static forms and limits 
 
 - [Adapter architecture](ARCHITECTURE.md) records the facts, verification and selection boundaries
   every adapter must preserve.
-- A native adapter family must live outside every analyzed subject root. Checking never
+- A collector family must live outside every analyzed subject root. Checking never
   downloads, builds, installs or falls back to another family, PATH tool or subject-owned
   executable.
 - Contributor preparation is separate from user installation and from checking. See the

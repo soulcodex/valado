@@ -21,7 +21,7 @@ In Go mode, expected `--go-version`, `--goos`, `--goarch` and `--cgo` describe t
 build context. The observed toolchain context must match under the same hermetic environment as
 native analysis. Custom build tags and cross-compilation overrides are not inferred. TypeScript
 rejects explicitly supplied Go-only flags, even empty values. Its expected context comes from
-trusted native admission, not caller-selected profile or executable flags. Repeatable `--control`
+trusted collector admission, not caller-selected profile or executable flags. Repeatable `--control`
 names additional concrete repository-relative caller/tool/invocation control files.
 
 The caller owns trustworthy baseline, candidate, root, config, context and explicit control inputs.
@@ -122,7 +122,7 @@ with normalized projects and stable protocol/profile/build/lock/host/executable 
 Observed context includes separate baseline and candidate configuration, required-source and
 resolution-input digests. Source edits and roster additions may change those digests without
 requiring control approval. Stable context verification does not demand snapshot-digest equality.
-Unavailable native preparation leaves context unverified and the result non-pass, with no
+Unavailable collector preparation leaves context unverified and the result non-pass, with no
 fabricated observation. Context and reached-control summaries come from the same selected
 analyses, not a second collector invocation.
 

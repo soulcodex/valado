@@ -326,7 +326,7 @@ jobs:
         run: python3 .github/support/release/test_verify.py
 
   changes:
-    name: Detect native inputs
+    name: Detect TypeScript inputs
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -334,7 +334,7 @@ jobs:
     outputs:
       selected: >-
         ${{
-          steps.filter.outputs.native != 'false'
+          steps.filter.outputs.typescript != 'false'
           || steps.filter.outputs.all_count == ''
           || !(steps.filter.outputs.all_count >= 0 && steps.filter.outputs.all_count < 3000)
           || (github.event_name == 'pull_request' &&
@@ -365,7 +365,7 @@ jobs:
         with:
           list-files: none
           filters: |
-            native:
+            typescript:
               - 'collectors/typescript/**'
               - 'cmd/**'
               - 'internal/**'
@@ -394,7 +394,7 @@ jobs:
       - name: Require change detection
         if: needs.changes.result != 'success'
         run: |
-          echo "::error::native change detection failed; refusing to skip the Rust gate"
+          echo "::error::TypeScript change detection failed; refusing to skip the Rust gate"
           exit 1
 
       - name: Check out repository
@@ -422,37 +422,37 @@ jobs:
           CARGO_HOME: ${{ runner.temp }}/cargo-home
         run: cargo fetch --locked
 
-      - name: Check native physical line cap
+      - name: Check collector physical line cap
         working-directory: collectors/typescript
         run: |
           find . -path './target' -prune -o -type f -name '*.rs' \
             -exec awk 'FNR == 301 { print FILENAME " exceeds 300 physical lines"; failed = 1 } END { exit failed }' {} +
 
-      - name: Verify native formatting
+      - name: Verify collector formatting
         working-directory: collectors/typescript
         env:
           CARGO_HOME: ${{ runner.temp }}/cargo-home
         run: cargo fmt --all -- --check
 
-      - name: Check native code
+      - name: Check collector code
         working-directory: collectors/typescript
         env:
           CARGO_HOME: ${{ runner.temp }}/cargo-home
         run: cargo check --locked --offline --all-targets
 
-      - name: Lint native code
+      - name: Lint collector code
         working-directory: collectors/typescript
         env:
           CARGO_HOME: ${{ runner.temp }}/cargo-home
         run: cargo clippy --locked --offline --all-targets -- -D warnings
 
-      - name: Test native code
+      - name: Test collector code
         working-directory: collectors/typescript
         env:
           CARGO_HOME: ${{ runner.temp }}/cargo-home
         run: cargo test --locked --offline --all-targets
 
-      - name: Build native collector
+      - name: Build collector
         working-directory: collectors/typescript
         env:
           CARGO_HOME: ${{ runner.temp }}/cargo-home
@@ -473,7 +473,7 @@ jobs:
       - name: Require change detection
         if: needs.changes.result != 'success'
         run: |
-          echo "::error::native change detection failed; refusing to skip TypeScript integration"
+          echo "::error::TypeScript change detection failed; refusing to skip TypeScript integration"
           exit 1
 
       - name: Check out repository
@@ -514,7 +514,7 @@ jobs:
           CARGO_HOME: ${{ runner.temp }}/cargo-home
         run: cargo fetch --locked
 
-      - name: Build native collector
+      - name: Build collector
         working-directory: collectors/typescript
         env:
           CARGO_HOME: ${{ runner.temp }}/cargo-home
@@ -528,7 +528,7 @@ jobs:
           GOTOOLCHAIN: local
         run: go build -buildvcs=false -mod=readonly -o "$RUNNER_TEMP/valado" ./cmd/valado
 
-      - name: Test native product integration
+      - name: Test TypeScript product integration
         env:
           CARGO_HOME: ${{ runner.temp }}/cargo-home
           GOFLAGS: -mod=readonly

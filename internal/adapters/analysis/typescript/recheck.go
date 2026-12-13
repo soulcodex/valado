@@ -10,7 +10,7 @@ import (
 
 const maxSourceBytes = 64 * 1024 * 1024
 
-func recheck(ctx context.Context, root string, stream *nativeStream) error {
+func recheck(ctx context.Context, root string, stream *collectorStream) error {
 	tree, err := openContainedTree(root)
 	if err != nil {
 		return fmt.Errorf("open selected root: %w", err)
@@ -18,7 +18,7 @@ func recheck(ctx context.Context, root string, stream *nativeStream) error {
 	return errors.Join(recheckContents(ctx, tree, stream), tree.close())
 }
 
-func recheckContents(ctx context.Context, tree *containedTree, stream *nativeStream) error {
+func recheckContents(ctx context.Context, tree *containedTree, stream *collectorStream) error {
 	next := 0
 	for _, source := range stream.sources {
 		if err := ctx.Err(); err != nil {
@@ -53,7 +53,7 @@ func recheckContents(ctx context.Context, tree *containedTree, stream *nativeStr
 	return nil
 }
 
-func recheckOccurrences(source string, data []byte, occurrences []nativeOccurrence) error {
+func recheckOccurrences(source string, data []byte, occurrences []collectorOccurrence) error {
 	line, lineStart, units := 1, 0, 0
 	cursor := 0
 	for _, occurrence := range occurrences {
@@ -78,7 +78,7 @@ func recheckOccurrences(source string, data []byte, occurrences []nativeOccurren
 	return nil
 }
 
-func recheckInput(tree *containedTree, input nativeInput) error {
+func recheckInput(tree *containedTree, input collectorInput) error {
 	switch input.State {
 	case "file":
 		data, err := tree.readFile(input.Path, maxSourceBytes)
@@ -112,7 +112,7 @@ func recheckInput(tree *containedTree, input nativeInput) error {
 	return nil
 }
 
-func compareEntries(logical string, observed, declared []nativeEntry) error {
+func compareEntries(logical string, observed, declared []collectorEntry) error {
 	if len(observed) != len(declared) {
 		return fmt.Errorf("directory %q changed after observation", logical)
 	}

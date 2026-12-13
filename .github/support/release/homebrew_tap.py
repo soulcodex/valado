@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the Valado Homebrew formula from one verified release bundle.
+"""Render one Valado Homebrew formula from one verified release family.
 
 The release workflow owns clone, commit, and push. This updater owns strict
 input checks, current-version decisions, deterministic formula rendering, and
@@ -19,26 +19,30 @@ from release_bundle import (
     ARCHIVE_TARGETS,
     MANIFEST_NAME,
     SIGNATURE_NAME,
+    TYPESCRIPT_MANIFEST_NAME,
+    TYPESCRIPT_SIGNATURE_NAME,
     bundle_entries,
     expected_archive_names,
+    expected_typescript_archive_names,
     require_entry_set,
     verify_manifest,
+    verify_typescript_archives,
 )
+from release_typescript_archive import TYPESCRIPT_TARGETS, verify_typescript_family
 from verification_support import VerificationError, fail, sha256_file
 
 RELEASE_REPOSITORY = "soulcodex/valado"
 RELEASE_BASE_URL = f"https://github.com/{RELEASE_REPOSITORY}/releases/download"
-TEMPLATE_PATH = Path(__file__).with_name("homebrew_formula.rb.tmpl")
-FORMULA_PATH = Path("Formula/valado.rb")
+CORE_FORMULA = "valado"
+TYPESCRIPT_FORMULA = "valado-typescript"
+FORMULA_NAMES = (CORE_FORMULA, TYPESCRIPT_FORMULA)
+TEMPLATE_PATHS = {
+    CORE_FORMULA: Path(__file__).with_name("homebrew_formula.rb.tmpl"),
+    TYPESCRIPT_FORMULA: Path(__file__).with_name("homebrew_typescript_formula.rb.tmpl"),
+}
 
 VERSION_TEXT = r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)"
 TAG_PATTERN = re.compile(rf"^v(?P<version>{VERSION_TEXT})$")
-FORMULA_URL_PATTERN = re.compile(
-    rf'^      url "{re.escape(RELEASE_BASE_URL)}/v(?P<tag>{VERSION_TEXT})/'
-    rf"valado_(?P<version>{VERSION_TEXT})_(?P<target>{'|'.join(ARCHIVE_TARGETS)})"
-    r'\.tar\.gz"$',
-    re.MULTILINE,
-)
 PLACEHOLDER_PATTERN = re.compile(r"\{\{[A-Z0-9_]+\}\}")
 
 
@@ -49,7 +53,45 @@ def canonical_version(tag: str) -> str:
     return match.group("version")
 
 
-def verified_digests(bundle: Path, tag: str) -> dict[str, str]:
+def formula_path(formula: str) -> Path:
+    return Path("Formula") / f"{formula}.rb"
+
+
+def formula_targets(formula: str) -> tuple[str, ...]:
+    if formula == TYPESCRIPT_FORMULA:
+        return tuple(TYPESCRIPT_TARGETS)
+    return ARCHIVE_TARGETS
+
+
+def formula_url_pattern(formula: str) -> re.Pattern[str]:
+    prefix = re.escape(formula)
+    targets = "|".join(formula_targets(formula))
+    return re.compile(
+        rf'^      url "{re.escape(RELEASE_BASE_URL)}/v(?P<tag>{VERSION_TEXT})/'
+        rf"{prefix}_(?P<version>{VERSION_TEXT})_(?P<target>{targets})"
+        r'\.tar\.gz"$',
+        re.MULTILINE,
+    )
+
+
+def verified_typescript_digests(bundle: Path, tag: str) -> dict[str, str]:
+    version = canonical_version(tag)
+    archives = expected_typescript_archive_names(tag)
+    expected_names = set(archives) | {TYPESCRIPT_MANIFEST_NAME, TYPESCRIPT_SIGNATURE_NAME}
+    require_entry_set(
+        bundle_entries(bundle),
+        expected_names,
+        "typescript release bundle does not contain exactly six expected files",
+    )
+    manifest_digests = verify_manifest(bundle, archives, TYPESCRIPT_MANIFEST_NAME)
+    facts, digests = verify_typescript_archives(bundle, archives, manifest_digests, version)
+    verify_typescript_family(facts, None)
+    return digests
+
+
+def verified_digests(bundle: Path, tag: str, formula: str) -> dict[str, str]:
+    if formula == TYPESCRIPT_FORMULA:
+        return verified_typescript_digests(bundle, tag)
     archives = expected_archive_names(tag)
     expected_names = set(archives) | {MANIFEST_NAME, SIGNATURE_NAME}
     require_entry_set(
@@ -67,18 +109,18 @@ def verified_digests(bundle: Path, tag: str) -> dict[str, str]:
     return digests
 
 
-def formula_values(tag: str, version: str, digests: dict[str, str]) -> dict[str, str]:
+def formula_values(formula: str, tag: str, version: str, digests: dict[str, str]) -> dict[str, str]:
     values: dict[str, str] = {}
-    for target in ARCHIVE_TARGETS:
-        name = f"valado_{version}_{target}.tar.gz"
+    for target in formula_targets(formula):
+        name = f"{formula}_{version}_{target}.tar.gz"
         values[f"URL_{target.upper()}"] = f"{RELEASE_BASE_URL}/{tag}/{name}"
         values[f"SHA256_{target.upper()}"] = digests[name]
     return values
 
 
-def render_formula(tag: str, version: str, digests: dict[str, str]) -> str:
-    template = TEMPLATE_PATH.read_text(encoding="utf-8")
-    values = formula_values(tag, version, digests)
+def render_formula(formula: str, tag: str, version: str, digests: dict[str, str]) -> str:
+    template = TEMPLATE_PATHS[formula].read_text(encoding="utf-8")
+    values = formula_values(formula, tag, version, digests)
     rendered = template
     for name in sorted(values):
         token = f"{{{{{name}}}}}"
@@ -101,18 +143,19 @@ def read_existing(path: Path) -> bytes | None:
     return path.read_bytes()
 
 
-def existing_version(data: bytes) -> str:
+def existing_version(formula: str, data: bytes) -> str:
     try:
         text = data.decode("utf-8")
     except UnicodeDecodeError:
         fail("existing formula is not valid UTF-8")
-    matches = FORMULA_URL_PATTERN.findall(text)
-    if len(matches) != len(ARCHIVE_TARGETS):
+    matches = formula_url_pattern(formula).findall(text)
+    targets = formula_targets(formula)
+    if len(matches) != len(targets):
         fail("existing formula must contain exactly four canonical release URLs")
     tags = {tag for tag, _, _ in matches}
     versions = {version for _, version, _ in matches}
-    targets = {target for _, _, target in matches}
-    if len(tags) != 1 or tags != versions or targets != set(ARCHIVE_TARGETS):
+    found_targets = {target for _, _, target in matches}
+    if len(tags) != 1 or tags != versions or found_targets != set(targets):
         fail("existing formula release URLs must share one canonical tag, version, and target set")
     return versions.pop()
 
@@ -122,13 +165,13 @@ def version_key(version: str) -> tuple[int, int, int]:
     return int(parts[0]), int(parts[1]), int(parts[2])
 
 
-def update_formula(path: Path, version: str, content: str) -> str:
+def update_formula(path: Path, formula: str, version: str, content: str) -> str:
     data = content.encode("utf-8")
     existing = read_existing(path)
     if existing is None:
         action = "created"
     else:
-        current = existing_version(existing)
+        current = existing_version(formula, existing)
         candidate_key = version_key(version)
         current_key = version_key(current)
         if candidate_key < current_key:
@@ -160,11 +203,17 @@ def write_formula(path: Path, content: bytes) -> None:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--bundle", type=Path, required=True, help="verified published release bundle directory"
+        "--bundle", type=Path, required=True, help="verified published release family directory"
     )
     parser.add_argument("--tag", required=True, help="strict canonical release tag vX.Y.Z")
     parser.add_argument(
-        "--tap-root", type=Path, required=True, help="tap checkout receiving Formula/valado.rb"
+        "--formula",
+        choices=FORMULA_NAMES,
+        default=CORE_FORMULA,
+        help="formula to render from its matching release family",
+    )
+    parser.add_argument(
+        "--tap-root", type=Path, required=True, help="tap checkout receiving one formula"
     )
     return parser
 
@@ -173,10 +222,11 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         version = canonical_version(args.tag)
-        digests = verified_digests(args.bundle, args.tag)
-        content = render_formula(args.tag, version, digests)
-        action = update_formula(args.tap_root / FORMULA_PATH, version, content)
-        print(f"{action} {FORMULA_PATH.as_posix()} {version}")
+        digests = verified_digests(args.bundle, args.tag, args.formula)
+        content = render_formula(args.formula, args.tag, version, digests)
+        path = formula_path(args.formula)
+        action = update_formula(args.tap_root / path, args.formula, version, content)
+        print(f"{action} {path.as_posix()} {version}")
         return 0
     except VerificationError as error:
         print(f"homebrew_tap.py: {error}", file=sys.stderr)

@@ -24,7 +24,7 @@ import (
 
 var (
 	preparedCore      = flag.String("valado-core", "", "absolute path to the prepared ordinary valado core")
-	preparedCollector = flag.String("valado-collector", "", "absolute path to the prepared native TypeScript collector")
+	preparedCollector = flag.String("valado-collector", "", "absolute path to the prepared TypeScript collector")
 	preparedLock      = flag.String("valado-lock", "", "absolute path to the trusted collector Cargo.lock")
 	preparedSource    = flag.String("valado-source", "", "absolute repository root for collector and example source")
 )
@@ -59,7 +59,7 @@ type devFamily struct {
 
 func prepareDevFamily(t *testing.T) devFamily {
 	t.Helper()
-	native := readPrepared(t, *preparedCollector)
+	collector := readPrepared(t, *preparedCollector)
 	lock := readPrepared(t, *preparedLock)
 	xdg := t.TempDir()
 	family := filepath.Join(xdg, "valado", "tools", "typescript", "oxc-static-v1")
@@ -67,24 +67,24 @@ func prepareDevFamily(t *testing.T) devFamily {
 	if err := os.MkdirAll(filepath.Dir(executable), 0o755); err != nil {
 		t.Fatalf("create development family: %v", err)
 	}
-	if err := os.WriteFile(executable, native, 0o755); err != nil {
+	if err := os.WriteFile(executable, collector, 0o755); err != nil {
 		t.Fatalf("write development collector: %v", err)
 	}
-	nativeSHA := sha256Hex(native)
+	collectorSHA := sha256Hex(collector)
 	lockSHA := sha256Hex(lock)
 	buildID := collectorBuildID(t)
 	profile := fmt.Sprintf(
 		`{"schema":"valado-typescript-profile/v1","protocol":"valado-typescript-facts/v1",`+
 			`"profile":"oxc-static-v1","coreVersion":"dev","buildID":%q,`+
 			`"lockSHA256":%q,"target":{"os":%q,"arch":%q},"executableSHA256":%q}`+"\n",
-		buildID, lockSHA, runtime.GOOS, runtime.GOARCH, nativeSHA,
+		buildID, lockSHA, runtime.GOOS, runtime.GOARCH, collectorSHA,
 	)
 	if err := os.WriteFile(filepath.Join(family, "profile.json"), []byte(profile), 0o600); err != nil {
 		t.Fatalf("write development profile: %v", err)
 	}
 	return devFamily{
 		family: family, xdg: xdg, buildID: buildID,
-		lockSHA256: lockSHA, executableSHA256: nativeSHA,
+		lockSHA256: lockSHA, executableSHA256: collectorSHA,
 	}
 }
 

@@ -75,9 +75,9 @@ download another Go toolchain.
 
 These are not checked or installed by `scripts/setup.sh`:
 
-- Native TypeScript collector work needs Rust `1.100.1`, including rustfmt and
+- TypeScript collector work needs Rust `1.100.1`, including rustfmt and
   Clippy, prepared separately. The release verifier tests also use Rust
-  `1.100.1` with the `rust-docs` component for native packager fixtures; those
+  `1.100.1` with the `rust-docs` component for collector packager fixtures; those
   cases skip when it is absent. Ordinary Go work needs no Rust. See the
   [collector build and integration contract](COLLECTORS.md).
 - Website work needs its own Node and pnpm versions from
@@ -280,9 +280,9 @@ GOTOOLCHAIN=local go mod download
 .venv-quality/python/bin/python .github/support/release/test_verify.py
 ```
 
-### Native collector (optional)
+### TypeScript collector (optional)
 
-`scripts/setup.sh` neither installs nor checks Rust, and ordinary Go commands do not build native
+`scripts/setup.sh` neither installs nor checks Rust, and ordinary Go commands do not build collector
 inputs. Collector build, test and integration preparation is in the
 [collector guide](COLLECTORS.md#build-and-execution); `--install` does not perform it.
 

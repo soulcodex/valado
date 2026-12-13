@@ -7,7 +7,7 @@ import (
 )
 
 // FamilyConfig captures the raw process startup locations that select one
-// installed native collector family.
+// installed collector family.
 type FamilyConfig struct {
 	Executable  string
 	XDGDataHome string

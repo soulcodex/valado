@@ -13,13 +13,13 @@ REPOSITORY_URL="https://github.com/soulcodex/valado"
 RAW_SOURCE_URL="https://raw.githubusercontent.com/soulcodex/valado"
 MANIFEST_NAME="SHA256SUMS"
 SIGNATURE_NAME="SHA256SUMS.sig"
-NATIVE_MANIFEST_NAME="TYPESCRIPT_SHA256SUMS"
-NATIVE_SIGNATURE_NAME="TYPESCRIPT_SHA256SUMS.sig"
-NATIVE_PROFILE_ID="oxc-static-v1"
-NATIVE_BINARY_MEMBER="bin/valado-typescript-collector"
-NATIVE_REQUIRED_MEMBERS="bin/valado-typescript-collector|profile.json|build.json|"
-NATIVE_REQUIRED_MEMBERS="${NATIVE_REQUIRED_MEMBERS}LICENSE|NOTICE|THIRD_PARTY_NOTICES.md|"
-NATIVE_REQUIRED_MEMBERS="${NATIVE_REQUIRED_MEMBERS}third_party/notices.json"
+TYPESCRIPT_MANIFEST_NAME="TYPESCRIPT_SHA256SUMS"
+TYPESCRIPT_SIGNATURE_NAME="TYPESCRIPT_SHA256SUMS.sig"
+TYPESCRIPT_PROFILE_ID="oxc-static-v1"
+TYPESCRIPT_BINARY_MEMBER="bin/valado-typescript-collector"
+TYPESCRIPT_REQUIRED_MEMBERS="bin/valado-typescript-collector|profile.json|build.json|"
+TYPESCRIPT_REQUIRED_MEMBERS="${TYPESCRIPT_REQUIRED_MEMBERS}LICENSE|NOTICE|THIRD_PARTY_NOTICES.md|"
+TYPESCRIPT_REQUIRED_MEMBERS="${TYPESCRIPT_REQUIRED_MEMBERS}third_party/notices.json"
 
 # ---------------------------------------------------------------------------
 # Diagnostics
@@ -27,21 +27,21 @@ NATIVE_REQUIRED_MEMBERS="${NATIVE_REQUIRED_MEMBERS}third_party/notices.json"
 
 die() {
   printf 'install.sh: %s\n' "$*" >&2
-  if [ "${native_phase:-0}" -eq 1 ]; then
-    report_native_failure
+  if [ "${typescript_phase:-0}" -eq 1 ]; then
+    report_typescript_failure
   fi
   exit 1
 }
 
-report_native_failure() {
+report_typescript_failure() {
   printf 'install.sh: the TypeScript collector was not prepared\n' >&2
   if [ "${core_installed:-0}" -eq 1 ]; then
     printf 'install.sh: the valado core remains installed at %s\n' "$destination" >&2
   else
     printf 'install.sh: the valado core was not installed\n' >&2
   fi
-  if [ -n "${native_stage_dir:-}" ]; then
-    printf 'install.sh: native staging path: %s\n' "$native_stage_dir" >&2
+  if [ -n "${typescript_stage_dir:-}" ]; then
+    printf 'install.sh: TypeScript staging path: %s\n' "$typescript_stage_dir" >&2
   fi
 }
 
@@ -84,10 +84,10 @@ themselves; compare the fingerprint through an independent channel when that
 matters.
 
 --adapter typescript additionally prepares the matching prebuilt TypeScript
-facts collector at \$XDG_DATA_HOME/valado/tools/typescript/${NATIVE_PROFILE_ID},
+facts collector at \$XDG_DATA_HOME/valado/tools/typescript/${TYPESCRIPT_PROFILE_ID},
 falling back to \$HOME/.local/share. It fetches and verifies
 valado-typescript_<version>_<os>_<arch>.tar.gz against
-${NATIVE_MANIFEST_NAME} and its detached signature from the same release. gpg is
+${TYPESCRIPT_MANIFEST_NAME} and its detached signature from the same release. gpg is
 required for this adapter even without --strict-signature. The collector is
 prepared, not executed; valado admits it when a check runs. The default adapter
 installs only the valado core with built-in Go analysis.
@@ -239,11 +239,11 @@ set_archive_names() {
   expected_names="${expected_names}valado_${version_number}_linux_amd64.tar.gz|"
   expected_names="${expected_names}valado_${version_number}_linux_arm64.tar.gz"
 
-  native_archive_name="valado-typescript_${version_number}_${target_os}_${target_arch}.tar.gz"
-  native_expected_names="valado-typescript_${version_number}_darwin_amd64.tar.gz|"
-  native_expected_names="${native_expected_names}valado-typescript_${version_number}_darwin_arm64.tar.gz|"
-  native_expected_names="${native_expected_names}valado-typescript_${version_number}_linux_amd64.tar.gz|"
-  native_expected_names="${native_expected_names}valado-typescript_${version_number}_linux_arm64.tar.gz"
+  typescript_archive_name="valado-typescript_${version_number}_${target_os}_${target_arch}.tar.gz"
+  typescript_expected_names="valado-typescript_${version_number}_darwin_amd64.tar.gz|"
+  typescript_expected_names="${typescript_expected_names}valado-typescript_${version_number}_darwin_arm64.tar.gz|"
+  typescript_expected_names="${typescript_expected_names}valado-typescript_${version_number}_linux_amd64.tar.gz|"
+  typescript_expected_names="${typescript_expected_names}valado-typescript_${version_number}_linux_arm64.tar.gz"
 }
 
 # ---------------------------------------------------------------------------
@@ -284,12 +284,12 @@ canonical_directory() {
   fi
 }
 
-check_native_selection() {
-  [ -e "$native_final" ] || [ -L "$native_final" ] || return 0
+check_typescript_selection() {
+  [ -e "$typescript_final" ] || [ -L "$typescript_final" ] || return 0
   [ "$force" -eq 1 ] \
-    || die "TypeScript collector family already exists: $native_final (use --force to replace)"
-  [ -d "$native_final" ] && [ ! -L "$native_final" ] \
-    || die "TypeScript collector family is not an ordinary directory: $native_final"
+    || die "TypeScript collector family already exists: $typescript_final (use --force to replace)"
+  [ -d "$typescript_final" ] && [ ! -L "$typescript_final" ] \
+    || die "TypeScript collector family is not an ordinary directory: $typescript_final"
 }
 
 refuse_homebrew_bin_dir() {
@@ -309,25 +309,25 @@ refuse_homebrew_bin_dir() {
   esac
 }
 
-resolve_native_destination() {
+resolve_typescript_destination() {
   [ "$adapter" = typescript ] || return 0
 
-  native_base=${XDG_DATA_HOME:-}
-  if [ -z "$native_base" ]; then
+  typescript_base=${XDG_DATA_HOME:-}
+  if [ -z "$typescript_base" ]; then
     [ -n "${HOME:-}" ] || die "HOME is not set and XDG_DATA_HOME is unset"
-    native_base=$HOME/.local/share
+    typescript_base=$HOME/.local/share
   fi
-  case $native_base in
+  case $typescript_base in
     /*) ;;
-    *) die "XDG_DATA_HOME must be an absolute path: $native_base" ;;
+    *) die "XDG_DATA_HOME must be an absolute path: $typescript_base" ;;
   esac
-  if [ ! -d "$native_base" ] && { [ -e "$native_base" ] || [ -L "$native_base" ]; }; then
-    die "XDG_DATA_HOME is not a directory: $native_base"
+  if [ ! -d "$typescript_base" ] && { [ -e "$typescript_base" ] || [ -L "$typescript_base" ]; }; then
+    die "XDG_DATA_HOME is not a directory: $typescript_base"
   fi
 
-  native_parent=$native_base/valado/tools/typescript
-  native_final=$native_parent/$NATIVE_PROFILE_ID
-  check_native_selection
+  typescript_parent=$typescript_base/valado/tools/typescript
+  typescript_final=$typescript_parent/$TYPESCRIPT_PROFILE_ID
+  check_typescript_selection
   refuse_homebrew_bin_dir
 }
 
@@ -360,36 +360,36 @@ require_tools() {
 # Temporary state and cleanup
 # ---------------------------------------------------------------------------
 
-native_restore_previous() {
-  [ -n "${native_previous:-}" ] || return 1
-  [ -d "$native_previous" ] || return 1
-  [ -n "${native_final:-}" ] || return 1
-  if [ -e "$native_final" ] || [ -L "$native_final" ]; then
+typescript_restore_previous() {
+  [ -n "${typescript_previous:-}" ] || return 1
+  [ -d "$typescript_previous" ] || return 1
+  [ -n "${typescript_final:-}" ] || return 1
+  if [ -e "$typescript_final" ] || [ -L "$typescript_final" ]; then
     return 1
   fi
-  mv "$native_previous" "$native_final" 2>/dev/null || return 1
-  native_previous=
+  mv "$typescript_previous" "$typescript_final" 2>/dev/null || return 1
+  typescript_previous=
   return 0
 }
 
 handle_signal() {
-  if [ "${native_phase:-0}" -eq 1 ]; then
-    report_native_failure
+  if [ "${typescript_phase:-0}" -eq 1 ]; then
+    report_typescript_failure
   fi
   cleanup
   exit 1
 }
 
 cleanup() {
-  if [ -n "${native_stage_dir:-}" ] && [ -d "$native_stage_dir" ]; then
-    if [ -n "${native_previous:-}" ] && [ -d "$native_previous" ]; then
-      if ! native_restore_previous; then
+  if [ -n "${typescript_stage_dir:-}" ] && [ -d "$typescript_stage_dir" ]; then
+    if [ -n "${typescript_previous:-}" ] && [ -d "$typescript_previous" ]; then
+      if ! typescript_restore_previous; then
         printf 'install.sh: retained the previous TypeScript collector at %s\n' \
-          "$native_previous" >&2
+          "$typescript_previous" >&2
       fi
     fi
-    if [ -z "${native_previous:-}" ] || [ ! -d "$native_previous" ]; then
-      rm -rf "$native_stage_dir" 2>/dev/null || :
+    if [ -z "${typescript_previous:-}" ] || [ ! -d "$typescript_previous" ]; then
+      rm -rf "$typescript_stage_dir" 2>/dev/null || :
     fi
   fi
   if [ -n "${gpg_home:-}" ] && [ -d "$gpg_home" ]; then
@@ -739,16 +739,16 @@ install_archive() {
 # TypeScript collector validation, staging and activation
 # ---------------------------------------------------------------------------
 
-validate_native_archive() {
-  native_archive_path=$1
-  native_listing_path=$work_dir/native-list.txt
-  if ! LC_ALL=C tar -tzf "$native_archive_path" \
-    >"$native_listing_path" 2>"$work_dir/native-tar-list.err"; then
+validate_typescript_archive() {
+  typescript_archive_path=$1
+  typescript_listing_path=$work_dir/typescript-list.txt
+  if ! LC_ALL=C tar -tzf "$typescript_archive_path" \
+    >"$typescript_listing_path" 2>"$work_dir/typescript-tar-list.err"; then
     die "cannot read the TypeScript collector archive"
   fi
-  [ -s "$native_listing_path" ] || die "TypeScript collector archive is empty"
+  [ -s "$typescript_listing_path" ] || die "TypeScript collector archive is empty"
 
-  if ! LC_ALL=C awk -v required="$NATIVE_REQUIRED_MEMBERS" '
+  if ! LC_ALL=C awk -v required="$TYPESCRIPT_REQUIRED_MEMBERS" '
     BEGIN {
       required_count = split(required, required_names, "|")
     }
@@ -786,13 +786,13 @@ validate_native_archive() {
         }
       }
     }
-  ' "$native_listing_path"; then
+  ' "$typescript_listing_path"; then
     die "TypeScript collector archive members are unsafe or unexpected"
   fi
 
-  native_details_path=$work_dir/native-details.txt
-  if ! LC_ALL=C tar -tvzf "$native_archive_path" \
-    >"$native_details_path" 2>"$work_dir/native-tar-detail.err"; then
+  typescript_details_path=$work_dir/typescript-details.txt
+  if ! LC_ALL=C tar -tvzf "$typescript_archive_path" \
+    >"$typescript_details_path" 2>"$work_dir/typescript-tar-detail.err"; then
     die "cannot read the TypeScript collector archive"
   fi
   if ! LC_ALL=C awk '
@@ -806,91 +806,91 @@ validate_native_archive() {
         exit 1
       }
     }
-  ' "$native_details_path"; then
+  ' "$typescript_details_path"; then
     die "TypeScript collector archive contains a non-regular or linked member"
   fi
 }
 
-activate_native_collector() {
-  native_previous=
-  if [ -e "$native_final" ] || [ -L "$native_final" ]; then
-    [ "$force" -eq 1 ] || die "TypeScript collector family already exists: $native_final"
-    [ -d "$native_final" ] && [ ! -L "$native_final" ] \
-      || die "TypeScript collector family is not an ordinary directory: $native_final"
-    native_previous=$native_stage_dir/previous
-    if [ -e "$native_previous" ] || [ -L "$native_previous" ]; then
-      die "TypeScript collector backup target already exists: $native_previous"
+activate_typescript_collector() {
+  typescript_previous=
+  if [ -e "$typescript_final" ] || [ -L "$typescript_final" ]; then
+    [ "$force" -eq 1 ] || die "TypeScript collector family already exists: $typescript_final"
+    [ -d "$typescript_final" ] && [ ! -L "$typescript_final" ] \
+      || die "TypeScript collector family is not an ordinary directory: $typescript_final"
+    typescript_previous=$typescript_stage_dir/previous
+    if [ -e "$typescript_previous" ] || [ -L "$typescript_previous" ]; then
+      die "TypeScript collector backup target already exists: $typescript_previous"
     fi
-    mv "$native_final" "$native_previous" \
+    mv "$typescript_final" "$typescript_previous" \
       || die "cannot move the existing TypeScript collector family aside"
   fi
-  if [ -e "$native_final" ] || [ -L "$native_final" ]; then
-    die "TypeScript collector destination appeared before activation: $native_final"
+  if [ -e "$typescript_final" ] || [ -L "$typescript_final" ]; then
+    die "TypeScript collector destination appeared before activation: $typescript_final"
   fi
 
-  if ! mv "$native_candidate" "$native_final"; then
-    native_restore_previous || :
-    die "cannot activate the TypeScript collector family at $native_final"
+  if ! mv "$typescript_candidate" "$typescript_final"; then
+    typescript_restore_previous || :
+    die "cannot activate the TypeScript collector family at $typescript_final"
   fi
 
-  if [ -n "$native_previous" ]; then
-    rm -rf "$native_previous" 2>/dev/null || :
-    if [ -e "$native_previous" ] || [ -L "$native_previous" ]; then
+  if [ -n "$typescript_previous" ]; then
+    rm -rf "$typescript_previous" 2>/dev/null || :
+    if [ -e "$typescript_previous" ] || [ -L "$typescript_previous" ]; then
       return 0
     fi
-    native_previous=
+    typescript_previous=
   fi
-  rm -rf "$native_stage_dir" 2>/dev/null || :
-  if [ ! -d "$native_stage_dir" ]; then
-    native_stage_dir=
+  rm -rf "$typescript_stage_dir" 2>/dev/null || :
+  if [ ! -d "$typescript_stage_dir" ]; then
+    typescript_stage_dir=
   fi
 }
 
-stage_native_collector() {
-  native_archive_path=$1
-  mkdir -p "$native_parent" || die "cannot create the TypeScript collector family directory"
-  native_stage_dir=$(mktemp -d "$native_parent/.valado-typescript.XXXXXX") \
+stage_typescript_collector() {
+  typescript_archive_path=$1
+  mkdir -p "$typescript_parent" || die "cannot create the TypeScript collector family directory"
+  typescript_stage_dir=$(mktemp -d "$typescript_parent/.valado-typescript.XXXXXX") \
     || die "cannot create a private stage for the TypeScript collector"
-  native_candidate=$native_stage_dir/family
-  mkdir "$native_candidate" || die "cannot create the staged TypeScript collector family"
+  typescript_candidate=$typescript_stage_dir/family
+  mkdir "$typescript_candidate" || die "cannot create the staged TypeScript collector family"
 
-  if ! LC_ALL=C tar -xzf "$native_archive_path" -C "$native_candidate" \
-    >/dev/null 2>"$work_dir/native-tar-extract.err"; then
+  if ! LC_ALL=C tar -xzf "$typescript_archive_path" -C "$typescript_candidate" \
+    >/dev/null 2>"$work_dir/typescript-tar-extract.err"; then
     die "cannot extract the TypeScript collector archive"
   fi
-  for native_member in \
+  for typescript_member in \
     bin/valado-typescript-collector profile.json build.json LICENSE NOTICE \
     THIRD_PARTY_NOTICES.md third_party/notices.json; do
-    if [ ! -f "$native_candidate/$native_member" ] || [ -L "$native_candidate/$native_member" ]; then
-      die "TypeScript collector archive is missing a regular $native_member"
+    if [ ! -f "$typescript_candidate/$typescript_member" ] || [ -L "$typescript_candidate/$typescript_member" ]; then
+      die "TypeScript collector archive is missing a regular $typescript_member"
     fi
   done
-  chmod 0755 "$native_candidate/$NATIVE_BINARY_MEMBER" \
+  chmod 0755 "$typescript_candidate/$TYPESCRIPT_BINARY_MEMBER" \
     || die "cannot set the executable mode on the staged TypeScript collector"
 
-  activate_native_collector
+  activate_typescript_collector
 }
 
-install_native_collector() {
-  native_phase=1
+install_typescript_collector() {
+  typescript_phase=1
 
-  native_manifest_path=$work_dir/$NATIVE_MANIFEST_NAME
-  fetch "$REPOSITORY_URL/releases/download/$version/$NATIVE_MANIFEST_NAME" \
-    "$native_manifest_path"
-  verify_signature "$native_manifest_path" "$NATIVE_SIGNATURE_NAME"
+  typescript_manifest_path=$work_dir/$TYPESCRIPT_MANIFEST_NAME
+  fetch "$REPOSITORY_URL/releases/download/$version/$TYPESCRIPT_MANIFEST_NAME" \
+    "$typescript_manifest_path"
+  verify_signature "$typescript_manifest_path" "$TYPESCRIPT_SIGNATURE_NAME"
 
-  native_digest=$(validate_manifest "$native_manifest_path" \
-    "$native_expected_names" "$native_archive_name") || exit 1
+  typescript_digest=$(validate_manifest "$typescript_manifest_path" \
+    "$typescript_expected_names" "$typescript_archive_name") || exit 1
 
-  native_archive_path=$work_dir/$native_archive_name
-  fetch "$REPOSITORY_URL/releases/download/$version/$native_archive_name" \
-    "$native_archive_path"
-  native_actual_digest=$(sha256_file "$native_archive_path") || exit 1
-  [ "$native_actual_digest" = "$native_digest" ] \
-    || die "SHA-256 checksum mismatch for $native_archive_name"
+  typescript_archive_path=$work_dir/$typescript_archive_name
+  fetch "$REPOSITORY_URL/releases/download/$version/$typescript_archive_name" \
+    "$typescript_archive_path"
+  typescript_actual_digest=$(sha256_file "$typescript_archive_path") || exit 1
+  [ "$typescript_actual_digest" = "$typescript_digest" ] \
+    || die "SHA-256 checksum mismatch for $typescript_archive_name"
 
-  validate_native_archive "$native_archive_path"
-  stage_native_collector "$native_archive_path"
+  validate_typescript_archive "$typescript_archive_path"
+  stage_typescript_collector "$typescript_archive_path"
 }
 
 # ---------------------------------------------------------------------------
@@ -907,15 +907,15 @@ unset TAR_OPTIONS
 require_tools
 select_platform
 set_archive_names
-resolve_native_destination
+resolve_typescript_destination
 
 work_dir=
 stage_dir=
 gpg_home=
-native_stage_dir=
-native_previous=
+typescript_stage_dir=
+typescript_previous=
 core_installed=0
-native_phase=0
+typescript_phase=0
 
 trap cleanup 0
 trap handle_signal 1 2 3 15
@@ -940,14 +940,14 @@ install_archive "$archive_path"
 core_installed=1
 
 if [ "$adapter" = typescript ]; then
-  install_native_collector
-  native_phase=0
+  install_typescript_collector
+  typescript_phase=0
 fi
 
 printf 'Installed valado %s at %s\n' "$version" "$destination"
 if [ "$adapter" = typescript ]; then
   printf 'Prepared the TypeScript collector at %s; valado admits it when a check runs.\n' \
-    "$native_final"
+    "$typescript_final"
   printf 'SHA-256 checksums and detached OpenPGP signatures verified for both families against the pinned key in this script.\n'
 elif [ "$strict_signature" -eq 1 ]; then
   printf 'SHA-256 checksum and detached OpenPGP signature verified against the pinned key in this script.\n'

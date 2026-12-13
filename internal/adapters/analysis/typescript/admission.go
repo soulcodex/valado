@@ -10,7 +10,7 @@ import (
 	"strings"
 )
 
-func isNativeBuildID(value string) bool {
+func isCollectorBuildID(value string) bool {
 	version, ok := strings.CutPrefix(value, "valado-typescript-collector/")
 	if !ok || version == "" {
 		return false

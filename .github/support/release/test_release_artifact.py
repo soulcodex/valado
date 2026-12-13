@@ -1,6 +1,6 @@
-"""Optional real native artifact smoke through the public installed CLI boundary.
+"""Optional real TypeScript collector artifact smoke through the public installed CLI boundary.
 
-Set VALADO_NATIVE_ARTIFACT to one verified host archive. The test extracts only
+Set VALADO_TYPESCRIPT_ARTIFACT to one verified host archive. The test extracts only
 into a temporary XDG family, builds the normal Go core at the same cohort
 version, and runs public allow/deny/repair checks. It never installs for the
 user or executes subject application code.
@@ -17,10 +17,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from release_native_archive import archive_identity, verify_native_archive
+from release_typescript_archive import archive_identity, verify_typescript_archive
 from test_release_fixtures import ROOT
 
-ARTIFACT_ENV = "VALADO_NATIVE_ARTIFACT"
+ARTIFACT_ENV = "VALADO_TYPESCRIPT_ARTIFACT"
 POLICY = """apiVersion: valado.soulcodex.link/v1alpha1
 components:
   main:
@@ -117,7 +117,7 @@ class RealArtifactTests(unittest.TestCase):
         if go is None:
             raise unittest.SkipTest("Go 1.27.4 is required for the real artifact test")
         version, _ = archive_identity(archive)
-        verify_native_archive(archive, version)
+        verify_typescript_archive(archive, version)
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             xdg = root / "xdg"

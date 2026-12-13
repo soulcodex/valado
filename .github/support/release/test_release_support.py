@@ -130,7 +130,7 @@ class ReleaseVerificationTest(unittest.TestCase):
             "uploaded",
             "published",
             "bundle",
-            "native-bundle",
+            "typescript-bundle",
         }:
             command.extend(("--gpg-captures", str(self.gpg_captures)))
         if arguments and arguments[0] == "signing-key":

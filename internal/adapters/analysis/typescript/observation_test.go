@@ -11,7 +11,7 @@ const (
 )
 
 func TestControlPathsExcludeOrdinarySourceProbes(t *testing.T) {
-	inputs := []nativeInput{
+	inputs := []collectorInput{
 		{Path: "tsconfig.json", Role: "config", State: "file", SHA256: observationDigestA},
 		{Path: "package.json", Role: "package-manifest", State: "file", SHA256: observationDigestA},
 		{Path: "node_modules/@fixture/lib", Role: "workspace-link", State: "symlink", LinkTarget: "packages/lib"},
@@ -83,16 +83,16 @@ func observationAdmission() profileAdmission {
 	return profileAdmission{executableSHA256: observationDigestA}
 }
 
-func observationStream() *nativeStream {
-	return &nativeStream{
-		start: nativeStart{
+func observationStream() *collectorStream {
+	return &collectorStream{
+		start: collectorStart{
 			Schema:   protocolName,
 			Profile:  profileName,
 			BuildID:  "valado-typescript-collector/0.1.0",
 			Projects: []string{"tsconfig.json"},
 			target:   hostTarget{OS: "darwin", Arch: "arm64"},
 		},
-		contexts: []nativeContext{{
+		contexts: []collectorContext{{
 			ID:                "tsconfig.json",
 			References:        []string{},
 			Module:            "node16",
@@ -100,13 +100,13 @@ func observationStream() *nativeStream {
 			ImportConditions:  []string{"types", "node", "import"},
 			RequireConditions: []string{"types", "node", "require"},
 		}},
-		inputs: []nativeInput{
+		inputs: []collectorInput{
 			{Path: "tsconfig.json", Role: "config", State: "file", SHA256: observationDigestA},
 			{Path: "package.json", Role: "package-manifest", State: "file", SHA256: observationDigestA},
 			{Path: "src/package.json", Role: "resolution-probe", State: "missing"},
-			{Path: "src", Role: "source-directory", State: "directory", entries: []nativeEntry{{Name: "main.ts", Type: "file"}}},
+			{Path: "src", Role: "source-directory", State: "directory", entries: []collectorEntry{{Name: "main.ts", Type: "file"}}},
 		},
-		sources: []nativeSource{{
+		sources: []collectorSource{{
 			Path:      "src/main.ts",
 			SHA256:    observationDigestA,
 			Media:     "script",
@@ -114,7 +114,7 @@ func observationStream() *nativeStream {
 			ParseGoal: pointer("unambiguous"),
 			Format:    pointer("module"),
 		}},
-		end: nativeEnd{RequiredSources: 1, CompletedSources: 1, Contexts: 1, Inputs: 4, Sources: 1},
+		end: collectorEnd{RequiredSources: 1, CompletedSources: 1, Contexts: 1, Inputs: 4, Sources: 1},
 	}
 }
 

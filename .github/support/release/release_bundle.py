@@ -8,21 +8,21 @@ from pathlib import Path
 
 from release_contract import release_version
 from release_gpg import GpgCaptures, verify_detached_signature
-from release_native_archive import (
-    NATIVE_ARCHIVE_PATTERN,
-    NATIVE_TARGETS,
-    NativeArchiveFacts,
-    verify_native_archive,
-    verify_native_family,
-)
 from release_notices import verify_archive_go_texts
+from release_typescript_archive import (
+    TYPESCRIPT_ARCHIVE_PATTERN,
+    TYPESCRIPT_TARGETS,
+    TypeScriptArchiveFacts,
+    verify_typescript_archive,
+    verify_typescript_family,
+)
 from verification_support import fail, sha256_file
 
 MANIFEST_LINE_PATTERN = re.compile(r"^([0-9a-f]{64})  ([A-Za-z0-9._-]+)$")
 MANIFEST_NAME = "SHA256SUMS"
 SIGNATURE_NAME = "SHA256SUMS.sig"
-NATIVE_MANIFEST_NAME = "TYPESCRIPT_SHA256SUMS"
-NATIVE_SIGNATURE_NAME = "TYPESCRIPT_SHA256SUMS.sig"
+TYPESCRIPT_MANIFEST_NAME = "TYPESCRIPT_SHA256SUMS"
+TYPESCRIPT_SIGNATURE_NAME = "TYPESCRIPT_SHA256SUMS.sig"
 ARCHIVE_TARGETS = (
     "darwin_amd64",
     "darwin_arm64",
@@ -152,98 +152,105 @@ def verify_snapshot(bundle: Path) -> None:
     verify_archives(bundle, expected_archives, manifest_digests)
 
 
-def expected_native_archive_names(tag: str) -> list[str]:
+def expected_typescript_archive_names(tag: str) -> list[str]:
     version = release_version(tag)
-    return [f"valado-typescript_{version}_{target}.tar.gz" for target in NATIVE_TARGETS]
+    return [f"valado-typescript_{version}_{target}.tar.gz" for target in TYPESCRIPT_TARGETS]
 
 
-def verify_native_archives(
+def verify_typescript_archives(
     bundle: Path,
     expected_archives: list[str],
     manifest_digests: dict[str, str],
     version: str,
-) -> tuple[list[NativeArchiveFacts], dict[str, str]]:
-    facts: list[NativeArchiveFacts] = []
+) -> tuple[list[TypeScriptArchiveFacts], dict[str, str]]:
+    facts: list[TypeScriptArchiveFacts] = []
     digests: dict[str, str] = {}
     for name in expected_archives:
         archive = bundle / name
         actual = sha256_file(archive)
         if actual != manifest_digests[name]:
-            fail(f"native archive digest does not match the checksum manifest: {name}")
-        facts.append(verify_native_archive(archive, version))
+            fail(f"typescript archive digest does not match the checksum manifest: {name}")
+        facts.append(verify_typescript_archive(archive, version))
         digests[name] = actual
     return facts, digests
 
 
-def verify_native_bundle(
+def verify_typescript_bundle(
     bundle: Path,
     tag: str,
     captures: GpgCaptures,
     expected_sha: str | None = None,
 ) -> dict[str, str]:
     version = release_version(tag)
-    expected_archives = expected_native_archive_names(tag)
-    expected_names = set(expected_archives) | {NATIVE_MANIFEST_NAME, NATIVE_SIGNATURE_NAME}
+    expected_archives = expected_typescript_archive_names(tag)
+    expected_names = set(expected_archives) | {
+        TYPESCRIPT_MANIFEST_NAME,
+        TYPESCRIPT_SIGNATURE_NAME,
+    }
     require_entry_set(
         bundle_entries(bundle),
         expected_names,
-        "native bundle does not contain exactly the six expected files",
+        "typescript bundle does not contain exactly the six expected files",
     )
     verify_detached_signature(
         captures,
-        NATIVE_MANIFEST_NAME,
-        bundle / NATIVE_MANIFEST_NAME,
-        bundle / NATIVE_SIGNATURE_NAME,
+        TYPESCRIPT_MANIFEST_NAME,
+        bundle / TYPESCRIPT_MANIFEST_NAME,
+        bundle / TYPESCRIPT_SIGNATURE_NAME,
     )
-    manifest_digests = verify_manifest(bundle, expected_archives, NATIVE_MANIFEST_NAME)
-    facts, digests = verify_native_archives(bundle, expected_archives, manifest_digests, version)
-    verify_native_family(facts, expected_sha)
-    digests[NATIVE_MANIFEST_NAME] = sha256_file(bundle / NATIVE_MANIFEST_NAME)
-    digests[NATIVE_SIGNATURE_NAME] = sha256_file(bundle / NATIVE_SIGNATURE_NAME)
+    manifest_digests = verify_manifest(bundle, expected_archives, TYPESCRIPT_MANIFEST_NAME)
+    facts, digests = verify_typescript_archives(
+        bundle, expected_archives, manifest_digests, version
+    )
+    verify_typescript_family(facts, expected_sha)
+    digests[TYPESCRIPT_MANIFEST_NAME] = sha256_file(bundle / TYPESCRIPT_MANIFEST_NAME)
+    digests[TYPESCRIPT_SIGNATURE_NAME] = sha256_file(bundle / TYPESCRIPT_SIGNATURE_NAME)
     return digests
 
 
-def verify_native_snapshot(bundle: Path) -> None:
+def verify_typescript_snapshot(bundle: Path) -> None:
     entries = bundle_entries(bundle)
     archives: dict[str, str] = {}
     versions: set[str] = set()
     for entry in entries:
-        match = NATIVE_ARCHIVE_PATTERN.fullmatch(entry.name)
+        match = TYPESCRIPT_ARCHIVE_PATTERN.fullmatch(entry.name)
         if match is None:
             continue
         target = match.group("target")
         if target in archives:
-            fail(f"native snapshot contains more than one archive for target: {target}")
+            fail(f"typescript snapshot contains more than one archive for target: {target}")
         archives[target] = entry.name
         versions.add(match.group("version"))
-    missing_targets = sorted(set(NATIVE_TARGETS) - set(archives))
+    missing_targets = sorted(set(TYPESCRIPT_TARGETS) - set(archives))
     if missing_targets:
-        fail(f"native snapshot is missing target archives: {missing_targets}")
+        fail(f"typescript snapshot is missing target archives: {missing_targets}")
     if len(versions) != 1:
-        fail("native snapshot archives do not share one version")
-    expected_names = set(archives.values()) | {NATIVE_MANIFEST_NAME}
+        fail("typescript snapshot archives do not share one version")
+    expected_names = set(archives.values()) | {TYPESCRIPT_MANIFEST_NAME}
     require_entry_set(
         entries,
         expected_names,
-        "native snapshot does not contain exactly the five expected files",
+        "typescript snapshot does not contain exactly the five expected files",
     )
-    expected_archives = [archives[target] for target in NATIVE_TARGETS]
-    manifest_digests = verify_manifest(bundle, expected_archives, NATIVE_MANIFEST_NAME)
-    facts, _ = verify_native_archives(bundle, expected_archives, manifest_digests, versions.pop())
-    verify_native_family(facts, None)
+    expected_archives = [archives[target] for target in TYPESCRIPT_TARGETS]
+    manifest_digests = verify_manifest(bundle, expected_archives, TYPESCRIPT_MANIFEST_NAME)
+    facts, _ = verify_typescript_archives(
+        bundle, expected_archives, manifest_digests, versions.pop()
+    )
+    verify_typescript_family(facts, None)
 
 
 def verify_release(
     core_bundle: Path,
-    native_family: Path,
+    typescript_family: Path,
     tag: str,
     sha: str,
     captures: GpgCaptures,
 ) -> dict[str, str]:
     digests = verify_bundle(core_bundle, tag, captures)
-    native_digests = verify_native_bundle(native_family, tag, captures, sha)
-    overlap = set(digests) & set(native_digests)
+    typescript_digests = verify_typescript_bundle(typescript_family, tag, captures, sha)
+    overlap = set(digests) & set(typescript_digests)
     if overlap:
-        fail(f"core and native families share asset names: {sorted(overlap)}")
-    digests.update(native_digests)
+        fail(f"core and typescript families share asset names: {sorted(overlap)}")
+    digests.update(typescript_digests)
     return digests

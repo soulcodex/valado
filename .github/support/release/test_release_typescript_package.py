@@ -1,4 +1,4 @@
-"""Behavior tests for native package assembly from trusted inputs."""
+"""Behavior tests for TypeScript collector package assembly from trusted inputs."""
 
 from __future__ import annotations
 
@@ -10,14 +10,14 @@ import tarfile
 import unittest
 from pathlib import Path
 
-from release_native_archive import NATIVE_NOTICE_PATH, ROOT_MEMBERS, native_archive_name
-from release_native_notices import RUST_LIBRARY_DIGESTS
+from release_typescript_archive import ROOT_MEMBERS, TYPESCRIPT_NOTICE_PATH, typescript_archive_name
+from release_typescript_notices import RUST_LIBRARY_DIGESTS
 from test_release_fixtures import SHA, TAG, TARGETS
-from test_release_native_support import DEP_TEXT, VERSION, run_manifest, run_packager
 from test_release_support import file_digest, temporary_root
+from test_release_typescript_support import DEP_TEXT, VERSION, run_manifest, run_packager
 
 
-class NativePackageTests(unittest.TestCase):
+class TypeScriptPackageTests(unittest.TestCase):
     def setUp(self) -> None:
         self.root = temporary_root(self)
 
@@ -97,7 +97,7 @@ class NativePackageTests(unittest.TestCase):
         metadata_path = self.root / "metadata.json"
         metadata_path.write_text(json.dumps(metadata), encoding="utf-8")
         binary = self.root / "collector"
-        binary.write_bytes(b"native collector")
+        binary.write_bytes(b"built collector")
         supplier = self.root / "supplier"
         supplier.mkdir()
         return {
@@ -146,7 +146,7 @@ class NativePackageTests(unittest.TestCase):
             output = self.root / f"out-{target}"
             result = self.package(fixture, target, output)
             self.assertEqual(result.returncode, 0, result.stderr)
-            name = native_archive_name(VERSION, target)
+            name = typescript_archive_name(VERSION, target)
             (archives / name).write_bytes((output / name).read_bytes())
         result = run_manifest(archives, Path(str(fixture["source"])), self.root / "family")
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -170,7 +170,7 @@ class NativePackageTests(unittest.TestCase):
         output = self.root / "out"
         result = self.package(fixture, TARGETS[0], output)
         self.assertEqual(result.returncode, 0, result.stderr)
-        archive = output / native_archive_name(VERSION, TARGETS[0])
+        archive = output / typescript_archive_name(VERSION, TARGETS[0])
         with tarfile.open(archive) as source:
             for name, data in variants.items():
                 member = f"third_party/licenses/rust/dep-1.0.0/{name}"
@@ -179,9 +179,9 @@ class NativePackageTests(unittest.TestCase):
                     self.fail(member)
                 with extracted:
                     self.assertEqual(extracted.read(), data, member)
-            inventory_source = source.extractfile(NATIVE_NOTICE_PATH)
+            inventory_source = source.extractfile(TYPESCRIPT_NOTICE_PATH)
             if inventory_source is None:
-                self.fail(NATIVE_NOTICE_PATH)
+                self.fail(TYPESCRIPT_NOTICE_PATH)
             with inventory_source:
                 inventory = json.loads(inventory_source.read())
         package = next(item for item in inventory["packages"] if item["name"] == "dep")

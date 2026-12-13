@@ -42,19 +42,19 @@ Installed construction selects one Homebrew or XDG family from the trusted core 
 context. Its profile and actual executable bind exact compatible protocol/profile/core/build/lock/
 host identities. Family/profile/executable paths cannot be supplied by an original or actual
 subject root, including symlink-resolved identities. Guard and hook construction therefore carry
-the original repository root even when native analysis sees temporary snapshots. Checking never
+the original repository root even when collector analysis sees temporary snapshots. Checking never
 searches a subject/PATH tool, downloads, repairs or builds a missing component.
 
 The development-identity ordinary core uses the same family selection and admits only the exact
 `dev` profile for that identity. The opt-in integration suite instead receives explicit prepared
 core, collector, lock and source paths and builds nothing. Its freshness contract is
-rebuild-before-use, not source scanning or installed fallback. Go-only work needs no native
-toolchain. See [native preparation](../dev/COLLECTORS.md#build-and-execution) and
+rebuild-before-use, not source scanning or installed fallback. Go-only work needs no collector
+toolchain. See [collector preparation](../dev/COLLECTORS.md#build-and-execution) and
 [quality ownership](../dev/COLLECTORS.md#quality).
 
 ## Workflow evidence and authority
 
-Guard context is a closed language-specific value. Stable native compatibility and normalized
+Guard context is a closed language-specific value. Stable collector compatibility and normalized
 projects must match. Baseline/candidate configuration, required-source and resolution-input digests
 record each actual snapshot and can change during ordinary source work. Reached-control inspection
 reuses those same completed analyses and both snapshots' union. It does not run another collector

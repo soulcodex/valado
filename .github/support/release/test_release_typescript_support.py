@@ -1,4 +1,4 @@
-"""Shared native archive, notice inventory and packager fixtures."""
+"""Shared TypeScript collector archive, notice inventory and packager fixtures."""
 
 from __future__ import annotations
 
@@ -10,27 +10,31 @@ import tarfile
 from dataclasses import dataclass
 from pathlib import Path
 
-from release_native_archive import (
+from release_typescript_archive import (
     BINARY_MEMBER,
     BUILD_MEMBER,
-    NATIVE_BUILD_SCHEMA,
-    NATIVE_COLLECTOR,
-    NATIVE_PROFILE,
-    NATIVE_PROFILE_SCHEMA,
-    NATIVE_PROTOCOL,
-    NATIVE_TARGETS,
     PROFILE_MEMBER,
     ROOT_MEMBERS,
-    native_archive_name,
+    TYPESCRIPT_BUILD_SCHEMA,
+    TYPESCRIPT_COLLECTOR,
+    TYPESCRIPT_PROFILE,
+    TYPESCRIPT_PROFILE_SCHEMA,
+    TYPESCRIPT_PROTOCOL,
+    TYPESCRIPT_TARGETS,
     serialize_json,
-    write_native_archive,
+    typescript_archive_name,
+    write_typescript_archive,
 )
-from release_native_notices import NATIVE_NOTICE_PATH, NATIVE_NOTICE_SCHEMA, RUST_TOOLCHAIN
+from release_typescript_notices import (
+    RUST_TOOLCHAIN,
+    TYPESCRIPT_NOTICE_PATH,
+    TYPESCRIPT_NOTICE_SCHEMA,
+)
 from test_release_fixtures import ROOT, SHA, TAG, TARGETS
 from test_release_support import file_digest
 
 VERSION = "0.1.0"
-NATIVE_RELEASE = ROOT / ".github/support/release/native_release.py"
+TYPESCRIPT_RELEASE = ROOT / ".github/support/release/typescript_release.py"
 DEP_TEXT = b"dep license text\n"
 RUST_TEXT = b"rust library copyright\n"
 DEP_TEXT_PATH = "third_party/licenses/rust/dep-1.0.0/LICENSE"
@@ -43,9 +47,17 @@ class RecipeHashes:
     lock: str = "a" * 64
 
 
+@dataclass(frozen=True, slots=True)
+class TypeScriptMemberOptions:
+    version: str = VERSION
+    inventory: bytes | None = None
+    binary: bytes | None = None
+    hashes: RecipeHashes = RecipeHashes()
+
+
 def inventory_bytes() -> bytes:
     inventory: dict[str, object] = {
-        "schema": NATIVE_NOTICE_SCHEMA,
+        "schema": TYPESCRIPT_NOTICE_SCHEMA,
         "rustLibrary": {
             "version": RUST_TOOLCHAIN,
             "manifestSHA256": "0" * 64,
@@ -66,29 +78,29 @@ def inventory_bytes() -> bytes:
     return serialize_json(inventory)
 
 
-def native_members(
+def typescript_members(
     target: str,
     source_sha: str = SHA,
     *,
-    inventory: bytes | None = None,
-    binary: bytes | None = None,
-    hashes: RecipeHashes = RecipeHashes(),
+    options: TypeScriptMemberOptions = TypeScriptMemberOptions(),
 ) -> list[tuple[str, bytes, int]]:
-    os_name, arch, triple = NATIVE_TARGETS[target]
-    data = inventory if inventory is not None else inventory_bytes()
-    executable = binary if binary is not None else f"binary-{target}".encode()
+    os_name, arch, triple = TYPESCRIPT_TARGETS[target]
+    version = options.version
+    data = options.inventory if options.inventory is not None else inventory_bytes()
+    executable = options.binary if options.binary is not None else f"binary-{target}".encode()
+    hashes = options.hashes
     profile: dict[str, object] = {
-        "schema": NATIVE_PROFILE_SCHEMA,
-        "protocol": NATIVE_PROTOCOL,
-        "profile": NATIVE_PROFILE,
-        "coreVersion": f"v{VERSION}",
-        "buildID": f"{NATIVE_COLLECTOR}/{VERSION}",
+        "schema": TYPESCRIPT_PROFILE_SCHEMA,
+        "protocol": TYPESCRIPT_PROTOCOL,
+        "profile": TYPESCRIPT_PROFILE,
+        "coreVersion": f"v{version}",
+        "buildID": f"{TYPESCRIPT_COLLECTOR}/{version}",
         "lockSHA256": hashes.lock,
         "target": {"os": os_name, "arch": arch},
         "executableSHA256": hashlib.sha256(executable).hexdigest(),
     }
     build: dict[str, object] = {
-        "schema": NATIVE_BUILD_SCHEMA,
+        "schema": TYPESCRIPT_BUILD_SCHEMA,
         "sourceSHA": source_sha,
         "manifestSHA256": hashes.manifest,
         "rustToolchain": RUST_TOOLCHAIN,
@@ -101,7 +113,7 @@ def native_members(
         (BINARY_MEMBER, executable, 0o755),
         (PROFILE_MEMBER, serialize_json(profile), 0o644),
         (BUILD_MEMBER, serialize_json(build), 0o644),
-        (NATIVE_NOTICE_PATH, data, 0o644),
+        (TYPESCRIPT_NOTICE_PATH, data, 0o644),
     ]
     members.extend((name, f"{name} text\n".encode(), 0o644) for name in ROOT_MEMBERS)
     members.extend(
@@ -122,11 +134,15 @@ def write_family(
     hashes: RecipeHashes = RecipeHashes(),
 ) -> Path:
     directory.mkdir(parents=True, exist_ok=False)
-    for target in NATIVE_TARGETS:
-        name = native_archive_name(version, target)
-        write_native_archive(
+    for target in TYPESCRIPT_TARGETS:
+        name = typescript_archive_name(version, target)
+        write_typescript_archive(
             directory / name,
-            native_members(target, source_sha, hashes=hashes),
+            typescript_members(
+                target,
+                source_sha,
+                options=TypeScriptMemberOptions(version=version, hashes=hashes),
+            ),
         )
     if with_manifest:
         refresh_manifest(directory, version)
@@ -143,14 +159,14 @@ def write_raw_archive(path: Path, members: list[tuple[str, bytes, int]]) -> None
 
 
 def refresh_manifest(directory: Path, version: str = VERSION) -> None:
-    names = [native_archive_name(version, target) for target in TARGETS]
+    names = [typescript_archive_name(version, target) for target in TARGETS]
     lines = [f"{file_digest(directory / name)}  {name}" for name in names]
     (directory / "TYPESCRIPT_SHA256SUMS").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def rewrite_members(path: Path, members: list[tuple[str, bytes, int]]) -> None:
     path.unlink()
-    write_native_archive(path, members)
+    write_typescript_archive(path, members)
 
 
 def replace_member(
@@ -161,7 +177,7 @@ def replace_member(
 
 def run_packager(arguments: list[str]) -> subprocess.CompletedProcess[str]:
     return subprocess.run(  # noqa: S603 - current interpreter runs repo packager
-        [sys.executable, str(NATIVE_RELEASE), *arguments],
+        [sys.executable, str(TYPESCRIPT_RELEASE), *arguments],
         cwd=ROOT,
         check=False,
         capture_output=True,

@@ -11,7 +11,7 @@ consumer-configured; this automation does not assert current provider enforcemen
 
 `validate.yml` runs on pull requests and `main` pushes with `contents: read`. Static, Python, Go
 Action and Release verifier integration run every event; Go quality keeps its identity skip; Detect
-native inputs selects Rust quality and TypeScript integration without suppressing the workflow.
+TypeScript inputs selects Rust quality and TypeScript integration without suppressing the workflow.
 GitHub may withhold token-created PR workflows and token tag/release events, so do not assume a
 release PR validation ran.
 
@@ -56,17 +56,17 @@ full `test_verify.py` behavior suite, including its cross-language install, sign
 Git-dependent fixtures. A passing local or CI fixture run does not prove a remote release event or
 provider behavior.
 
-### Native collector gates
+### TypeScript collector gates
 
-`Detect native inputs` uses pinned `dorny/paths-filter` with read-only permissions, full history
+`Detect TypeScript inputs` uses pinned `dorny/paths-filter` with read-only permissions, full history
 and no persisted credentials. Pull requests use the cumulative file list; main pushes compare the
 previous tip with the new head. The filter covers the collector, Go composition/internal/schema,
-module inputs, native tests, policy-guard support and this workflow; unrelated docs skip native
-checks, and other jobs are not gated.
+module inputs, collector tests, policy-guard support and this workflow; unrelated docs skip
+TypeScript checks, and other jobs are not gated.
 
 The files API caps at 3,000 files without truncation detection, so boundary-sized or unknown
-counts select native checks. A push without `before` fails detection, and detection failure
-explicitly fails both native gates rather than producing skipped success. A skipped job is
+counts select TypeScript checks. A push without `before` fails detection, and detection failure
+explicitly fails both TypeScript gates rather than producing skipped success. A skipped job is
 successful for required-check purposes, while a path-filtered workflow can leave checks pending;
 required-check and mandatory-invocation enforcement remain consumer responsibilities.
 
@@ -77,7 +77,7 @@ collector-bounded `find`, and runs rustfmt, check, warnings-denied Clippy, tests
 `TypeScript integration` sets up Go `1.27.4`, Python `3.12` and Rust `1.100.1`, builds the
 collector and an ordinary core, and runs the `integration` suite with the four explicit prepared
 core, collector, lock and source paths plus the Action agreement with
-`VALADO_TEST_TS_COLLECTOR`. Both native jobs fail closed and hide no build, fallback or
+`VALADO_TEST_TS_COLLECTOR`. Both TypeScript jobs fail closed and hide no build, fallback or
 missing-input skip; the command is in
 [COLLECTORS.md](COLLECTORS.md#prepared-product-checks). Ordinary Go stays Rust-independent,
 local/actionlint results do not prove a remote event, and new YAML jobs do not configure required
@@ -93,8 +93,8 @@ GitHub may retain only the most recent pending run.
 | Job | Purpose | Job permissions | Environment |
 | --- | --- | --- | --- |
 | `release-please` | Maintain the version pull request; create the draft release and tag; require SHA equality; resolve the empty draft ID | `contents: write`, `issues: write`, `pull-requests: write` | none |
-| `native-build` | Build, package and retain one unsigned native archive per declared runner | `contents: read` | none |
-| `build` | Verify tag and SHA; build and sign core; verify the four native IDs; assemble, sign and verify both families; retain one release | `contents: read` | `release`, `deployment: false` |
+| `typescript-build` | Build, package and retain one unsigned collector archive per declared runner | `contents: read` | none |
+| `build` | Verify tag and SHA; build and sign core; verify the four collector IDs; assemble, sign and verify both families; retain one release | `contents: read` | `release`, `deployment: false` |
 | `publish` | Download the retained release by ID; verify both families and the empty draft; upload once; verify; publish | `contents: write` | none |
 | `dispatch-homebrew` | Require a canonical tag and dispatch the Homebrew workflow with a scoped App token | `contents: read` | none |
 
@@ -141,7 +141,7 @@ automated workaround.
 tree, and tag/Cargo/Cargo.lock version agreement. The read-only `verify.py cohort` gate runs
 before the GPG home or key import, so a mismatch stops before signing.
 
-`native-build` has no signing keys or write token. Its fixed matrix is:
+`typescript-build` has no signing keys or write token. Its fixed matrix is:
 
 | Target | Runner | Rust triple |
 | --- | --- | --- |
@@ -153,12 +153,12 @@ before the GPG home or key import, so a mismatch stops before signing.
 Each leg installs Python `3.12` and Rust `1.100.1` with `rust-docs`, fetches locked dependencies,
 prepares the pinned Oxc and Node supplier files, and resolves offline metadata for its triple. It
 builds with `rustup run 1.100.1 cargo build --locked --offline --release --target <triple>` and
-packages one unsigned archive with `native_release.py package`. The packager consumes trusted
+packages one unsigned archive with `typescript_release.py package`. The packager consumes trusted
 binary, metadata, source, supplier texts and rust-docs data and never fetches, executes, signs or
 repairs. Each leg emits only its target key and numeric artifact ID; four distinct outputs map to
 the keyed outputs, never one shared upload expression.
 
-The central job requires four nonempty IDs and downloads those explicit IDs. `native_release.py
+The central job requires four nonempty IDs and downloads those explicit IDs. `typescript_release.py
 manifest` verifies each archive's closure, profile, provenance, supplier inventory, target, source
 SHA and Cargo digests; requires one shared source/lock/toolchain/feature identity; copies the bytes
 unchanged; and writes `TYPESCRIPT_SHA256SUMS`. Missing inputs fail closed, and a rerun must
@@ -171,11 +171,11 @@ secret alone is not accepted. Only release-time Go `1.27.4`, GoReleaser `2.20.3`
 GoReleaser runs `release --skip=publish` with the checked-out tag and SHA; the workflow uploads.
 Signing uses the full intended subkey fingerprint with `!`; the passphrase is not an argument or
 environment value, and `SHA256SUMS.sig` is verified against the repository certificate. Core and
-native closures and gates are in [RELEASE_VERIFICATION.md](RELEASE_VERIFICATION.md). After the
-native closure and source gate, the job signs `TYPESCRIPT_SHA256SUMS` and verifies both families.
-The retained directory has `core/` and `typescript/` with exactly twelve asset names, one
-attempt-suffixed artifact, no overwrite and 30-day retention. `publish` downloads that exact
-numeric artifact ID from the same run.
+TypeScript closures and gates are in [RELEASE_VERIFICATION.md](RELEASE_VERIFICATION.md). After the
+TypeScript closure and source gate, the job signs `TYPESCRIPT_SHA256SUMS` and verifies both
+families. The retained directory has `core/` and `typescript/` with exactly twelve asset names, one
+attempt-suffixed artifact, no overwrite and 30-day retention. `publish` downloads that exact numeric
+artifact ID from the same run.
 
 ### Publish
 
@@ -199,24 +199,46 @@ token scoped to `soulcodex/valado`, and dispatches `homebrew-tap.yml` on `main` 
 Success only means dispatch accepted.
 
 `homebrew-tap.yml` must be on the default branch, uses one non-cancelling group, and rechecks
-supersession before pushing. It downloads the published release assets with the read-only
-`GITHUB_TOKEN`, passes them to `verify.py`, and never uses the retained artifact or builds, signs,
-retags or republishes. `homebrew_tap.py` renders only `Formula/valado.rb`. Candidate
-validation runs `brew style`, `brew trust` and `brew audit --strict --os=all --arch=all` in a
-temporary tap on Linux, never installs the formula or runs its test block, and does not qualify a
-native macOS installation. The tap clones without credentials. A second App token scoped to
+supersession before pushing. It downloads the twelve published release assets once with the
+read-only `GITHUB_TOKEN`, partitions them into a core directory and a TypeScript directory, and
+rejects an unknown asset or any leftover file. It passes both directories to
+`verify.py published --bundle <core> --typescript-family <typescript>`, which keeps exact
+twelve-asset remote matching, tag/source binding, immutable version checks and independently signed
+six-file families. It never uses the retained artifact or builds, signs, retags or republishes.
+
+`homebrew_tap.py` renders one formula per invocation: `--formula valado` is the default core
+formula, and `--formula valado-typescript` renders the companion from the TypeScript family. The
+core input is exactly the six core files, and the TypeScript input is exactly the six TypeScript
+files with four target archives. Each invocation emits one
+`<created|updated|unchanged> Formula/<formula>.rb <version>` line and keeps canonical URL order,
+identical-byte idempotency, same-version conflict and downgrade rejection, regular-file/symlink
+refusal and atomic writes. Signature authentication stays in the workflow before either render; the
+updater adds no second GPG path. The workflow renders both formulas through the same CLI after
+published verification. When either action changed, it validates both candidates with `brew style`,
+`brew trust` and `brew audit --strict --os=all --arch=all` under the canonical local `soulcodex/tap`
+identity without reusing or deleting a pre-existing tap path, creates one commit whose nonempty
+change set is a subset of exactly `Formula/valado.rb` and `Formula/valado-typescript.rb`, and
+compares both files with their committed bytes.
+
+`Formula/valado-typescript.rb` depends on `soulcodex/tap/valado` and installs the complete verified
+archive root under `libexec`. It links no collector into `bin`, adds no Node, Python or Rust runtime
+dependency, and its test drives a tiny TypeScript `init`/`check` through
+`dep("valado").opt_bin/"valado"`. A required same-tap core dependency is ordinary Homebrew DSL and
+does not pin an exact version; Go rejects an incompatible installed release. Candidate validation
+never installs either formula or runs the test block, and it does not qualify a native macOS
+installation. The tap clones without credentials. A second App token scoped to
 `soulcodex/homebrew-tap` with Contents write is passed only to the ordinary non-force push through
 an environment variable and credential helper, never a URL, config, formula or log. The commit
-changes only the formula, fails on a moved head or non-fast-forward, treats same content as a
-no-op, and rejects an older candidate before push. Tap policy must allow the App push, and the
-updater enforces the one-file rule under repository-wide Contents write. The dispatch token is
-Valado Actions write and the tap token is homebrew-tap Contents write. The workflow reads
-`VALADO_AUTOMATION_APP_CLIENT_ID` from repository Actions variables and
-`VALADO_AUTOMATION_APP_PRIVATE_KEY` from repository Actions secrets, and never prints or persists
-either value.
+fails on a moved head or non-fast-forward, treats identical content as a no-op, and rejects an older
+candidate before push. Tap policy must allow the App push, and the updater enforces the one-formula
+rule under repository-wide Contents write. The dispatch token is Valado Actions write and the tap
+token is homebrew-tap Contents write. The workflow reads `VALADO_AUTOMATION_APP_CLIENT_ID` from
+repository Actions variables and `VALADO_AUTOMATION_APP_PRIVATE_KEY` from repository Actions
+secrets, and never prints or persists either value.
 
-The formula points at source release URLs; verify visibility and entitlement for intended users
-before launch and do not infer them here.
+Both formulas point at source release URLs; verify visibility and entitlement for intended users
+before launch and do not infer them here. Homebrew owns keg installation, upgrade and removal, and
+Valado only reads the private family. `opt` paths and pins do not guarantee durable rollback.
 
 ### Failure, retry and cleanup
 
@@ -229,7 +251,7 @@ before retrying. Retry an unpublished release by rerunning only the failed `publ
 owner inspected the draft and, when authorized, cleared its assets. The artifact and release IDs
 must still exist; concurrency and empty-draft gates fail closed if assets remain or the release is
 published. Do not re-run all jobs: it does not guarantee the original artifact, and a partial
-native rerun may not persist keyed IDs. Require the complete set and never borrow a guessed or
+collector rerun may not persist keyed IDs. Require the complete set and never borrow a guessed or
 pattern-matched archive. No automatic reconciliation, deletion, re-signing or rebuilding. A
 partial upload, missing or expired artifact, missing draft ID, ambiguous upload or publish result,
 or mismatched identity is a stop condition.

@@ -216,26 +216,26 @@ func TestInstalledAdmissionRejectsRelativeFamily(t *testing.T) {
 	}
 }
 
-func TestAdmissionRejectsMismatchedNativeStartIdentity(t *testing.T) {
+func TestAdmissionRejectsMismatchedCollectorStartIdentity(t *testing.T) {
 	target, err := hostTargetForCurrentHost()
 	if err != nil {
 		t.Fatalf("host target: %v", err)
 	}
 	lock := strings.Repeat("b", 64)
 	admission := profileAdmission{lockSHA256: lock, buildID: testBuildID, target: target}
-	start := nativeStart{
+	start := collectorStart{
 		Schema: protocolName, Profile: profileName, BuildID: testBuildID,
 		LockSHA256: lock, target: target, Projects: []string{"tsconfig.json"},
 	}
 	projects := []string{"tsconfig.json"}
-	cases := map[string]func(*nativeStart){
-		"protocol":     func(value *nativeStart) { value.Schema = "valado-typescript-facts/v2" },
-		"profile":      func(value *nativeStart) { value.Profile = "oxc-static-v2" },
-		"lock":         func(value *nativeStart) { value.LockSHA256 = strings.Repeat("c", 64) },
-		"build":        func(value *nativeStart) { value.BuildID = "valado-typescript-collector/0.2.0" },
-		"target":       func(value *nativeStart) { value.target = hostTarget{OS: "plan9", Arch: "mips"} },
-		"projects":     func(value *nativeStart) { value.Projects = []string{"other.json"} },
-		"source-limit": func(value *nativeStart) { value.RequiredSources = maxRequiredSources + 1 },
+	cases := map[string]func(*collectorStart){
+		"protocol":     func(value *collectorStart) { value.Schema = "valado-typescript-facts/v2" },
+		"profile":      func(value *collectorStart) { value.Profile = "oxc-static-v2" },
+		"lock":         func(value *collectorStart) { value.LockSHA256 = strings.Repeat("c", 64) },
+		"build":        func(value *collectorStart) { value.BuildID = "valado-typescript-collector/0.2.0" },
+		"target":       func(value *collectorStart) { value.target = hostTarget{OS: "plan9", Arch: "mips"} },
+		"projects":     func(value *collectorStart) { value.Projects = []string{"other.json"} },
+		"source-limit": func(value *collectorStart) { value.RequiredSources = maxRequiredSources + 1 },
 	}
 	for name, mutate := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -243,11 +243,11 @@ func TestAdmissionRejectsMismatchedNativeStartIdentity(t *testing.T) {
 			value.Projects = append([]string{}, start.Projects...)
 			mutate(&value)
 			if err := admission.acceptsStart(value, projects); err == nil {
-				t.Fatal("admission accepted a mismatched native start")
+				t.Fatal("admission accepted a mismatched collector start")
 			}
 		})
 	}
 	if err := admission.acceptsStart(start, projects); err != nil {
-		t.Fatalf("admission rejected the matching native start: %v", err)
+		t.Fatalf("admission rejected the matching collector start: %v", err)
 	}
 }

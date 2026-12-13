@@ -24,27 +24,14 @@
 </p>
 
 <p align="center">
-  <a href="https://valado.soulcodex.link">Website</a> ·
-  <a href="https://docs.valado.soulcodex.link">Documentation</a>
+  <a href="https://valado.soulcodex.link">Website</a> 🌐 ·
+  <a href="https://docs.valado.soulcodex.link">Documentation</a> 📚
 </p>
 <!-- markdownlint-enable MD033 -->
 
 Valado checks developer-declared architectural boundaries through declarative
-fitness functions. A Go-owned, language-independent policy core evaluates
-components and their allowed direct dependencies. Language-specific adapters
-translate source into the dependency facts that core checks. Go analysis runs in
-process against direct imports in the selected local build context without
-network resolution. TypeScript analysis reads static source facts from a
-separately prepared native collector built on public Oxc parser and resolver
-APIs. Go reports direct imports for each selected package; TypeScript follows
-the required source and import closure and reports each required file's direct
-imports. Neither adapter invents a transitive A-to-C edge from a chain of direct
-dependencies. The [adapter documentation](docs/adapters/README.md) records
-support and scope for the release you install.
-
-A run reports `pass`, `violation`, `incomplete`, or `invalid-policy`. Valado
-does not enforce policy or modify source. A required CI check or repository
-protection supplies enforcement.
+fitness functions. It reports direct dependencies that cross a declared boundary
+and leaves enforcement to your CI or repository protection.
 
 <!-- markdownlint-disable MD033 -->
 <p align="center">
@@ -68,29 +55,17 @@ curl -fsSL https://raw.githubusercontent.com/soulcodex/valado/v0.1.0/install.sh 
 ```
 <!-- x-release-please-end -->
 
-The default installer verifies the selected archive against the release
-`SHA256SUMS`, which detects corruption but does not authenticate the publisher.
-For signature verification, download and inspect the script, then run
-`sh install.sh --strict-signature`. The script and its pinned key are part of
-the trust root.
-
 Or install with Homebrew:
 
 ```sh
 brew install soulcodex/tap/valado
 ```
 
-To build from a checkout with Go 1.27.4:
-
-```sh
-go install ./cmd/valado
-```
-
-Make sure the Go binary directory (`go env GOBIN`, or `$(go env GOPATH)/bin`)
-is on your `PATH`. For a checkout-local binary, use
-`go build -o bin/valado ./cmd/valado` instead.
-
-Check the installed version with `valado --version`.
+The installer checks the selected archive against the release `SHA256SUMS`, which
+detects corruption but does not authenticate the publisher. For signature
+verification, download and inspect the script, then run
+`sh install.sh --strict-signature`; the script and pinned key are the trust root.
+Source-checkout builds are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Quick start
 
@@ -102,56 +77,24 @@ valado config check .
 valado check .
 ```
 
-An empty repository with the starter policy passes both commands. Add components
-and rules to `valado.yaml` to describe dependency boundaries.
+An empty repository passes both commands after `init`; add components and rules to `valado.yaml`.
 
-The [CLI reference](website/documentation/src/content/docs/reference/cli.md)
-covers commands, exit status, and the canonical JSON result contract. The
-[policy reference](website/documentation/src/content/docs/reference/policy.md)
-covers manifest fields, selectors, contexts, capabilities, exceptions, and the
-schema pin. The [adapter documentation](docs/adapters/README.md) and
-[TypeScript support](docs/adapters/TYPESCRIPT.md) describe language scope and
-selection.
+## Documentation
 
-The [Go example](examples/go/README.md) is a runnable repository with one
-deliberate violation. The [TypeScript examples](examples/typescript/README.md)
-are architectural source examples, including a nested issue-board boundary, and
-are not runnable applications. The [change guard](docs/dev/POLICY_GUARD.md) and
-[trusted GitHub Action](docs/dev/GITHUB_ACTION.md) guides cover strict
-policy-change review and CI checking. The
-[packaged policy skill](skills/valado-policy/SKILL.md) routes coding agents
-through the same workflow.
-
-## Development
-
-Run `go vet ./...` and `go test ./...`. Concurrency changes also require
-`go test -race ./...`. Markdown changes must pass `rumdl check .` and
-`rumdl fmt --check .`. See [Go style and guides](docs/dev/CODE_STYLE_AND_GUIDES.md)
-and the [CI and release process](docs/dev/CI_AND_RELEASE.md). Native TypeScript
-collector work additionally follows the
-[collector build, quality and test contract](docs/dev/COLLECTORS.md) and
-[local quality setup](docs/dev/LOCAL_QUALITY_SETUP.md). Ordinary Go work needs
-no Rust.
+- [CLI reference](website/documentation/src/content/docs/reference/cli.md) and
+  [policy reference](website/documentation/src/content/docs/reference/policy.md).
+- [Adapters](docs/adapters/README.md), [examples](examples/go/README.md) and
+  [contributing](CONTRIBUTING.md).
 
 ## About the name
 
 In Galician, *valado* is a low wall or fence that encloses or marks out a space
-([Real Academia Galega](https://academia.gal/dicionario/-/termo/valado)). The
+([Real Academia Galega](https://academia.gal/dicionario/-/termo/valado)).
 [Portal das Palabras](https://portaldaspalabras.gal/lexico/palabra-do-dia/valado/)
 traces it to Latin *vallātus*, "protection" or "defense".
-
-A declared policy draws a similar line: it states which direct imports each
-component may use. Valado reports direct imports that fall outside that line.
-It does not infer architecture or enforce the policy.
 
 ## License
 
 Valado is licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE)
-for the terms and [NOTICE](NOTICE) for the project copyright notice.
-
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) identifies the third-party
-components in release binaries, records their known copyright attribution, and
-describes the generated release notice bundle. The source tree does not vendor
-third-party texts. The release build stages the canonical Go LICENSE and PATENTS
-pair from the pinned golang.org/x/mod module, verifies their SHA-256 digests, and
-generates the other upstream texts per target for inclusion with each binary.
+for the terms, [NOTICE](NOTICE) for the copyright notice, and
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for third-party attribution.

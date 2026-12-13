@@ -35,8 +35,8 @@ func decodeStream(
 	admission profileAdmission,
 	projects []string,
 	writer *recordWriter,
-) (*nativeStream, error) {
-	stream := &nativeStream{}
+) (*collectorStream, error) {
+	stream := &collectorStream{}
 	phase := rankStart - 1
 	count := uint64(0)
 	ended := false
@@ -54,7 +54,7 @@ func decodeStream(
 		if ended {
 			return nil, fmt.Errorf("typescript collector emitted output after the terminal frame")
 		}
-		frame := nativeFrame{}
+		frame := collectorFrame{}
 		if err := decodeExactObject(
 			line,
 			[]string{"sequence", "kind", "payload"},
@@ -90,8 +90,8 @@ func decodeStream(
 	}
 }
 
-func (s *nativeStream) accept(
-	frame nativeFrame,
+func (s *collectorStream) accept(
+	frame collectorFrame,
 	admission profileAdmission,
 	projects []string,
 	writer *recordWriter,
@@ -145,7 +145,7 @@ func (s *nativeStream) accept(
 	return nil
 }
 
-func (s *nativeStream) acceptStart(
+func (s *collectorStream) acceptStart(
 	payload []byte,
 	admission profileAdmission,
 	projects []string,

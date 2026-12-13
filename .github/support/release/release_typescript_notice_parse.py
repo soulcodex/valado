@@ -1,36 +1,36 @@
-"""Validate the closed native supplier notice inventory produced by the packager."""
+"""Validate the closed TypeScript collector supplier notice inventory."""
 
 from __future__ import annotations
 
 import re
 
 from release_contract import require_table, require_table_list
-from release_native_notices import NATIVE_NOTICE_SCHEMA, RUST_TOOLCHAIN
+from release_typescript_notices import RUST_TOOLCHAIN, TYPESCRIPT_NOTICE_SCHEMA
 from verification_support import fail, parse_json_object, require_exact_keys
 
 SAFE_PATH_PATTERN = re.compile(r"^[A-Za-z0-9_.+-]+(?:/[A-Za-z0-9_.+-]+)*$")
 SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 
 
-def parse_native_inventory(data: bytes) -> dict[str, str]:
-    inventory = parse_json_object(data, "native notice inventory")
+def parse_typescript_inventory(data: bytes) -> dict[str, str]:
+    inventory = parse_json_object(data, "typescript notice inventory")
     require_exact_keys(
-        inventory, frozenset({"schema", "rustLibrary", "packages"}), "native notice inventory"
+        inventory, frozenset({"schema", "rustLibrary", "packages"}), "typescript notice inventory"
     )
-    if inventory.get("schema") != NATIVE_NOTICE_SCHEMA:
-        fail("native notice inventory schema is incompatible")
-    rust = require_table(inventory.get("rustLibrary"), "native Rust library notice")
+    if inventory.get("schema") != TYPESCRIPT_NOTICE_SCHEMA:
+        fail("typescript notice inventory schema is incompatible")
+    rust = require_table(inventory.get("rustLibrary"), "Rust library notice")
     if rust.get("version") != RUST_TOOLCHAIN:
-        fail("native Rust library notice version is incompatible")
+        fail("Rust library notice version is incompatible")
     manifest_sha = rust.get("manifestSHA256")
     if not isinstance(manifest_sha, str) or not SHA256_PATTERN.fullmatch(manifest_sha):
-        fail("native Rust library notice manifest digest is invalid")
-    digests = _text_digests(rust.get("texts"), "native Rust library texts")
-    for entry in require_table_list(inventory.get("packages"), "native package notices"):
-        package = require_table(entry, "native package notice")
-        for path, digest in _text_digests(package.get("texts"), "native package texts").items():
+        fail("Rust library notice manifest digest is invalid")
+    digests = _text_digests(rust.get("texts"), "Rust library texts")
+    for entry in require_table_list(inventory.get("packages"), "package notices"):
+        package = require_table(entry, "package notice")
+        for path, digest in _text_digests(package.get("texts"), "package texts").items():
             if path in digests:
-                fail(f"native notice inventory has a duplicate text path: {path}")
+                fail(f"typescript notice inventory has a duplicate text path: {path}")
             digests[path] = digest
     return digests
 

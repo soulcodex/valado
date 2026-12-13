@@ -21,7 +21,7 @@ type childProcess struct {
 	waitErr error
 }
 
-type nativeRequest struct {
+type collectorRequest struct {
 	Schema   string   `json:"schema"`
 	Profile  string   `json:"profile"`
 	Root     string   `json:"root"`
@@ -32,7 +32,7 @@ func (a *Adapter) startChild(ctx context.Context, root string) (*childProcess, e
 	if err := a.checkSubjectRoots(root); err != nil {
 		return nil, err
 	}
-	request, err := json.Marshal(nativeRequest{
+	request, err := json.Marshal(collectorRequest{
 		Schema:   protocolName,
 		Profile:  profileName,
 		Root:     root,

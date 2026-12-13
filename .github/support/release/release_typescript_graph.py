@@ -1,4 +1,4 @@
-"""Resolve the reachable native Cargo graph and its normal, build, and proc-macro roles."""
+"""Resolve the reachable collector Cargo graph and its normal, build, and proc-macro roles."""
 
 from __future__ import annotations
 

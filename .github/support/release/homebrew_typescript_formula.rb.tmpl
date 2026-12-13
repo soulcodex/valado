@@ -1,0 +1,68 @@
+class ValadoTypescript < Formula
+  desc "Private TypeScript facts collector for the Valado core CLI"
+  homepage "https://valado.soulcodex.link"
+  license "Apache-2.0"
+
+  depends_on "soulcodex/tap/valado"
+
+  on_macos do
+    on_arm do
+      url "{{URL_DARWIN_ARM64}}"
+      sha256 "{{SHA256_DARWIN_ARM64}}"
+    end
+
+    on_intel do
+      url "{{URL_DARWIN_AMD64}}"
+      sha256 "{{SHA256_DARWIN_AMD64}}"
+    end
+  end
+
+  on_linux do
+    on_arm do
+      url "{{URL_LINUX_ARM64}}"
+      sha256 "{{SHA256_LINUX_ARM64}}"
+    end
+
+    on_intel do
+      url "{{URL_LINUX_AMD64}}"
+      sha256 "{{SHA256_LINUX_AMD64}}"
+    end
+  end
+
+  def install
+    libexec.install Dir["*"]
+  end
+
+  test do
+    valado = dep("valado").opt_bin/"valado"
+    repository = testpath/"repository"
+    repository.mkpath
+    system valado, "init", repository
+    (repository/"package.json").write "{\"type\":\"module\"}\n"
+    (repository/"tsconfig.json").write <<~JSON
+      {"compilerOptions":{"module":"node16","moduleResolution":"node16"},"include":["src/**/*.ts"]}
+    JSON
+    (repository/"valado.yaml").write <<~YAML
+      apiVersion: valado.soulcodex.link/v1alpha1
+      components:
+        source:
+          paths: ["src/**"]
+      rules:
+        - id: source-deps
+          from: source
+          allow:
+            components: [source]
+            kinds: [project]
+      limits: {max_findings: 10}
+    YAML
+    (repository/"src").mkpath
+    (repository/"src/main.ts").write <<~TYPESCRIPT
+      import { dep } from "./dep.js";
+      export const value = dep;
+    TYPESCRIPT
+    (repository/"src/dep.ts").write "export const dep = 1;\n"
+    output = shell_output("#{valado} check #{repository} --adapter typescript --format json")
+    assert_match %("result":"pass"), output
+    assert_match %("units":2), output
+  end
+end

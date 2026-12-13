@@ -19,62 +19,62 @@ var (
 	}
 )
 
-func decodeContext(raw json.RawMessage) (nativeContext, error) {
-	payload := nativeContext{}
+func decodeContext(raw json.RawMessage) (collectorContext, error) {
+	payload := collectorContext{}
 	if err := decodeExactObject(raw, contextKeys, contextKeys, &payload); err != nil {
-		return nativeContext{}, err
+		return collectorContext{}, err
 	}
 	return payload, validateContext(payload)
 }
 
-func decodeSource(raw json.RawMessage) (nativeSource, error) {
-	payload := nativeSource{}
+func decodeSource(raw json.RawMessage) (collectorSource, error) {
+	payload := collectorSource{}
 	if err := decodeExactObject(
 		raw,
 		sourceKeys,
 		[]string{"path", "sha256", "media", "contexts"},
 		&payload,
 	); err != nil {
-		return nativeSource{}, err
+		return collectorSource{}, err
 	}
 	return payload, validateSource(payload)
 }
 
-func decodeOccurrence(raw json.RawMessage) (nativeOccurrence, error) {
-	payload := nativeOccurrence{}
+func decodeOccurrence(raw json.RawMessage) (collectorOccurrence, error) {
+	payload := collectorOccurrence{}
 	if err := decodeExactObject(raw, occurrenceKeys, occurrenceKeys, &payload); err != nil {
-		return nativeOccurrence{}, err
+		return collectorOccurrence{}, err
 	}
 	if err := decodeExactObject(payload.Span, spanKeys, spanKeys, &payload.span); err != nil {
-		return nativeOccurrence{}, fmt.Errorf("occurrence span: %w", err)
+		return collectorOccurrence{}, fmt.Errorf("occurrence span: %w", err)
 	}
 	target, err := decodeTarget(payload.Target)
 	if err != nil {
-		return nativeOccurrence{}, fmt.Errorf("occurrence target: %w", err)
+		return collectorOccurrence{}, fmt.Errorf("occurrence target: %w", err)
 	}
 	payload.target = target
 	return payload, validateOccurrence(payload)
 }
 
-func decodeDiagnostic(raw json.RawMessage) (nativeDiagnostic, error) {
-	payload := nativeDiagnostic{}
+func decodeDiagnostic(raw json.RawMessage) (collectorDiagnostic, error) {
+	payload := collectorDiagnostic{}
 	if err := decodeExactObject(
 		raw,
 		diagnosticKeys,
 		[]string{"code"},
 		&payload,
 	); err != nil {
-		return nativeDiagnostic{}, err
+		return collectorDiagnostic{}, err
 	}
 	return payload, validateDiagnostic(payload)
 }
 
-func decodeEnd(raw json.RawMessage) (nativeEnd, error) {
-	payload := nativeEnd{}
+func decodeEnd(raw json.RawMessage) (collectorEnd, error) {
+	payload := collectorEnd{}
 	return payload, decodeExactObject(raw, endKeys, endKeys, &payload)
 }
 
-func validateContext(payload nativeContext) error {
+func validateContext(payload collectorContext) error {
 	if !isLogicalPath(payload.ID) {
 		return fmt.Errorf("context id %q is not repository-relative", payload.ID)
 	}
@@ -94,7 +94,7 @@ func validateContext(payload nativeContext) error {
 	return nil
 }
 
-func validateSource(payload nativeSource) error {
+func validateSource(payload collectorSource) error {
 	if !isLogicalPath(payload.Path) || !isLowerHex64(payload.SHA256) {
 		return fmt.Errorf("source %q is not admitted", payload.Path)
 	}
@@ -123,11 +123,11 @@ func validateSource(payload nativeSource) error {
 	return nil
 }
 
-func validateOccurrence(payload nativeOccurrence) error {
+func validateOccurrence(payload collectorOccurrence) error {
 	if !isLogicalPath(payload.Source) || payload.span.Start >= payload.span.End {
 		return fmt.Errorf("occurrence span is invalid")
 	}
-	if _, ok := nativeForms[payload.Form]; !ok {
+	if _, ok := collectorForms[payload.Form]; !ok {
 		return fmt.Errorf("occurrence form %q is unsupported", payload.Form)
 	}
 	if payload.Line < 1 || payload.Column < 1 || payload.Specifier == "" {
@@ -136,8 +136,8 @@ func validateOccurrence(payload nativeOccurrence) error {
 	return nil
 }
 
-func validateDiagnostic(payload nativeDiagnostic) error {
-	if _, ok := nativeDiagnosticMessages[payload.Code]; !ok {
+func validateDiagnostic(payload collectorDiagnostic) error {
+	if _, ok := collectorDiagnosticMessages[payload.Code]; !ok {
 		return fmt.Errorf("diagnostic code %q is unsupported", payload.Code)
 	}
 	if payload.Path != nil && !isLogicalPath(*payload.Path) {

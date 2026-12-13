@@ -82,7 +82,7 @@ func (t *containedTree) readFile(logical string, limit int64) ([]byte, error) {
 	return data, nil
 }
 
-func (t *containedTree) readDirectory(logical string) ([]nativeEntry, error) {
+func (t *containedTree) readDirectory(logical string) ([]collectorEntry, error) {
 	relative, err := t.relative(logical)
 	if err != nil {
 		return nil, err
@@ -96,9 +96,9 @@ func (t *containedTree) readDirectory(logical string) ([]nativeEntry, error) {
 	if readErr != nil || closeErr != nil {
 		return nil, errors.Join(readErr, closeErr)
 	}
-	entries := make([]nativeEntry, 0, len(read))
+	entries := make([]collectorEntry, 0, len(read))
 	for _, entry := range read {
-		entries = append(entries, nativeEntry{
+		entries = append(entries, collectorEntry{
 			Name: norm.NFC.String(entry.Name()),
 			Type: entryKind(entry),
 		})

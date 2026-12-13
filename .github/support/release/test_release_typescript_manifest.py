@@ -1,17 +1,17 @@
-"""Behavior tests for exact native archive manifest preparation."""
+"""Behavior tests for exact TypeScript collector archive manifest preparation."""
 
 from __future__ import annotations
 
 import unittest
 from pathlib import Path
 
-from release_native_archive import native_archive_name
+from release_typescript_archive import typescript_archive_name
 from test_release_fixtures import TARGETS
-from test_release_native_support import VERSION, RecipeHashes, run_manifest, write_family
 from test_release_support import file_digest, temporary_root
+from test_release_typescript_support import VERSION, RecipeHashes, run_manifest, write_family
 
 
-class NativeManifestTests(unittest.TestCase):
+class TypeScriptManifestTests(unittest.TestCase):
     def setUp(self) -> None:
         self.root = temporary_root(self)
 
@@ -56,7 +56,7 @@ class NativeManifestTests(unittest.TestCase):
     def test_manifest_rejects_missing_archive(self) -> None:
         source = self.make_source()
         archives = self.make_family(source)
-        (archives / native_archive_name(VERSION, TARGETS[0])).unlink()
+        (archives / typescript_archive_name(VERSION, TARGETS[0])).unlink()
         result = run_manifest(archives, source, self.root / "output")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("exactly the four expected archives", result.stderr)

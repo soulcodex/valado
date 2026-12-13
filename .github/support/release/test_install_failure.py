@@ -1,4 +1,4 @@
-"""Behavior tests for native installer checksum, archive, and failure handling."""
+"""Behavior tests for installer checksum, archive, and failure handling."""
 
 from __future__ import annotations
 

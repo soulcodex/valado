@@ -56,7 +56,7 @@ func NewInstalled(
 	return constructed(admission, admissionErr, projects, subjectRoots), nil
 }
 
-// constructed keeps unavailable native inputs at the Describe/Analyze boundary
+// constructed keeps unavailable collector inputs at the Describe/Analyze boundary
 // so the existing application result remains a safe non-pass rather than an
 // invocation failure.
 func constructed(
@@ -155,7 +155,7 @@ func (d profileDescriptor) validate(coreVersion buildversion.Version) error {
 	if !d.matchesCore(coreVersion) {
 		return fmt.Errorf("typescript profile core version is incompatible")
 	}
-	if !isNativeBuildID(d.BuildID) || !isLowerHex64(d.LockSHA256) || !isLowerHex64(d.ExecutableSHA256) {
+	if !isCollectorBuildID(d.BuildID) || !isLowerHex64(d.LockSHA256) || !isLowerHex64(d.ExecutableSHA256) {
 		return fmt.Errorf("typescript profile build identity is invalid")
 	}
 	target, err := hostTargetForCurrentHost()
@@ -178,7 +178,7 @@ func (d profileDescriptor) matchesCore(coreVersion buildversion.Version) bool {
 	return d.CoreVersion == coreVersion.Display() && isReleasedCoreVersion(coreVersion.Display())
 }
 
-func (a profileAdmission) acceptsStart(start nativeStart, projects []string) error {
+func (a profileAdmission) acceptsStart(start collectorStart, projects []string) error {
 	if start.Schema != protocolName || start.Profile != profileName {
 		return fmt.Errorf("typescript collector protocol or profile is incompatible")
 	}

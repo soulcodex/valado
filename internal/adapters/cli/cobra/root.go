@@ -13,7 +13,7 @@ func (c *Command) rootCommand() *cobra.Command {
 			"direct dependencies. This release ships two analysis adapters. The default Go adapter " +
 			"performs native in-process analysis of direct imports in the selected local Go build " +
 			"context without network resolution. The TypeScript adapter reports static source facts " +
-			"from a separately prepared native collector.\n\n" +
+			"from a separately prepared collector.\n\n" +
 			"Select an adapter with --adapter go or --adapter typescript on check, config check, " +
 			"explain, policy diff and guard. TypeScript projects are repeatable --project files " +
 			"relative to the repository root.\n\n" +

@@ -43,7 +43,7 @@ available merge result cannot establish technical readiness through this profile
 1. Start from the [non-active consumer template](examples/policy-guard.yml). Choose a reviewed
    immutable Action revision and an available compatible stable CLI release. Do not enable a
    placeholder pin, copy candidate checker source into the job or assume a version-shaped release
-   supplies every optional native component.
+   supplies every optional collector component.
 2. Keep the ordinary PR merge-result checkout, full history, read-only permissions and disabled
    persisted credentials. Bind base/head/candidate to the event exactly as above. The Action's
    profile is ordinary `pull_request`, not a merge-queue or arbitrary manual-event integration.
@@ -97,10 +97,10 @@ does not establish compatibility or artifact availability.
 
 In TypeScript mode, acquisition requests `--adapter typescript` from that same bundled installer
 and uses a new job-owned `XDG_DATA_HOME` for acquisition and execution. Successful preparation must
-supply the compatible prebuilt native family. An installer that does not support the selector, an
-unavailable native family or incompatible profile fails without fallback. The Action does not own
+supply the compatible prebuilt collector family. An installer that does not support the selector, an
+unavailable collector family or incompatible profile fails without fallback. The Action does not own
 a second downloader, catalog or source-build path. A version-shaped release selection is not proof
-that its native acquisition path is available. Supported user checking needs no Rust, Cargo, Node
+that its collector acquisition path is available. Supported user checking needs no Rust, Cargo, Node
 or Oxc setup.
 
 Trusted acquisition can use the network before checking. The Action does not change PATH, write
@@ -123,7 +123,7 @@ On successful completion, the composite exposes:
 
 Outputs are valid only when the Action succeeds. The Action validates the consumed result fields
 and exact revision/context binding before publishing outputs. TypeScript validation checks the
-released adapter/protocol/profile tag, normalized selected projects, matching stable native
+released adapter/protocol/profile tag, normalized selected projects, matching stable collector
 compatibility and both snapshots' digest summaries. Different source digests are normal evidence,
 not a context mismatch. Go retains its existing context validation. The Action does not reclassify
 findings or reconstruct policy semantics. Do not use partial output from a failed step as approval.

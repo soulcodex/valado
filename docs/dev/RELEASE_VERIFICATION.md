@@ -2,8 +2,8 @@
 
 This document owns the release packaging boundary: artifact closures, integrity gates, the trust
 chain, snapshot staging and offline recipient verification. Core packaging is
-[`.goreleaser.yaml`](../../.goreleaser.yaml); the native family is
-[`.github/support/release/native_release.py`](../../.github/support/release/native_release.py);
+[`.goreleaser.yaml`](../../.goreleaser.yaml); the TypeScript family is
+[`.github/support/release/typescript_release.py`](../../.github/support/release/typescript_release.py);
 orchestration is
 [`.github/workflows/release-please.yml`](../../.github/workflows/release-please.yml). CI and
 retry procedure are in [CI_AND_RELEASE.md](CI_AND_RELEASE.md). [`go.mod`](../../go.mod)
@@ -20,7 +20,7 @@ prove compliance.
 | Go 1.27.4 | Module toolchain; the local toolchain must report exactly this version. |
 | GoReleaser OSS 2.20.3 | Packaging and signing implementation. |
 | go-licenses v2.0.1 | Notice hook implementation. |
-| Rust 1.100.1 with `rust-docs` | Native packager verifies the pinned standard-library copyright and license bundle. Release CI installs it. |
+| Rust 1.100.1 with `rust-docs` | Collector packager verifies the pinned standard-library copyright and license bundle. Release CI installs it. |
 | Prepared Cargo and module caches | Packaging is offline; every locked dependency and module must already be available. |
 | GnuPG | Release signing and recipient verification use the host `gpg`. |
 | Owned disposable output | Output goes under `dist` or a new owned packager directory; a nonempty output makes a rerun refuse unless cleaned. |
@@ -37,16 +37,16 @@ and the shared `third_party/licenses/go/LICENSE` and `PATENTS` staged from captu
 `core/`: four `valado_<version>_<os>_<arch>.tar.gz` archives, `SHA256SUMS` with those four entries,
 and `SHA256SUMS.sig`.
 
-The native family is also exactly six files: four
+The TypeScript family is also exactly six files: four
 `valado-typescript_<version>_<os>_<arch>.tar.gz` archives, `TYPESCRIPT_SHA256SUMS`, and
 `TYPESCRIPT_SHA256SUMS.sig`. The retained release has `core/` and `typescript/` with exactly
-twelve asset names. Each native archive has no wrapping directory and exactly contains
+twelve asset names. Each TypeScript archive has no wrapping directory and exactly contains
 `bin/valado-typescript-collector`, `profile.json`, `build.json`, root `LICENSE`, `NOTICE`,
 `THIRD_PARTY_NOTICES.md`, `third_party/notices.json`, and only the supplier texts named by that
 inventory under `third_party/licenses/rust/`.
 
 `profile.json` has eight fields: `valado-typescript-profile/v1`,
-`valado-typescript-facts/v1`, `oxc-static-v1`, the released `coreVersion`, the native
+`valado-typescript-facts/v1`, `oxc-static-v1`, the released `coreVersion`, the collector
 package/version `buildID`, the lock SHA-256, the target object and the executable SHA-256.
 `build.json` is private provenance: versioned schema, full source SHA, Cargo manifest SHA-256,
 exact Rust toolchain, target triple, default-feature setting, selected features and notice-inventory
@@ -61,10 +61,10 @@ rebuild or re-sign.
 
 The core gate checks the exact file set, regular-file and path shape, manifest entries, archive
 digests, the shared Go texts inside every archive, public key identity and detached signature. The
-native gate checks the exact four names, manifest entries, archive digests, executable and profile
-identity, target, source SHA, build provenance, member closure, notice inventory and every supplier
-text digest, plus the detached signature against the repository certificate. A missing, duplicated,
-extra, swapped or tampered member or archive fails closed.
+TypeScript gate checks the exact four names, manifest entries, archive digests, executable and
+profile identity, target, source SHA, build provenance, member closure, notice inventory and every
+supplier text digest, plus the detached signature against the repository certificate. A missing,
+duplicated, extra, swapped or tampered member or archive fails closed.
 
 ## Signing and trust chain
 
@@ -158,26 +158,35 @@ clean directory and verify:
 python3 .github/support/release/verify.py snapshot --bundle ./snapshot-bundle
 ```
 
-Local native and complete-bundle verification use the same captured-data boundary:
+Local TypeScript collector and complete-bundle verification use the same captured-data boundary:
 
 ```sh
-python3 .github/support/release/verify.py native-snapshot --bundle ./native-snapshot
-python3 .github/support/release/verify.py native-bundle \
+python3 .github/support/release/verify.py typescript-snapshot --bundle ./typescript-snapshot
+python3 .github/support/release/verify.py typescript-bundle \
   --bundle ./typescript --tag vX.Y.Z --sha <released-commit-sha> \
   --gpg-captures ./gpg-captures
 python3 .github/support/release/verify.py bundle \
-  --bundle ./release/core --native-family ./release/typescript \
+  --bundle ./release/core --typescript-family ./release/typescript \
   --tag vX.Y.Z --sha <released-commit-sha> --gpg-captures ./gpg-captures
 ```
 
-The `bundle`, `uploaded` and `published` commands accept an explicit `--native-family` directory.
-Without it, the default remains core-only six-file verification. With it, the verifier validates
-both families independently, combines only verified digest maps, and rejects a missing, duplicate
-or additional remote asset. It rejects extra or missing files,
-duplicate or malformed manifest entries, tampered archives, a wrong tag form, a bad signature, or a
-signature from the wrong subkey or primary. It also rejects a missing, duplicated or modified
-shared Go text in a core archive, and an extra, missing or tampered native member, profile, build
-record or supplier text. It creates no signatures and modifies neither bundle.
+The `bundle`, `uploaded` and `published` commands accept an explicit `--typescript-family`
+directory. Without it, the default remains core-only six-file verification. With it, the verifier
+validates both families independently, combines only verified digest maps, and rejects a missing,
+duplicate or additional remote asset. It rejects extra or missing files, duplicate or malformed
+manifest entries, tampered archives, a wrong tag form, a bad signature, or a signature from the
+wrong subkey or primary. It also rejects a missing, duplicated or modified shared Go text in a core
+archive, and an extra, missing or tampered TypeScript member, profile, build record or supplier
+text. It creates no signatures and modifies neither bundle.
+
+`homebrew-tap.yml` partitions the complete downloaded asset set into a core directory and a
+TypeScript directory before calling `published --bundle <core> --typescript-family <typescript>`.
+The Homebrew updater then consumes exactly one six-file family per invocation: `--formula valado`
+(the default) for `Formula/valado.rb` and `--formula valado-typescript` for
+`Formula/valado-typescript.rb`. It rejects a missing, additional, duplicate, mismatched or
+digest-tampered family file before writing. The TypeScript formula installs that verified archive
+root under `libexec` and depends on the same-tap core formula rather than carrying either a source
+recipe or a runtime toolchain.
 
 A recipient creates an isolated temporary GnuPG home, imports only the public certificate, and
 verifies identity and the detached signature:
@@ -190,10 +199,10 @@ gpg --batch --verify SHA256SUMS.sig SHA256SUMS
 sha256sum --check SHA256SUMS
 ```
 
-For the native family, verify `TYPESCRIPT_SHA256SUMS.sig` and its checksum file, then run
-`native-bundle` and the combined `bundle` command as above. A downloaded bundle can also be checked
-without contacting GitHub with `verify.py bundle --bundle ./release-bundle --tag vX.Y.Z --sha
-<released-commit-sha> --gpg-captures ./gpg-captures`.
+For the TypeScript family, verify `TYPESCRIPT_SHA256SUMS.sig` and its checksum file, then run
+`typescript-bundle` and the combined `bundle` command as above. A downloaded bundle can also be
+checked without contacting GitHub with `verify.py bundle --bundle ./release-bundle --tag vX.Y.Z
+--sha <released-commit-sha> --gpg-captures ./gpg-captures`.
 
 ## Notice generation
 
@@ -220,7 +229,7 @@ The source tree tracks no shared third-party text copy. Per-dependency copies an
 produced at release time; do not reintroduce a manually maintained per-file tree. The supplement
 records the YAML file-scoped license and NOTICE, known source-header attribution and known gaps.
 
-Native notices use the existing release-notices owner, not a content scanner. It traverses the
+Collector notices use the existing release-notices owner, not a content scanner. It traverses the
 frozen offline Cargo resolve graph from the private root, includes normal and build/proc-macro
 inputs, and excludes dev-only edges. It stages every supplied top-level license, COPYING, NOTICE,
 COPYRIGHT, PATENTS and UNLICENSE text from each reached trusted cache package. A reached package
@@ -242,12 +251,12 @@ availability, API eventual consistency, race behavior or the remote effect of a 
 timed-out request. Verifier tests use controlled `gh` and GPG status output and the real public
 certificate; they create no published signatures and do not contact GitHub.
 
-Local native evidence is host-scoped. Building and admitting one Darwin/arm64 archive does not
-qualify the other three targets, their runner images, linkage or strip properties, the real native
-signature, or any provider event. The workflow configures the matrix; it does not prove those
-targets ran. Missing target qualification is a release-readiness gate, never a reason to delete a
-target or claim a passing run. Packager tests use fake archive fixtures; the optional real-artifact
-test is skipped unless an explicit host archive is supplied.
+Local TypeScript collector evidence is host-scoped. Building and admitting one Darwin/arm64 archive
+does not qualify the other three targets, their runner images, linkage or strip properties, the real
+TypeScript signature, or any provider event. The workflow configures the matrix; it does not prove
+those targets ran. Missing target qualification is a release-readiness gate, never a reason to
+delete a target or claim a passing run. Packager tests use fake archive fixtures; the optional
+real-artifact test is skipped unless an explicit host archive is supplied.
 
 Real signing-key, passphrase and environment behavior remain unqualified until an authorized
 release run succeeds. A local snapshot or passing verifier does not authorize publication.

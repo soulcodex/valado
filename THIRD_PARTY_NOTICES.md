@@ -45,9 +45,9 @@ Go pair under `third_party/licenses/go/`. The source checkout keeps no
 third-party texts. Release packaging stages the shared pair and generates the
 per-dependency copies.
 
-## Native TypeScript family
+## TypeScript family
 
-The native collector archive is packaged separately from the core Go archives.
+The TypeScript collector archive is packaged separately from the core Go archives.
 The source tree does not track its supplier texts either. Release packaging
 traverses the frozen offline Cargo resolve graph from the private collector
 root, includes normal and build/proc-macro inputs, excludes dev-only edges, and
@@ -133,7 +133,7 @@ terms. The generated YAML NOTICE supplies the upstream attribution notice.
 
 ## Release boundaries
 
-- The native `valado-typescript` family is built and admitted per target. Local
+- The `valado-typescript` family is built and admitted per target. Local
   evidence for one host does not qualify the other declared targets, their
   runner images, linkage, or strip properties; those remain release-readiness
   gates.

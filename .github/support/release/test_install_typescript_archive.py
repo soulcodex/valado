@@ -1,18 +1,18 @@
-"""Behavior tests for safe handling of the native collector archive."""
+"""Behavior tests for safe handling of the TypeScript collector archive."""
 
 from __future__ import annotations
 
 from test_install_key_support import require_real_gpg
-from test_installer_native_support import NativeInstallerSupport, native_entries
 from test_installer_support import TarEntry
+from test_installer_typescript_support import TypeScriptInstallerSupport, typescript_entries
 
 
-class NativeArchiveInstallTests(NativeInstallerSupport):
-    def test_unsafe_or_incomplete_native_archives_are_rejected(self) -> None:
+class TypeScriptArchiveInstallTests(TypeScriptInstallerSupport):
+    def test_unsafe_or_incomplete_typescript_archives_are_rejected(self) -> None:
         require_real_gpg()
         version = self.default_version
-        base = native_entries(version, "darwin_arm64")
-        escape = self.root / "escaped-native"
+        base = typescript_entries(version, "darwin_arm64")
+        escape = self.root / "escaped-typescript"
         cases = {
             "missing-notices": [
                 entry for entry in base if entry.name != "third_party/notices.json"
@@ -21,7 +21,7 @@ class NativeArchiveInstallTests(NativeInstallerSupport):
                 *base,
                 TarEntry("third_party/licenses/other/LICENSE", data=b"other"),
             ],
-            "traversal": [*base, TarEntry("../escaped-native", data=b"evil")],
+            "traversal": [*base, TarEntry("../escaped-typescript", data=b"evil")],
             "absolute": [*base, TarEntry(str(escape), data=b"evil")],
             "duplicate": [*base, TarEntry("profile.json", data=b"duplicate")],
             "symlink": [
@@ -61,8 +61,8 @@ class NativeArchiveInstallTests(NativeInstallerSupport):
         }
         for index, (name, entries) in enumerate(cases.items()):
             with self.subTest(case=name):
-                self.make_native_release(version)
-                self.set_native_archive(version, "darwin_arm64", entries)
+                self.make_typescript_release(version)
+                self.set_typescript_archive(version, "darwin_arm64", entries)
                 bin_dir = self.root / f"archive-bin-{index}"
                 xdg = self.root / f"archive-xdg-{index}"
                 family = self.family_dir(xdg)

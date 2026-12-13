@@ -8,24 +8,26 @@ import unittest
 
 from test_homebrew_release import HomebrewReleaseTests
 from test_homebrew_tap import HomebrewTapTests
+from test_homebrew_typescript import HomebrewTypeScriptTapTests
 from test_install_failure import InstallTests
 from test_install_gpg_status import GpgStatusInstallTests
-from test_install_native_acquisition import NativeAcquisitionInstallTests
-from test_install_native_archive import NativeArchiveInstallTests
-from test_install_native_preservation import NativePreservationInstallTests
-from test_install_native_selection import NativeSelectionInstallTests
 from test_install_platform import InstallPlatformTests
 from test_install_signature import SignatureInstallTests
 from test_install_tools import InstallToolTests
+from test_install_typescript_acquisition import TypeScriptAcquisitionInstallTests
+from test_install_typescript_archive import TypeScriptArchiveInstallTests
+from test_install_typescript_preservation import TypeScriptPreservationInstallTests
+from test_install_typescript_selection import TypeScriptSelectionInstallTests
 from test_release_artifact import RealArtifactTests
 from test_release_bundle import BundleTests, SnapshotTests
 from test_release_cohort import CohortTests
 from test_release_draft import DraftTests
-from test_release_native_family import NativeFamilyTests
-from test_release_native_manifest import NativeManifestTests
-from test_release_native_package import NativePackageTests
 from test_release_published import PublishedTests
 from test_release_signing_key import SigningKeyTests
+from test_release_typescript_family import TypeScriptFamilyTests
+from test_release_typescript_manifest import TypeScriptManifestTests
+from test_release_typescript_package import TypeScriptPackageTests
+from test_release_typescript_published import TypeScriptPublishedTests
 from test_release_uploaded import UploadedTests
 from test_stage_go_texts import StageGoTextsTests
 
@@ -35,21 +37,23 @@ TEST_CASES = (
     SnapshotTests,
     CohortTests,
     RealArtifactTests,
-    NativeFamilyTests,
-    NativeManifestTests,
-    NativePackageTests,
+    TypeScriptFamilyTests,
+    TypeScriptManifestTests,
+    TypeScriptPackageTests,
     SigningKeyTests,
     InstallPlatformTests,
     InstallTests,
     InstallToolTests,
     GpgStatusInstallTests,
-    NativeSelectionInstallTests,
-    NativeAcquisitionInstallTests,
-    NativeArchiveInstallTests,
-    NativePreservationInstallTests,
+    TypeScriptSelectionInstallTests,
+    TypeScriptAcquisitionInstallTests,
+    TypeScriptArchiveInstallTests,
+    TypeScriptPreservationInstallTests,
     SignatureInstallTests,
     HomebrewReleaseTests,
+    HomebrewTypeScriptTapTests,
     HomebrewTapTests,
+    TypeScriptPublishedTests,
     DraftTests,
     UploadedTests,
     PublishedTests,

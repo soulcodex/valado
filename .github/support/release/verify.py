@@ -16,10 +16,10 @@ from pathlib import Path
 
 from release_bundle import (
     verify_bundle,
-    verify_native_bundle,
-    verify_native_snapshot,
     verify_release,
     verify_snapshot,
+    verify_typescript_bundle,
+    verify_typescript_snapshot,
 )
 from release_contract import validate_tag_sha, verify_source_cohort
 from release_github import (
@@ -36,8 +36,8 @@ from verification_support import VerificationError
 
 DEFAULT_PUBLIC_KEY = Path("release/public.asc")
 RELEASE_ID_ERROR = "release ID must be a positive integer"
-LOCAL_COMMANDS = frozenset({"signing-key", "snapshot", "native-snapshot"})
-LOCAL_FAMILY_COMMANDS = frozenset({"cohort", "bundle", "native-bundle"})
+LOCAL_COMMANDS = frozenset({"signing-key", "snapshot", "typescript-snapshot"})
+LOCAL_FAMILY_COMMANDS = frozenset({"cohort", "bundle", "typescript-bundle"})
 
 
 AddParser = Callable[..., argparse.ArgumentParser]
@@ -59,8 +59,10 @@ def add_local_parsers(add: AddParser) -> None:
     signing.add_argument("--captures", type=Path, required=True)
     snapshot = add("snapshot", help="verify an unsigned local snapshot directory")
     snapshot.add_argument("--bundle", type=Path, required=True)
-    native_snapshot = add("native-snapshot", help="verify an unsigned native snapshot directory")
-    native_snapshot.add_argument("--bundle", type=Path, required=True)
+    typescript_snapshot = add(
+        "typescript-snapshot", help="verify an unsigned TypeScript collector snapshot directory"
+    )
+    typescript_snapshot.add_argument("--bundle", type=Path, required=True)
 
 
 def add_family_parsers(add: AddParser) -> None:
@@ -72,15 +74,15 @@ def add_family_parsers(add: AddParser) -> None:
     bundle.add_argument("--bundle", type=Path, required=True)
     bundle.add_argument("--tag", required=True)
     bundle.add_argument("--sha", required=True)
-    bundle.add_argument("--native-family", type=Path)
+    bundle.add_argument("--typescript-family", type=Path)
     bundle.add_argument("--public-key", type=Path, default=DEFAULT_PUBLIC_KEY)
     bundle.add_argument("--gpg-captures", type=Path, required=True)
-    native_bundle = add("native-bundle", help="verify the retained native family")
-    native_bundle.add_argument("--bundle", type=Path, required=True)
-    native_bundle.add_argument("--tag", required=True)
-    native_bundle.add_argument("--sha", required=True)
-    native_bundle.add_argument("--public-key", type=Path, default=DEFAULT_PUBLIC_KEY)
-    native_bundle.add_argument("--gpg-captures", type=Path, required=True)
+    typescript_bundle = add("typescript-bundle", help="verify the retained TypeScript family")
+    typescript_bundle.add_argument("--bundle", type=Path, required=True)
+    typescript_bundle.add_argument("--tag", required=True)
+    typescript_bundle.add_argument("--sha", required=True)
+    typescript_bundle.add_argument("--public-key", type=Path, default=DEFAULT_PUBLIC_KEY)
+    typescript_bundle.add_argument("--gpg-captures", type=Path, required=True)
 
 
 def add_remote_parsers(add: AddParser) -> None:
@@ -101,7 +103,7 @@ def add_remote_parsers(add: AddParser) -> None:
         remote.add_argument("--release-id", type=positive_release_id, required=True)
         remote.add_argument("--captures", type=Path, required=True)
         remote.add_argument("--gpg-captures", type=Path, required=True)
-        remote.add_argument("--native-family", type=Path)
+        remote.add_argument("--typescript-family", type=Path)
         remote.add_argument("--public-key", type=Path, default=DEFAULT_PUBLIC_KEY)
 
 
@@ -120,25 +122,25 @@ def run_local(args: argparse.Namespace) -> None:
     elif args.command == "snapshot":
         verify_snapshot(args.bundle)
     else:
-        verify_native_snapshot(args.bundle)
+        verify_typescript_snapshot(args.bundle)
 
 
 def run_family(args: argparse.Namespace) -> None:
     if args.command == "cohort":
         verify_source_cohort(args.tag, args.root)
-    elif args.command == "native-bundle":
-        verify_native_bundle(
+    elif args.command == "typescript-bundle":
+        verify_typescript_bundle(
             args.bundle,
             args.tag,
             GpgCaptures(args.gpg_captures, args.public_key),
             args.sha,
         )
-    elif args.native_family is None:
+    elif args.typescript_family is None:
         verify_bundle(args.bundle, args.tag, GpgCaptures(args.gpg_captures, args.public_key))
     else:
         verify_release(
             args.bundle,
-            args.native_family,
+            args.typescript_family,
             args.tag,
             args.sha,
             GpgCaptures(args.gpg_captures, args.public_key),
@@ -147,9 +149,9 @@ def run_family(args: argparse.Namespace) -> None:
 
 def remote_digests(args: argparse.Namespace) -> dict[str, str]:
     captures = GpgCaptures(args.gpg_captures, args.public_key)
-    if args.native_family is None:
+    if args.typescript_family is None:
         return verify_bundle(args.bundle, args.tag, captures)
-    return verify_release(args.bundle, args.native_family, args.tag, args.sha, captures)
+    return verify_release(args.bundle, args.typescript_family, args.tag, args.sha, captures)
 
 
 def run_remote(args: argparse.Namespace) -> None:

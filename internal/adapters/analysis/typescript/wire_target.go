@@ -11,25 +11,25 @@ var (
 	libraryTargetKeys  = []string{"kind", "identity"}
 )
 
-func decodeTarget(raw json.RawMessage) (nativeTarget, error) {
+func decodeTarget(raw json.RawMessage) (collectorTarget, error) {
 	tag := struct {
 		Kind string `json:"kind"`
 	}{}
 	if err := json.Unmarshal(raw, &tag); err != nil {
-		return nativeTarget{}, fmt.Errorf("target: %w", err)
+		return collectorTarget{}, fmt.Errorf("target: %w", err)
 	}
-	target := nativeTarget{}
+	target := collectorTarget{}
 	switch tag.Kind {
 	case "project":
-		value := nativeProjectTarget{}
+		value := collectorProjectTarget{}
 		if err := decodeExactObject(raw, projectTargetKeys, projectTargetKeys, &value); err != nil {
-			return nativeTarget{}, fmt.Errorf("project target: %w", err)
+			return collectorTarget{}, fmt.Errorf("project target: %w", err)
 		}
 		target.project = &value
 	case "external":
-		value := nativeExternalTarget{}
+		value := collectorExternalTarget{}
 		if err := decodeExactObject(raw, externalTargetKeys, externalTargetKeys, &value); err != nil {
-			return nativeTarget{}, fmt.Errorf("external target: %w", err)
+			return collectorTarget{}, fmt.Errorf("external target: %w", err)
 		}
 		target.external = &value
 	case "standard-library":
@@ -37,19 +37,19 @@ func decodeTarget(raw json.RawMessage) (nativeTarget, error) {
 			Identity string `json:"identity"`
 		}{}
 		if err := decodeExactObject(raw, libraryTargetKeys, libraryTargetKeys, &value); err != nil {
-			return nativeTarget{}, fmt.Errorf("standard-library target: %w", err)
+			return collectorTarget{}, fmt.Errorf("standard-library target: %w", err)
 		}
 		target.standardLibrary = value.Identity
 	default:
-		return nativeTarget{}, fmt.Errorf("target kind %q is unsupported", tag.Kind)
+		return collectorTarget{}, fmt.Errorf("target kind %q is unsupported", tag.Kind)
 	}
 	if err := target.validate(); err != nil {
-		return nativeTarget{}, err
+		return collectorTarget{}, err
 	}
 	return target, nil
 }
 
-func (t nativeTarget) validate() error {
+func (t collectorTarget) validate() error {
 	switch {
 	case t.project != nil:
 		if !isLogicalPath(t.project.Unit) || !isLogicalPath(t.project.LexicalPath) ||

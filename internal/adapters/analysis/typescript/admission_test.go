@@ -83,7 +83,7 @@ func TestAnalyzeAcceptsDiagnosedMissingRequiredSource(t *testing.T) {
 		t.Fatalf("Analyze rejected a diagnosed missing source: %v", err)
 	}
 	if summary.Counts().Diagnostics() != 1 {
-		t.Fatalf("diagnostics = %d, want the native missing-source diagnostic", summary.Counts().Diagnostics())
+		t.Fatalf("diagnostics = %d, want the collector missing-source diagnostic", summary.Counts().Diagnostics())
 	}
 }
 

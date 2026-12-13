@@ -1,4 +1,4 @@
-"""Shared fixtures for native installer behavior tests."""
+"""Shared fixtures for installer behavior tests."""
 
 from __future__ import annotations
 

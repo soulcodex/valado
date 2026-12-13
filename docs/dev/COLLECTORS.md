@@ -1,4 +1,4 @@
-# Native TypeScript collector
+# TypeScript collector
 
 The `collectors/typescript` crate produces static facts through public Oxc parser,
 semantic and resolver APIs. Go owns policy, canonical verification and result shaping. Public
@@ -11,11 +11,11 @@ compilation are never required for installation or checking. Ordinary Go work ne
 
 ## Build and execution
 
-Native preparation and builds require current work authority and an inspected dependency and build
-surface. Cargo build scripts and proc macros execute dependency code; lock, metadata or fetch
-evidence neither admits them nor proves executable behavior. Use the approved environment and
-owned Cargo-home, target and temporary paths. Do not execute subject scripts, config, plugins,
-hooks, builds or dependency installation.
+Collector preparation and builds require current work authority and an inspected dependency and
+build surface. Cargo build scripts and proc macros execute dependency code; lock, metadata or fetch
+evidence neither admits them nor proves executable behavior. Use the approved environment and owned
+Cargo-home, target and temporary paths. Do not execute subject scripts, config, plugins, hooks,
+builds or dependency installation.
 
 Use the pinned toolchain `1.100.1` with rustfmt and Clippy, and the locked dependencies. Separate
 network-enabled dependency preparation from admitted offline builds. Cargo offline mode constrains
@@ -55,9 +55,9 @@ go test -tags integration -count=1 ./test/integration/typescript/ -args \
 The suite builds nothing, requires every argument, creates only owned temporary family metadata and
 never runs an older local or installed fallback. Rebuild prepared inputs after changes before using
 their evidence. There is no source-scanning freshness service or check-time compilation, and default
-Go commands do not inspect native inputs. Local native evidence is host-scoped, not release-target
-or installation qualification. Host tool setup is in [local quality
-setup](LOCAL_QUALITY_SETUP.md); it does not prepare Rust.
+Go commands do not inspect collector inputs. Local collector evidence is host-scoped, not
+release-target or installation qualification. Host tool setup is in
+[local quality setup](LOCAL_QUALITY_SETUP.md); it does not prepare Rust.
 
 ## Quality
 

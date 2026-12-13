@@ -36,5 +36,17 @@ Run the checks that apply to your change and include the results in the pull
 request description. The [local quality tool setup](docs/dev/LOCAL_QUALITY_SETUP.md)
 covers tool versions, setup, and the direct check commands. The
 [CI and release process](docs/dev/CI_AND_RELEASE.md#local-validation) describes
-the repository validation and its limits. Native collector work follows the
+the repository validation and its limits. TypeScript collector work follows the
 [collector build, quality and test contract](docs/dev/COLLECTORS.md).
+
+## Build from a checkout
+
+With Go 1.27.4 installed, build the CLI directly:
+
+```sh
+go install ./cmd/valado
+```
+
+Make sure the Go binary directory (`go env GOBIN`, or `$(go env GOPATH)/bin`) is
+on your `PATH`. For a checkout-local binary, use
+`go build -o bin/valado ./cmd/valado` instead.

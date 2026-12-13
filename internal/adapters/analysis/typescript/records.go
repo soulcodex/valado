@@ -129,7 +129,7 @@ func (w *recordWriter) finish() (domainanalysis.AnalysisSummary, error) {
 func mapStream(
 	ctx context.Context,
 	root string,
-	stream *nativeStream,
+	stream *collectorStream,
 	writer *recordWriter,
 ) (domainanalysis.AnalysisSummary, error) {
 	if err := ctx.Err(); err != nil {
@@ -174,7 +174,7 @@ func mapStream(
 			return domainanalysis.AnalysisSummary{}, err
 		}
 	}
-	diagnostics := append([]nativeDiagnostic(nil), stream.diagnostics...)
+	diagnostics := append([]collectorDiagnostic(nil), stream.diagnostics...)
 	sort.SliceStable(diagnostics, func(left, right int) bool {
 		return diagnosticKey(diagnostics[left]) < diagnosticKey(diagnostics[right])
 	})
@@ -185,7 +185,7 @@ func mapStream(
 		}
 		if err := writer.writeDiagnostic(
 			diagnostic.Code,
-			nativeDiagnosticMessages[diagnostic.Code],
+			collectorDiagnosticMessages[diagnostic.Code],
 			location,
 		); err != nil {
 			return domainanalysis.AnalysisSummary{}, err
@@ -195,7 +195,7 @@ func mapStream(
 }
 
 func occurrenceEdge(
-	occurrence nativeOccurrence,
+	occurrence collectorOccurrence,
 	sources map[string]policy.LogicalPath,
 ) (domainanalysis.DependencyEdge, error) {
 	source, ok := sources[occurrence.Source]
@@ -233,7 +233,7 @@ func occurrenceEdge(
 	return edge, nil
 }
 
-func diagnosticLocation(diagnostic nativeDiagnostic) (*domainanalysis.Location, error) {
+func diagnosticLocation(diagnostic collectorDiagnostic) (*domainanalysis.Location, error) {
 	if diagnostic.Path == nil || diagnostic.Line == nil {
 		return nil, nil
 	}
@@ -248,7 +248,7 @@ func diagnosticLocation(diagnostic nativeDiagnostic) (*domainanalysis.Location, 
 	return &location, nil
 }
 
-func diagnosticKey(diagnostic nativeDiagnostic) string {
+func diagnosticKey(diagnostic collectorDiagnostic) string {
 	path := ""
 	if diagnostic.Path != nil {
 		path = *diagnostic.Path

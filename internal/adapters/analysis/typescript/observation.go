@@ -96,7 +96,7 @@ type probeFact struct {
 }
 
 func observeSnapshot(
-	stream *nativeStream,
+	stream *collectorStream,
 	admission profileAdmission,
 ) (snapshotObservation, error) {
 	configurationDigest, err := digestJSON(configProjectionOf(stream))
@@ -126,7 +126,7 @@ func observeSnapshot(
 	}, nil
 }
 
-func configProjectionOf(stream *nativeStream) configProjection {
+func configProjectionOf(stream *collectorStream) configProjection {
 	projection := configProjection{
 		Contexts: make([]configContextProjection, 0, len(stream.contexts)),
 		Inputs:   make([]configInputProjection, 0, len(stream.inputs)),
@@ -154,7 +154,7 @@ func configProjectionOf(stream *nativeStream) configProjection {
 	return projection
 }
 
-func sourceProjectionOf(stream *nativeStream) sourceProjection {
+func sourceProjectionOf(stream *collectorStream) sourceProjection {
 	projection := sourceProjection{
 		RequiredSources:  stream.end.RequiredSources,
 		CompletedSources: stream.end.CompletedSources,
@@ -187,7 +187,7 @@ func sourceProjectionOf(stream *nativeStream) sourceProjection {
 	return projection
 }
 
-func resolutionProjectionOf(stream *nativeStream) resolutionProjection {
+func resolutionProjectionOf(stream *collectorStream) resolutionProjection {
 	projection := resolutionProjection{
 		Manifests:      make([]manifestFact, 0),
 		WorkspaceLinks: make([]linkFact, 0),
@@ -215,7 +215,7 @@ func resolutionProjectionOf(stream *nativeStream) resolutionProjection {
 // controlPaths selects the actually reached configs, manifests, workspace
 // links and manifest/link binding probes. Ordinary source-target probes and
 // source directories are not controls.
-func controlPaths(inputs []nativeInput) []string {
+func controlPaths(inputs []collectorInput) []string {
 	seen := make(map[string]struct{})
 	for _, input := range inputs {
 		if !controlInput(input) {
@@ -231,7 +231,7 @@ func controlPaths(inputs []nativeInput) []string {
 	return paths
 }
 
-func controlInput(input nativeInput) bool {
+func controlInput(input collectorInput) bool {
 	switch input.Role {
 	case "config":
 		return input.State == "file" || input.State == "missing"

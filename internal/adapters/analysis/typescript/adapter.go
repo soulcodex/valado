@@ -91,7 +91,7 @@ func (a *Adapter) Analyze(
 }
 
 // ObserveContext returns the retained baseline and candidate summaries from
-// this operation's own completed analyses, never a second native invocation.
+// this operation's own completed analyses, never a second collector invocation.
 func (a *Adapter) ObserveContext(
 	ctx context.Context,
 	baseRoot, candidateRoot string,
@@ -132,7 +132,7 @@ func (a *Adapter) ReachedInputs(ctx context.Context, root string) ([]string, err
 	return append([]string{}, observation.controls...), nil
 }
 
-// ExpectedContext binds the selected projects and admitted native compatibility.
+// ExpectedContext binds the selected projects and admitted collector compatibility.
 func (a *Adapter) ExpectedContext() (changeguard.ExpectedContext, error) {
 	target := ""
 	if a.admission.target.OS != "" && a.admission.target.Arch != "" {

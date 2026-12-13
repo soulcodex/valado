@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import shutil
 
-from test_installer_native_support import NativeInstallerSupport
 from test_installer_support import BASE_TOOLS
+from test_installer_typescript_support import TypeScriptInstallerSupport
 
 
-class NativeSelectionInstallTests(NativeInstallerSupport):
-    def test_help_documents_adapter_and_native_requirements(self) -> None:
+class TypeScriptSelectionInstallTests(TypeScriptInstallerSupport):
+    def test_help_documents_adapter_and_typescript_requirements(self) -> None:
         result = self.run_install("--help")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("--adapter ADAPTER", result.stdout)
@@ -39,12 +39,12 @@ class NativeSelectionInstallTests(NativeInstallerSupport):
                 self.assertFalse(xdg.exists())
 
     def test_typescript_requires_gpg_before_download_or_write(self) -> None:
-        self.make_native_release(self.default_version)
+        self.make_typescript_release(self.default_version)
         digest_tool = next(
             tool for tool in ("sha256sum", "shasum", "openssl") if shutil.which(tool)
         )
         environment = self.restricted_environment(
-            "no-gpg-native",
+            "no-gpg-typescript",
             (*BASE_TOOLS, digest_tool),
         )
         xdg = self.root / "no-gpg-xdg"
@@ -61,7 +61,7 @@ class NativeSelectionInstallTests(NativeInstallerSupport):
 
     def test_go_adapter_installs_core_only(self) -> None:
         version = self.default_version
-        self.make_native_release(version)
+        self.make_typescript_release(version)
         cases = (
             ("default", (), ""),
             ("explicit", ("--adapter", "go"), str(self.root / "relative-ignored")),
