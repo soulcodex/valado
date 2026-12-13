@@ -10,6 +10,10 @@ from test_homebrew_release import HomebrewReleaseTests
 from test_homebrew_tap import HomebrewTapTests
 from test_install_failure import InstallTests
 from test_install_gpg_status import GpgStatusInstallTests
+from test_install_native_acquisition import NativeAcquisitionInstallTests
+from test_install_native_archive import NativeArchiveInstallTests
+from test_install_native_preservation import NativePreservationInstallTests
+from test_install_native_selection import NativeSelectionInstallTests
 from test_install_platform import InstallPlatformTests
 from test_install_signature import SignatureInstallTests
 from test_install_tools import InstallToolTests
@@ -39,6 +43,10 @@ TEST_CASES = (
     InstallTests,
     InstallToolTests,
     GpgStatusInstallTests,
+    NativeSelectionInstallTests,
+    NativeAcquisitionInstallTests,
+    NativeArchiveInstallTests,
+    NativePreservationInstallTests,
     SignatureInstallTests,
     HomebrewReleaseTests,
     HomebrewTapTests,

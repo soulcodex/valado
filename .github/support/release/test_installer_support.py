@@ -247,6 +247,7 @@ class InstallerTestSupport(unittest.TestCase):
     def assert_clean(self, bin_dir: Path | None = None) -> None:
         selected_bin = bin_dir or self.bin_dir()
         self.assertEqual(list(self.tmp.glob("valado-install.*")), [])
+        self.assertEqual(list(self.tmp.glob("valado-gpg.*")), [])
         self.assertEqual(list(selected_bin.glob(".valado-install.*")), [])
         for name, content in self.rc_files.items():
             self.assertEqual((self.home / name).read_text(encoding="utf-8"), content)

@@ -71,8 +71,12 @@ def export_document(executable: str, path: str) -> tuple[str, str]:
     )
     source = payload.get("source")
     source_hash = payload.get("source_hash")
-    hash_ok = isinstance(source_hash, str) and SOURCE_HASH.fullmatch(source_hash) is not None
-    if not protocol_ok or not isinstance(source, str) or not hash_ok:
+    if (
+        not protocol_ok
+        or not isinstance(source, str)
+        or not isinstance(source_hash, str)
+        or SOURCE_HASH.fullmatch(source_hash) is None
+    ):
         raise CheckError(f"{path}: malformed export payload")
     return source, source_hash
 
