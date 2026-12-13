@@ -1,4 +1,4 @@
-//go:build valado_dev
+//go:build integration
 
 package typescript_test
 
@@ -49,10 +49,10 @@ func diffRepository(t *testing.T, policy string) string {
 }
 
 func TestProductDiffAppliesOneProjectUnionToBothRoots(t *testing.T) {
-	checkout := productCheckout(t)
+	family := prepareDevFamily(t)
 	base := diffRepository(t, diffBasePolicy)
 	candidate := diffRepository(t, diffCandidatePolicy)
-	environment := developmentEnvironment(checkout)
+	environment := productEnvironment(t, family.xdg)
 	args := []string{"policy", "diff", base, candidate,
 		"--adapter", "typescript",
 		"--project", "tsconfig.json",

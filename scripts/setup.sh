@@ -16,27 +16,32 @@ SHELLCHECK_LINUX_X86_64_SHA256="8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab14
 PYTHON_VERSION="3.12"
 RUFF_VERSION="0.17.6"
 PYMAXLINES_VERSION="0.7.0"
-PYRIGHT_VERSION="1.1.414"
+PYLINT_VERSION="4.2.0"
+PYREFLY_VERSION="1.5.3"
+PYREFLY_DARWIN_ARM64_SHA256="2b56872d1041d012c9cb996559035c2a33a7a08b9667e8ac456c552b385b490f"
+PYREFLY_DARWIN_X86_64_SHA256="7063d85e94203a1469f00fbcd2b2f8a6843eefffc11245e3a529a9a84017b00a"
+PYREFLY_LINUX_ARM64_SHA256="935e4189a97ae137746fe92c4e60099a4cc3dd3c09aa4a6bb4e1ac3a48c64d2b"
+PYREFLY_LINUX_X86_64_SHA256="249cd42414923d4bf3df7db7f2f1d6bb7b2fd4d101389a1bf50844b10bd21f4f"
 UV_VERSION="0.13.9"
-NODE_MIN_MAJOR="14"
 
 # These pins must match .github/workflows/validate.yml; tool behavior is
-# configured by .github/release/pyproject.toml and
-# .github/release/pyrightconfig.json.
+# configured by .github/support/pyproject.toml.
 SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 ROOT=$(CDPATH='' cd -- "$SCRIPT_DIR/.." && pwd)
+SUPPORT_DIR="$ROOT/.github/support"
+LOCK_FILE="$SUPPORT_DIR/uv.lock"
 # The .venv* name keeps pymaxlines discovery out; .gitignore covers Ruff.
 STATE="$ROOT/.venv-quality"
-NPM_DIR="$STATE/npm"
 VENV_DIR="$STATE/python"
-PYRIGHT_JS="$NPM_DIR/node_modules/pyright/index.js"
+PYREFLY_DIR="$STATE/pyrefly/$PYREFLY_VERSION"
+PYREFLY_BIN="$PYREFLY_DIR/pyrefly"
 LOCAL_SHELLCHECK="$STATE/shellcheck/$SHELLCHECK_VERSION/shellcheck"
 SHELLCHECK_TMP=""
+PYREFLY_TMP=""
 
 MODE="check"
 MODE_SET="no"
 FAILURES=0
-NODE_BIN=""
 
 # ---------------------------------------------------------------------------
 # Usage and diagnostics
@@ -49,8 +54,9 @@ Usage: scripts/setup.sh [--check | --install]
   --check    Verify required local quality tools without network access or
              installation (default).
   --install  Provision the checkout-local ShellCheck (when the system copy
-             is missing or incompatible), Python environment, and npm Pyright
-             package. Other external tools must already be installed.
+             is missing or incompatible), Pyrefly native checker, and the
+             uv-locked Python quality environment. Other external tools must
+             already be installed.
 
 Supported hosts: macOS and Linux. See docs/dev/LOCAL_QUALITY_SETUP.md.
 EOF
@@ -84,6 +90,13 @@ show_path() {
 run_uv() {
   UV_CACHE_DIR="$STATE/uv-cache" \
     UV_PYTHON_INSTALL_DIR="$STATE/uv-python" \
+    uv --no-config "$@"
+}
+
+run_uv_project() {
+  UV_CACHE_DIR="$STATE/uv-cache" \
+    UV_PYTHON_INSTALL_DIR="$STATE/uv-python" \
+    UV_PROJECT_ENVIRONMENT="$VENV_DIR" \
     uv --no-config "$@"
 }
 
@@ -123,8 +136,14 @@ cleanup_shellcheck_tmp() {
   fi
 }
 
-trap cleanup_shellcheck_tmp 0
-trap 'cleanup_shellcheck_tmp; exit 1' 1 2 15
+cleanup_pyrefly_tmp() {
+  if [ -n "$PYREFLY_TMP" ] && [ -d "$PYREFLY_TMP" ]; then
+    rm -rf "$PYREFLY_TMP"
+  fi
+}
+
+trap 'cleanup_shellcheck_tmp; cleanup_pyrefly_tmp' 0
+trap 'cleanup_shellcheck_tmp; cleanup_pyrefly_tmp; exit 1' 1 2 15
 
 local_shellcheck_ok() {
   [ -x "$LOCAL_SHELLCHECK" ] || return 1
@@ -248,6 +267,122 @@ prepare_shellcheck_state() {
 }
 
 # ---------------------------------------------------------------------------
+# Pyrefly provisioning
+# ---------------------------------------------------------------------------
+
+pyrefly_version_of() {
+  "$1" --version 2>/dev/null
+}
+
+local_pyrefly_ok() {
+  [ -x "$PYREFLY_BIN" ] || return 1
+  local_pyrefly_version=$(pyrefly_version_of "$PYREFLY_BIN") || return 1
+  [ "$local_pyrefly_version" = "pyrefly $PYREFLY_VERSION" ]
+}
+
+provision_pyrefly() {
+  if ! command -v curl >/dev/null 2>&1; then
+    die "curl is required to provision Pyrefly $PYREFLY_VERSION; install curl and retry"
+  fi
+  if ! command -v tar >/dev/null 2>&1; then
+    die "tar is required to extract Pyrefly $PYREFLY_VERSION; install tar and retry"
+  fi
+  if ! command -v sha256sum >/dev/null 2>&1 && ! command -v shasum >/dev/null 2>&1; then
+    die "sha256sum or shasum is required to verify the Pyrefly archive; install a SHA-256 utility and retry"
+  fi
+
+  case "$(uname -s)" in
+    Darwin)
+      case "$(uname -m)" in
+        arm64)
+          pyrefly_archive=pyrefly-macos-arm64.tar.gz
+          pyrefly_expected_sha=$PYREFLY_DARWIN_ARM64_SHA256
+          ;;
+        x86_64)
+          pyrefly_archive=pyrefly-macos-x86_64.tar.gz
+          pyrefly_expected_sha=$PYREFLY_DARWIN_X86_64_SHA256
+          ;;
+        *)
+          die "no official Pyrefly $PYREFLY_VERSION archive for macOS/$(uname -m); install it separately"
+          ;;
+      esac
+      ;;
+    Linux)
+      case "$(uname -m)" in
+        aarch64 | arm64)
+          pyrefly_archive=pyrefly-linux-arm64.tar.gz
+          pyrefly_expected_sha=$PYREFLY_LINUX_ARM64_SHA256
+          ;;
+        x86_64 | amd64)
+          pyrefly_archive=pyrefly-linux-x86_64.tar.gz
+          pyrefly_expected_sha=$PYREFLY_LINUX_X86_64_SHA256
+          ;;
+        *)
+          die "no official Pyrefly $PYREFLY_VERSION archive for Linux/$(uname -m); install it separately"
+          ;;
+      esac
+      ;;
+    *)
+      die "no official Pyrefly $PYREFLY_VERSION archive for $(uname -s)/$(uname -m); install it separately"
+      ;;
+  esac
+
+  pyrefly_url="https://github.com/pyrefly-org/pyrefly/releases/download/$PYREFLY_VERSION/$pyrefly_archive"
+  PYREFLY_TMP=$(mktemp -d "${TMPDIR:-/tmp}/valado-pyrefly.XXXXXX") || die "could not create a private temporary directory for Pyrefly"
+  pyrefly_download="$PYREFLY_TMP/$pyrefly_archive"
+  pyrefly_binary="$PYREFLY_TMP/pyrefly"
+
+  printf 'Downloading Pyrefly %s from %s...\n' "$PYREFLY_VERSION" "$pyrefly_url"
+  if ! curl --fail --silent --show-error --location \
+    --proto '=https' --proto-redir '=https' \
+    --output "$pyrefly_download" "$pyrefly_url"; then
+    die "could not download Pyrefly $PYREFLY_VERSION; check network access and retry"
+  fi
+
+  pyrefly_downloaded_sha=$(file_sha256 "$pyrefly_download") || die "could not compute the SHA-256 digest of the Pyrefly archive"
+  if [ "$pyrefly_downloaded_sha" != "$pyrefly_expected_sha" ]; then
+    die "Pyrefly archive checksum mismatch: expected $pyrefly_expected_sha, got ${pyrefly_downloaded_sha:-none}; nothing was installed"
+  fi
+
+  if ! tar -xOzf "$pyrefly_download" pyrefly >"$pyrefly_binary"; then
+    die "could not extract pyrefly from the Pyrefly archive; verify tar supports gzip archives"
+  fi
+  if [ ! -s "$pyrefly_binary" ]; then
+    die "extracted Pyrefly binary is empty; nothing was installed"
+  fi
+  chmod 755 "$pyrefly_binary"
+  pyrefly_binary_version=$(pyrefly_version_of "$pyrefly_binary") || pyrefly_binary_version=""
+  if [ "$pyrefly_binary_version" != "pyrefly $PYREFLY_VERSION" ]; then
+    die "downloaded Pyrefly reports '${pyrefly_binary_version:-unknown}'; expected 'pyrefly $PYREFLY_VERSION'; nothing was installed"
+  fi
+
+  if [ -e "$PYREFLY_BIN" ]; then
+    die "refusing to overwrite existing $(show_path "$PYREFLY_BIN"); remove it and rerun --install"
+  fi
+  mkdir -p "$PYREFLY_DIR"
+  mv "$pyrefly_binary" "$PYREFLY_BIN"
+  chmod 755 "$PYREFLY_BIN"
+  rm -rf "$PYREFLY_TMP"
+  PYREFLY_TMP=""
+  printf 'Installed Pyrefly %s at %s\n' "$PYREFLY_VERSION" "$(show_path "$PYREFLY_BIN")"
+}
+
+prepare_pyrefly_state() {
+  if [ -e "$PYREFLY_DIR" ]; then
+    if local_pyrefly_ok; then
+      printf 'Pyrefly state already prepared at %s\n' "$(show_path "$PYREFLY_BIN")"
+      return 0
+    fi
+    printf 'error: existing project-local Pyrefly at %s is not version %s.\n' \
+      "$(show_path "$PYREFLY_BIN")" "$PYREFLY_VERSION" >&2
+    printf 'Remove only that version directory, then rerun --install: rm -rf %s\n' \
+      "$(show_path "$PYREFLY_DIR")" >&2
+    exit 1
+  fi
+  provision_pyrefly
+}
+
+# ---------------------------------------------------------------------------
 # External tool checks
 # ---------------------------------------------------------------------------
 
@@ -325,39 +460,6 @@ check_shellcheck() {
   fi
 }
 
-check_node() {
-  if ! command -v node >/dev/null 2>&1; then
-    NODE_BIN=""
-    fail "Node.js: not found on PATH; Pyright $PYRIGHT_VERSION requires Node.js $NODE_MIN_MAJOR or newer"
-    return
-  fi
-  NODE_BIN=$(command -v node)
-  node_actual=$("$NODE_BIN" --version 2>/dev/null) || node_actual=""
-  node_major=${node_actual#v}
-  node_major=${node_major%%.*}
-  case "$node_major" in
-    "" | *[!0-9]*)
-      fail "Node.js: found '${node_actual:-unknown}'; require $NODE_MIN_MAJOR or newer"
-      ;;
-    *)
-      if [ "$node_major" -ge "$NODE_MIN_MAJOR" ]; then
-        ok "Node.js ${node_actual:-unknown}"
-      else
-        fail "Node.js: found '${node_actual:-unknown}'; require $NODE_MIN_MAJOR or newer"
-      fi
-      ;;
-  esac
-}
-
-check_npm() {
-  if ! command -v npm >/dev/null 2>&1; then
-    fail "npm: not found on PATH; required only by scripts/setup.sh --install"
-    return
-  fi
-  npm_actual=$(npm --version 2>/dev/null) || npm_actual=""
-  ok "npm ${npm_actual:-present} (install prerequisite)"
-}
-
 check_uv() {
   if ! command -v uv >/dev/null 2>&1; then
     fail "uv: not found on PATH; install uv $UV_VERSION separately (required by scripts/setup.sh --install)"
@@ -381,8 +483,6 @@ check_external_tools() {
     check_shellcheck
   fi
   check_gpg
-  check_node
-  check_npm
   check_uv
 }
 
@@ -400,6 +500,8 @@ check_venv_tool() {
   fi
   if [ "$tool_name" = "pymaxlines" ]; then
     tool_actual=$(read_pymaxlines_version "$tool_path") || tool_actual=""
+  elif [ "$tool_name" = "Pylint" ]; then
+    tool_actual=$("$tool_path" --version 2>/dev/null | awk 'NR == 1 { print; exit }') || tool_actual=""
   else
     tool_actual=$("$tool_path" --version 2>/dev/null) || tool_actual=""
   fi
@@ -410,7 +512,17 @@ check_venv_tool() {
   fi
 }
 
+check_python_lock() {
+  if [ ! -f "$LOCK_FILE" ]; then
+    fail "Python lock: missing $(show_path "$LOCK_FILE"); restore the locked .github/support quality environment"
+    return 1
+  fi
+}
+
 check_python_environment() {
+  if ! check_python_lock; then
+    return
+  fi
   if [ ! -e "$VENV_DIR" ]; then
     fail "Python $PYTHON_VERSION environment: missing at $(show_path "$VENV_DIR"); run scripts/setup.sh --install"
     return
@@ -425,41 +537,42 @@ check_python_environment() {
   else
     fail "Python environment: found '${python_actual:-unknown}'; require $PYTHON_VERSION (remove $(show_path "$VENV_DIR") and rerun --install)"
   fi
+  if run_uv_project --offline --project "$SUPPORT_DIR" sync --locked --check >/dev/null 2>&1; then
+    ok "locked Python quality environment"
+  else
+    fail "Python environment: not synchronized with $(show_path "$LOCK_FILE") or its offline cache; rerun --install after checking the lock and cache"
+  fi
   check_venv_tool "Ruff" "$VENV_DIR/bin/ruff" "ruff $RUFF_VERSION"
   check_venv_tool "pymaxlines" "$VENV_DIR/bin/pymaxlines" "pymaxlines $PYMAXLINES_VERSION"
+  check_venv_tool "Pylint" "$VENV_DIR/bin/pylint" "pylint $PYLINT_VERSION"
 }
 
-check_pyright() {
-  if [ ! -f "$PYRIGHT_JS" ]; then
-    fail "Pyright $PYRIGHT_VERSION: missing at $(show_path "$PYRIGHT_JS"); run scripts/setup.sh --install"
+check_pyrefly() {
+  if [ ! -x "$PYREFLY_BIN" ]; then
+    fail "Pyrefly $PYREFLY_VERSION: missing at $(show_path "$PYREFLY_BIN"); run scripts/setup.sh --install"
     return
   fi
-  if [ -z "$NODE_BIN" ]; then
-    fail "Pyright $PYRIGHT_VERSION: cannot verify without Node.js"
-    return
-  fi
-  pyright_actual=$("$NODE_BIN" "$PYRIGHT_JS" --version 2>/dev/null) || pyright_actual=""
-  if [ "$pyright_actual" = "pyright $PYRIGHT_VERSION" ]; then
-    ok "Pyright $PYRIGHT_VERSION"
+  pyrefly_actual=$(pyrefly_version_of "$PYREFLY_BIN") || pyrefly_actual=""
+  if [ "$pyrefly_actual" = "pyrefly $PYREFLY_VERSION" ]; then
+    ok "Pyrefly $PYREFLY_VERSION"
   else
-    fail "Pyright: found '${pyright_actual:-unknown}'; require 'pyright $PYRIGHT_VERSION' (remove $(show_path "$NPM_DIR") and rerun --install)"
+    fail "Pyrefly: found '${pyrefly_actual:-unknown}'; require 'pyrefly $PYREFLY_VERSION' (remove $(show_path "$PYREFLY_DIR") and rerun --install)"
   fi
 }
 
 run_checks() {
   FAILURES=0
-  NODE_BIN=""
   printf 'Checking required local quality tools (offline, read-only).\n'
   check_external_tools yes
   printf '\nProject-local tools\n'
   check_python_environment
-  check_pyright
+  check_pyrefly
   if [ "$FAILURES" -eq 0 ]; then
     printf '\nAll required local quality tools are ready.\n'
     return 0
   fi
   printf '\n%d required check(s) failed.\n' "$FAILURES" >&2
-  printf 'Provision project-local ShellCheck, Python, and Pyright tools with scripts/setup.sh --install; install other missing external tools separately.\n' >&2
+  printf 'Provision project-local ShellCheck, Pyrefly, and Python tools with scripts/setup.sh --install; install other missing external tools separately.\n' >&2
   printf 'Commands and recovery are documented in docs/dev/LOCAL_QUALITY_SETUP.md.\n' >&2
   return 1
 }
@@ -470,69 +583,36 @@ run_checks() {
 
 preflight_external_tools() {
   FAILURES=0
-  NODE_BIN=""
   check_external_tools no
   [ "$FAILURES" -eq 0 ]
 }
 
-npm_state_ok() {
-  [ -f "$PYRIGHT_JS" ] || return 1
-  [ -n "$NODE_BIN" ] || return 1
-  npm_state_version=$("$NODE_BIN" "$PYRIGHT_JS" --version 2>/dev/null) || return 1
-  [ "$npm_state_version" = "pyright $PYRIGHT_VERSION" ]
-}
-
 python_state_ok() {
+  [ -f "$LOCK_FILE" ] || return 1
   [ -x "$VENV_DIR/bin/python" ] || return 1
   python_state_version=$("$VENV_DIR/bin/python" -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")' 2>/dev/null) || return 1
   [ "$python_state_version" = "$PYTHON_VERSION" ] || return 1
   ruff_state_version=$("$VENV_DIR/bin/ruff" --version 2>/dev/null) || return 1
   [ "$ruff_state_version" = "ruff $RUFF_VERSION" ] || return 1
   pymaxlines_state_version=$(read_pymaxlines_version "$VENV_DIR/bin/pymaxlines") || return 1
-  [ "$pymaxlines_state_version" = "pymaxlines $PYMAXLINES_VERSION" ]
-}
-
-prepare_npm_state() {
-  if [ -e "$NPM_DIR" ]; then
-    if npm_state_ok; then
-      printf 'npm state already prepared at %s\n' "$(show_path "$NPM_DIR")"
-      return 0
-    fi
-    printf 'error: existing npm state at %s is not a compatible pyright %s installation.\n' \
-      "$(show_path "$NPM_DIR")" "$PYRIGHT_VERSION" >&2
-    printf 'Remove only that directory, then rerun --install: rm -rf %s\n' \
-      "$(show_path "$NPM_DIR")" >&2
-    exit 1
-  fi
-  mkdir -p "$NPM_DIR"
-  cp "$ROOT/.github/release/package.json" "$ROOT/.github/release/package-lock.json" "$NPM_DIR/"
-  printf 'Installing pyright %s with npm ci from package-lock.json...\n' "$PYRIGHT_VERSION"
-  if ! (
-    CDPATH='' cd -- "$NPM_DIR" &&
-      NPM_CONFIG_UPDATE_NOTIFIER=false npm ci \
-        --ignore-scripts \
-        --omit=optional \
-        --no-audit \
-        --no-fund \
-        --registry=https://registry.npmjs.org/ \
-        --cache "$STATE/npm-cache"
-  ); then
-    printf 'error: npm ci failed. No fallback was attempted.\n' >&2
-    printf 'Remove %s and rerun --install after checking network and npm registry access.\n' \
-      "$(show_path "$NPM_DIR")" >&2
-    exit 1
-  fi
+  [ "$pymaxlines_state_version" = "pymaxlines $PYMAXLINES_VERSION" ] || return 1
+  pylint_state_version=$("$VENV_DIR/bin/pylint" --version 2>/dev/null | awk 'NR == 1 { print; exit }') || return 1
+  [ "$pylint_state_version" = "pylint $PYLINT_VERSION" ] || return 1
+  run_uv_project --offline --project "$SUPPORT_DIR" sync --locked --check >/dev/null 2>&1
 }
 
 prepare_python_state() {
+  if [ ! -f "$LOCK_FILE" ]; then
+    die "missing $(show_path "$LOCK_FILE"); restore the locked Python quality environment before running --install"
+  fi
   if [ -e "$VENV_DIR" ]; then
     if python_state_ok; then
       printf 'Python state already prepared at %s\n' "$(show_path "$VENV_DIR")"
       return 0
     fi
-    printf 'error: existing Python environment at %s is not a compatible Python %s, Ruff %s and pymaxlines %s environment.\n' \
-      "$(show_path "$VENV_DIR")" "$PYTHON_VERSION" "$RUFF_VERSION" "$PYMAXLINES_VERSION" >&2
-    printf 'Remove only that directory, then rerun --install: rm -rf %s\n' \
+    printf 'error: existing Python environment at %s is not a compatible Python %s, Ruff %s, pymaxlines %s and Pylint %s environment for the locked quality dependencies.\n' \
+      "$(show_path "$VENV_DIR")" "$PYTHON_VERSION" "$RUFF_VERSION" "$PYMAXLINES_VERSION" "$PYLINT_VERSION" >&2
+    printf 'Preserve it as needed, then remove only that directory and rerun --install: rm -rf %s\n' \
       "$(show_path "$VENV_DIR")" >&2
     exit 1
   fi
@@ -544,7 +624,8 @@ prepare_python_state() {
       die "python$PYTHON_VERSION reports '${python_host_version:-unknown}'; expected $PYTHON_VERSION"
     fi
     python_spec=$python_command
-    printf 'Creating Python %s environment from %s...\n' "$PYTHON_VERSION" "$python_command"
+    printf 'Synchronizing the locked Python %s quality environment from %s...\n' \
+      "$PYTHON_VERSION" "$python_command"
   else
     printf 'python%s is not on PATH; provisioning uv-managed Python %s under %s...\n' \
       "$PYTHON_VERSION" \
@@ -555,22 +636,11 @@ prepare_python_state() {
       exit 1
     fi
     python_spec="$PYTHON_VERSION"
+    printf 'Synchronizing the locked Python %s quality environment...\n' "$PYTHON_VERSION"
   fi
-  if ! run_uv venv --python "$python_spec" "$VENV_DIR"; then
-    printf 'error: uv venv failed. Remove %s and retry.\n' "$(show_path "$VENV_DIR")" >&2
-    exit 1
-  fi
-  printf 'Installing Ruff %s and pymaxlines %s as wheels into the environment...\n' \
-    "$RUFF_VERSION" "$PYMAXLINES_VERSION"
-  if ! run_uv pip install \
-    --python "$VENV_DIR/bin/python" \
-    --only-binary :all: \
-    --no-cache \
-    "ruff==$RUFF_VERSION" \
-    "pymaxlines==$PYMAXLINES_VERSION"; then
-    printf 'error: uv pip install failed. No global or user installation was attempted.\n' >&2
-    printf 'Remove %s and retry after checking PyPI access or a host Python %s install.\n' \
-      "$(show_path "$VENV_DIR")" "$PYTHON_VERSION" >&2
+  if ! run_uv_project --project "$SUPPORT_DIR" sync --locked --python "$python_spec"; then
+    printf 'error: uv sync failed. The lock, cache, or Python %s interpreter is missing or incompatible; no global or user installation was attempted.\n' "$PYTHON_VERSION" >&2
+    printf 'Preserve any unverified state, check %s, and retry --install.\n' "$(show_path "$LOCK_FILE")" >&2
     exit 1
   fi
 }
@@ -582,7 +652,7 @@ install_tools() {
     exit 1
   fi
   prepare_shellcheck_state
-  prepare_npm_state
+  prepare_pyrefly_state
   prepare_python_state
   printf '\nVerifying the prepared tools...\n'
   run_checks
@@ -638,7 +708,7 @@ case "$(uname -m)" in
     ;;
 esac
 
-for required_file in go.mod .github/release/pyproject.toml .github/release/package.json .github/release/package-lock.json .github/release/pyrightconfig.json; do
+for required_file in go.mod .github/support/pyproject.toml .github/support/uv.lock; do
   if [ ! -e "$ROOT/$required_file" ]; then
     die "not a complete Valado checkout: missing $required_file"
   fi

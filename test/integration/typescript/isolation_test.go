@@ -1,4 +1,4 @@
-//go:build valado_dev
+//go:build integration
 
 package typescript_test
 
@@ -11,7 +11,7 @@ import (
 )
 
 func TestProductSubjectScriptsAndShadowToolsDoNotSelectTooling(t *testing.T) {
-	checkout := productCheckout(t)
+	family := prepareDevFamily(t)
 	root := productRepository(t)
 	marker := filepath.Join(root, "shadow-marker")
 	writeProductFile(t, root, "src/main.ts",
@@ -36,7 +36,7 @@ func TestProductSubjectScriptsAndShadowToolsDoNotSelectTooling(t *testing.T) {
 	}
 	before := treeDigests(t, root)
 
-	environment := developmentEnvironment(checkout)
+	environment := productEnvironment(t, family.xdg)
 	environment = append(environment, "PATH="+shadowDir+string(os.PathListSeparator)+os.Getenv("PATH"))
 	status, stdout, stderr := runProduct(t, environment,
 		"check", root, "--adapter", "typescript", "--format", "json")

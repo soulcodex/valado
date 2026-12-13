@@ -1,4 +1,4 @@
-//go:build valado_dev
+//go:build integration
 
 package typescript_test
 
@@ -11,15 +11,11 @@ import (
 	"testing"
 )
 
-func TestInstalledSubjectOverlapIsRefusedBeforeExecution(t *testing.T) {
-	checkout := productCheckout(t)
-	prepareCollector(t, checkout)
-	core := buildNormalCore(t, checkout)
-
+func TestSubjectOwnedFamilyIsRefusedBeforeExecution(t *testing.T) {
 	t.Run("direct check", func(t *testing.T) {
-		root, _ := guardHooksRepository(t, "export const value = 1;\n", guardRosterPolicy)
+		root := productRepository(t)
 		xdg, marker := subjectInstalledFamily(t, root)
-		status, stdout, stderr := runInstalled(t, core, t.TempDir(), installedEnvironment(xdg),
+		status, stdout, stderr := runProduct(t, productEnvironment(t, xdg),
 			"check", root, "--adapter", "typescript", "--project", "tsconfig.json", "--format", "json")
 		requireSubjectRefusal(t, status, stdout, stderr, marker)
 	})
@@ -27,24 +23,24 @@ func TestInstalledSubjectOverlapIsRefusedBeforeExecution(t *testing.T) {
 	t.Run("guard original root", func(t *testing.T) {
 		root, base := guardHooksRepository(t, "export const value = 1;\n", guardRosterPolicy)
 		xdg, marker := subjectInstalledFamily(t, root)
-		status, stdout, stderr := runInstalled(t, core, t.TempDir(), installedEnvironment(xdg),
+		status, stdout, stderr := runProduct(t, productEnvironment(t, xdg),
 			"guard", root, "--base", base, "--staged",
 			"--adapter", "typescript", "--project", "tsconfig.json", "--format", "json")
 		requireSubjectRefusal(t, status, stdout, stderr, marker)
 	})
 
 	t.Run("policy diff family under base root", func(t *testing.T) {
-		requirePolicyDiffSubjectRefusal(t, core, true)
+		requirePolicyDiffSubjectRefusal(t, true)
 	})
 
 	t.Run("policy diff family under candidate root", func(t *testing.T) {
-		requirePolicyDiffSubjectRefusal(t, core, false)
+		requirePolicyDiffSubjectRefusal(t, false)
 	})
 
 	t.Run("hooks setup original root", func(t *testing.T) {
 		root, base := guardHooksRepository(t, "export const value = 1;\n", guardRosterPolicy)
 		xdg, marker := subjectInstalledFamily(t, root)
-		status, _, stderr := runInstalled(t, core, t.TempDir(), installedEnvironment(xdg),
+		status, _, stderr := runProduct(t, productEnvironment(t, xdg),
 			"hooks", "setup", root, "--base", base,
 			"--adapter", "typescript", "--project", "tsconfig.json", "--yes")
 		if status != 1 || !strings.Contains(stderr, "no changes were made") {
@@ -59,7 +55,7 @@ func TestInstalledSubjectOverlapIsRefusedBeforeExecution(t *testing.T) {
 	})
 }
 
-func requirePolicyDiffSubjectRefusal(t *testing.T, core string, underBase bool) {
+func requirePolicyDiffSubjectRefusal(t *testing.T, underBase bool) {
 	t.Helper()
 	baseRoot, _ := guardHooksRepository(t, "export const value = 1;\n", guardRosterPolicy)
 	candidateRoot, _ := guardHooksRepository(t, "export const value = 1;\n", guardRosterPolicy)
@@ -68,7 +64,7 @@ func requirePolicyDiffSubjectRefusal(t *testing.T, core string, underBase bool) 
 		owner = baseRoot
 	}
 	xdg, marker := subjectInstalledFamily(t, owner)
-	status, stdout, stderr := runInstalled(t, core, t.TempDir(), installedEnvironment(xdg),
+	status, stdout, stderr := runProduct(t, productEnvironment(t, xdg),
 		"policy", "diff", baseRoot, candidateRoot,
 		"--adapter", "typescript", "--project", "tsconfig.json", "--format", "json")
 	requireSubjectRefusal(t, status, stdout, stderr, marker)
@@ -99,7 +95,7 @@ func subjectInstalledFamily(t *testing.T, root string) (string, string) {
 	}
 	profile := map[string]any{
 		"schema": "valado-typescript-profile/v1", "protocol": "valado-typescript-facts/v1",
-		"profile": "oxc-static-v1", "coreVersion": "v0.1.0",
+		"profile": "oxc-static-v1", "coreVersion": "dev",
 		"buildID":          "valado-typescript-collector/0.1.0",
 		"lockSHA256":       strings.Repeat("b", 64),
 		"target":           map[string]string{"os": runtime.GOOS, "arch": runtime.GOARCH},

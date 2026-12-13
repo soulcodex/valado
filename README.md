@@ -129,7 +129,7 @@ Run `go vet ./...` and `go test ./...`. Concurrency changes also require
 `rumdl fmt --check .`. See [Go style and guides](docs/dev/CODE_STYLE_AND_GUIDES.md)
 and the [CI and release process](docs/dev/CI_AND_RELEASE.md). Native TypeScript
 collector work additionally follows the
-[native collector build contract](docs/dev/native-collector/BUILD.md) and
+[collector build, quality and test contract](docs/dev/COLLECTORS.md) and
 [local quality setup](docs/dev/LOCAL_QUALITY_SETUP.md). Ordinary Go work needs
 no Rust.
 

@@ -173,8 +173,10 @@ Checking never downloads, builds, installs, repairs or falls back during the ope
 users do not need Rust, Cargo, Node, npm or Oxc setup and do not compile anything during
 installation or checking.
 
-A contributor checkout route is separate: it uses an explicit trusted checkout, fixed checkout-local
-outputs and rebuild-before-use, cannot enroll installed TypeScript hooks, and must never be
-described as a user installation. Presence of `--adapter typescript` does not prove that the
-installed release ships an available native family. Confirm the release and its installation
-documentation; otherwise report that TypeScript coverage is uncertain and do not claim a pass.
+Contributor verification is separate: it passes explicit prepared core, collector, lock and source
+paths to the opt-in integration suite, which builds nothing and must rebuild those inputs before
+use. An ordinary development-identity core uses the same family profile admission and hook receipt
+binding, and the route must never be described as a user installation. Presence of
+`--adapter typescript` does not prove that the installed release ships an available native family.
+Confirm the release and its installation documentation; otherwise report that TypeScript coverage
+is uncertain and do not claim a pass.

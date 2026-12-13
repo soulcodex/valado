@@ -1,6 +1,0 @@
-{
-  "include": [".", "../actions/policy-guard"],
-  "extraPaths": ["../actions/policy-guard"],
-  "typeCheckingMode": "strict",
-  "pythonVersion": "3.12"
-}

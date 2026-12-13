@@ -1,4 +1,4 @@
-//go:build valado_dev
+//go:build integration
 
 package typescript_test
 
@@ -33,11 +33,12 @@ type examplePolicyReport struct {
 }
 
 func TestTypeScriptExamplesAllowDenyRepair(t *testing.T) {
-	checkout := productCheckout(t)
-	parent := filepath.Join(checkout, "examples", "typescript")
+	family := prepareDevFamily(t)
+	environment := productEnvironment(t, family.xdg)
+	parent := filepath.Join(exampleSource(t), "examples", "typescript")
 
 	t.Run("frontend-backend", func(t *testing.T) {
-		config := exampleConfigCheck(t, checkout, parent, "")
+		config := exampleConfigCheck(t, environment, parent, "")
 		if config.Result != "pass" || config.Summary.Units != 5 || config.Summary.Violations != 0 {
 			t.Fatalf("config check = %+v", config)
 		}
@@ -49,7 +50,7 @@ func TestTypeScriptExamplesAllowDenyRepair(t *testing.T) {
 			t.Fatalf("config coverage = %+v", coverage)
 		}
 
-		status, denied := exampleCheck(t, checkout, parent, "")
+		status, denied := exampleCheck(t, environment, parent, "")
 		if status != 1 {
 			t.Fatalf("primary status = %d, result = %+v", status, denied)
 		}
@@ -67,7 +68,7 @@ func TestTypeScriptExamplesAllowDenyRepair(t *testing.T) {
 			Location:   &productLocation{Path: "frontend/board.ts", Line: 3},
 		})
 
-		status, relaxed := exampleCheck(t, checkout, parent, "valado-relaxed.yaml")
+		status, relaxed := exampleCheck(t, environment, parent, "valado-relaxed.yaml")
 		if status != 0 || relaxed.Result != "pass" || relaxed.Summary.Units != 5 ||
 			relaxed.Summary.Edges != 6 || relaxed.Summary.Violations != 0 || len(relaxed.Findings) != 0 {
 			t.Fatalf("relaxed status = %d, result = %+v", status, relaxed)
@@ -78,7 +79,7 @@ func TestTypeScriptExamplesAllowDenyRepair(t *testing.T) {
 			"import { fetchTasks } from \"../backend/service.js\";\n\n", "")
 		replaceExactly(t, filepath.Join(repaired, "frontend", "board.ts"),
 			"  const tasks = await fetchTasks();", "  const tasks: readonly Task[] = [];")
-		status, repairedResult := exampleCheck(t, checkout, repaired, "")
+		status, repairedResult := exampleCheck(t, environment, repaired, "")
 		if status != 0 || repairedResult.Result != "pass" || repairedResult.Summary.Units != 5 ||
 			repairedResult.Summary.Edges != 5 || repairedResult.Summary.Violations != 0 {
 			t.Fatalf("repaired status = %d, result = %+v", status, repairedResult)
@@ -87,7 +88,7 @@ func TestTypeScriptExamplesAllowDenyRepair(t *testing.T) {
 
 	t.Run("issue-board", func(t *testing.T) {
 		board := filepath.Join(parent, "issue-board")
-		config := exampleConfigCheck(t, checkout, board, "")
+		config := exampleConfigCheck(t, environment, board, "")
 		if config.Result != "pass" || config.Summary.Units != 11 || config.Summary.Violations != 0 {
 			t.Fatalf("config check = %+v", config)
 		}
@@ -96,7 +97,7 @@ func TestTypeScriptExamplesAllowDenyRepair(t *testing.T) {
 			"hooks": {1, 1}, "services": {1, 1}, "lib": {1, 1}, "types": {2, 2},
 		})
 
-		status, denied := exampleCheck(t, checkout, board, "")
+		status, denied := exampleCheck(t, environment, board, "")
 		if status != 1 {
 			t.Fatalf("primary status = %d, result = %+v", status, denied)
 		}
@@ -114,7 +115,7 @@ func TestTypeScriptExamplesAllowDenyRepair(t *testing.T) {
 			Location:   &productLocation{Path: "src/components/ui/Badge.tsx", Line: 1},
 		})
 
-		status, relaxed := exampleCheck(t, checkout, board, "valado-relaxed.yaml")
+		status, relaxed := exampleCheck(t, environment, board, "valado-relaxed.yaml")
 		if status != 0 || relaxed.Result != "pass" || relaxed.Summary.Units != 11 ||
 			relaxed.Summary.Edges != 16 || relaxed.Summary.Violations != 0 {
 			t.Fatalf("relaxed status = %d, result = %+v", status, relaxed)
@@ -125,7 +126,7 @@ func TestTypeScriptExamplesAllowDenyRepair(t *testing.T) {
 		replaceExactly(t, badge, "import { useBoard } from \"@/hooks/useBoard\";\n\n", "")
 		replaceExactly(t, badge, "  const issues = useBoard();\n", "")
 		replaceExactly(t, badge, "      {label} ({issues.length})", "      {label}")
-		status, repairedResult := exampleCheck(t, checkout, repaired, "")
+		status, repairedResult := exampleCheck(t, environment, repaired, "")
 		if status != 0 || repairedResult.Result != "pass" || repairedResult.Summary.Units != 11 ||
 			repairedResult.Summary.Edges != 15 || repairedResult.Summary.Violations != 0 {
 			t.Fatalf("repaired status = %d, result = %+v", status, repairedResult)
@@ -133,20 +134,20 @@ func TestTypeScriptExamplesAllowDenyRepair(t *testing.T) {
 	})
 }
 
-func exampleCheck(t *testing.T, checkout, root, config string) (int, productResult) {
+func exampleCheck(t *testing.T, environment []string, root, config string) (int, productResult) {
 	t.Helper()
 	args := append([]string{"check", root}, exampleSelection(config)...)
-	status, stdout, stderr := runProduct(t, developmentEnvironment(checkout), args...)
+	status, stdout, stderr := runProduct(t, environment, args...)
 	if stderr != "" {
 		t.Fatalf("check status=%d stderr=%q stdout=%s", status, stderr, stdout)
 	}
 	return status, decodeProductResult(t, stdout)
 }
 
-func exampleConfigCheck(t *testing.T, checkout, root, config string) exampleConfigResult {
+func exampleConfigCheck(t *testing.T, environment []string, root, config string) exampleConfigResult {
 	t.Helper()
 	args := append([]string{"config", "check", root}, exampleSelection(config)...)
-	status, stdout, stderr := runProduct(t, developmentEnvironment(checkout), args...)
+	status, stdout, stderr := runProduct(t, environment, args...)
 	if status != 0 || stderr != "" {
 		t.Fatalf("config check status=%d stderr=%q stdout=%s", status, stderr, stdout)
 	}

@@ -17,13 +17,12 @@ const operationCeiling = 5 * time.Minute
 
 // Adapter emits TypeScript facts from one admitted private collector process.
 type Adapter struct {
-	admission       profileAdmission
-	admissionErr    error
-	projects        []string
-	subjectRoots    []string
-	enforceSubjects bool
-	mu              sync.Mutex
-	observations    map[string]snapshotObservation
+	admission    profileAdmission
+	admissionErr error
+	projects     []string
+	subjectRoots []string
+	mu           sync.Mutex
+	observations map[string]snapshotObservation
 }
 
 var _ port.Adapter = (*Adapter)(nil)
@@ -207,9 +206,6 @@ func (a *Adapter) admit() error {
 }
 
 func (a *Adapter) checkSubjectRoots(analysisRoot string) error {
-	if !a.enforceSubjects {
-		return nil
-	}
 	roots := append(append([]string{}, a.subjectRoots...), analysisRoot)
 	candidates := []string{a.admission.family, a.admission.profilePath, a.admission.executable}
 	return rejectSubjectOverlap(roots, candidates...)

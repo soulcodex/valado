@@ -1,4 +1,4 @@
-//go:build valado_dev
+//go:build integration
 
 package typescript_test
 
@@ -116,9 +116,9 @@ func representationRepository(t *testing.T) string {
 }
 
 func TestProductRepresentativeTargetsAndLocations(t *testing.T) {
-	checkout := productCheckout(t)
+	family := prepareDevFamily(t)
 	root := representationRepository(t)
-	environment := developmentEnvironment(checkout)
+	environment := productEnvironment(t, family.xdg)
 	selection := []string{"--adapter", "typescript", "--format", "json"}
 
 	status, stdout, stderr := runProduct(t, environment, append([]string{"check", root}, selection...)...)

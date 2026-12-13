@@ -21,8 +21,8 @@ scripts/setup.sh
 scripts/setup.sh --check
 ```
 
-Prepare the checkout-local ShellCheck, Python, and Pyright environments when
-the system copies are missing or incompatible:
+Prepare the checkout-local ShellCheck, uv-locked Python quality, and Pyrefly
+environments when the tools are missing or incompatible:
 
 ```sh
 scripts/setup.sh --install
@@ -30,9 +30,11 @@ scripts/setup.sh --install
 
 The default and `--check` modes are identical. `--install` requires network
 access to the official ShellCheck release assets when no matching system binary
-exists, the npm and Python package registries, and the uv-managed Python
-download when no host Python 3.12 exists. Neither mode accesses release
-credentials.
+exists, the official Pyrefly release archive, the Python package index, and the
+uv-managed Python download when no host Python 3.12 exists. The Python quality
+environment is synchronized from `.github/support/uv.lock` by uv `0.13.9`; it
+installs only the pinned development tools and their locked transitives, never
+the Valado product. Neither mode accesses release credentials.
 
 ## Required tools
 
@@ -43,45 +45,49 @@ credentials.
 | rumdl | `0.3.5` | External; install separately | Markdown check and format |
 | ShellCheck | `0.11.0` | External or project-local | Shell script lint |
 | GnuPG | 2.x, reported version | External; install separately | Release-verifier tests; no credentials read |
-| Node.js | `14` or newer | External; install separately | Pyright runtime |
-| npm | any supported version | External; install separately | `--install` only |
 | uv | `0.13.9` | External; install separately | `--install` only |
 | Python | `3.12.x` | Project-local virtual environment | Python quality checks and verifier tests |
 | Ruff | `0.17.6` | Project-local virtual environment | Python format and lint |
 | pymaxlines | `0.7.0` | Project-local virtual environment | Python file and function limits |
-| Pyright | `1.1.414` | Project-local npm install | Strict Python type checking |
+| Pylint | `4.2.0` | Project-local virtual environment | Complementary Python import-cycle, resource, and encoding checks |
+| Pyrefly | `1.5.3` | Project-local native binary | Strict Python type checking |
 
 Version sources are `.github/workflows/validate.yml` for the CI pins,
-`.github/release/pyproject.toml` for Ruff and pymaxlines behavior, and
-`.github/release/pyrightconfig.json` for strict Pyright settings. ShellCheck
-archives and fixed SHA-256 digests come from the official
+`.github/support/pyproject.toml` for Ruff, Pylint, pymaxlines, and strict
+Pyrefly configuration, and `.github/support/uv.lock` for the locked Python
+quality packages and transitives. ShellCheck archives and fixed SHA-256
+digests come from the official
 [v0.11.0 release](https://github.com/koalaman/shellcheck/releases/tag/v0.11.0)
 and the cross-checked
 [shellcheck-py packaging configuration](https://github.com/shellcheck-py/shellcheck-py/blob/main/setup.cfg).
-The `.github/release/package.json` and `.github/release/package-lock.json`
-exist only to pin the official Pyright npm package for this developer setup.
-They are not product dependencies and do not enter the Go module, images, or
+Pyrefly archives and fixed per-host SHA-256 digests come from the official
+[v1.5.3 release](https://github.com/pyrefly-org/pyrefly/releases/tag/1.5.3).
+Neither tool is a product dependency; neither enters the Go module, images, or
 release archives.
 
-The script never installs or changes Go, GolangCI-Lint, rumdl, GnuPG, Node.js,
-npm, or uv. It reports the required version and stops when one is missing or
-incompatible. ShellCheck is the exception: install mode provisions the pinned
-official binary when no matching system copy exists. Go commands run with
-`GOTOOLCHAIN=local`, so the check cannot download another Go toolchain.
+The script never installs or changes Go, GolangCI-Lint, rumdl, GnuPG, or uv. It
+reports the required version and stops when one is missing or incompatible.
+ShellCheck and Pyrefly are exceptions: install mode provisions the pinned
+official binaries. Go commands run with `GOTOOLCHAIN=local`, so the check cannot
+download another Go toolchain.
 
 ## Optional tools
 
 These are not checked or installed by `scripts/setup.sh`:
 
 - Native TypeScript collector work needs Rust `1.100.1`, including rustfmt and
-  Clippy, prepared separately. Ordinary Go work needs no Rust. See
-  [native collector build](native-collector/BUILD.md).
+  Clippy, prepared separately. The release verifier tests also use Rust
+  `1.100.1` with the `rust-docs` component for native packager fixtures; those
+  cases skip when it is absent. Ordinary Go work needs no Rust. See the
+  [collector build and integration contract](COLLECTORS.md).
 - Website work needs its own Node and pnpm versions from
   `website/package.json`; follow the [website operations guide](../../website/docs/OPERATIONS.md)
   and run pnpm from `website/`.
-- Release-only validation uses actionlint `1.7.12`, GoReleaser `2.20.3`,
-  go-licenses `2.0.1`, and `gh`. Release keys, tokens, and publication
-  credentials are never read. Follow [CI and release](CI_AND_RELEASE.md) and
+- Workflow static validation uses actionlint `1.7.12` as a host binary. CI
+  downloads the pinned Linux amd64 asset; do not run that binary on macOS.
+- Release-only validation uses GoReleaser `2.20.3`, go-licenses `2.0.1`, and
+  `gh`. Release keys, tokens, and publication credentials are never read.
+  Follow [CI and release](CI_AND_RELEASE.md) and
   [release verification](RELEASE_VERIFICATION.md).
 
 GnuPG is an ordinary local prerequisite because the release-verifier tests
@@ -93,10 +99,11 @@ key used by the release workflow.
 `scripts/setup.sh` and `scripts/setup.sh --check` verify command availability
 and exact versions without fetching, installing, or replacing tools. The check:
 
-- does not invoke `npm exec`, `npx`, `uvx`, or `uv tool run`;
-- reads only the prepared checkout-local ShellCheck, Python, and npm
+- does not invoke `uvx` or `uv tool run`;
+- reads only the prepared checkout-local ShellCheck, Pyrefly, and Python
   environments, or matching system tools;
-- verifies actual `--version` output for every pinned tool;
+- verifies actual `--version` output for every pinned tool, including the
+  prepared native Pyrefly binary;
 - does not run the quality gates themselves and does not write project state.
 
 It exits nonzero and lists every failed requirement with the next action. The
@@ -120,29 +127,33 @@ It then prepares only these ignored areas:
    private temporary directory is removed on success or failure. The upstream
    release is mutable; the fixed digest pins archive bytes but is not an
    independent signature.
-2. Pyright from the tracked `.github/release/package.json` and
-   `.github/release/package-lock.json`. The files are copied into
-   `.venv-quality/npm`, then installed with
-   `npm ci --ignore-scripts --omit=optional --no-audit --no-fund` and a
-   checkout-local npm cache. `npm ci` verifies the registry tarball integrity
-   recorded in the lock.
-3. Ruff and pymaxlines in `.venv-quality/python`, using uv `0.13.9` and
-   a Python 3.12 interpreter. A host `python3.12` is used when available;
-   otherwise uv installs a managed Python 3.12 under
-   `.venv-quality/uv-python` with `--no-bin`, so no user or system
-   executable is linked. Both tools are installed from exact wheel versions.
+2. Pyrefly `1.5.3` as one native executable (not a Python launcher
+   dependency). It downloads the official archive
+   for the host and version, verifies the fixed SHA-256 digest, extracts only
+   the `pyrefly` member, verifies the binary's version, and moves it to
+   `.venv-quality/pyrefly/1.5.3/pyrefly`. `curl`, `tar` with gzip support, and
+   `sha256sum` or `shasum` are required. A private temporary directory is
+   removed on success or failure. The upstream release tag is mutable; the
+   fixed digest pins archive bytes but is not an independent signature. The
+   native binary needs neither Node nor a Python launcher.
+3. The locked Python quality environment in `.venv-quality/python`. `uv sync
+   --locked` uses `.github/support/uv.lock`, uv `0.13.9`, and a Python 3.12
+   interpreter. A host `python3.12` is used when available; otherwise uv
+   installs a managed Python 3.12 under `.venv-quality/uv-python` with
+   `--no-bin`, so no user or system executable is linked. The lock covers
+   Pylint `4.2.0`, Ruff `0.17.6`, pymaxlines `0.7.0`, and their transitives.
+   The environment never installs the Valado product.
 
-The install never uses `sudo`, global npm or pip, remote shell scripts, shell
-startup changes, or `PATH` changes. It does not touch an existing unmanaged
-installation outside `.venv-quality`.
+The install never uses `sudo`, global package installs, remote shell scripts,
+shell startup changes, or `PATH` changes. It does not touch an existing
+unmanaged installation outside `.venv-quality`.
 
 The command is idempotent. Compatible state is verified and left untouched, so
-a repeated install does not rerun `npm ci`, recreate the virtual environment, or
-redownload tools. Because `npm ci` replaces its `node_modules`, venv creation
-replaces its directory, and provisioning replaces no existing binary, install
-runs each step only when the corresponding state path is absent or a matching
-system tool can be reused. An existing incompatible path is reported instead of
-overwritten.
+a repeated install does not redownload Pyrefly, recreate the virtual
+environment, or redownload tools. Because venv creation replaces its directory,
+and provisioning replaces no existing binary, install runs each step only when
+the corresponding state path is absent or a matching system tool can be reused.
+An existing incompatible path is reported instead of overwritten.
 
 ## State, cleanup, and recovery
 
@@ -155,9 +166,9 @@ Contents:
 | Path | Contents |
 | --- | --- |
 | `shellcheck/0.11.0/` | Pinned ShellCheck binary when no matching system copy exists |
-| `npm/` | Pyright package and copied manifest and lock |
-| `python/` | Python 3.12 virtual environment with Ruff and pymaxlines |
-| `npm-cache/`, `uv-cache/`, `uv-python/` | Install caches and any uv-managed Python |
+| `pyrefly/1.5.3/` | Pinned native Pyrefly binary |
+| `python/` | Locked Python 3.12 environment with Ruff, Pylint, and pymaxlines |
+| `uv-cache/`, `uv-python/` | Install caches and any uv-managed Python |
 
 Each checkout or worktree has its own state. Remove the whole directory to free
 space or reset the environment:
@@ -170,19 +181,27 @@ Recovery rules:
 
 - A wrong external tool version is not changed automatically. Install the
   pinned version with its official package manager, then rerun the check.
-  ShellCheck is the exception: `--install` provisions the pinned binary when
-  the system copy is missing or incompatible.
-- If install reports incompatible project-local ShellCheck, remove only
-  `.venv-quality/shellcheck/0.11.0` and rerun `--install`. Do not remove a
-  user-level shellcheck binary.
-- If the ShellCheck download, checksum, extraction, or version check fails,
-  the private temporary files are removed and nothing is moved into state.
-  Check network access and the `curl`, `tar`, and SHA-256 prerequisites.
+  ShellCheck and Pyrefly are exceptions: `--install` provisions the pinned
+  binaries.
+- If install reports incompatible project-local ShellCheck or Pyrefly, remove
+  only the reported version directory and rerun `--install`, for example
+  `.venv-quality/shellcheck/0.11.0` or `.venv-quality/pyrefly/1.5.3`. Do not
+  remove a user-level tool binary.
+- If a ShellCheck or Pyrefly download, checksum, extraction, or version check
+  fails, the private temporary files are removed and nothing is moved into
+  state. Check network access and the `curl`, `tar`, and SHA-256 prerequisites.
 - If install reports incompatible project state, remove only the reported
   directory and rerun `--install`. Do not remove a user-level tool installation.
-- If `npm ci` or uv fails after creating a partial directory, remove that
-  directory, confirm npm registry, PyPI, or Python download access, and retry.
-  No global fallback is attempted.
+  Preserve the old `.venv-quality/python` directory if it may still be needed.
+- If the lock is missing, corrupt, or no longer matches
+  `.github/support/pyproject.toml`, restore the locked file before installing;
+  `--check` and `--install` refuse a stale or absent lock.
+- If `uv sync --locked` fails because the offline cache is missing or
+  incompatible, reconnect and rerun `--install`, then repeat the offline
+  `--check`. No global fallback is attempted.
+- If uv fails after creating a partial directory, remove that directory,
+  confirm PyPI or Python download access, and retry. No global fallback is
+  attempted.
 - If uv is missing or not `0.13.9`, install that version separately. The script
   does not upgrade or downgrade uv.
 - If host Python 3.12 is missing, install mode uses the bounded uv-managed
@@ -212,75 +231,64 @@ Go and Markdown:
 ```sh
 GOTOOLCHAIN=local go version
 GOTOOLCHAIN=local go test ./...
-go vet ./...
+go vet -tags integration ./... ./internal/adapters/analysis/typescript/testdata/collector
 git ls-files -z '*.go' | xargs -0 -r gofmt -l
 golangci-lint config verify
-golangci-lint run
+golangci-lint run --build-tags integration ./... ./internal/adapters/analysis/typescript/testdata/collector
+actionlint .github/workflows/validate.yml .github/workflows/release-please.yml .github/workflows/homebrew-tap.yml
 rumdl check .
 rumdl fmt --check .
+.venv-quality/python/bin/python .github/support/markdown/check.py \
+  AGENTS.md CONTRIBUTING.md README.md collectors/typescript/AGENTS.md \
+  docs/dev/*.md docs/adapters/*.md
 ```
+
+The Markdown physical-line checker enforces the 350-line guidance maximum through
+rumdl's pinned experimental export/report protocol. It is separate from normal
+`rumdl check` and `fmt`, which still own width, formatting, MD057 relative links
+and MD051 anchors. The checker exits `0` clean, `1` findings, and `2` for an
+input, tool or protocol failure.
 
 Python quality, using the prepared environment and
-`.github/release/pyproject.toml`:
+`.github/support/pyproject.toml`:
 
 ```sh
-.venv-quality/python/bin/ruff format --check --config .github/release/pyproject.toml .github/release .
-.venv-quality/python/bin/ruff check --no-cache --config .github/release/pyproject.toml .github/release .
-.venv-quality/python/bin/pymaxlines --config .github/release/pyproject.toml .github/release .
+.venv-quality/python/bin/ruff format --check --config .github/support/pyproject.toml .github/support .
+.venv-quality/python/bin/ruff check --no-cache --config .github/support/pyproject.toml .github/support .
+.venv-quality/python/bin/pymaxlines --config .github/support/pyproject.toml .github/support .
+PYTHONPATH="$PWD/.github/support/policy-guard:$PWD/.github/support/release:$PWD/.github/support/markdown" \
+  .venv-quality/python/bin/pylint --rcfile .github/support/pyproject.toml \
+  --recursive=y .github/support/policy-guard .github/support/release .github/support/markdown
 ```
 
-Pyright, using the same nested strict project as CI:
+Pylint keeps its fatal and parser failures non-passing even though only
+`cyclic-import`, `consider-using-with`, and `unspecified-encoding` are enabled.
+The explicit sibling `PYTHONPATH` lets the import-cycle rule resolve all three
+support scopes without executable configuration.
+
+Pyrefly, using the same strict configuration as CI:
 
 ```sh
-node .venv-quality/npm/node_modules/pyright/index.js \
-  --project .github/release \
-  --pythonpath .venv-quality/python/bin/python \
-  --warnings
+.venv-quality/pyrefly/1.5.3/pyrefly check \
+  --config .github/support/pyproject.toml
 ```
 
 Release-verifier tests, using the local Python 3.12 environment:
 
 ```sh
 GOTOOLCHAIN=local go mod download
-.venv-quality/python/bin/python .github/release/test_verify.py
+.venv-quality/python/bin/python .github/support/release/test_verify.py
 ```
 
-### Native TypeScript collector (optional)
+### Native collector (optional)
 
-`scripts/setup.sh` neither installs nor checks Rust. Ordinary Go commands above do not inspect or
-build native inputs. The following preparation is for TypeScript collector and integration work
-only, using the pinned toolchain and already prepared locked dependencies described in
-[native collector build](native-collector/BUILD.md).
+`scripts/setup.sh` neither installs nor checks Rust, and ordinary Go commands do not build native
+inputs. Collector build, test and integration preparation is in the
+[collector guide](COLLECTORS.md#build-and-execution); `--install` does not perform it.
 
-Install the pinned toolchain explicitly when it is not already available. This network-enabled
-developer action is not part of `scripts/setup.sh`:
-
-```sh
-rustup toolchain install 1.100.1 --component rustfmt --component clippy
-```
-
-Build the collector and the tagged development core from the repository root:
-
-```sh
-cd tools/typescript-collector
-RUSTUP_AUTO_INSTALL=0 rustup run 1.100.1 cargo build --locked --offline --release --target-dir target
-cd ../..
-go build -tags valado_dev -o tools/typescript-collector/target/valado-dev ./cmd/valado
-VALADO_DEVELOPMENT_CHECKOUT="$PWD" go test -tags valado_dev -count=1 ./test/integration/typescript/
-```
-
-The build command never installs a toolchain or component implicitly. Prepare locked dependency
-sources separately before running the offline Cargo build. These outputs stay in the checkout. Do
-not copy them into an XDG or Homebrew installed family.
-
-Rebuild the collector after Rust source, lock, feature, profile or toolchain changes, and rebuild
-the development core after Go wiring or contract changes. The opt-in suite prepares the exact fixed
-outputs again before product invocations and stops on preparation failure; it never runs an older
-local or installed fallback. Only the tagged development core reads `VALADO_DEVELOPMENT_CHECKOUT`,
-and it cannot enroll or replay installed TypeScript hooks.
-
-CI also uses `uvx`, the pinned Pyright action, and the `shell-quality` job's
-preinstalled ShellCheck `0.11.0`. Those are CI mechanisms; the local setup uses
-the same Ruff, pymaxlines, Pyright, and ShellCheck versions with the same
-configuration files and discovery. The check command verifies availability and
-versions, not the result of the quality gates.
+CI synchronizes `.github/support/uv.lock` into a runner-owned Python environment, downloads pinned
+Linux Pyrefly and actionlint archives, and uses `Static quality`'s preinstalled ShellCheck
+`0.11.0` plus its pinned Python `3.12` for the Markdown checker. `Python quality` covers the
+`policy-guard`, `release` and `markdown` scopes. The local setup uses the same pinned Ruff, Pylint,
+pymaxlines, Pyrefly, actionlint and ShellCheck versions with the same configuration files and
+discovery. The check command verifies availability and versions, not gate results.

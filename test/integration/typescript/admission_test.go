@@ -1,4 +1,4 @@
-//go:build valado_dev
+//go:build integration
 
 package typescript_test
 
@@ -15,7 +15,7 @@ capabilities:
   fs-access:
     target: src
     go:
-      package: node/fs
+      package: os
       functions: [ReadFile]
     reason: Read a configured file.
     owner: platform-team
@@ -44,31 +44,23 @@ limits: {max_findings: 10}
 func TestProductUnavailablePreparedInputsStayHonestNonPass(t *testing.T) {
 	root := productRepository(t)
 	selection := []string{"check", root, "--adapter", "typescript", "--format", "json"}
+	xdg := t.TempDir()
 
-	status, stdout, stderr := runProduct(t, []string{}, selection...)
+	status, stdout, stderr := runProduct(t, productEnvironment(t, xdg), selection...)
 	if status != 1 || stderr != "" {
-		t.Fatalf("unset checkout status=%d stderr=%q stdout=%s", status, stderr, stdout)
+		t.Fatalf("missing family status=%d stderr=%q stdout=%s", status, stderr, stdout)
 	}
 	if result := decodeProductResult(t, stdout); result.Result != "incomplete" {
-		t.Fatalf("unset checkout result = %+v", result)
+		t.Fatalf("missing family result = %+v", result)
 	}
-
-	missing := t.TempDir()
-	status, stdout, stderr = runProduct(t, developmentEnvironment(missing), selection...)
-	if status != 1 || stderr != "" {
-		t.Fatalf("missing output status=%d stderr=%q stdout=%s", status, stderr, stdout)
-	}
-	if result := decodeProductResult(t, stdout); result.Result != "incomplete" {
-		t.Fatalf("missing output result = %+v", result)
-	}
-	if strings.Contains(stdout, missing) {
-		t.Fatalf("output exposed the checkout path: %s", stdout)
+	if strings.Contains(stdout, xdg) {
+		t.Fatalf("output exposed the family path: %s", stdout)
 	}
 }
 
 func TestProductCapabilityAndApplicabilityAreHonestNonPass(t *testing.T) {
-	checkout := productCheckout(t)
-	environment := developmentEnvironment(checkout)
+	family := prepareDevFamily(t)
+	environment := productEnvironment(t, family.xdg)
 	root := productRepository(t)
 
 	writeProductFile(t, root, "valado.yaml", capabilityPolicy)

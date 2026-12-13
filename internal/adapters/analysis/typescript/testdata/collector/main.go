@@ -32,7 +32,13 @@ func block(path string) {
 	if err != nil {
 		os.Exit(2)
 	}
-	defer fifo.Close()
+	defer func() {
+		if err := fifo.Close(); err != nil {
+			os.Exit(2)
+		}
+	}()
 	buffer := make([]byte, 1)
-	_, _ = fifo.Read(buffer)
+	if _, err := fifo.Read(buffer); err != nil {
+		os.Exit(2)
+	}
 }

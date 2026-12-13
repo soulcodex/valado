@@ -64,7 +64,7 @@ canonical results. The supported configuration presets, static forms and limits 
   downloads, builds, installs or falls back to another family, PATH tool or subject-owned
   executable.
 - Contributor preparation is separate from user installation and from checking. See the
-  [native collector build contract](../dev/native-collector/BUILD.md) and
+  [collector build and integration contract](../dev/COLLECTORS.md) and
   [local quality setup](../dev/LOCAL_QUALITY_SETUP.md). Ordinary Go work needs no Rust.
 - A supported user installation acquires compatible prebuilt components and does not require Rust,
   Cargo, Node, npm or Oxc setup.

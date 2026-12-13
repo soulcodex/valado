@@ -39,9 +39,9 @@ per-snapshot source/configuration/resolution digests are not receipt fields.
 V2 rejects unknown/duplicate fields, unknown schema and malformed or incomplete compatibility. There
 is no silent migration, receipt overwrite or compatibility relaxation. Repeating identical setup is
 idempotent. A different existing receipt is a refusal requiring deliberate owner removal and
-re-enrollment. Normal installed-compatible TypeScript preparation is required. Contributor
-`valado_dev` builds cannot enroll or replay installed TypeScript hooks, and a development
-environment variable is not a hook executable override.
+re-enrollment. Normal installed-compatible TypeScript family and profile preparation is required.
+An ordinary development-identity core uses that same admission and receipt binding; there is no
+build-variant hook exemption and no development environment executable override.
 
 ## Replay and removal
 
@@ -63,9 +63,9 @@ silently removed. Cleanup and runtime checks do not repair an installation or ad
 
 ## Evidence boundaries
 
-Default Go hook tests require no Rust. Opt-in TypeScript tests prepare current native/core outputs
-and use newly owned normal-core/profile fixtures. They prove receipt and guard wiring, not signed
-acquisition, a user installation lifecycle or remote enforcement. The
-[contributor build contract](native-collector/BUILD.md) and
+Default Go hook tests require no Rust. Opt-in TypeScript tests receive explicit prepared core and
+collector paths and create owned temporary family/profile metadata. They prove receipt and guard
+wiring, not signed acquisition, a user installation lifecycle or remote enforcement. The
+[collector build and integration contract](COLLECTORS.md) and
 [Action consumer contract](GITHUB_ACTION.md) keep those distinct preparation and consumer
 boundaries.

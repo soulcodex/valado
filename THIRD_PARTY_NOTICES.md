@@ -32,18 +32,44 @@ compiled source headers. The release bundle therefore adds the staged Go pair
 and the curated attribution below. No release archive has been published from
 this configuration.
 
-Before each target archive is written, `.github/release/stage-go-texts.sh`
-resolves the pinned `golang.org/x/mod v0.43.0` module with `go list`, requires Go
-1.27.4, and copies `LICENSE` and `PATENTS` only after checking their exact
-SHA-256 digests. The release verifier checks the same digests inside every
-archive. A missing module, a different toolchain, or changed bytes stops the
-build.
+Before GoReleaser runs, the release workflow captures the pinned
+`golang.org/x/mod v0.43.0` module metadata and Go 1.27.4 identity. The data-only
+`.github/support/release/stage_go_texts.py` copies `LICENSE` and `PATENTS` only
+after checking their exact SHA-256 digests. The release verifier checks the same
+digests inside every archive. A missing module, a different toolchain, or
+changed bytes stops the build.
 
 For source attribution, `NOTICE` points to this file. Binary release archives
 add the generated dependency texts under `third_party/licenses/` and the staged
 Go pair under `third_party/licenses/go/`. The source checkout keeps no
 third-party texts. Release packaging stages the shared pair and generates the
 per-dependency copies.
+
+## Native TypeScript family
+
+The native collector archive is packaged separately from the core Go archives.
+The source tree does not track its supplier texts either. Release packaging
+traverses the frozen offline Cargo resolve graph from the private collector
+root, includes normal and build/proc-macro inputs, excludes dev-only edges, and
+stages every supplied top-level license, COPYING, NOTICE, COPYRIGHT, PATENTS,
+and UNLICENSE text from each reached trusted cache package.
+
+A reached package with no real text fails closed unless an explicit reviewed
+omission mapping names its exact package version, declared license, repository,
+supplied bytes, and digest. The current pinned Oxc VCS texts
+`oxc-LICENSE`, `oxc-resolver-LICENSE`, and
+`nodejs-built-in-modules-LICENSE` are prepared as external release data, not
+tracked files. The archive also includes the pinned
+Rust `1.100.1` standard-library `COPYRIGHT-library.html` and supplied license
+bundle from the `rust-docs` component, plus the root `LICENSE`, `NOTICE`, and
+this file. `third_party/notices.json` records package identity, declared license
+expression, reached roles and features, archive text paths, and digests.
+
+This is a closed attribution inventory of supplied texts. It does not choose an
+SPDX OR branch, synthesize missing copyright text, scan source code for
+licensing, claim that every build-only package is linked, or claim complete
+legal coverage. A changed supplier, commit, or text requires a new reviewed
+release input.
 
 ## Components in the release build
 
@@ -107,6 +133,10 @@ terms. The generated YAML NOTICE supplies the upstream attribution notice.
 
 ## Release boundaries
 
+- The native `valado-typescript` family is built and admitted per target. Local
+  evidence for one host does not qualify the other declared targets, their
+  runner images, linkage, or strip properties; those remain release-readiness
+  gates.
 - `github.com/inconshreveable/mousetrap` is a Windows-only Cobra dependency. It
   is in the module graph but not in the four target closures or release
   binaries.

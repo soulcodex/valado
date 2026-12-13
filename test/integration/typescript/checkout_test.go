@@ -1,14 +1,11 @@
-//go:build valado_dev
+//go:build integration
 
 package typescript_test
 
 import (
 	"context"
-	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	typescript "github.com/soulcodex/valado/internal/adapters/analysis/typescript"
@@ -18,23 +15,22 @@ import (
 	"github.com/soulcodex/valado/internal/domain/policy"
 )
 
-func TestCheckoutCollectorFactsFlowThroughTheVerifier(t *testing.T) {
-	checkout := os.Getenv("VALADO_DEVELOPMENT_CHECKOUT")
-	if checkout == "" {
-		t.Skip("VALADO_DEVELOPMENT_CHECKOUT is not set")
-	}
-	if !filepath.IsAbs(checkout) {
-		t.Fatalf("VALADO_DEVELOPMENT_CHECKOUT = %q, want an absolute checkout", checkout)
-	}
-	prepareCollector(t, checkout)
-	selection, err := port.NewAnalysisSelection(port.AnalysisLanguageTypeScript, nil)
+func newDevAdapter(t *testing.T, projects ...string) (*typescript.Adapter, devFamily) {
+	t.Helper()
+	family := prepareDevFamily(t)
+	selection, err := port.NewAnalysisSelection(port.AnalysisLanguageTypeScript, projects)
 	if err != nil {
 		t.Fatalf("analysis selection: %v", err)
 	}
-	adapter, err := typescript.NewCheckout(checkout, selection)
+	adapter, err := typescript.NewInstalled(family.family, devCoreVersion(t), selection)
 	if err != nil {
-		t.Fatalf("NewCheckout: %v", err)
+		t.Fatalf("NewInstalled: %v", err)
 	}
+	return adapter, family
+}
+
+func TestCollectorFactsFlowThroughTheVerifier(t *testing.T) {
+	adapter, _ := newDevAdapter(t)
 	root := fixtureRepository(t)
 	records := make([]domainanalysis.AnalysisRecord, 0)
 	verifier, err := appanalysis.NewVerifier(
@@ -88,44 +84,6 @@ func TestCheckoutCollectorFactsFlowThroughTheVerifier(t *testing.T) {
 	if len(projectLocations) != 3 || projectLocations[0] != 1 || projectLocations[1] != 2 || projectLocations[2] != 3 {
 		t.Fatalf("project locations = %v, want preserved occurrence multiplicity", projectLocations)
 	}
-}
-
-func prepareCollector(t *testing.T, checkout string) {
-	t.Helper()
-	if err := buildCollector(t.Context(), checkout); err != nil {
-		t.Fatalf("prepare current collector: %v", err)
-	}
-}
-
-func buildCollector(ctx context.Context, checkout string) error {
-	directory := filepath.Join(checkout, "tools", "typescript-collector")
-	targetDirectory := filepath.Join(directory, "target")
-	temporary := filepath.Join(targetDirectory, "evidence", "tmp")
-	if err := os.MkdirAll(temporary, 0o755); err != nil {
-		return fmt.Errorf("create owned temporary directory: %w", err)
-	}
-	cmd := exec.CommandContext(ctx, "rustup", "run", "1.100.1", "cargo", "build",
-		"--locked", "--offline", "--release", "--target-dir", targetDirectory)
-	cmd.Dir = directory
-	cmd.Env = scrubbedEnvironment(temporary)
-	if output, err := cmd.CombinedOutput(); err != nil {
-		return fmt.Errorf("cargo build: %w\n%s", err, output)
-	}
-	return nil
-}
-
-func scrubbedEnvironment(temporary string) []string {
-	allow := map[string]bool{
-		"PATH": true, "HOME": true, "USER": true, "CARGO_HOME": true, "RUSTUP_HOME": true,
-	}
-	environment := []string{"RUSTUP_AUTO_INSTALL=0", "TMPDIR=" + temporary}
-	for _, entry := range os.Environ() {
-		name, _, ok := strings.Cut(entry, "=")
-		if ok && allow[name] {
-			environment = append(environment, entry)
-		}
-	}
-	return environment
 }
 
 func fixtureRepository(t *testing.T) string {
@@ -193,26 +151,8 @@ func request(t *testing.T, root string) domainanalysis.AnalysisRequest {
 	return analysisRequest
 }
 
-func TestCheckoutCollectorEmitsMultipleContextsInOrder(t *testing.T) {
-	checkout := os.Getenv("VALADO_DEVELOPMENT_CHECKOUT")
-	if checkout == "" {
-		t.Skip("VALADO_DEVELOPMENT_CHECKOUT is not set")
-	}
-	if !filepath.IsAbs(checkout) {
-		t.Fatalf("VALADO_DEVELOPMENT_CHECKOUT = %q, want an absolute checkout", checkout)
-	}
-	prepareCollector(t, checkout)
-	selection, err := port.NewAnalysisSelection(
-		port.AnalysisLanguageTypeScript,
-		[]string{"z/tsconfig.json", "a/tsconfig.json"},
-	)
-	if err != nil {
-		t.Fatalf("analysis selection: %v", err)
-	}
-	adapter, err := typescript.NewCheckout(checkout, selection)
-	if err != nil {
-		t.Fatalf("NewCheckout: %v", err)
-	}
+func TestCollectorEmitsMultipleContextsInOrder(t *testing.T) {
+	adapter, _ := newDevAdapter(t, "z/tsconfig.json", "a/tsconfig.json")
 	root := t.TempDir()
 	for _, name := range []string{"a", "z"} {
 		write(t, filepath.Join(root, name, "tsconfig.json"),

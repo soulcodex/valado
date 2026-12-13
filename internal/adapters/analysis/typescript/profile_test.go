@@ -3,6 +3,7 @@ package typescript
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -32,34 +33,63 @@ func testCoreVersion(t *testing.T) buildversion.Version {
 	return version
 }
 
+func testDevVersion(t *testing.T) buildversion.Version {
+	t.Helper()
+	version, err := buildversion.Parse("")
+	if err != nil {
+		t.Fatalf("development build version: %v", err)
+	}
+	return version
+}
+
 func installedFamily(t *testing.T, body string) (string, string) {
+	t.Helper()
+	return installedFamilyFor(t, "v0.1.0", body)
+}
+
+func installedFamilyFor(t *testing.T, coreVersion, body string) (string, string) {
 	t.Helper()
 	family := t.TempDir()
 	executable := filepath.Join(family, "bin", "valado-typescript-collector")
 	writeFile(t, executable, []byte("collector-bytes"))
-	descriptor := map[string]any{
-		"schema": profileSchema, "protocol": protocolName, "profile": profileName,
-		"coreVersion": "v0.1.0", "buildID": testBuildID, "lockSHA256": strings.Repeat("b", 64),
-		"target": currentTarget(t), "executableSHA256": digest([]byte("collector-bytes")),
-	}
-	if body != "" {
-		if err := os.WriteFile(filepath.Join(family, "profile.json"), []byte(body), 0o600); err != nil {
-			t.Fatalf("write raw profile: %v", err)
+	if body == "" {
+		encoded, err := json.Marshal(map[string]any{
+			"schema": profileSchema, "protocol": protocolName, "profile": profileName,
+			"coreVersion": coreVersion, "buildID": testBuildID,
+			"lockSHA256": strings.Repeat("b", 64), "target": currentTarget(t),
+			"executableSHA256": digest([]byte("collector-bytes")),
+		})
+		if err != nil {
+			t.Fatalf("encode profile: %v", err)
 		}
-		return family, executable
+		body = string(encoded)
 	}
-	encoded, err := json.Marshal(descriptor)
-	if err != nil {
-		t.Fatalf("encode profile: %v", err)
-	}
-	if err := os.WriteFile(filepath.Join(family, "profile.json"), encoded, 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(family, "profile.json"), []byte(body), 0o600); err != nil {
 		t.Fatalf("write profile: %v", err)
 	}
 	return family, executable
 }
 
-func TestInstalledAdmissionAcceptsAnExactProfile(t *testing.T) {
-	family, _ := installedFamily(t, "")
+func validProfileJSON(t *testing.T, coreVersion string) string {
+	t.Helper()
+	target, err := hostTargetForCurrentHost()
+	if err != nil {
+		t.Fatalf("host target: %v", err)
+	}
+	return fmt.Sprintf(
+		`{"schema":%q,"protocol":%q,"profile":%q,"coreVersion":%q,"buildID":%q,`+
+			`"lockSHA256":%q,"target":{"os":%q,"arch":%q},"executableSHA256":%q}`,
+		profileSchema, protocolName, profileName, coreVersion, testBuildID,
+		strings.Repeat("b", 64), target.OS, target.Arch, digest([]byte("collector-bytes")),
+	)
+}
+
+func withField(object, field string) string {
+	return object[:len(object)-1] + "," + field + "}"
+}
+
+func TestReleasedCoreAdmissionAcceptsAnExactProfile(t *testing.T) {
+	family, _ := installedFamilyFor(t, "v0.1.0", "")
 	adapter, err := NewInstalled(family, testCoreVersion(t), testSelection(t))
 	if err != nil {
 		t.Fatalf("NewInstalled: %v", err)
@@ -73,34 +103,62 @@ func TestInstalledAdmissionAcceptsAnExactProfile(t *testing.T) {
 	}
 }
 
-func TestInstalledAdmissionRejectsIncompatibleProfiles(t *testing.T) {
-	valid := `"schema":"valado-typescript-profile/v1","protocol":"valado-typescript-facts/v1",` +
-		`"profile":"oxc-static-v1","coreVersion":"v0.1.0","buildID":"valado-typescript-collector/0.1.0",` +
-		`"lockSHA256":"` + strings.Repeat("b", 64) + `","target":{"os":"darwin","arch":"arm64"},` +
-		`"executableSHA256":"` + digest([]byte("collector-bytes")) + `"`
+func TestDevCoreAdmissionAcceptsMatchingDevProfile(t *testing.T) {
+	family, _ := installedFamilyFor(t, "dev", "")
+	adapter, err := NewInstalled(family, testDevVersion(t), testSelection(t))
+	if err != nil {
+		t.Fatalf("NewInstalled: %v", err)
+	}
+	if _, err := adapter.Describe(context.Background()); err != nil {
+		t.Fatalf("Describe rejected the ordinary development identity: %v", err)
+	}
+}
+
+func TestReleasedCoreAdmissionRejectsDevProfile(t *testing.T) {
+	family, _ := installedFamilyFor(t, "dev", "")
+	adapter, err := NewInstalled(family, testCoreVersion(t), testSelection(t))
+	if err != nil {
+		t.Fatalf("NewInstalled: %v", err)
+	}
+	if _, err := adapter.Describe(context.Background()); err == nil {
+		t.Fatal("a released core accepted a development profile")
+	}
+}
+
+func TestDevCoreAdmissionRejectsReleasedProfile(t *testing.T) {
+	family, _ := installedFamilyFor(t, "v0.1.0", "")
+	adapter, err := NewInstalled(family, testDevVersion(t), testSelection(t))
+	if err != nil {
+		t.Fatalf("NewInstalled: %v", err)
+	}
+	if _, err := adapter.Describe(context.Background()); err == nil {
+		t.Fatal("a development core accepted a released profile")
+	}
+}
+
+func TestReleasedCoreAdmissionRejectsIncompatibleProfiles(t *testing.T) {
+	valid := validProfileJSON(t, "v0.1.0")
 	target, err := hostTargetForCurrentHost()
 	if err != nil {
 		t.Fatalf("host target: %v", err)
 	}
-	host := `{"os":"` + target.OS + `","arch":"` + target.Arch + `"}`
-	valid = strings.Replace(valid, `{"os":"darwin","arch":"arm64"}`, host, 1)
+	host := fmt.Sprintf(`{"os":%q,"arch":%q}`, target.OS, target.Arch)
 	cases := map[string]string{
-		"missing-field":    `{` + strings.Replace(valid, `,"buildID":"`+testBuildID+`"`, "", 1) + `}`,
-		"unknown-field":    `{` + valid + `,"extra":0}`,
-		"duplicate-key":    `{` + valid + `,"profile":"oxc-static-v1"}`,
-		"wrong-schema":     strings.Replace(valid, "valado-typescript-profile/v1", "valado-typescript-profile/v2", 1),
+		"missing-field":    strings.Replace(valid, `,"buildID":"`+testBuildID+`"`, "", 1),
+		"unknown-field":    withField(valid, `"extra":0`),
+		"duplicate-key":    withField(valid, `"profile":`+fmt.Sprintf("%q", profileName)),
+		"wrong-schema":     strings.Replace(valid, profileSchema, "valado-typescript-profile/v2", 1),
 		"wrong-protocol":   strings.Replace(valid, protocolName, "valado-typescript-facts/v2", 1),
 		"wrong-profile":    strings.Replace(valid, profileName, "oxc-static-v2", 1),
-		"wrong-core":       strings.Replace(valid, `"v0.1.0"`, `"v9.9.9"`, 1),
-		"wrong-build":      strings.Replace(valid, testBuildID, "valado-typescript-collector/0.2.0", 1),
-		"wrong-lock":       strings.Replace(valid, strings.Repeat("b", 64), strings.Repeat("c", 64), 1),
+		"wrong-core":       strings.Replace(valid, `"coreVersion":"v0.1.0"`, `"coreVersion":"v9.9.9"`, 1),
+		"dev-core":         strings.Replace(valid, `"coreVersion":"v0.1.0"`, `"coreVersion":"dev"`, 1),
 		"wrong-target":     strings.Replace(valid, host, `{"os":"plan9","arch":"mips"}`, 1),
 		"wrong-executable": strings.Replace(valid, digest([]byte("collector-bytes")), strings.Repeat("d", 64), 1),
 		"invalid-utf8":     "{\"schema\":\"\xff\"}",
 	}
 	for name, body := range cases {
 		t.Run(name, func(t *testing.T) {
-			family, _ := installedFamily(t, body)
+			family, _ := installedFamilyFor(t, "v0.1.0", body)
 			adapter, err := NewInstalled(family, testCoreVersion(t), testSelection(t))
 			if err != nil {
 				t.Fatalf("NewInstalled: %v", err)
@@ -109,6 +167,31 @@ func TestInstalledAdmissionRejectsIncompatibleProfiles(t *testing.T) {
 				t.Fatal("Describe accepted an incompatible profile")
 			}
 		})
+	}
+}
+
+func TestDevCoreAdmissionRejectsChangedExecutable(t *testing.T) {
+	family, executable := installedFamilyFor(t, "dev", "")
+	adapter, err := NewInstalled(family, testDevVersion(t), testSelection(t))
+	if err != nil {
+		t.Fatalf("NewInstalled: %v", err)
+	}
+	if _, err := adapter.Describe(context.Background()); err != nil {
+		t.Fatalf("Describe: %v", err)
+	}
+	writeFile(t, executable, []byte("changed-collector-bytes"))
+	if _, err := adapter.Describe(context.Background()); err == nil {
+		t.Fatal("Describe accepted an executable changed after admission")
+	}
+}
+
+func TestInstalledAdmissionRequiresPreparedFamily(t *testing.T) {
+	adapter, err := NewInstalled(t.TempDir(), testDevVersion(t), testSelection(t))
+	if err != nil {
+		t.Fatalf("NewInstalled: %v", err)
+	}
+	if _, err := adapter.Describe(context.Background()); err == nil {
+		t.Fatal("Describe accepted a family without a profile")
 	}
 }
 
@@ -133,33 +216,38 @@ func TestInstalledAdmissionRejectsRelativeFamily(t *testing.T) {
 	}
 }
 
-func TestCheckoutAdmissionUsesTheFixedLockAndOutputOnly(t *testing.T) {
-	checkout := t.TempDir()
-	lock := filepath.Join(checkout, checkoutLock)
-	writeFile(t, lock, []byte("lock-bytes"))
-	executable := filepath.Join(checkout, checkoutExecutable)
-	writeFile(t, executable, []byte("collector-bytes"))
-	adapter, err := NewCheckout(checkout, testSelection(t))
+func TestAdmissionRejectsMismatchedNativeStartIdentity(t *testing.T) {
+	target, err := hostTargetForCurrentHost()
 	if err != nil {
-		t.Fatalf("NewCheckout: %v", err)
+		t.Fatalf("host target: %v", err)
 	}
-	capabilities, err := adapter.Describe(context.Background())
-	if err != nil {
-		t.Fatalf("Describe: %v", err)
+	lock := strings.Repeat("b", 64)
+	admission := profileAdmission{lockSHA256: lock, buildID: testBuildID, target: target}
+	start := nativeStart{
+		Schema: protocolName, Profile: profileName, BuildID: testBuildID,
+		LockSHA256: lock, target: target, Projects: []string{"tsconfig.json"},
 	}
-	if capabilities.Identity().ID() != "typescript" {
-		t.Fatalf("identity = %s, want typescript", capabilities.Identity().ID())
+	projects := []string{"tsconfig.json"}
+	cases := map[string]func(*nativeStart){
+		"protocol":     func(value *nativeStart) { value.Schema = "valado-typescript-facts/v2" },
+		"profile":      func(value *nativeStart) { value.Profile = "oxc-static-v2" },
+		"lock":         func(value *nativeStart) { value.LockSHA256 = strings.Repeat("c", 64) },
+		"build":        func(value *nativeStart) { value.BuildID = "valado-typescript-collector/0.2.0" },
+		"target":       func(value *nativeStart) { value.target = hostTarget{OS: "plan9", Arch: "mips"} },
+		"projects":     func(value *nativeStart) { value.Projects = []string{"other.json"} },
+		"source-limit": func(value *nativeStart) { value.RequiredSources = maxRequiredSources + 1 },
 	}
-}
-
-func TestCheckoutAdmissionRequiresPreparedOutput(t *testing.T) {
-	checkout := t.TempDir()
-	writeFile(t, filepath.Join(checkout, checkoutLock), []byte("lock-bytes"))
-	adapter, err := NewCheckout(checkout, testSelection(t))
-	if err != nil {
-		t.Fatalf("NewCheckout: %v", err)
+	for name, mutate := range cases {
+		t.Run(name, func(t *testing.T) {
+			value := start
+			value.Projects = append([]string{}, start.Projects...)
+			mutate(&value)
+			if err := admission.acceptsStart(value, projects); err == nil {
+				t.Fatal("admission accepted a mismatched native start")
+			}
+		})
 	}
-	if _, err := adapter.Describe(context.Background()); err == nil {
-		t.Fatal("Describe accepted a missing prepared output")
+	if err := admission.acceptsStart(start, projects); err != nil {
+		t.Fatalf("admission rejected the matching native start: %v", err)
 	}
 }

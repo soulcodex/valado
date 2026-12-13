@@ -1,4 +1,4 @@
-//go:build valado_dev
+//go:build integration
 
 package typescript_test
 
@@ -9,12 +9,12 @@ import (
 )
 
 func TestProductGuardTypeScriptSourceEditKeepsControls(t *testing.T) {
-	checkout := productCheckout(t)
+	family := prepareDevFamily(t)
 	root, base := guardTypeScriptRepository(t, guardMainAllowed)
 	writeProductFile(t, root, "src/main.ts", "export { allowed } from \"./allowed.js\";\n")
 	candidate := guardCommit(t, root, "source edit")
 
-	status, stdout, stderr := runTypeScriptGuard(t, guardProductEnvironment(checkout), root, base,
+	status, stdout, stderr := runTypeScriptGuard(t, productEnvironment(t, family.xdg), root, base,
 		"--candidate", candidate)
 	if status != 0 || stderr != "" {
 		t.Fatalf("source edit status=%d stderr=%q stdout=%s", status, stderr, stdout)
@@ -43,13 +43,13 @@ func TestProductGuardTypeScriptSourceEditKeepsControls(t *testing.T) {
 }
 
 func TestProductGuardTypeScriptSourceRosterAdditionKeepsControls(t *testing.T) {
-	checkout := productCheckout(t)
+	family := prepareDevFamily(t)
 	root, base := guardRepository(t, "export const value = 1;\n", guardRosterPolicy)
 	writeProductFile(t, root, "src/extra.ts", "export const extra = 2;\n")
 	candidate := guardCommit(t, root, "add source")
 	before := treeDigests(t, root)
 
-	status, stdout, stderr := runTypeScriptGuard(t, guardProductEnvironment(checkout), root, base,
+	status, stdout, stderr := runTypeScriptGuard(t, productEnvironment(t, family.xdg), root, base,
 		"--candidate", candidate)
 	if status != 0 || stderr != "" {
 		t.Fatalf("roster addition status=%d stderr=%q stdout=%s", status, stderr, stdout)
@@ -88,12 +88,12 @@ func TestProductGuardTypeScriptSourceRosterAdditionKeepsControls(t *testing.T) {
 }
 
 func TestProductGuardTypeScriptForbiddenDependencyIsNonPass(t *testing.T) {
-	checkout := productCheckout(t)
+	family := prepareDevFamily(t)
 	root, base := guardTypeScriptRepository(t, guardMainAllowed)
 	writeProductFile(t, root, "src/main.ts", guardMainForbidden)
 	candidate := guardCommit(t, root, "forbidden dependency")
 
-	status, stdout, stderr := runTypeScriptGuard(t, guardProductEnvironment(checkout), root, base,
+	status, stdout, stderr := runTypeScriptGuard(t, productEnvironment(t, family.xdg), root, base,
 		"--candidate", candidate)
 	if status != 1 || stderr != "" {
 		t.Fatalf("forbidden status=%d stderr=%q stdout=%s", status, stderr, stdout)
@@ -113,13 +113,13 @@ func TestProductGuardTypeScriptForbiddenDependencyIsNonPass(t *testing.T) {
 }
 
 func TestProductGuardTypeScriptNearerManifestChangeRequiresReview(t *testing.T) {
-	checkout := productCheckout(t)
+	family := prepareDevFamily(t)
 
 	t.Run("added", func(t *testing.T) {
 		root, base := guardTypeScriptRepository(t, guardMainAllowed)
 		writeProductFile(t, root, "src/package.json", "{\"type\":\"module\"}\n")
 		candidate := guardCommit(t, root, "add nearer manifest")
-		result := requireTypeScriptControlChange(t, checkout, root, base, candidate, "src/package.json")
+		result := requireTypeScriptControlChange(t, productEnvironment(t, family.xdg), root, base, candidate, "src/package.json")
 		observation := result.observation(t)
 		if observation.Baseline.ResolutionInput == observation.Candidate.ResolutionInput {
 			t.Fatal("added nearer manifest did not change the resolution digest")
@@ -137,7 +137,7 @@ func TestProductGuardTypeScriptNearerManifestChangeRequiresReview(t *testing.T) 
 			t.Fatalf("remove nearer manifest: %v", err)
 		}
 		candidate := guardCommit(t, root, "remove nearer manifest")
-		result := requireTypeScriptControlChange(t, checkout, root, base, candidate, "src/package.json")
+		result := requireTypeScriptControlChange(t, productEnvironment(t, family.xdg), root, base, candidate, "src/package.json")
 		observation := result.observation(t)
 		if observation.Baseline.ResolutionInput == observation.Candidate.ResolutionInput {
 			t.Fatal("removed nearer manifest did not change the resolution digest")
@@ -146,13 +146,13 @@ func TestProductGuardTypeScriptNearerManifestChangeRequiresReview(t *testing.T) 
 }
 
 func TestProductGuardTypeScriptConfigChangeRequiresReview(t *testing.T) {
-	checkout := productCheckout(t)
+	family := prepareDevFamily(t)
 	root, base := guardTypeScriptRepository(t, guardMainAllowed)
 	writeProductFile(t, root, "tsconfig.json",
 		"{\"compilerOptions\":{\"module\":\"node16\",\"moduleResolution\":\"node16\",\"noEmit\":true},\"include\":[\"src/**/*.ts\"]}\n")
 	candidate := guardCommit(t, root, "config edit")
 
-	result := requireTypeScriptControlChange(t, checkout, root, base, candidate, "tsconfig.json")
+	result := requireTypeScriptControlChange(t, productEnvironment(t, family.xdg), root, base, candidate, "tsconfig.json")
 	observation := result.observation(t)
 	if observation.Baseline.Configuration == observation.Candidate.Configuration {
 		t.Fatal("config edit did not change the configuration digest")
@@ -163,9 +163,8 @@ func TestProductGuardTypeScriptConfigChangeRequiresReview(t *testing.T) {
 }
 
 func TestProductGuardTypeScriptUnavailablePreparationIsIncomplete(t *testing.T) {
-	productCheckout(t)
 	root, base := guardTypeScriptRepository(t, guardMainAllowed)
-	status, stdout, stderr := runTypeScriptGuard(t, guardProductEnvironment(""), root, base,
+	status, stdout, stderr := runTypeScriptGuard(t, unavailableEnvironment(t), root, base,
 		"--candidate", base)
 	if status != 1 || stderr != "" {
 		t.Fatalf("unavailable status=%d stderr=%q stdout=%s", status, stderr, stdout)
@@ -179,9 +178,9 @@ func TestProductGuardTypeScriptUnavailablePreparationIsIncomplete(t *testing.T) 
 }
 
 func TestProductGuardTypeScriptRejectsGoOnlyFlags(t *testing.T) {
-	checkout := productCheckout(t)
+	family := prepareDevFamily(t)
 	root, base := guardTypeScriptRepository(t, guardMainAllowed)
-	status, stdout, stderr := runTypeScriptGuard(t, guardProductEnvironment(checkout), root, base,
+	status, stdout, stderr := runTypeScriptGuard(t, productEnvironment(t, family.xdg), root, base,
 		"--candidate", base,
 		"--go-version=", "--goos=", "--goarch=", "--cgo=")
 	if status != 2 || stdout != "" || stderr != "valado: invalid invocation\n" {
@@ -191,10 +190,10 @@ func TestProductGuardTypeScriptRejectsGoOnlyFlags(t *testing.T) {
 
 func requireTypeScriptControlChange(
 	t *testing.T,
-	checkout, root, base, candidate, control string,
+	environment []string, root, base, candidate, control string,
 ) guardProductResult {
 	t.Helper()
-	status, stdout, stderr := runTypeScriptGuard(t, guardProductEnvironment(checkout), root, base,
+	status, stdout, stderr := runTypeScriptGuard(t, environment, root, base,
 		"--candidate", candidate)
 	if status != 0 || stderr != "" {
 		t.Fatalf("control change status=%d stderr=%q stdout=%s", status, stderr, stdout)

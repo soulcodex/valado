@@ -50,23 +50,24 @@ inputs:
 outputs:
   classification:
     description: Validated GuardResult classification.
-    value: ${{ steps.guard.outputs['classification'] }}
+    value: ${{ steps.result.outputs['classification'] }}
   technical-ready:
     description: True only for a fully ready validated GuardResult.
-    value: ${{ steps.guard.outputs['technical-ready'] }}
+    value: ${{ steps.result.outputs['technical-ready'] }}
   proposal-reviewable:
     description: Validated GuardResult proposalReviewable field.
-    value: ${{ steps.guard.outputs['proposal-reviewable'] }}
+    value: ${{ steps.result.outputs['proposal-reviewable'] }}
   review-required:
     description: Validated GuardResult reviewRequired field; never approval.
-    value: ${{ steps.guard.outputs['review-required'] }}
+    value: ${{ steps.result.outputs['review-required'] }}
   result-path:
     description: Absolute job-local file with the unmodified complete guard JSON.
-    value: ${{ steps.guard.outputs['result-path'] }}
+    value: ${{ steps.result.outputs['result-path'] }}
 runs:
   using: composite
   steps:
-    - id: guard
+    - id: prepare
+      name: Prepare guard inputs
       shell: bash
       env:
         VALADO_CLI_VERSION: ${{ inputs['cli-version'] }}
@@ -81,4 +82,104 @@ runs:
         VALADO_CGO: ${{ inputs.cgo }}
         VALADO_CONFIG: ${{ inputs.config }}
         VALADO_CONTROLS: ${{ inputs.controls }}
-      run: python3 -I "$GITHUB_ACTION_PATH/guard.py"
+      run: python3 -I "$GITHUB_ACTION_PATH/../../support/policy-guard/guard.py" prepare
+
+    - name: Capture merge parents
+      shell: bash
+      run: |
+        work="${{ steps.prepare.outputs['work-path'] }}"
+        status=0
+        env -i \
+          PATH="$PATH" \
+          HOME="$work/home" \
+          TMPDIR="$work/tmp" \
+          TEMP="$work/tmp" \
+          TMP="$work/tmp" \
+          LC_ALL=C \
+          GIT_CONFIG_NOSYSTEM=1 \
+          GIT_CONFIG_GLOBAL=/dev/null \
+          GIT_ATTR_NOSYSTEM=1 \
+          GIT_OPTIONAL_LOCKS=0 \
+          GIT_NO_LAZY_FETCH=1 \
+          GIT_NO_REPLACE_OBJECTS=1 \
+          GIT_TERMINAL_PROMPT=0 \
+          GIT_PAGER=cat \
+          git --no-replace-objects -C "$GITHUB_WORKSPACE" rev-list --parents -n 1 \
+          "${{ inputs.candidate }}" > "$work/merge-parents.txt" 2> "$work/merge-parents.err" \
+          || status=$?
+        if [ "$status" -ne 0 ]; then
+          printf 'policy-guard: candidate merge history is unavailable; evidence: %s\n' "$work" >&2
+          exit 2
+        fi
+
+    - name: Validate merge parents
+      shell: bash
+      run: |
+        work="${{ steps.prepare.outputs['work-path'] }}"
+        python3 -I "$GITHUB_ACTION_PATH/../../support/policy-guard/guard.py" parents \
+          --work "$work"
+
+    - name: Acquire Valado CLI
+      shell: bash
+      run: |
+        work="${{ steps.prepare.outputs['work-path'] }}"
+        installer=$(cat "$work/installer")
+        mapfile -d '' -t install_args < "$work/install-args.bin"
+        export TMPDIR="$work/tmp" TEMP="$work/tmp" TMP="$work/tmp"
+        if [ "${{ inputs.adapter }}" = "typescript" ]; then
+          export XDG_DATA_HOME="$work/xdg"
+        fi
+        status=0
+        sh "$installer" "${install_args[@]}" > "$work/install.stdout" 2> "$work/install.stderr" \
+          || status=$?
+        if [ "$status" -ne 0 ]; then
+          printf 'policy-guard: trusted CLI acquisition failed; evidence: %s\n' "$work" >&2
+          exit 2
+        fi
+
+    - name: Verify Valado CLI version
+      shell: bash
+      run: |
+        work="${{ steps.prepare.outputs['work-path'] }}"
+        status=0
+        "$work/bin/valado" --version > "$work/cli-version.stdout" 2> "$work/cli-version.stderr" \
+          || status=$?
+        if [ "$status" -ne 0 ]; then
+          printf 'policy-guard: acquired CLI version check failed; evidence: %s\n' "$work" >&2
+          exit 2
+        fi
+        printf 'valado version %s\n' "${{ inputs['cli-version'] }}" > "$work/expected-version"
+        if [ -s "$work/cli-version.stderr" ] \
+          || ! cmp -s "$work/cli-version.stdout" "$work/expected-version"; then
+          printf 'policy-guard: acquired CLI does not match the selected release; evidence: %s\n' \
+            "$work" >&2
+          exit 2
+        fi
+
+    - name: Run Valado guard
+      shell: bash
+      run: |
+        work="${{ steps.prepare.outputs['work-path'] }}"
+        mapfile -d '' -t guard_args < "$work/guard-args.bin"
+        export TMPDIR="$work/tmp" TEMP="$work/tmp" TMP="$work/tmp"
+        if [ "${{ inputs.adapter }}" = "typescript" ]; then
+          export XDG_DATA_HOME="$work/xdg"
+        fi
+        status=0
+        "$work/bin/valado" "${guard_args[@]}" > "$work/guard-result.json" 2> "$work/guard.stderr" \
+          || status=$?
+        if [ "$status" -ne 0 ]; then
+          if [ "$status" -ge 128 ]; then
+            status=2
+          fi
+          printf 'policy-guard: guard exited %s; evidence: %s\n' "$status" "$work" >&2
+          exit "$status"
+        fi
+
+    - id: result
+      name: Validate guard result
+      shell: bash
+      run: |
+        work="${{ steps.prepare.outputs['work-path'] }}"
+        python3 -I "$GITHUB_ACTION_PATH/../../support/policy-guard/guard.py" result \
+          --work "$work"

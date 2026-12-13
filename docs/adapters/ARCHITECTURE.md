@@ -27,7 +27,7 @@ stay inside the adapter. Missing facts cannot be replaced with invented units, e
 
 ## Private TypeScript component
 
-The private Rust crate is `tools/typescript-collector`. Its fixed semantic identity is
+The private Rust crate is `collectors/typescript`. Its fixed semantic identity is
 `oxc-static-v1`, private protocol `valado-typescript-facts/v1` and Go adapter `typescript/v1`.
 Package/release versions are separate identities. Public Oxc owns parsing, semantic bindings and
 module/config resolution. The crate does not evaluate policy or reproduce the Go canonical stream.
@@ -45,11 +45,12 @@ subject root, including symlink-resolved identities. Guard and hook construction
 the original repository root even when native analysis sees temporary snapshots. Checking never
 searches a subject/PATH tool, downloads, repairs or builds a missing component.
 
-The explicitly tagged contributor route instead binds a trusted checkout and fixed outputs. Its
-freshness contract is rebuild-before-use, not source scanning or installed fallback. Ordinary
-binaries contain no development environment lookup, and Go-only work needs no native toolchain.
-See [native preparation](../dev/native-collector/BUILD.md) and
-[quality ownership](../dev/native-collector/QUALITY.md).
+The development-identity ordinary core uses the same family selection and admits only the exact
+`dev` profile for that identity. The opt-in integration suite instead receives explicit prepared
+core, collector, lock and source paths and builds nothing. Its freshness contract is
+rebuild-before-use, not source scanning or installed fallback. Go-only work needs no native
+toolchain. See [native preparation](../dev/COLLECTORS.md#build-and-execution) and
+[quality ownership](../dev/COLLECTORS.md#quality).
 
 ## Workflow evidence and authority
 

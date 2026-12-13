@@ -1,6 +1,7 @@
 package di
 
 import (
+	"context"
 	"fmt"
 
 	goadapter "github.com/soulcodex/valado/internal/adapters/analysis/go"
@@ -25,6 +26,7 @@ type guardAdapter interface {
 }
 
 type selectionFactory struct {
+	ctx         context.Context
 	goConsumers cobracli.SelectionConsumers
 	version     buildversion.Version
 }
@@ -37,7 +39,7 @@ func (f selectionFactory) Select(
 	case port.AnalysisLanguageGo:
 		return f.goConsumers, nil
 	case port.AnalysisLanguageTypeScript:
-		adapter, err := typeScriptAdapter(f.version, selection, subjectRoots)
+		adapter, err := typeScriptAdapter(f.ctx, f.version, selection, subjectRoots)
 		if err != nil {
 			return cobracli.SelectionConsumers{}, err
 		}
@@ -115,10 +117,7 @@ func (f selectionFactory) SelectHooks(
 			Submission:   f.goConsumers.Guard,
 		}, nil
 	case port.AnalysisLanguageTypeScript:
-		if err := hooksTypeScriptAllowed(); err != nil {
-			return localhooks.Selected{}, localhooks.ErrHooksUnsupported
-		}
-		adapter, err := typeScriptAdapter(f.version, selection, subjectRoots)
+		adapter, err := typeScriptAdapter(f.ctx, f.version, selection, subjectRoots)
 		if err != nil {
 			return localhooks.Selected{}, err
 		}

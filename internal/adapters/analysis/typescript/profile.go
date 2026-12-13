@@ -1,7 +1,6 @@
 package typescript
 
 import (
-	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -17,8 +16,6 @@ const (
 	maxRequestBytes    = 1024 * 1024
 	maxRequiredSources = 100_000
 	maxOccurrences     = 1_000_000
-	checkoutLock       = "tools/typescript-collector/Cargo.lock"
-	checkoutExecutable = "tools/typescript-collector/target/release/valado-typescript-collector"
 )
 
 // profileAdmission binds one admitted executable to the exact protocol,
@@ -56,16 +53,7 @@ func NewInstalled(
 		return nil, err
 	}
 	admission, admissionErr := installedAdmission(family, coreVersion, subjectRoots)
-	return constructed(admission, admissionErr, projects, subjectRoots, true), nil
-}
-
-func NewCheckout(checkout string, selection port.AnalysisSelection) (*Adapter, error) {
-	projects, err := typeScriptProjects(selection)
-	if err != nil {
-		return nil, err
-	}
-	admission, admissionErr := checkoutAdmission(checkout)
-	return constructed(admission, admissionErr, projects, nil, false), nil
+	return constructed(admission, admissionErr, projects, subjectRoots), nil
 }
 
 // constructed keeps unavailable native inputs at the Describe/Analyze boundary
@@ -76,14 +64,12 @@ func constructed(
 	admissionErr error,
 	projects []string,
 	subjectRoots []string,
-	enforceSubjects bool,
 ) *Adapter {
 	return &Adapter{
-		admission:       admission,
-		admissionErr:    admissionErr,
-		projects:        projects,
-		subjectRoots:    append([]string{}, subjectRoots...),
-		enforceSubjects: enforceSubjects,
+		admission:    admission,
+		admissionErr: admissionErr,
+		projects:     projects,
+		subjectRoots: append([]string{}, subjectRoots...),
 	}
 }
 
@@ -123,32 +109,6 @@ func installedAdmission(
 		lockSHA256:       descriptor.LockSHA256,
 		buildID:          descriptor.BuildID,
 		target:           descriptor.target,
-	}, nil
-}
-
-func checkoutAdmission(checkout string) (profileAdmission, error) {
-	checkout, err := trustedDirectory(checkout)
-	if err != nil {
-		return profileAdmission{}, err
-	}
-	lock, err := os.ReadFile(filepath.Join(checkout, checkoutLock))
-	if err != nil {
-		return profileAdmission{}, fmt.Errorf("read typescript collector lock: %w", err)
-	}
-	executable := filepath.Join(checkout, checkoutExecutable)
-	digest, err := fileSHA256(executable)
-	if err != nil {
-		return profileAdmission{}, err
-	}
-	target, err := hostTargetForCurrentHost()
-	if err != nil {
-		return profileAdmission{}, err
-	}
-	return profileAdmission{
-		executable:       executable,
-		executableSHA256: digest,
-		lockSHA256:       hex.EncodeToString(sha256Bytes(lock)),
-		target:           target,
 	}, nil
 }
 
@@ -192,7 +152,7 @@ func (d profileDescriptor) validate(coreVersion buildversion.Version) error {
 	if d.Schema != profileSchema || d.Protocol != protocolName || d.Profile != profileName {
 		return fmt.Errorf("typescript profile schema, protocol or profile is incompatible")
 	}
-	if d.CoreVersion != coreVersion.Display() || !isReleasedCoreVersion(d.CoreVersion) {
+	if !d.matchesCore(coreVersion) {
 		return fmt.Errorf("typescript profile core version is incompatible")
 	}
 	if !isNativeBuildID(d.BuildID) || !isLowerHex64(d.LockSHA256) || !isLowerHex64(d.ExecutableSHA256) {
@@ -208,6 +168,16 @@ func (d profileDescriptor) validate(coreVersion buildversion.Version) error {
 	return nil
 }
 
+// matchesCore binds the profile to the running core identity. The empty build
+// input is the ordinary development identity; every other identity must be an
+// exact released version.
+func (d profileDescriptor) matchesCore(coreVersion buildversion.Version) bool {
+	if coreVersion.Display() == "dev" {
+		return d.CoreVersion == "dev"
+	}
+	return d.CoreVersion == coreVersion.Display() && isReleasedCoreVersion(coreVersion.Display())
+}
+
 func (a profileAdmission) acceptsStart(start nativeStart, projects []string) error {
 	if start.Schema != protocolName || start.Profile != profileName {
 		return fmt.Errorf("typescript collector protocol or profile is incompatible")
@@ -215,11 +185,8 @@ func (a profileAdmission) acceptsStart(start nativeStart, projects []string) err
 	if start.LockSHA256 != a.lockSHA256 {
 		return fmt.Errorf("typescript collector lock identity is incompatible")
 	}
-	if a.buildID != "" && start.BuildID != a.buildID {
+	if start.BuildID != a.buildID {
 		return fmt.Errorf("typescript collector build identity is incompatible")
-	}
-	if a.buildID == "" && !isNativeBuildID(start.BuildID) {
-		return fmt.Errorf("typescript collector build identity is invalid")
 	}
 	if start.target != a.target {
 		return fmt.Errorf("typescript collector target is incompatible with this host")

@@ -10,8 +10,8 @@ permissions:
   contents: read
 
 jobs:
-  validate:
-    name: Repository contracts
+  go-quality:
+    name: Go quality
     runs-on: ubuntu-latest
     if: >-
       github.event_name != 'pull_request' ||
@@ -22,6 +22,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Go 1.27.4
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -44,7 +46,7 @@ jobs:
         run: go build -o "$RUNNER_TEMP/valado" ./cmd/valado
 
       - name: Vet
-        run: go vet ./...
+        run: go vet -tags integration ./... ./internal/adapters/analysis/typescript/testdata/collector
 
       - name: Verify embedded schema bytes
         run: go test ./schemas
@@ -61,19 +63,7 @@ jobs:
           golangci-lint version
           test "$(golangci-lint version --short)" = "2.15.0"
           golangci-lint config verify
-          golangci-lint run
-
-      - name: Install rumdl 0.3.5
-        uses: rvben/rumdl@ba563d6780c6119bd526c869a730b492c1ad54e5 # v0.3.5
-        with:
-          version: 0.3.5
-          install-only: true
-
-      - name: Verify and run rumdl
-        run: |
-          test "$(rumdl --version)" = "rumdl 0.3.5"
-          rumdl check .
-          rumdl fmt --check .
+          golangci-lint run --build-tags integration ./... ./internal/adapters/analysis/typescript/testdata/collector
 
       - name: Test
         run: go test ./...
@@ -95,14 +85,22 @@ jobs:
             --candidate-config valado-relaxed.yaml > "$RUNNER_TEMP/policy-diff.txt"
           grep -q '^equivalent: false$' "$RUNNER_TEMP/policy-diff.txt"
 
-  shell-quality:
-    name: Shell quality
+  static-quality:
+    name: Static quality
     runs-on: ubuntu-26.04
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: '3.12'
+
+      - name: Verify Python 3.12
+        run: python3 -c 'import sys; assert sys.version_info[:2] == (3, 12), sys.version'
 
       - name: Verify ShellCheck version
         run: |
@@ -111,6 +109,46 @@ jobs:
 
       - name: Run ShellCheck
         run: git ls-files -z -- '*.sh' | xargs -0 -r shellcheck --
+
+      - name: Install rumdl 0.3.5
+        uses: rvben/rumdl@ba563d6780c6119bd526c869a730b492c1ad54e5 # v0.3.5
+        with:
+          version: 0.3.5
+          install-only: true
+
+      - name: Verify and run rumdl
+        run: |
+          test "$(rumdl --version)" = "rumdl 0.3.5"
+          rumdl check .
+          rumdl fmt --check .
+
+      - name: Check Markdown physical line caps
+        run: >-
+          python3 .github/support/markdown/check.py
+          AGENTS.md CONTRIBUTING.md README.md collectors/typescript/AGENTS.md
+          docs/dev/*.md docs/adapters/*.md
+
+      - name: Test the Markdown physical line checker
+        run: python3 -B .github/support/markdown/test_check.py
+
+      - name: Prepare actionlint 1.7.12
+        run: |
+          archive="$RUNNER_TEMP/actionlint_1.7.12_linux_amd64.tar.gz"
+          curl --fail --silent --show-error --location \
+            --proto '=https' --proto-redir '=https' \
+            --output "$archive" \
+            "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz"
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $archive" | sha256sum --check --status
+          tar -xOzf "$archive" actionlint > "$RUNNER_TEMP/actionlint"
+          chmod 755 "$RUNNER_TEMP/actionlint"
+          test "$("$RUNNER_TEMP/actionlint" --version | head -n1)" = "1.7.12"
+
+      - name: Run actionlint
+        run: |
+          "$RUNNER_TEMP/actionlint" \
+            .github/workflows/validate.yml \
+            .github/workflows/release-please.yml \
+            .github/workflows/homebrew-tap.yml
 
   python-quality:
     name: Python quality
@@ -131,53 +169,148 @@ jobs:
         with:
           version: '0.13.9'
 
+      - name: Synchronize locked Python quality environment
+        env:
+          UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/python-quality
+        run: uv sync --locked --no-build --project .github/support
+
+      - name: Verify Python quality toolchain
+        env:
+          UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/python-quality
+        run: |
+          python3 -c 'import sys; assert sys.version_info[:2] == (3, 12), sys.version'
+          test "$(uv --version | cut -d' ' -f2)" = "0.13.9"
+          test "$("$UV_PROJECT_ENVIRONMENT/bin/ruff" --version)" = "ruff 0.17.6"
+          "$UV_PROJECT_ENVIRONMENT/bin/pymaxlines" --version > "$RUNNER_TEMP/pymaxlines-version.txt"
+          test "$(cat "$RUNNER_TEMP/pymaxlines-version.txt")" = "pymaxlines 0.7.0"
+          test "$("$UV_PROJECT_ENVIRONMENT/bin/pylint" --version | head -n1)" = "pylint 4.2.0"
+
+      - name: Verify Python discovery
+        env:
+          UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/python-quality
+        run: |
+          "$UV_PROJECT_ENVIRONMENT/bin/ruff" check --no-cache --config .github/support/pyproject.toml \
+            --show-files .github/support . > "$RUNNER_TEMP/ruff-files.txt"
+          grep -q '/\.github/support/' "$RUNNER_TEMP/ruff-files.txt"
+          "$UV_PROJECT_ENVIRONMENT/bin/pymaxlines" --config .github/support/pyproject.toml \
+            --show-sizes .github/support . > "$RUNNER_TEMP/pymaxlines-sizes.txt"
+          grep -q '^\.github/support/' "$RUNNER_TEMP/pymaxlines-sizes.txt"
+
+      - name: Check Python formatting
+        env:
+          UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/python-quality
+        run: >-
+          "$UV_PROJECT_ENVIRONMENT/bin/ruff" format --check
+          --config .github/support/pyproject.toml .github/support .
+
+      - name: Lint Python
+        env:
+          UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/python-quality
+        run: >-
+          "$UV_PROJECT_ENVIRONMENT/bin/ruff" check --no-cache
+          --config .github/support/pyproject.toml .github/support .
+
+      - name: Check Python file and function sizes
+        env:
+          UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/python-quality
+        run: >-
+          "$UV_PROJECT_ENVIRONMENT/bin/pymaxlines"
+          --config .github/support/pyproject.toml .github/support .
+
+      - name: Check Python import, resource, and encoding rules
+        env:
+          UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/python-quality
+          PYTHONPATH: ${{ github.workspace }}/.github/support/markdown:${{ github.workspace }}/.github/support/policy-guard:${{ github.workspace }}/.github/support/release
+        run: >-
+          "$UV_PROJECT_ENVIRONMENT/bin/pylint"
+          --rcfile .github/support/pyproject.toml
+          --recursive=y .github/support/markdown .github/support/policy-guard .github/support/release
+
+      - name: Prepare Pyrefly 1.5.3
+        run: |
+          archive="$RUNNER_TEMP/pyrefly-linux-x86_64.tar.gz"
+          curl --fail --silent --show-error --location \
+            --proto '=https' --proto-redir '=https' \
+            --output "$archive" \
+            "https://github.com/pyrefly-org/pyrefly/releases/download/1.5.3/pyrefly-linux-x86_64.tar.gz"
+          echo "249cd42414923d4bf3df7db7f2f1d6bb7b2fd4d101389a1bf50844b10bd21f4f  $archive" | sha256sum --check --status
+          tar -xOzf "$archive" pyrefly > "$RUNNER_TEMP/pyrefly"
+          chmod 755 "$RUNNER_TEMP/pyrefly"
+          test "$("$RUNNER_TEMP/pyrefly" --version)" = "pyrefly 1.5.3"
+
+      - name: Check Python code with Pyrefly
+        run: |
+          "$RUNNER_TEMP/pyrefly" check --config .github/support/pyproject.toml
+
+  go-action-integration:
+    name: Go Action integration
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: '3.12'
+
       - name: Set up Go 1.27.4
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: '1.27.4'
           cache: true
 
-      - name: Verify Python quality toolchain
+      - name: Verify Go Action toolchains
         run: |
           python3 -c 'import sys; assert sys.version_info[:2] == (3, 12), sys.version'
-          test "$(uv --version | cut -d' ' -f2)" = "0.13.9"
-          test "$(uvx --from ruff==0.17.6 ruff --version)" = "ruff 0.17.6"
-          uvx --from pymaxlines==0.7.0 pymaxlines --version > "$RUNNER_TEMP/pymaxlines-version.txt"
-          test "$(cat "$RUNNER_TEMP/pymaxlines-version.txt")" = "pymaxlines 0.7.0"
+          test "$(go env GOVERSION)" = "go1.27.4"
+
+      - name: Download Go modules for Action fixtures
+        run: go mod download
+
+      - name: Test policy guard Action driver
+        env:
+          GOFLAGS: -mod=readonly
+          GOPROXY: 'off'
+          GOSUMDB: 'off'
+          GOTOOLCHAIN: local
+        run: python3 -B .github/support/policy-guard/test_policy_guard.py
+
+  release-verifier-integration:
+    name: Release verifier integration
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: '3.12'
+
+      - name: Set up Go 1.27.4
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.4'
+          cache: true
+
+      - name: Set up Rust 1.100.1 with rust-docs
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        with:
+          toolchain: 1.100.1
+          components: rust-docs
+
+      - name: Verify release fixture prerequisites
+        run: |
+          python3 -c 'import sys; assert sys.version_info[:2] == (3, 12), sys.version'
           test "$(go env GOVERSION)" = "go1.27.4"
           command -v gpg
           gpg --version >/dev/null
-
-      - name: Verify Python discovery
-        run: |
-          uvx --from ruff==0.17.6 ruff check --no-cache --config .github/release/pyproject.toml \
-            --show-files .github/release . > "$RUNNER_TEMP/ruff-files.txt"
-          grep -q '/\.github/release/' "$RUNNER_TEMP/ruff-files.txt"
-          uvx --from pymaxlines==0.7.0 pymaxlines --config .github/release/pyproject.toml \
-            --show-sizes .github/release . > "$RUNNER_TEMP/pymaxlines-sizes.txt"
-          grep -q '^\.github/release/' "$RUNNER_TEMP/pymaxlines-sizes.txt"
-
-      - name: Check Python formatting
-        run: >-
-          uvx --from ruff==0.17.6 ruff format --check
-          --config .github/release/pyproject.toml .github/release .
-
-      - name: Lint Python
-        run: >-
-          uvx --from ruff==0.17.6 ruff check --no-cache
-          --config .github/release/pyproject.toml .github/release .
-
-      - name: Check Python file and function sizes
-        run: >-
-          uvx --from pymaxlines==0.7.0 pymaxlines
-          --config .github/release/pyproject.toml .github/release .
-
-      - name: Check Python release code with Pyright
-        uses: jakebailey/pyright-action@8ec14b5cfe41f26e5f41686a31eb6012758217ef # v3.0.2
-        with:
-          version: '1.1.414'
-          project: .github/release
-          warnings: 'true'
+          rustup component list --installed --toolchain 1.100.1 | grep -q '^rust-docs'
 
       - name: Download Go modules for release fixtures
         run: |
@@ -185,10 +318,12 @@ jobs:
           test -n "$(go list -m -f '{{.Dir}}' golang.org/x/mod)"
 
       - name: Test release verifier
-        run: python3 .github/release/test_verify.py
-
-      - name: Test policy guard Action driver
-        run: python3 -B .github/actions/policy-guard/test_policy_guard.py
+        env:
+          GOFLAGS: -mod=readonly
+          GOPROXY: 'off'
+          GOSUMDB: 'off'
+          GOTOOLCHAIN: local
+        run: python3 .github/support/release/test_verify.py
 
   changes:
     name: Detect native inputs
@@ -231,7 +366,7 @@ jobs:
           list-files: none
           filters: |
             native:
-              - 'tools/typescript-collector/**'
+              - 'collectors/typescript/**'
               - 'cmd/**'
               - 'internal/**'
               - 'schemas/**'
@@ -239,12 +374,13 @@ jobs:
               - 'go.mod'
               - 'go.sum'
               - '.github/actions/policy-guard/**'
+              - '.github/support/policy-guard/**'
               - '.github/workflows/validate.yml'
             all:
               - '**'
 
-  native-quality:
-    name: Native collector quality
+  rust-quality:
+    name: Rust quality
     needs: changes
     if: >-
       always() &&
@@ -258,7 +394,86 @@ jobs:
       - name: Require change detection
         if: needs.changes.result != 'success'
         run: |
-          echo "::error::native change detection failed; refusing to skip the native gate"
+          echo "::error::native change detection failed; refusing to skip the Rust gate"
+          exit 1
+
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Rust 1.100.1
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        with:
+          toolchain: 1.100.1
+          components: rustfmt, clippy
+
+      - name: Verify Rust toolchains
+        env:
+          CARGO_HOME: ${{ runner.temp }}/cargo-home
+        run: |
+          test "$(rustup run 1.100.1 rustc --version | cut -d' ' -f2)" = "1.100.1"
+          test "$(rustup run 1.100.1 cargo clippy --version | cut -d' ' -f2)" = "0.1.100"
+          rustup run 1.100.1 rustfmt --version >/dev/null
+
+      - name: Prepare locked Cargo dependencies
+        working-directory: collectors/typescript
+        env:
+          CARGO_HOME: ${{ runner.temp }}/cargo-home
+        run: cargo fetch --locked
+
+      - name: Check native physical line cap
+        working-directory: collectors/typescript
+        run: |
+          find . -path './target' -prune -o -type f -name '*.rs' \
+            -exec awk 'FNR == 301 { print FILENAME " exceeds 300 physical lines"; failed = 1 } END { exit failed }' {} +
+
+      - name: Verify native formatting
+        working-directory: collectors/typescript
+        env:
+          CARGO_HOME: ${{ runner.temp }}/cargo-home
+        run: cargo fmt --all -- --check
+
+      - name: Check native code
+        working-directory: collectors/typescript
+        env:
+          CARGO_HOME: ${{ runner.temp }}/cargo-home
+        run: cargo check --locked --offline --all-targets
+
+      - name: Lint native code
+        working-directory: collectors/typescript
+        env:
+          CARGO_HOME: ${{ runner.temp }}/cargo-home
+        run: cargo clippy --locked --offline --all-targets -- -D warnings
+
+      - name: Test native code
+        working-directory: collectors/typescript
+        env:
+          CARGO_HOME: ${{ runner.temp }}/cargo-home
+        run: cargo test --locked --offline --all-targets
+
+      - name: Build native collector
+        working-directory: collectors/typescript
+        env:
+          CARGO_HOME: ${{ runner.temp }}/cargo-home
+        run: cargo build --locked --offline --release
+
+  typescript-integration:
+    name: TypeScript integration
+    needs: changes
+    if: >-
+      always() &&
+      (needs.changes.result != 'success' || needs.changes.outputs.selected == 'true')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      RUSTUP_AUTO_INSTALL: '0'
+    steps:
+      - name: Require change detection
+        if: needs.changes.result != 'success'
+        run: |
+          echo "::error::native change detection failed; refusing to skip TypeScript integration"
           exit 1
 
       - name: Check out repository
@@ -272,64 +487,46 @@ jobs:
           go-version: '1.27.4'
           cache: true
 
+      - name: Set up Python 3.12
+        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: '3.12'
+
       - name: Set up Rust 1.100.1
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
         with:
           toolchain: 1.100.1
-          components: rustfmt, clippy
 
-      - name: Verify native toolchains
+      - name: Verify integration toolchains
         env:
           CARGO_HOME: ${{ runner.temp }}/cargo-home
         run: |
           test "$(go env GOVERSION)" = "go1.27.4"
+          python3 -c 'import sys; assert sys.version_info[:2] == (3, 12), sys.version'
           test "$(rustup run 1.100.1 rustc --version | cut -d' ' -f2)" = "1.100.1"
-          test "$(rustup run 1.100.1 cargo clippy --version | cut -d' ' -f2)" = "0.1.100"
-          rustup run 1.100.1 rustfmt --version >/dev/null
 
       - name: Download Go modules
         run: go mod download
 
       - name: Prepare locked Cargo dependencies
-        working-directory: tools/typescript-collector
+        working-directory: collectors/typescript
         env:
           CARGO_HOME: ${{ runner.temp }}/cargo-home
         run: cargo fetch --locked
 
-      - name: Check native physical line cap
-        working-directory: tools/typescript-collector
-        run: |
-          git ls-files -z --cached --others --exclude-standard -- '*.rs' | xargs -0 awk 'FNR == 301 { print FILENAME " exceeds 300 physical lines"; failed = 1 } END { exit failed }'
-
-      - name: Verify native formatting
-        working-directory: tools/typescript-collector
-        env:
-          CARGO_HOME: ${{ runner.temp }}/cargo-home
-        run: cargo fmt --all -- --check
-
-      - name: Check native code
-        working-directory: tools/typescript-collector
-        env:
-          CARGO_HOME: ${{ runner.temp }}/cargo-home
-        run: cargo check --locked --offline --all-targets
-
-      - name: Lint native code
-        working-directory: tools/typescript-collector
-        env:
-          CARGO_HOME: ${{ runner.temp }}/cargo-home
-        run: cargo clippy --locked --offline --all-targets -- -D warnings
-
-      - name: Test native code
-        working-directory: tools/typescript-collector
-        env:
-          CARGO_HOME: ${{ runner.temp }}/cargo-home
-        run: cargo test --locked --offline --all-targets
-
       - name: Build native collector
-        working-directory: tools/typescript-collector
+        working-directory: collectors/typescript
         env:
           CARGO_HOME: ${{ runner.temp }}/cargo-home
         run: cargo build --locked --offline --release
+
+      - name: Build ordinary core
+        env:
+          GOFLAGS: -mod=readonly
+          GOPROXY: 'off'
+          GOSUMDB: 'off'
+          GOTOOLCHAIN: local
+        run: go build -buildvcs=false -mod=readonly -o "$RUNNER_TEMP/valado" ./cmd/valado
 
       - name: Test native product integration
         env:
@@ -338,5 +535,18 @@ jobs:
           GOPROXY: 'off'
           GOSUMDB: 'off'
           GOTOOLCHAIN: local
-          VALADO_DEVELOPMENT_CHECKOUT: ${{ github.workspace }}
-        run: go test -tags valado_dev -count=1 ./test/integration/typescript/
+        run: |
+          go test -tags integration -count=1 ./test/integration/typescript/ -args \
+            -valado-core "$RUNNER_TEMP/valado" \
+            -valado-collector "$PWD/collectors/typescript/target/release/valado-typescript-collector" \
+            -valado-lock "$PWD/collectors/typescript/Cargo.lock" \
+            -valado-source "$PWD"
+
+      - name: Test TypeScript Action agreement
+        env:
+          VALADO_TEST_TS_COLLECTOR: ${{ github.workspace }}/collectors/typescript/target/release/valado-typescript-collector
+          GOFLAGS: -mod=readonly
+          GOPROXY: 'off'
+          GOSUMDB: 'off'
+          GOTOOLCHAIN: local
+        run: python3 -B .github/support/policy-guard/test_guard_typescript_live.py

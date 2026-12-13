@@ -35,18 +35,6 @@ builds:
             - GOFLAGS=-mod=readonly
             - GOWORK=off
           output: true
-        - cmd: .github/release/stage-go-texts.sh dist/go-texts/{{ .Os }}_{{ .Arch }}
-          env:
-            - GOOS={{ .Os }}
-            - GOARCH={{ .Arch }}
-            - CGO_ENABLED=0
-            - GOENV=off
-            - GOPROXY=off
-            - GOSUMDB=off
-            - GOTOOLCHAIN=local
-            - GOFLAGS=-mod=readonly
-            - GOWORK=off
-          output: true
 
 archives:
   - id: valado
@@ -57,7 +45,7 @@ archives:
       - THIRD_PARTY_NOTICES.md
       - src: "dist/notices/{{ .Os }}_{{ .Arch }}/licenses/**/*"
         dst: third_party/licenses
-      - src: "dist/go-texts/{{ .Os }}_{{ .Arch }}/*"
+      - src: "{{ .Env.VALADO_GO_TEXTS_DIR }}/*"
         dst: third_party/licenses/go
 
 checksum:

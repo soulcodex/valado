@@ -64,8 +64,50 @@ jobs:
           test "$prerelease" = "false"
           mkdir -p "$BUNDLE"
           gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --dir "$BUNDLE"
-          python3 .github/release/verify.py published \
-            --bundle "$BUNDLE" --tag "$RELEASE_TAG" --sha "$source_sha" --release-id "$release_id"
+          captures="$RUNNER_TEMP/release-captures/published"
+          mkdir -p "$captures"
+          git_home="$RUNNER_TEMP/git-home"
+          mkdir -p "$git_home"
+          env -i PATH="$PATH" HOME="$git_home" TMPDIR="$RUNNER_TEMP" \
+            GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null \
+            GIT_ATTR_NOSYSTEM=1 GIT_OPTIONAL_LOCKS=0 GIT_TERMINAL_PROMPT=0 \
+            GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.extraHeader \
+            GIT_CONFIG_VALUE_0="Authorization: Bearer $GH_TOKEN" \
+            git ls-remote --exit-code --tags \
+            "https://github.com/$GITHUB_REPOSITORY.git" \
+            "refs/tags/$RELEASE_TAG" "refs/tags/$RELEASE_TAG^{}" \
+            > "$captures/tag-refs.txt"
+          gh api -H "X-GitHub-Api-Version: 2022-11-28" \
+            "repos/$GITHUB_REPOSITORY/commits/$source_sha" > "$captures/commit.json"
+          gh api --paginate --slurp -H "X-GitHub-Api-Version: 2022-11-28" \
+            "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$captures/releases.json"
+          gh api -H "X-GitHub-Api-Version: 2022-11-28" \
+            "repos/$GITHUB_REPOSITORY/releases/$release_id" > "$captures/release.json"
+          gh api --paginate --slurp -H "X-GitHub-Api-Version: 2022-11-28" \
+            "repos/$GITHUB_REPOSITORY/releases/$release_id/assets?per_page=100" \
+            > "$captures/assets.json"
+          gpg_home="$RUNNER_TEMP/gpg-public"
+          install -d -m 700 "$gpg_home"
+          gpg --homedir "$gpg_home" --batch --no-tty --import release/public.asc
+          gpg_captures="$RUNNER_TEMP/release-gpg"
+          mkdir -p "$gpg_captures"
+          gpg --homedir "$gpg_home" --batch --with-colons --check-sigs \
+            "1FB33621EA1E320CB534E4EF0CDE73F1F87D01DB" > "$gpg_captures/public-key-check-sigs.txt"
+          status=0
+          gpg --homedir "$gpg_home" --batch --no-tty --no-auto-key-retrieve \
+            --status-fd 1 --verify "$BUNDLE/SHA256SUMS.sig" "$BUNDLE/SHA256SUMS" \
+            > "$gpg_captures/SHA256SUMS.status.txt" \
+            2> "$gpg_captures/SHA256SUMS.stderr.txt" || status=$?
+          printf '%s\n' "$status" > "$gpg_captures/SHA256SUMS.returncode.txt"
+          status=0
+          gpg --homedir "$gpg_home" --batch --no-tty --no-auto-key-retrieve \
+            --status-fd 1 --verify "$BUNDLE/TYPESCRIPT_SHA256SUMS.sig" \
+            "$BUNDLE/TYPESCRIPT_SHA256SUMS" > "$gpg_captures/TYPESCRIPT_SHA256SUMS.status.txt" \
+            2> "$gpg_captures/TYPESCRIPT_SHA256SUMS.stderr.txt" || status=$?
+          printf '%s\n' "$status" > "$gpg_captures/TYPESCRIPT_SHA256SUMS.returncode.txt"
+          python3 .github/support/release/verify.py published \
+            --bundle "$BUNDLE" --captures "$captures" --gpg-captures "$gpg_captures" \
+            --tag "$RELEASE_TAG" --sha "$source_sha" --release-id "$release_id"
           echo "release_id=$release_id" >> "$GITHUB_OUTPUT"
           echo "source_sha=$source_sha" >> "$GITHUB_OUTPUT"
 
@@ -82,7 +124,7 @@ jobs:
         run: |
           set -euo pipefail
           base="$(git -C "$TAP" rev-parse HEAD)"
-          python3 .github/release/homebrew_tap.py \
+          python3 .github/support/release/homebrew_tap.py \
             --bundle "$RUNNER_TEMP/bundle" --tag "$RELEASE_TAG" --tap-root "$TAP" \
             | tee "$RUNNER_TEMP/updater.out"
           action="$(cut -d' ' -f1 "$RUNNER_TEMP/updater.out")"
@@ -144,8 +186,12 @@ jobs:
           set -euo pipefail
           env -u TAP_TOKEN git -C "$TAP" fetch --depth=1 origin main
           test "$(git -C "$TAP" rev-parse FETCH_HEAD)" = "$BASE"
-          env -u TAP_TOKEN python3 .github/release/homebrew_release.py \
-            --tag "$RELEASE_TAG" --sha "$RELEASE_SHA" --repo "$GITHUB_REPOSITORY"
+          gh api --paginate --slurp -H "X-GitHub-Api-Version: 2022-11-28" \
+            "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            > "$RUNNER_TEMP/release-captures/latest-releases.json"
+          env -u TAP_TOKEN python3 .github/support/release/homebrew_release.py \
+            --tag "$RELEASE_TAG" --sha "$RELEASE_SHA" \
+            --releases "$RUNNER_TEMP/release-captures/latest-releases.json"
           unset GH_TOKEN
           # shellcheck disable=SC2016 # Git expands these in the credential helper shell.
           helper='!f() { test "$1" = get || exit 0; printf "username=x-access-token\npassword=%s\n" "$TAP_TOKEN"; }; f'

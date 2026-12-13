@@ -1,4 +1,4 @@
-//go:build valado_dev
+//go:build integration
 
 package typescript_test
 
@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -68,7 +69,11 @@ func guardHooksRepository(t *testing.T, mainSource, policy string) (string, stri
 func buildGuardRepository(t *testing.T, mainSource, policy string, disableHooks bool) (string, string) {
 	t.Helper()
 	root := t.TempDir()
+	if _, err := os.Lstat(filepath.Join(root, ".git")); !os.IsNotExist(err) {
+		t.Fatalf("fixture root already has Git metadata: %v", err)
+	}
 	guardGit(t, root, "init", "-q", "-b", "main")
+	requireFixtureRepository(t, root)
 	guardGit(t, root, "config", "user.email", "guard@example.com")
 	guardGit(t, root, "config", "user.name", "Guard Test")
 	if disableHooks {
@@ -82,6 +87,37 @@ func buildGuardRepository(t *testing.T, mainSource, policy string, disableHooks 
 	writeProductFile(t, root, "src/allowed.ts", "export const allowed = 1;\n")
 	writeProductFile(t, root, "src/forbidden.ts", "export const forbidden = 1;\n")
 	return root, guardCommit(t, root, "base")
+}
+
+func requireFixtureRepository(t *testing.T, root string) {
+	t.Helper()
+	resolved, err := filepath.EvalSymlinks(root)
+	if err != nil {
+		t.Fatalf("resolve fixture root: %v", err)
+	}
+	dotGit := filepath.Join(resolved, ".git")
+	info, err := os.Lstat(dotGit)
+	if err != nil || !info.IsDir() {
+		t.Fatalf("fixture .git is not a real directory: %v", err)
+	}
+	for _, relative := range []string{"commondir", "objects/info/alternates"} {
+		if _, err := os.Lstat(filepath.Join(dotGit, relative)); err == nil {
+			t.Fatalf("fixture uses shared Git metadata: %s", relative)
+		} else if !os.IsNotExist(err) {
+			t.Fatalf("inspect fixture Git metadata: %v", err)
+		}
+	}
+	top, err := filepath.EvalSymlinks(strings.TrimSpace(guardGit(t, root, "rev-parse", "--show-toplevel")))
+	if err != nil || top != resolved {
+		t.Fatalf("fixture toplevel = %q, want %q (%v)", top, resolved, err)
+	}
+	common := strings.TrimSpace(guardGit(t, root, "rev-parse", "--git-common-dir"))
+	if !filepath.IsAbs(common) {
+		common = filepath.Join(root, common)
+	}
+	if common, err = filepath.EvalSymlinks(common); err != nil || common != dotGit {
+		t.Fatalf("fixture common dir = %q, want %q (%v)", common, dotGit, err)
+	}
 }
 
 func guardGit(t *testing.T, root string, args ...string) string {
@@ -124,19 +160,6 @@ func guardCommit(t *testing.T, root, message string) string {
 	guardGit(t, root, "add", "-A")
 	guardGit(t, root, "commit", "-q", "-m", message)
 	return strings.TrimSpace(guardGit(t, root, "rev-parse", "HEAD"))
-}
-
-func guardProductEnvironment(checkout string) []string {
-	environment := []string{"RUSTUP_AUTO_INSTALL=0"}
-	if checkout != "" {
-		environment = append(environment, "VALADO_DEVELOPMENT_CHECKOUT="+checkout)
-	}
-	for _, name := range []string{"PATH", "HOME", "USER", "TMPDIR"} {
-		if value := os.Getenv(name); value != "" {
-			environment = append(environment, name+"="+value)
-		}
-	}
-	return environment
 }
 
 func runTypeScriptGuard(

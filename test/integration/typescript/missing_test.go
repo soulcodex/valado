@@ -1,4 +1,4 @@
-//go:build valado_dev
+//go:build integration
 
 package typescript_test
 
@@ -8,25 +8,11 @@ import (
 	"path/filepath"
 	"testing"
 
-	typescript "github.com/soulcodex/valado/internal/adapters/analysis/typescript"
 	appanalysis "github.com/soulcodex/valado/internal/application/analysis"
-	"github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
 )
 
-func TestCheckoutCollectorMissingManifestProbeStates(t *testing.T) {
-	checkout := os.Getenv("VALADO_DEVELOPMENT_CHECKOUT")
-	if checkout == "" {
-		t.Skip("VALADO_DEVELOPMENT_CHECKOUT is not set")
-	}
-	if !filepath.IsAbs(checkout) {
-		t.Fatalf("VALADO_DEVELOPMENT_CHECKOUT = %q, want an absolute checkout", checkout)
-	}
-	prepareCollector(t, checkout)
-	selection, err := port.NewAnalysisSelection(port.AnalysisLanguageTypeScript, nil)
-	if err != nil {
-		t.Fatalf("analysis selection: %v", err)
-	}
+func TestCollectorMissingManifestProbeStates(t *testing.T) {
 	for name, link := range map[string]string{
 		"ordinary": "",
 		"relative": "missing.json",
@@ -34,10 +20,7 @@ func TestCheckoutCollectorMissingManifestProbeStates(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			root := missingProbeRepository(t, link)
-			adapter, err := typescript.NewCheckout(checkout, selection)
-			if err != nil {
-				t.Fatalf("NewCheckout: %v", err)
-			}
+			adapter, _ := newDevAdapter(t)
 			verifier, err := appanalysis.NewVerifier(
 				appanalysis.Options{QueueLimit: 4096},
 				func(context.Context, domainanalysis.AnalysisRecord) error { return nil },

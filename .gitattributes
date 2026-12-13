@@ -47,4 +47,4 @@
 *.tar binary
 *.tgz binary
 *.7z binary
-tools/typescript-collector/tests/fixtures/basic/src/main.mts -text whitespace=cr-at-eol
+collectors/typescript/tests/fixtures/basic/src/main.mts -text whitespace=cr-at-eol

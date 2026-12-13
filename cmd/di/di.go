@@ -38,7 +38,7 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 		writeCompositionFailure(stderr)
 		return 2
 	}
-	factory := selectionFactory{goConsumers: goConsumers, version: version}
+	factory := selectionFactory{ctx: ctx, goConsumers: goConsumers, version: version}
 	hookAdapter := githooks.Hooks{}
 	managedHooks, err := localhooks.New(localhooks.Dependencies{
 		Repository: hookAdapter,

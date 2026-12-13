@@ -91,6 +91,22 @@
         },
         {
           "type": "generic",
+          "path": "examples/typescript/valado.yaml"
+        },
+        {
+          "type": "generic",
+          "path": "examples/typescript/valado-relaxed.yaml"
+        },
+        {
+          "type": "generic",
+          "path": "examples/typescript/issue-board/valado.yaml"
+        },
+        {
+          "type": "generic",
+          "path": "examples/typescript/issue-board/valado-relaxed.yaml"
+        },
+        {
+          "type": "generic",
           "path": "docs/dev/ARCHITECTURE.md"
         },
         {
@@ -116,6 +132,16 @@
         {
           "type": "generic",
           "path": "README.md"
+        },
+        {
+          "type": "toml",
+          "path": "collectors/typescript/Cargo.toml",
+          "jsonpath": "$.package.version"
+        },
+        {
+          "type": "toml",
+          "path": "collectors/typescript/Cargo.lock",
+          "jsonpath": "$.package[?(@.name.value=='valado-typescript-collector')].version"
         }
       ]
     }

@@ -1,4 +1,4 @@
-//go:build valado_dev
+//go:build integration
 
 package typescript_test
 
@@ -66,9 +66,9 @@ func writeProductFile(t *testing.T, root, relative, body string) {
 }
 
 func TestProductAllowDenyRepairAndExplainFreshness(t *testing.T) {
-	checkout := productCheckout(t)
+	family := prepareDevFamily(t)
 	root := productRepository(t)
-	environment := developmentEnvironment(checkout)
+	environment := productEnvironment(t, family.xdg)
 	selection := []string{"--adapter", "typescript", "--format", "json"}
 
 	status, stdout, stderr := runProduct(t, environment, append([]string{"check", root}, selection...)...)

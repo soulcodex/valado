@@ -23,6 +23,10 @@ Pass these identities explicitly:
 | `candidate` | `github.sha` |
 | `head` | `github.event.pull_request.head.sha` |
 
+The Action's narrow Python helpers validate and prepare data only. They do not spawn Git, the
+installer or the guard; the composite exposes those operations as visible steps with scrubbed
+Git context, exact version checks and inert Bash argument arrays.
+
 The Action binds these values to the event payload and run identity. The merge commit must have
 exactly two parents: the recorded base first and recorded head second. Missing history, a moved or
 mismatched base, another event, or another runner context fails without fetching or repairing it.

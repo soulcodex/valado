@@ -1,55 +1,148 @@
-//go:build valado_dev
+//go:build integration
 
 package typescript_test
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"flag"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/soulcodex/valado/internal/pkg/buildversion"
 )
 
-const productCoreRelative = "tools/typescript-collector/target/valado-dev"
+var (
+	preparedCore      = flag.String("valado-core", "", "absolute path to the prepared ordinary valado core")
+	preparedCollector = flag.String("valado-collector", "", "absolute path to the prepared native TypeScript collector")
+	preparedLock      = flag.String("valado-lock", "", "absolute path to the trusted collector Cargo.lock")
+	preparedSource    = flag.String("valado-source", "", "absolute repository root for collector and example source")
+)
 
 func TestMain(m *testing.M) {
-	ctx := context.Background()
-	if checkout := os.Getenv("VALADO_DEVELOPMENT_CHECKOUT"); checkout != "" {
-		if err := prepareProduct(ctx, checkout); err != nil {
-			fmt.Fprintf(os.Stderr, "prepare TypeScript product: %v\n", err)
-			os.Exit(1)
+	flag.Parse()
+	for _, input := range []struct{ name, value string }{
+		{"-valado-core", *preparedCore},
+		{"-valado-collector", *preparedCollector},
+		{"-valado-lock", *preparedLock},
+		{"-valado-source", *preparedSource},
+	} {
+		if !filepath.IsAbs(input.value) {
+			fmt.Fprintf(os.Stderr, "typescript integration requires an absolute %s\n", input.name)
+			os.Exit(2)
 		}
+	}
+	if info, err := os.Stat(*preparedSource); err != nil || !info.IsDir() {
+		fmt.Fprintf(os.Stderr, "typescript integration requires -valado-source to be a directory\n")
+		os.Exit(2)
 	}
 	os.Exit(m.Run())
 }
 
-func prepareProduct(ctx context.Context, checkout string) error {
-	if !filepath.IsAbs(checkout) {
-		return fmt.Errorf("VALADO_DEVELOPMENT_CHECKOUT must be absolute")
-	}
-	if err := buildCollector(ctx, checkout); err != nil {
-		return err
-	}
-	core := filepath.Join(checkout, productCoreRelative)
-	if err := os.Remove(core); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return fmt.Errorf("remove stale dev core: %w", err)
-	}
-	command := exec.CommandContext(ctx, "go", "build", "-tags", "valado_dev", "-o", core, "./cmd/valado")
-	command.Dir = checkout
-	command.Env = goEnvironment()
-	if output, err := command.CombinedOutput(); err != nil {
-		return fmt.Errorf("build dev core: %w\n%s", err, output)
-	}
-	return nil
+type devFamily struct {
+	family           string
+	xdg              string
+	buildID          string
+	lockSHA256       string
+	executableSHA256 string
 }
 
-func goEnvironment() []string {
-	environment := []string{"GOTOOLCHAIN=local", "GOPROXY=off", "GOSUMDB=off", "GOFLAGS=-mod=readonly"}
+func prepareDevFamily(t *testing.T) devFamily {
+	t.Helper()
+	native := readPrepared(t, *preparedCollector)
+	lock := readPrepared(t, *preparedLock)
+	xdg := t.TempDir()
+	family := filepath.Join(xdg, "valado", "tools", "typescript", "oxc-static-v1")
+	executable := filepath.Join(family, "bin", "valado-typescript-collector")
+	if err := os.MkdirAll(filepath.Dir(executable), 0o755); err != nil {
+		t.Fatalf("create development family: %v", err)
+	}
+	if err := os.WriteFile(executable, native, 0o755); err != nil {
+		t.Fatalf("write development collector: %v", err)
+	}
+	nativeSHA := sha256Hex(native)
+	lockSHA := sha256Hex(lock)
+	buildID := collectorBuildID(t)
+	profile := fmt.Sprintf(
+		`{"schema":"valado-typescript-profile/v1","protocol":"valado-typescript-facts/v1",`+
+			`"profile":"oxc-static-v1","coreVersion":"dev","buildID":%q,`+
+			`"lockSHA256":%q,"target":{"os":%q,"arch":%q},"executableSHA256":%q}`+"\n",
+		buildID, lockSHA, runtime.GOOS, runtime.GOARCH, nativeSHA,
+	)
+	if err := os.WriteFile(filepath.Join(family, "profile.json"), []byte(profile), 0o600); err != nil {
+		t.Fatalf("write development profile: %v", err)
+	}
+	return devFamily{
+		family: family, xdg: xdg, buildID: buildID,
+		lockSHA256: lockSHA, executableSHA256: nativeSHA,
+	}
+}
+
+func readPrepared(t *testing.T, path string) []byte {
+	t.Helper()
+	if !filepath.IsAbs(path) {
+		t.Fatalf("prepared input %q must be absolute", path)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read prepared input %s: %v", path, err)
+	}
+	return data
+}
+
+var collectorPackageVersion = regexp.MustCompile(`(?m)^version = "([^"]+)"$`)
+
+func collectorBuildID(t *testing.T) string {
+	t.Helper()
+	manifest, err := os.ReadFile(filepath.Join(*preparedSource, "collectors", "typescript", "Cargo.toml"))
+	if err != nil {
+		t.Fatalf("read collector manifest: %v", err)
+	}
+	match := collectorPackageVersion.FindSubmatch(manifest)
+	if len(match) != 2 {
+		t.Fatalf("collector manifest has no package version")
+	}
+	return "valado-typescript-collector/" + string(match[1])
+}
+
+func devCoreVersion(t *testing.T) buildversion.Version {
+	t.Helper()
+	version, err := buildversion.Parse("")
+	if err != nil {
+		t.Fatalf("development core version: %v", err)
+	}
+	return version
+}
+
+func exampleSource(t *testing.T) string {
+	t.Helper()
+	if !filepath.IsAbs(*preparedSource) {
+		t.Fatal("integration source input is not absolute")
+	}
+	return *preparedSource
+}
+
+func productEnvironment(t *testing.T, xdg string) []string {
+	t.Helper()
+	environment := []string{
+		"XDG_DATA_HOME=" + xdg,
+		"GIT_CONFIG_NOSYSTEM=1",
+		"GIT_CONFIG_SYSTEM=" + os.DevNull,
+		"GIT_CONFIG_GLOBAL=" + os.DevNull,
+		"GIT_CONFIG_COUNT=0",
+		"GIT_ATTR_NOSYSTEM=1",
+		"GIT_TERMINAL_PROMPT=0",
+	}
 	for _, name := range []string{"PATH", "HOME", "USER", "TMPDIR"} {
 		if value := os.Getenv(name); value != "" {
 			environment = append(environment, name+"="+value)
@@ -58,22 +151,22 @@ func goEnvironment() []string {
 	return environment
 }
 
-func productCheckout(t *testing.T) string {
+func unavailableEnvironment(t *testing.T) []string {
 	t.Helper()
-	checkout := os.Getenv("VALADO_DEVELOPMENT_CHECKOUT")
-	if checkout == "" {
-		t.Skip("VALADO_DEVELOPMENT_CHECKOUT is not set")
-	}
-	return checkout
+	return productEnvironment(t, t.TempDir())
 }
 
 func runProduct(t *testing.T, environment []string, args ...string) (int, string, string) {
 	t.Helper()
-	checkout := productCheckout(t)
+	return runProductIn(t, t.TempDir(), environment, args...)
+}
+
+func runProductIn(t *testing.T, dir string, environment []string, args ...string) (int, string, string) {
+	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Minute)
 	defer cancel()
-	command := exec.CommandContext(ctx, filepath.Join(checkout, productCoreRelative), args...)
-	command.Dir = t.TempDir()
+	command := exec.CommandContext(ctx, *preparedCore, args...)
+	command.Dir = dir
 	command.Env = environment
 	var stdout, stderr strings.Builder
 	command.Stdout = &stdout
@@ -91,10 +184,6 @@ func runProduct(t *testing.T, environment []string, args ...string) (int, string
 		status = exit.ExitCode()
 	}
 	return status, stdout.String(), stderr.String()
-}
-
-func developmentEnvironment(checkout string) []string {
-	return []string{"VALADO_DEVELOPMENT_CHECKOUT=" + checkout}
 }
 
 type productResult struct {
@@ -184,4 +273,13 @@ func findingByDependency(t *testing.T, result productResult, dependency string) 
 	}
 	t.Fatalf("no finding for dependency %q: %+v", dependency, result.Findings)
 	return productFinding{}
+}
+
+func sha256Hex(data []byte) string {
+	sum := sha256.Sum256(data)
+	return hex.EncodeToString(sum[:])
+}
+
+func shellQuote(value string) string {
+	return "'" + strings.ReplaceAll(value, "'", `'\''`) + "'"
 }

@@ -158,11 +158,11 @@ install Rust, Cargo, Node, npm or Oxc, or compile anything during installation o
 Availability is defined by the release's installation instructions; do not infer it from this page
 or from the presence of `--adapter typescript`.
 
-Contributor verification uses an explicitly trusted checkout and fixed checkout-local outputs, and
-must rebuild before use. It is separate from installed checking and cannot enroll or replay
-installed TypeScript hooks. See the
-[native collector build contract](../dev/native-collector/BUILD.md) and
-[local quality setup](../dev/LOCAL_QUALITY_SETUP.md).
+Contributor verification passes explicit prepared core, collector, lock and source paths to the
+opt-in integration suite, which builds nothing, and must rebuild those inputs before use. An
+ordinary development-identity core uses the same family profile admission and hook receipt binding
+as an installed core. See the [collector build and integration
+contract](../dev/COLLECTORS.md) and [local quality setup](../dev/LOCAL_QUALITY_SETUP.md).
 
 Treat every result as advisory evidence. Valado does not modify source, enforce policy or configure
 repository protection.
