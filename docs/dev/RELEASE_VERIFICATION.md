@@ -5,8 +5,10 @@ chain, snapshot staging and offline recipient verification. Core packaging is
 [`.goreleaser.yaml`](../../.goreleaser.yaml); the TypeScript family is
 [`.github/support/release/typescript_release.py`](../../.github/support/release/typescript_release.py);
 orchestration is
-[`.github/workflows/release-please.yml`](../../.github/workflows/release-please.yml). CI and
-retry procedure are in [CI_AND_RELEASE.md](CI_AND_RELEASE.md). [`go.mod`](../../go.mod)
+[`.github/workflows/release.yml`](../../.github/workflows/release.yml), which calls
+[`.github/workflows/collector-typescript.yml`](../../.github/workflows/collector-typescript.yml) for
+the unsigned collector targets. CI and retry procedure are in
+[CI_AND_RELEASE.md](CI_AND_RELEASE.md). [`go.mod`](../../go.mod)
 defines module pins; [`LICENSE`](../../LICENSE), [`NOTICE`](../../NOTICE),
 [`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md) and
 [`release/public.asc`](../../release/public.asc) carry terms, attribution and the public signing

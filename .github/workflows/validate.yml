@@ -147,7 +147,8 @@ jobs:
         run: |
           "$RUNNER_TEMP/actionlint" \
             .github/workflows/validate.yml \
-            .github/workflows/release-please.yml \
+            .github/workflows/release.yml \
+            .github/workflows/collector-typescript.yml \
             .github/workflows/homebrew-tap.yml
 
   python-quality:

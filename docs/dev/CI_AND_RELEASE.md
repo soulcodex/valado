@@ -1,11 +1,12 @@
 # CI and release process
 
-Valado has three workflows. `validate.yml` validates pull requests and pushes to `main`.
-`release-please.yml` maintains the version pull request, creates the draft release and tag, builds
-and signs both artifact families, publishes only after every gate, and dispatches the Homebrew
-update. `homebrew-tap.yml` is the manually dispatchable tap updater used by that dispatch and by
-maintainer retries. Branch protection, required checks and mandatory invocation are
-consumer-configured; this automation does not assert current provider enforcement.
+Valado has four workflows. `validate.yml` validates pull requests and pushes to `main`.
+`release.yml` maintains the version pull request, creates the draft release and tag, builds and
+signs both artifact families, publishes only after every gate, and dispatches the Homebrew update.
+`collector-typescript.yml` is the reusable workflow that builds the four unsigned collector targets,
+called only by `release.yml`. `homebrew-tap.yml` is the manually dispatchable tap updater used by
+that dispatch and by maintainer retries. Branch protection, required checks and mandatory invocation
+are consumer-configured; this automation does not assert current provider enforcement.
 
 ## Validation workflow
 
@@ -35,7 +36,7 @@ condition. Main validation matters because the version bump changes `valado init
 the preinstalled ShellCheck is exactly `0.11.0`, checks every tracked `*.sh` file with NUL-safe
 discovery, verifies rumdl `0.3.5`, runs `rumdl check .` and `rumdl fmt --check .`, and prepares
 pinned Python `3.12` for the Markdown physical-line checker. It downloads pinned actionlint
-`1.7.12` for Linux amd64, verifies SHA-256 and version, and validates all three workflows. It has
+`1.7.12` for Linux amd64, verifies SHA-256 and version, and validates all four workflows. It has
 no Go or Rust setup.
 
 ### Python quality
@@ -85,7 +86,7 @@ checks.
 
 ## Release workflow
 
-`release-please.yml` runs on `main` pushes. Workflow permissions are `contents: read`; each job
+`release.yml` runs on `main` pushes. Workflow permissions are `contents: read`; each job
 requests only the write scope its operation needs, and no job expands beyond that. Concurrency is
 scoped to the pushed ref and does not cancel a running release; a newly queued run waits, though
 GitHub may retain only the most recent pending run.
@@ -93,7 +94,7 @@ GitHub may retain only the most recent pending run.
 | Job | Purpose | Job permissions | Environment |
 | --- | --- | --- | --- |
 | `release-please` | Maintain the version pull request; create the draft release and tag; require SHA equality; resolve the empty draft ID | `contents: write`, `issues: write`, `pull-requests: write` | none |
-| `typescript-build` | Build, package and retain one unsigned collector archive per declared runner | `contents: read` | none |
+| `typescript-build` | Call the reusable collector workflow to build, package and retain one unsigned archive per declared target | `contents: read` | none |
 | `build` | Verify tag and SHA; build and sign core; verify the four collector IDs; assemble, sign and verify both families; retain one release | `contents: read` | `release`, `deployment: false` |
 | `publish` | Download the retained release by ID; verify both families and the empty draft; upload once; verify; publish | `contents: write` | none |
 | `dispatch-homebrew` | Require a canonical tag and dispatch the Homebrew workflow with a scoped App token | `contents: read` | none |
@@ -141,7 +142,9 @@ automated workaround.
 tree, and tag/Cargo/Cargo.lock version agreement. The read-only `verify.py cohort` gate runs
 before the GPG home or key import, so a mismatch stops before signing.
 
-`typescript-build` has no signing keys or write token. Its fixed matrix is:
+`typescript-build` calls `collector-typescript.yml` with the released SHA and tag as required string
+inputs, `contents: read` and no secret inheritance. The called workflow is read-only: it receives no
+signing secrets, has no release environment and no write token. Its fixed matrix is:
 
 | Target | Runner | Rust triple |
 | --- | --- | --- |
@@ -155,8 +158,8 @@ prepares the pinned Oxc and Node supplier files, and resolves offline metadata f
 builds with `rustup run 1.100.1 cargo build --locked --offline --release --target <triple>` and
 packages one unsigned archive with `typescript_release.py package`. The packager consumes trusted
 binary, metadata, source, supplier texts and rust-docs data and never fetches, executes, signs or
-repairs. Each leg emits only its target key and numeric artifact ID; four distinct outputs map to
-the keyed outputs, never one shared upload expression.
+repairs. Each leg emits only its target key and numeric artifact ID; the called workflow maps the
+four target-keyed job outputs to its workflow outputs, never one shared upload expression.
 
 The central job requires four nonempty IDs and downloads those explicit IDs. `typescript_release.py
 manifest` verifies each archive's closure, profile, provenance, supplier inventory, target, source
@@ -318,7 +321,7 @@ Static quality prepares Python `3.12`; Python quality includes the checker modul
 
 ## Workflow validation
 
-actionlint `1.7.12` proves static syntax and expression consistency for all three workflows, not
+actionlint `1.7.12` proves static syntax and expression consistency for all four workflows, not
 event delivery, approvals, check conclusions or release-please API behavior. Local validation uses
 a host `1.7.12`; the pinned Linux binary must not run on macOS. CI verifies its archive SHA-256 and
 version. No setup action or wrapper is added. The pin predates `ubuntu-26.04`, so

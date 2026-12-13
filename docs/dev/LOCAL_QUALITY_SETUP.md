@@ -235,7 +235,8 @@ go vet -tags integration ./... ./internal/adapters/analysis/typescript/testdata/
 git ls-files -z '*.go' | xargs -0 -r gofmt -l
 golangci-lint config verify
 golangci-lint run --build-tags integration ./... ./internal/adapters/analysis/typescript/testdata/collector
-actionlint .github/workflows/validate.yml .github/workflows/release-please.yml .github/workflows/homebrew-tap.yml
+actionlint .github/workflows/validate.yml .github/workflows/release.yml \
+  .github/workflows/collector-typescript.yml .github/workflows/homebrew-tap.yml
 rumdl check .
 rumdl fmt --check .
 .venv-quality/python/bin/python .github/support/markdown/check.py \
