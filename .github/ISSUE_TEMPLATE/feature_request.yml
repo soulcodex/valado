@@ -1,0 +1,40 @@
+name: Feature request
+description: Suggest a new capability or improvement
+title: "[Feature]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Public issues are visible to everyone. Do not include secrets, tokens, private keys, confidential source, or security-sensitive reports.
+
+        Contribution rules and check setup: [CONTRIBUTING.md](https://github.com/soulcodex/valado/blob/main/CONTRIBUTING.md), [local quality tool setup](https://github.com/soulcodex/valado/blob/main/docs/dev/LOCAL_QUALITY_SETUP.md), [CI and release local validation](https://github.com/soulcodex/valado/blob/main/docs/dev/CI_AND_RELEASE.md#local-validation), and [TypeScript collector guide](https://github.com/soulcodex/valado/blob/main/docs/dev/COLLECTORS.md).
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or desired outcome
+      description: What problem are you trying to solve, and what outcome would help?
+      placeholder: Describe the problem and the outcome you want.
+    validations:
+      required: true
+  - type: textarea
+    id: use-case
+    attributes:
+      label: Use case
+      description: Describe your workflow, repository shape, or policy setup where this matters.
+      placeholder: Describe how you would use this.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other approaches or workarounds you considered, or why current behavior is insufficient.
+      placeholder: Describe alternatives or current limitations.
+    validations:
+      required: true
+  - type: textarea
+    id: proposed-approach
+    attributes:
+      label: Proposed approach (optional)
+      description: If you have one, describe how this could work. This is optional.
+      placeholder: Describe a possible approach.

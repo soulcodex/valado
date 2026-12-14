@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Render one Valado Homebrew formula from one verified release family.
 
-The release workflow owns clone, commit, and push. This updater owns strict
-input checks, current-version decisions, deterministic formula rendering, and
-one local file write under the caller-owned tap checkout.
+The tap workflow owns clone, commit, branch, pull request, and merge. This
+updater owns strict input checks, current-version decisions, deterministic
+formula rendering, and one local file write under the caller-owned tap checkout.
 """
 
 from __future__ import annotations
@@ -165,23 +165,25 @@ def version_key(version: str) -> tuple[int, int, int]:
     return int(parts[0]), int(parts[1]), int(parts[2])
 
 
-def update_formula(path: Path, formula: str, version: str, content: str) -> str:
-    data = content.encode("utf-8")
+def formula_action(path: Path, formula: str, version: str, data: bytes) -> str:
     existing = read_existing(path)
     if existing is None:
-        action = "created"
-    else:
-        current = existing_version(formula, existing)
-        candidate_key = version_key(version)
-        current_key = version_key(current)
-        if candidate_key < current_key:
-            fail(f"tap formula version {current} is newer than release {version}")
-        if candidate_key == current_key:
-            if existing != data:
-                fail(f"tap formula already has version {version} with different content")
-            action = "unchanged"
-        else:
-            action = "updated"
+        return "created"
+    current = existing_version(formula, existing)
+    candidate_key = version_key(version)
+    current_key = version_key(current)
+    if candidate_key < current_key:
+        fail(f"tap formula version {current} is newer than release {version}")
+    if candidate_key == current_key:
+        if existing != data:
+            fail(f"tap formula already has version {version} with different content")
+        return "unchanged"
+    return "updated"
+
+
+def update_formula(path: Path, formula: str, version: str, content: str) -> str:
+    data = content.encode("utf-8")
+    action = formula_action(path, formula, version, data)
     if action != "unchanged":
         write_formula(path, data)
     return action

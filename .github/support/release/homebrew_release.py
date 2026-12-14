@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Reject a tap update when a newer stable release is already published.
+"""Validate release currency and captured Homebrew tap pull request state.
 
-The tap job calls this before rendering a formula and again immediately before
-minting its write token. It only reads the paginated release list.
+The tap job calls this for release supersession, pull request preflight and
+admission, merge response checks, and terminal readback. It only reads captured
+files and performs no provider calls.
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
 
+import homebrew_pr
 from homebrew_tap import TAG_PATTERN, VERSION_TEXT, canonical_version, version_key
 from release_contract import SHA_PATTERN
 from release_github import read_releases
@@ -21,6 +23,7 @@ from verification_support import VerificationError, fail
 
 PRERELEASE_TAG_PATTERN = re.compile(rf"^v{VERSION_TEXT}-[0-9A-Za-z.-]+$")
 MIN_RELEASE_ID = 1
+MODES = ("release", "pr-preflight", "pr-resolve", "pr-admit", "merge-response", "readback")
 
 
 @dataclass(frozen=True, slots=True)
@@ -105,19 +108,110 @@ def checked_latest_tag(releases: list[object], tag: str, sha: str) -> str:
     return latest.tag
 
 
+def require_path(value: Path | None, option: str) -> Path:
+    if value is None:
+        fail(f"--{option} is required for this mode")
+    return value
+
+
+def require_text(value: str | None, option: str) -> str:
+    if value is None or not value:
+        fail(f"--{option} is required for this mode")
+    return value
+
+
+def require_number(value: int | None, option: str) -> int:
+    if value is None or value < 1:
+        fail(f"--{option} must be a positive integer")
+    return value
+
+
+def tap_expectation(args: argparse.Namespace) -> homebrew_pr.PullExpectation:
+    slug = require_text(args.app_slug, "app-slug")
+    return homebrew_pr.pull_expectation(args.tag, args.sha, slug)
+
+
+def run_release(args: argparse.Namespace) -> str:
+    releases = require_path(args.releases, "releases")
+    latest = checked_latest_tag(read_releases(releases), args.tag, args.sha)
+    return f"release {args.tag} is current; latest published stable release is {latest}"
+
+
+def run_preflight(args: argparse.Namespace, *, require_pull: bool) -> str:
+    captures = require_path(args.captures, "captures")
+    result = homebrew_pr.preflight(tap_expectation(args), captures)
+    if require_pull and result == "create":
+        fail("expected a matching release pull request for the release branch")
+    return result
+
+
+def run_admit(args: argparse.Namespace) -> str:
+    releases = require_path(args.releases, "releases")
+    checked_latest_tag(read_releases(releases), args.tag, args.sha)
+    return homebrew_pr.admit(
+        tap_expectation(args),
+        require_path(args.captures, "captures"),
+        require_path(args.candidate_tap, "candidate-tap"),
+        require_path(args.tap_main, "tap-main"),
+    )
+
+
+def run_merge_response(args: argparse.Namespace) -> str:
+    captures = require_path(args.captures, "captures")
+    return f"merge-sha {homebrew_pr.validate_merge_response(captures)}"
+
+
+def run_readback(args: argparse.Namespace) -> str:
+    receipt = homebrew_pr.build_receipt(
+        require_number(args.pr_number, "pr-number"),
+        require_text(args.expected_head, "expected-head"),
+        require_text(args.merge_sha, "merge-sha"),
+    )
+    return homebrew_pr.validate_readback(
+        tap_expectation(args),
+        require_path(args.captures, "captures"),
+        require_path(args.candidate_tap, "candidate-tap"),
+        receipt,
+    )
+
+
+def run_mode(args: argparse.Namespace) -> str:
+    mode = args.mode
+    if mode == "release":
+        return run_release(args)
+    if mode == "pr-preflight":
+        return run_preflight(args, require_pull=False)
+    if mode == "pr-resolve":
+        return run_preflight(args, require_pull=True)
+    if mode == "pr-admit":
+        return run_admit(args)
+    if mode == "merge-response":
+        return run_merge_response(args)
+    if mode == "readback":
+        return run_readback(args)
+    fail(f"unsupported mode: {mode!r}")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--mode", choices=MODES, default="release")
     parser.add_argument("--tag", required=True, help="strict canonical release tag vX.Y.Z")
     parser.add_argument("--sha", required=True, help="released lowercase Git commit ID")
-    parser.add_argument("--releases", required=True, type=Path, help="captured release list")
+    parser.add_argument("--releases", type=Path, help="captured release list")
+    parser.add_argument("--app-slug", help="minted GitHub App slug")
+    parser.add_argument("--captures", type=Path, help="captured tap pull request directory")
+    parser.add_argument("--candidate-tap", type=Path, help="validated candidate formula checkout")
+    parser.add_argument("--tap-main", type=Path, help="fresh tap main checkout")
+    parser.add_argument("--expected-head", help="admitted pull request head SHA")
+    parser.add_argument("--merge-sha", help="accepted squash commit SHA")
+    parser.add_argument("--pr-number", type=int, help="admitted pull request number")
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
-        latest = checked_latest_tag(read_releases(args.releases), args.tag, args.sha)
-        print(f"release {args.tag} is current; latest published stable release is {latest}")
+        print(run_mode(args))
         return 0
     except VerificationError as error:
         print(f"homebrew_release.py: {error}", file=sys.stderr)

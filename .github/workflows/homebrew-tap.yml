@@ -136,7 +136,6 @@ jobs:
           TYPESCRIPT: ${{ runner.temp }}/typescript
         run: |
           set -euo pipefail
-          base="$(git -C "$TAP" rev-parse HEAD)"
           python3 .github/support/release/homebrew_tap.py \
             --formula valado --bundle "$CORE" \
             --tag "$RELEASE_TAG" --tap-root "$TAP" \
@@ -151,8 +150,11 @@ jobs:
           if [ "$core_action" != unchanged ] || [ "$typescript_action" != unchanged ]; then
             changed=true
           fi
-          echo "base=$base" >> "$GITHUB_OUTPUT"
           echo "changed=$changed" >> "$GITHUB_OUTPUT"
+
+      - name: Report unchanged tap no-op
+        if: steps.formula.outputs.changed != 'true'
+        run: echo "tap formulas already match $RELEASE_TAG; no pull request needed"
 
       - name: Validate the candidate formulas
         if: steps.formula.outputs.changed == 'true'
@@ -197,6 +199,22 @@ jobs:
           git -C "$TAP" show HEAD:Formula/valado-typescript.rb \
             | cmp - "$TAP/Formula/valado-typescript.rb"
 
+      - name: Recheck published release currency
+        if: steps.formula.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_SHA: ${{ steps.release.outputs.source_sha }}
+          CAPTURES: ${{ runner.temp }}/tap-captures
+        run: |
+          set -euo pipefail
+          mkdir -p "$CAPTURES"
+          gh api --paginate --slurp -H "X-GitHub-Api-Version: 2022-11-28" \
+            "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            > "$CAPTURES/latest-releases.json"
+          python3 .github/support/release/homebrew_release.py \
+            --tag "$RELEASE_TAG" --sha "$RELEASE_SHA" \
+            --releases "$CAPTURES/latest-releases.json"
+
       - name: Mint the scoped tap token
         id: tap-token
         if: steps.formula.outputs.changed == 'true'
@@ -207,29 +225,202 @@ jobs:
           owner: soulcodex
           repositories: homebrew-tap
           permission-contents: write
+          permission-pull-requests: write
 
-      - name: Push the bounded tap commit
+      - name: Preflight the release pull request
+        id: pr-preflight
         if: steps.formula.outputs.changed == 'true'
         env:
-          GH_TOKEN: ${{ github.token }}
-          TAP_TOKEN: ${{ steps.tap-token.outputs.token }}
-          TAP: ${{ runner.temp }}/homebrew-tap
-          BASE: ${{ steps.formula.outputs.base }}
+          GH_TOKEN: ${{ steps.tap-token.outputs.token }}
+          APP_SLUG: ${{ steps.tap-token.outputs.app-slug }}
           RELEASE_SHA: ${{ steps.release.outputs.source_sha }}
+          CAPTURES: ${{ runner.temp }}/tap-captures
         run: |
           set -euo pipefail
-          env -u TAP_TOKEN git -C "$TAP" fetch --depth=1 origin main
-          test "$(git -C "$TAP" rev-parse FETCH_HEAD)" = "$BASE"
+          branch="valado-release-$RELEASE_TAG"
+          mkdir -p "$CAPTURES"
+          git ls-remote --heads https://github.com/soulcodex/homebrew-tap.git \
+            "refs/heads/$branch" > "$CAPTURES/branch-refs.txt"
           gh api --paginate --slurp -H "X-GitHub-Api-Version: 2022-11-28" \
-            "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
-            > "$RUNNER_TEMP/release-captures/latest-releases.json"
-          env -u TAP_TOKEN python3 .github/support/release/homebrew_release.py \
-            --tag "$RELEASE_TAG" --sha "$RELEASE_SHA" \
-            --releases "$RUNNER_TEMP/release-captures/latest-releases.json"
-          unset GH_TOKEN
+            "repos/soulcodex/homebrew-tap/pulls?state=all&head=soulcodex:$branch&base=main&per_page=100" \
+            > "$CAPTURES/pulls.json"
+          result="$(python3 .github/support/release/homebrew_release.py \
+            --mode pr-preflight --tag "$RELEASE_TAG" --sha "$RELEASE_SHA" \
+            --app-slug "$APP_SLUG" --captures "$CAPTURES")"
+          action="${result%% *}"
+          echo "action=$action" >> "$GITHUB_OUTPUT"
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+
+      - name: Push the deterministic release branch
+        if: steps.formula.outputs.changed == 'true' && steps.pr-preflight.outputs.action == 'create'
+        env:
+          TAP_TOKEN: ${{ steps.tap-token.outputs.token }}
+          TAP: ${{ runner.temp }}/homebrew-tap
+          BRANCH: ${{ steps.pr-preflight.outputs.branch }}
+        run: |
+          set -euo pipefail
           # shellcheck disable=SC2016 # Git expands these in the credential helper shell.
           helper='!f() { test "$1" = get || exit 0; printf "username=x-access-token\npassword=%s\n" "$TAP_TOKEN"; }; f'
           git -C "$TAP" -c core.hooksPath=/dev/null \
             -c credential.helper= -c credential.helper="$helper" \
-            push --porcelain origin HEAD:main
-          echo "published $RELEASE_TAG from $RELEASE_SHA at tap commit $(git -C "$TAP" rev-parse HEAD)"
+            push --porcelain origin "HEAD:refs/heads/$BRANCH"
+
+      - name: Create the owned release pull request
+        if: steps.formula.outputs.changed == 'true' && steps.pr-preflight.outputs.action == 'create'
+        env:
+          GH_TOKEN: ${{ steps.tap-token.outputs.token }}
+          RELEASE_SHA: ${{ steps.release.outputs.source_sha }}
+          BRANCH: ${{ steps.pr-preflight.outputs.branch }}
+          CAPTURES: ${{ runner.temp }}/tap-captures
+        run: |
+          set -euo pipefail
+          body="$(printf 'Release: %s\nSource: %s\nRun: %s/%s/actions/runs/%s\n' \
+            "$RELEASE_TAG" "$RELEASE_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID")"
+          gh api --method POST -H "X-GitHub-Api-Version: 2022-11-28" \
+            "repos/soulcodex/homebrew-tap/pulls" \
+            -f title="valado ${RELEASE_TAG#v}" \
+            -f head="$BRANCH" \
+            -f base="main" \
+            -f body="$body" > "$CAPTURES/create.json"
+
+      - name: Resolve the owned release pull request
+        id: pr-resolve
+        if: steps.formula.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ steps.tap-token.outputs.token }}
+          APP_SLUG: ${{ steps.tap-token.outputs.app-slug }}
+          RELEASE_SHA: ${{ steps.release.outputs.source_sha }}
+          CAPTURES: ${{ runner.temp }}/tap-captures
+        run: |
+          set -euo pipefail
+          branch="valado-release-$RELEASE_TAG"
+          git ls-remote --heads https://github.com/soulcodex/homebrew-tap.git \
+            "refs/heads/$branch" > "$CAPTURES/branch-refs.txt"
+          gh api --paginate --slurp -H "X-GitHub-Api-Version: 2022-11-28" \
+            "repos/soulcodex/homebrew-tap/pulls?state=all&head=soulcodex:$branch&base=main&per_page=100" \
+            > "$CAPTURES/pulls.json"
+          result="$(python3 .github/support/release/homebrew_release.py \
+            --mode pr-resolve --tag "$RELEASE_TAG" --sha "$RELEASE_SHA" \
+            --app-slug "$APP_SLUG" --captures "$CAPTURES")"
+          read -r action number <<< "$result"
+          test "$action" = inspect
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+
+      - name: Capture pull request and current tap state
+        if: steps.formula.outputs.changed == 'true'
+        env:
+          TAP_TOKEN: ${{ steps.tap-token.outputs.token }}
+          GH_TOKEN: ${{ github.token }}
+          CAPTURES: ${{ runner.temp }}/tap-captures
+          MAIN_TAP: ${{ runner.temp }}/tap-main
+          PR_NUMBER: ${{ steps.pr-resolve.outputs.number }}
+        run: |
+          set -euo pipefail
+          GH_TOKEN="$TAP_TOKEN" gh api -H "X-GitHub-Api-Version: 2022-11-28" \
+            "repos/soulcodex/homebrew-tap/pulls/$PR_NUMBER" > "$CAPTURES/pr.json"
+          head_sha="$(jq -r '.head.sha // empty' "$CAPTURES/pr.json")"
+          [[ "$head_sha" =~ ^[0-9a-f]{40,64}$ ]]
+          GH_TOKEN="$TAP_TOKEN" gh api --paginate --slurp \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "repos/soulcodex/homebrew-tap/pulls/$PR_NUMBER/files?per_page=100" \
+            > "$CAPTURES/pr-files.json"
+          GH_TOKEN="$TAP_TOKEN" gh api \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            -H "Accept: application/vnd.github.raw+json" \
+            "repos/soulcodex/homebrew-tap/contents/Formula/valado.rb?ref=$head_sha" \
+            > "$CAPTURES/pr-formula-valado.rb"
+          GH_TOKEN="$TAP_TOKEN" gh api \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            -H "Accept: application/vnd.github.raw+json" \
+            "repos/soulcodex/homebrew-tap/contents/Formula/valado-typescript.rb?ref=$head_sha" \
+            > "$CAPTURES/pr-formula-valado-typescript.rb"
+          git -c core.hooksPath=/dev/null clone --depth=1 --branch main \
+            https://github.com/soulcodex/homebrew-tap.git "$MAIN_TAP"
+          git -C "$MAIN_TAP" rev-parse HEAD > "$CAPTURES/main-sha.txt"
+          gh api --paginate --slurp -H "X-GitHub-Api-Version: 2022-11-28" \
+            "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            > "$CAPTURES/refresh-releases.json"
+
+      - name: Admit the release pull request
+        id: pr-admit
+        if: steps.formula.outputs.changed == 'true'
+        env:
+          APP_SLUG: ${{ steps.tap-token.outputs.app-slug }}
+          RELEASE_SHA: ${{ steps.release.outputs.source_sha }}
+          CAPTURES: ${{ runner.temp }}/tap-captures
+          TAP: ${{ runner.temp }}/homebrew-tap
+          MAIN_TAP: ${{ runner.temp }}/tap-main
+        run: |
+          set -euo pipefail
+          result="$(python3 .github/support/release/homebrew_release.py \
+            --mode pr-admit --tag "$RELEASE_TAG" --sha "$RELEASE_SHA" \
+            --app-slug "$APP_SLUG" --captures "$CAPTURES" \
+            --candidate-tap "$TAP" --tap-main "$MAIN_TAP" \
+            --releases "$CAPTURES/refresh-releases.json")"
+          read -r action number head <<< "$result"
+          printf 'action=%s\nnumber=%s\nhead=%s\n' \
+            "$action" "$number" "$head" >> "$GITHUB_OUTPUT"
+
+      - name: Squash-merge the admitted release pull request
+        id: merge
+        if: steps.formula.outputs.changed == 'true' && steps.pr-admit.outputs.action == 'merge'
+        env:
+          GH_TOKEN: ${{ steps.tap-token.outputs.token }}
+          PR_NUMBER: ${{ steps.pr-admit.outputs.number }}
+          EXPECTED_HEAD: ${{ steps.pr-admit.outputs.head }}
+          CAPTURES: ${{ runner.temp }}/tap-captures
+        run: |
+          set -euo pipefail
+          gh api --method PUT -H "X-GitHub-Api-Version: 2022-11-28" \
+            "repos/soulcodex/homebrew-tap/pulls/$PR_NUMBER/merge" \
+            -f merge_method=squash -f sha="$EXPECTED_HEAD" \
+            > "$CAPTURES/merge.json"
+
+      - name: Validate the merge response
+        id: merge-response
+        if: steps.formula.outputs.changed == 'true' && steps.pr-admit.outputs.action == 'merge'
+        env:
+          RELEASE_SHA: ${{ steps.release.outputs.source_sha }}
+          CAPTURES: ${{ runner.temp }}/tap-captures
+        run: |
+          set -euo pipefail
+          result="$(python3 .github/support/release/homebrew_release.py \
+            --mode merge-response --tag "$RELEASE_TAG" --sha "$RELEASE_SHA" \
+            --captures "$CAPTURES")"
+          read -r key merge_sha <<< "$result"
+          test "$key" = merge-sha
+          echo "merge_sha=$merge_sha" >> "$GITHUB_OUTPUT"
+
+      - name: Read back the merged squash commit
+        if: steps.formula.outputs.changed == 'true' && steps.pr-admit.outputs.action == 'merge'
+        env:
+          GH_TOKEN: ${{ steps.tap-token.outputs.token }}
+          APP_SLUG: ${{ steps.tap-token.outputs.app-slug }}
+          RELEASE_SHA: ${{ steps.release.outputs.source_sha }}
+          CAPTURES: ${{ runner.temp }}/tap-captures
+          TAP: ${{ runner.temp }}/homebrew-tap
+          PR_NUMBER: ${{ steps.pr-admit.outputs.number }}
+          EXPECTED_HEAD: ${{ steps.pr-admit.outputs.head }}
+          MERGE_SHA: ${{ steps.merge-response.outputs.merge_sha }}
+        run: |
+          set -euo pipefail
+          gh api -H "X-GitHub-Api-Version: 2022-11-28" \
+            "repos/soulcodex/homebrew-tap/pulls/$PR_NUMBER" \
+            > "$CAPTURES/readback-pr.json"
+          gh api -H "X-GitHub-Api-Version: 2022-11-28" \
+            -H "Accept: application/vnd.github.raw+json" \
+            "repos/soulcodex/homebrew-tap/contents/Formula/valado.rb?ref=$MERGE_SHA" \
+            > "$CAPTURES/squash-formula-valado.rb"
+          gh api -H "X-GitHub-Api-Version: 2022-11-28" \
+            -H "Accept: application/vnd.github.raw+json" \
+            "repos/soulcodex/homebrew-tap/contents/Formula/valado-typescript.rb?ref=$MERGE_SHA" \
+            > "$CAPTURES/squash-formula-valado-typescript.rb"
+          python3 .github/support/release/homebrew_release.py \
+            --mode readback --tag "$RELEASE_TAG" --sha "$RELEASE_SHA" \
+            --app-slug "$APP_SLUG" --captures "$CAPTURES" \
+            --candidate-tap "$TAP" --expected-head "$EXPECTED_HEAD" \
+            --merge-sha "$MERGE_SHA" --pr-number "$PR_NUMBER"
+
+      - name: Report merged release no-op
+        if: steps.formula.outputs.changed == 'true' && steps.pr-admit.outputs.action == 'noop'
+        run: echo "release $RELEASE_TAG is already merged in soulcodex/homebrew-tap"

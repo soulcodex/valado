@@ -1,0 +1,58 @@
+name: Bug report
+description: Report something that is not working as documented or expected
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Public issues are visible to everyone. Do not include secrets, tokens, private keys, confidential source, or security-sensitive reports.
+
+        Contribution rules and check setup: [CONTRIBUTING.md](https://github.com/soulcodex/valado/blob/main/CONTRIBUTING.md), [local quality tool setup](https://github.com/soulcodex/valado/blob/main/docs/dev/LOCAL_QUALITY_SETUP.md), [CI and release local validation](https://github.com/soulcodex/valado/blob/main/docs/dev/CI_AND_RELEASE.md#local-validation), and [TypeScript collector guide](https://github.com/soulcodex/valado/blob/main/docs/dev/COLLECTORS.md).
+  - type: input
+    id: version
+    attributes:
+      label: Valado version
+      description: The release tag you installed, or the commit SHA if you built from source.
+      placeholder: v0.1.0
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: OS and architecture
+      description: Operating system and CPU architecture.
+      placeholder: macOS 15 arm64
+    validations:
+      required: true
+  - type: input
+    id: adapter-profile
+    attributes:
+      label: Selected adapter or profile (if relevant)
+      description: The adapter, project selection, or profile involved in the problem.
+      placeholder: Go, or TypeScript with an explicit tsconfig.json
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal redacted reproduction
+      description: Provide the smallest policy, repository layout, or steps that reproduce the problem. Remove confidential names, paths, and source.
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual command and result
+      description: The command you ran and the observed output or exit code.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What you expected to happen and why.
+    validations:
+      required: true

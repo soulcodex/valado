@@ -207,46 +207,53 @@ operations with no transaction across them.
 ### Homebrew dispatch and tap
 
 `dispatch-homebrew` runs after publication, requires strict `vX.Y.Z`, mints an Actions-write App
-token scoped to `soulcodex/valado`, and dispatches `homebrew-tap.yml` on `main` with the tag.
-Success only means dispatch accepted.
+token scoped to `soulcodex/valado`, and dispatches `homebrew-tap.yml` on `main`; acceptance only.
 
 `homebrew-tap.yml` must be on the default branch, uses one non-cancelling group, and rechecks
-supersession before pushing. It downloads the twelve published release assets once with the
-read-only `GITHUB_TOKEN`, partitions them into a core directory and a TypeScript directory, and
-rejects an unknown asset or any leftover file. It passes both directories to
-`verify.py published --bundle <core> --typescript-family <typescript>`, which keeps exact
-twelve-asset remote matching, tag/source binding, immutable version checks and independently signed
-six-file families. It never uses the retained artifact or builds, signs, retags or republishes.
+supersession before any tap write. It downloads the twelve published assets once with the read-only
+`GITHUB_TOKEN`, partitions core and TypeScript directories, and rejects unknown or leftover files.
+`verify.py published --bundle <core> --typescript-family <typescript>` keeps exact twelve-asset
+remote matching, tag/source binding, immutable version checks and independently signed six-file
+families. It never uses the retained artifact or builds, signs, retags or republishes.
 
-`homebrew_tap.py` renders one formula per invocation: `--formula valado` is the default core
-formula, and `--formula valado-typescript` renders the companion from the TypeScript family. The
-core input is exactly the six core files, and the TypeScript input is exactly the six TypeScript
-files with four target archives. Each invocation emits one
-`<created|updated|unchanged> Formula/<formula>.rb <version>` line and keeps canonical URL order,
+`homebrew_tap.py` renders one formula per invocation: `--formula valado` (default core) and
+`--formula valado-typescript` from their six-file families. It keeps canonical URL order,
 identical-byte idempotency, same-version conflict and downgrade rejection, regular-file/symlink
-refusal and atomic writes. Signature authentication stays in the workflow before either render; the
-updater adds no second GPG path. The workflow renders both formulas through the same CLI after
-published verification. When either action changed, it validates both candidates with `brew style`,
-`brew trust` and `brew audit --strict --os=all --arch=all` under the canonical local `soulcodex/tap`
-identity without reusing or deleting a pre-existing tap path, creates one commit whose nonempty
-change set is a subset of exactly `Formula/valado.rb` and `Formula/valado-typescript.rb`, and
-compares both files with their committed bytes.
+refusal and atomic writes; signature authentication stays before either render with no second GPG
+path. The workflow validates both candidates with `brew style`, `brew trust` and
+`brew audit --strict --os=all --arch=all` under the canonical local `soulcodex/tap` identity without
+reusing or deleting a pre-existing tap path, creates one commit whose nonempty change set is a
+subset of exactly `Formula/valado.rb` and `Formula/valado-typescript.rb`, and compares both files
+with their committed bytes.
 
-`Formula/valado-typescript.rb` depends on `soulcodex/tap/valado` and installs the complete verified
-archive root under `libexec`. It links no collector into `bin`, adds no Node, Python or Rust runtime
-dependency, and its test drives a tiny TypeScript `init`/`check` through
-`dep("valado").opt_bin/"valado"`. A required same-tap core dependency is ordinary Homebrew DSL and
-does not pin an exact version; Go rejects an incompatible installed release. Candidate validation
-never installs either formula or runs the test block, and it does not qualify a native macOS
-installation. The tap clones without credentials. A second App token scoped to
-`soulcodex/homebrew-tap` with Contents write is passed only to the ordinary non-force push through
-an environment variable and credential helper, never a URL, config, formula or log. The commit
-fails on a moved head or non-fast-forward, treats identical content as a no-op, and rejects an older
-candidate before push. Tap policy must allow the App push, and the updater enforces the one-formula
-rule under repository-wide Contents write. The dispatch token is Valado Actions write and the tap
-token is homebrew-tap Contents write. The workflow reads `VALADO_AUTOMATION_APP_CLIENT_ID` from
-repository Actions variables and `VALADO_AUTOMATION_APP_PRIVATE_KEY` from repository Actions
-secrets, and never prints or persists either value.
+`homebrew-tap.yml` then creates a deterministic `valado-release-<tag>` branch and pushes only that
+branch without force. It finds one App-authored PR by head and base across all states, refusing
+ambiguity, closed-unmerged, or wrong repository/base/ref/head/author/title/body evidence. A matching
+open PR is reused only when branch head equals PR head and both head formulas equal the fresh
+validated render; an existing branch without a matching PR fails instead of being overwritten.
+Matching merged state and identical current formulas are no-ops. New PRs carry release tag, source
+SHA and run URL audit lines; titles and labels never authorize merge.
+
+Before merge, the workflow re-reads tap main formulas and latest published releases, reapplies
+same-version/no-downgrade checks, and validates PR detail, paginated cumulative paths (nonempty
+subset of the two Valado formulas, no renames/deletions/duplicates), branch head and both head
+formula blobs. Unrelated tap-main formula changes stay allowed and native squash preserves them; no
+tap-wide base equality is required. Direct `PUT .../pulls/{n}/merge` uses `merge_method: squash`
+with the admitted expected head `sha`, no admin/queue/auto-merge/main fallback; a merged response
+with squash commit and closed-PR plus formula-blob readback are required. Validators use captures.
+
+`Formula/valado-typescript.rb` depends on `soulcodex/tap/valado` and installs the verified archive
+root under `libexec`. It links no collector into `bin`, adds no Node/Python/Rust runtime dependency,
+and its test drives TypeScript `init`/`check` via `dep("valado").opt_bin/"valado"`. A same-tap core
+dependency does not pin an exact version; Go rejects an incompatible installed release. Candidate
+validation never installs either formula or runs the test block, and does not qualify native macOS.
+
+The tap App token is scoped to `soulcodex/homebrew-tap` with Contents write and Pull requests write
+only; dispatch keeps its separate Valado Actions-write token. The workflow reads
+`VALADO_AUTOMATION_APP_CLIENT_ID`/`VALADO_AUTOMATION_APP_PRIVATE_KEY` from repository Actions
+variable/secret and never prints or persists them. Installation must grant the requested
+permissions, and actual App PR-only bypass/disjoint-update behavior must be qualified before
+activation. Validators consume captured files and make no provider calls.
 
 Both formulas point at source release URLs; verify visibility and entitlement for intended users
 before launch and do not infer them here. Homebrew owns keg installation, upgrade and removal, and
@@ -277,11 +284,12 @@ gh workflow run homebrew-tap.yml \
   --field tag=v0.2.0
 ```
 
-The tag must identify the published stable release. Do not rerun release-please, build or publish,
-rebuild or replace assets, force-push, delete or recreate the tag, or rewrite tap history. GitHub
-operations are not transactional, so a request can partially succeed or time out after remote
-state changed; there is no automatic rollback, and deleting or reusing a public tag is a separate
-owner decision.
+The tag must identify the published stable release. A rerun re-reads tap main, release currency and
+the owned branch/PR: it reuses a matching open PR, accepts a matching merged no-op, and fails on
+closed-unmerged, mismatched or ambiguous evidence. Failed/open PRs remain inspectable. Do not rerun
+release-please/build/publish, rebuild/replace assets, force-push, delete/recreate tags or rewrite
+tap history. Merge timeouts/ambiguous results stop without automatic retry or rollback; inspect
+current PR state before another run; public tag deletion/reuse remains a separate owner decision.
 
 GitHub requires workflow-modification authorization when the release target's workflow tree
 differs from the default branch; `GITHUB_TOKEN` cannot receive it. Keep `main` free of workflow
