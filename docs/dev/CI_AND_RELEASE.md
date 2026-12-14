@@ -10,79 +10,88 @@ are consumer-configured; this automation does not assert current provider enforc
 
 ## Validation workflow
 
-`validate.yml` runs on pull requests and `main` pushes with `contents: read`. Static, Python, Go
-Action and Release verifier integration run every event; Go quality keeps its identity skip; Detect
-TypeScript inputs selects Rust quality and TypeScript integration without suppressing the workflow.
-GitHub may withhold token-created PR workflows and token tag/release events, so do not assume a
-release PR validation ran.
+`validate.yml` starts on every pull request and `main` push with `contents: read`. Its single
+`Detect validation inputs` job uses pinned `dorny/paths-filter`, full history, no persisted
+credentials and `pull-requests: read`. PRs use the cumulative file list; main pushes use the
+previous tip, including every commit in the push. The default base/ref also handles an initial
+zero-SHA push.
+
+Each existing check runs only for its inputs or conservative all-selection. Filters stay inline in
+this workflow. Shared Go/module/schema inputs select their Go-dependent consumers, not Rust-only
+quality; collector inputs select Rust and TypeScript/release consumers. The main scopes are:
+
+| Check | Owned inputs beyond shared workflow/control changes |
+| --- | --- |
+| Go quality | Go/core/schema/module/workspace files, tests, Go examples, GolangCI config |
+| Python quality | Python source/stubs, support pyproject and uv lock |
+| Go Action integration | Core/module/schema inputs and policy-guard Action/support |
+| Release verifier integration | Core, collector, release support/config/cohort, installer, certificate and notices |
+| Rust quality | Collector source/tests, Cargo/config/toolchain and formatting/lint inputs |
+| TypeScript integration | Core, collector, TS fixtures/examples and policy-guard Action/support |
+| Static quality | Shell/config, Markdown/checker/config and workflow/Action metadata |
+
+Workflow/actionlint controls, `.gitattributes` and `.gitignore` select all checks. Every deletion
+selects Markdown because a non-Markdown target may have incoming links; renames include the old
+and new paths. Missing scope outputs select conservatively. Unknown or at least 3,000 files select
+all because the PR files API cannot report truncation. A push missing `before` fails detection.
+Every gated job runs and fails before setup when detection fails, rather than skipping successfully.
+The narrow Go bot exception below applies only after successful detection.
+
+A skipped job is successful for required-check purposes; a path-filtered workflow can leave checks
+pending, so the top-level event triggers remain unfiltered. Consumers still own mandatory guard
+invocation, protected controls and required checks. Neither static lint nor local fixture evidence
+proves real PR/push delivery, routing, approvals or enforcement. Token-created PR/tag/release events
+may not trigger other workflows, so do not assume a release PR validation ran.
 
 ### Go quality
 
-The job requires Go `1.27.4`, runs the formatting, build, vet, embedded-schema, GolangCI-Lint
-`2.15.0`, full-test, race-test and offline example gates recorded in the workflow, and compiles
-the `testdata/collector` helper for lint. It has no Rust, Python, GPG, Markdown, Shell or workflow
-setup. The example smoke requires the intentional `check` violation to exit `1`, the relaxed
-policy to exit `0`, and `policy diff` to report `equivalent: false`.
+Go `1.27.4` runs formatting, build, vet, embedded-schema, GolangCI-Lint `2.15.0`, full/race tests
+and the Go example gates. The collector test helper is compiled for lint, without Rust or Python
+setup. The example's intended violation exits `1`, relaxed policy exits `0`, and policy diff reports
+`equivalent: false`. Commands and pins remain authoritative in the workflow.
 
-`Go quality` is skipped only for a `pull_request` with this repository as head, head branch
-`release-please--branches--main`, author and triggering actor `github-actions[bot]`. A human push
-or fork/user pull request runs; reruns retain the initial actor. This narrows noise, not security;
-owners still review release diffs and schema output. No other validation job has an identity
-condition. Main validation matters because the version bump changes `valado init` output.
+Selected Go quality is skipped only for a same-repository `pull_request` from
+`release-please--branches--main`, with author and triggering actor `github-actions[bot]`. Human/fork
+PRs do not get this exception, and reruns retain the initial actor. This narrows noise, not
+security; owners still review release diffs/schema output. Other checks have no identity exception.
 
 ### Static quality
 
-`Static quality` owns the Shell, Markdown and workflow validators on `ubuntu-26.04`. It asserts
-the preinstalled ShellCheck is exactly `0.11.0`, checks every tracked `*.sh` file with NUL-safe
-discovery, verifies rumdl `0.3.5`, runs `rumdl check .` and `rumdl fmt --check .`, and prepares
-pinned Python `3.12` for the Markdown physical-line checker. It downloads pinned actionlint
-`1.7.12` for Linux amd64, verifies SHA-256 and version, and validates all four workflows. It has
-no Go or Rust setup.
+`Static quality` uses `ubuntu-26.04`. Selected Shell inputs verify preinstalled ShellCheck `0.11.0`
+and check all tracked shell files with NUL-safe discovery. Selected Markdown inputs install rumdl
+`0.3.5`, run check/format, and prepare Python `3.12` for the physical-line checker and its tests.
+Selected workflow inputs verify the pinned actionlint `1.7.12` archive/version and lint all four
+workflows. Unselected tool setup and checks are skipped. This job has no Go or Rust setup.
 
 ### Python quality
 
-The job uses Python `3.12` and uv `0.13.9`, synchronizing `.github/support/uv.lock` into an owned
-runner environment with `uv sync --locked --no-build --project .github/support`. It runs pinned
-Ruff, Pylint, pymaxlines and native Pyrefly with `.github/support/pyproject.toml`. Pylint and
-Pyrefly cover all three support scopes (`policy-guard`, `release`, `markdown`); the exact rules,
-limits and strict diagnostics live in that configuration, and Pyrefly's archive SHA-256 is
-verified. It sets up no Go, Rust or GPG and runs no Action or release behavior fixture.
+Python `3.12` and uv `0.13.9` synchronize `.github/support/uv.lock` with
+`uv sync --locked --no-build` into an owned runner environment. Ruff, Pylint, pymaxlines and native
+Pyrefly use the shared `.github/support/pyproject.toml`; discovery covers `policy-guard`, `release`
+and `markdown` support. The configuration owns strict diagnostics and limits, and Pyrefly's archive
+SHA-256 is verified. This job sets up no Go, Rust or GPG and runs no Action/release behavior
+fixture.
 
 ### Integration jobs
 
-`Go Action integration` sets up Python `3.12` and Go `1.27.4`, downloads modules and runs the real
-`test_policy_guard.py` entrypoint with a test-owned fixture installer, acquiring no Rust or GPG.
-`Release verifier integration` adds Rust `1.100.1` with `rust-docs` and runner GPG, then runs the
-full `test_verify.py` behavior suite, including its cross-language install, signing and
-Git-dependent fixtures. A passing local or CI fixture run does not prove a remote release event or
-provider behavior.
+`Go Action integration` prepares Python `3.12`, Go `1.27.4` and modules, then runs
+`test_policy_guard.py` with a test-owned installer, without Rust or GPG. `Release verifier
+integration` also prepares Rust `1.100.1` with `rust-docs` and runner GPG, then runs the full
+`test_verify.py` suite, including its cross-language installation, signing and Git fixtures.
+Local/CI fixture success is not proof of a real release event, acquisition or provider behavior.
 
 ### TypeScript collector gates
 
-`Detect TypeScript inputs` uses pinned `dorny/paths-filter` with read-only permissions, full history
-and no persisted credentials. Pull requests use the cumulative file list; main pushes compare the
-previous tip with the new head. The filter covers the collector, Go composition/internal/schema,
-module inputs, collector tests, policy-guard support and this workflow; unrelated docs skip
-TypeScript checks, and other jobs are not gated.
+`Rust quality` prepares Rust `1.100.1` with rustfmt/Clippy and locked dependencies in an owned Cargo
+home. It enforces the [300-physical-line cap](COLLECTORS.md#quality) and runs formatting, check,
+warnings-denied Clippy, tests and release build. Go-only source changes do not select this job.
 
-The files API caps at 3,000 files without truncation detection, so boundary-sized or unknown
-counts select TypeScript checks. A push without `before` fails detection, and detection failure
-explicitly fails both TypeScript gates rather than producing skipped success. A skipped job is
-successful for required-check purposes, while a path-filtered workflow can leave checks pending;
-required-check and mandatory-invocation enforcement remain consumer responsibilities.
-
-`Rust quality` sets up Rust `1.100.1` with rustfmt and Clippy, prepares locked dependencies in an
-owned Cargo home, enforces the [300-physical-line cap](COLLECTORS.md#quality) with direct
-collector-bounded `find`, and runs rustfmt, check, warnings-denied Clippy, tests and release build.
-
-`TypeScript integration` sets up Go `1.27.4`, Python `3.12` and Rust `1.100.1`, builds the
-collector and an ordinary core, and runs the `integration` suite with the four explicit prepared
-core, collector, lock and source paths plus the Action agreement with
-`VALADO_TEST_TS_COLLECTOR`. Both TypeScript jobs fail closed and hide no build, fallback or
-missing-input skip; the command is in
-[COLLECTORS.md](COLLECTORS.md#prepared-product-checks). Ordinary Go stays Rust-independent,
-local/actionlint results do not prove a remote event, and new YAML jobs do not configure required
-checks.
+`TypeScript integration` prepares Go `1.27.4`, Python `3.12`, Rust `1.100.1` and locked
+dependencies, builds an ordinary core/collector and runs the `integration` suite with four explicit
+prepared core/collector/lock/source paths. It also checks Action agreement with
+`VALADO_TEST_TS_COLLECTOR`. The [prepared product commands](COLLECTORS.md#prepared-product-checks)
+have no hidden build, installed fallback or missing-input skip. Ordinary Go remains
+Rust-independent.
 
 ## Release workflow
 

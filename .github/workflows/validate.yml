@@ -12,14 +12,26 @@ permissions:
 jobs:
   go-quality:
     name: Go quality
-    runs-on: ubuntu-latest
+    needs: changes
     if: >-
-      github.event_name != 'pull_request' ||
-      github.event.pull_request.head.repo.full_name != github.repository ||
-      github.event.pull_request.head.ref != 'release-please--branches--main' ||
-      github.event.pull_request.user.login != 'github-actions[bot]' ||
-      github.actor != 'github-actions[bot]'
+      always() &&
+      (needs.changes.result != 'success' ||
+       needs.changes.outputs.force_all != 'false' ||
+       needs.changes.outputs.go != 'false') &&
+      (needs.changes.result != 'success' ||
+       github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name != github.repository ||
+       github.event.pull_request.head.ref != 'release-please--branches--main' ||
+       github.event.pull_request.user.login != 'github-actions[bot]' ||
+       github.actor != 'github-actions[bot]')
+    runs-on: ubuntu-latest
     steps:
+      - name: Require change detection
+        if: needs.changes.result != 'success'
+        run: |
+          echo "::error::Validation change detection failed; refusing to skip Go quality"
+          exit 1
+
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -87,51 +99,74 @@ jobs:
 
   static-quality:
     name: Static quality
+    needs: changes
+    if: >-
+      always() &&
+      (needs.changes.result != 'success' ||
+       needs.changes.outputs.force_all != 'false' ||
+       needs.changes.outputs.shell != 'false' ||
+       needs.changes.outputs.markdown != 'false' ||
+       needs.changes.outputs.workflow != 'false')
     runs-on: ubuntu-26.04
     steps:
+      - name: Require change detection
+        if: needs.changes.result != 'success'
+        run: |
+          echo "::error::Validation change detection failed; refusing to skip static quality"
+          exit 1
+
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Set up Python 3.12
+        if: needs.changes.outputs.force_all != 'false' || needs.changes.outputs.markdown != 'false'
         uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
         with:
           python-version: '3.12'
 
       - name: Verify Python 3.12
+        if: needs.changes.outputs.force_all != 'false' || needs.changes.outputs.markdown != 'false'
         run: python3 -c 'import sys; assert sys.version_info[:2] == (3, 12), sys.version'
 
       - name: Verify ShellCheck version
+        if: needs.changes.outputs.force_all != 'false' || needs.changes.outputs.shell != 'false'
         run: |
           shellcheck --version
           test "$(shellcheck --version | awk '$1 == "version:" { print $2 }')" = "0.11.0"
 
       - name: Run ShellCheck
+        if: needs.changes.outputs.force_all != 'false' || needs.changes.outputs.shell != 'false'
         run: git ls-files -z -- '*.sh' | xargs -0 -r shellcheck --
 
       - name: Install rumdl 0.3.5
+        if: needs.changes.outputs.force_all != 'false' || needs.changes.outputs.markdown != 'false'
         uses: rvben/rumdl@ba563d6780c6119bd526c869a730b492c1ad54e5 # v0.3.5
         with:
           version: 0.3.5
           install-only: true
 
       - name: Verify and run rumdl
+        if: needs.changes.outputs.force_all != 'false' || needs.changes.outputs.markdown != 'false'
         run: |
           test "$(rumdl --version)" = "rumdl 0.3.5"
           rumdl check .
           rumdl fmt --check .
 
       - name: Check Markdown physical line caps
+        if: needs.changes.outputs.force_all != 'false' || needs.changes.outputs.markdown != 'false'
         run: >-
           python3 .github/support/markdown/check.py
           AGENTS.md CONTRIBUTING.md README.md collectors/typescript/AGENTS.md
           docs/dev/*.md docs/adapters/*.md
 
       - name: Test the Markdown physical line checker
+        if: needs.changes.outputs.force_all != 'false' || needs.changes.outputs.markdown != 'false'
         run: python3 -B .github/support/markdown/test_check.py
 
       - name: Prepare actionlint 1.7.12
+        if: needs.changes.outputs.force_all != 'false' || needs.changes.outputs.workflow != 'false'
         run: |
           archive="$RUNNER_TEMP/actionlint_1.7.12_linux_amd64.tar.gz"
           curl --fail --silent --show-error --location \
@@ -144,6 +179,7 @@ jobs:
           test "$("$RUNNER_TEMP/actionlint" --version | head -n1)" = "1.7.12"
 
       - name: Run actionlint
+        if: needs.changes.outputs.force_all != 'false' || needs.changes.outputs.workflow != 'false'
         run: |
           "$RUNNER_TEMP/actionlint" \
             .github/workflows/validate.yml \
@@ -153,8 +189,20 @@ jobs:
 
   python-quality:
     name: Python quality
+    needs: changes
+    if: >-
+      always() &&
+      (needs.changes.result != 'success' ||
+       needs.changes.outputs.force_all != 'false' ||
+       needs.changes.outputs.python != 'false')
     runs-on: ubuntu-latest
     steps:
+      - name: Require change detection
+        if: needs.changes.result != 'success'
+        run: |
+          echo "::error::Validation change detection failed; refusing to skip Python quality"
+          exit 1
+
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -245,8 +293,20 @@ jobs:
 
   go-action-integration:
     name: Go Action integration
+    needs: changes
+    if: >-
+      always() &&
+      (needs.changes.result != 'success' ||
+       needs.changes.outputs.force_all != 'false' ||
+       needs.changes.outputs.go_action != 'false')
     runs-on: ubuntu-latest
     steps:
+      - name: Require change detection
+        if: needs.changes.result != 'success'
+        run: |
+          echo "::error::Validation change detection failed; refusing to skip Go Action integration"
+          exit 1
+
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -281,8 +341,20 @@ jobs:
 
   release-verifier-integration:
     name: Release verifier integration
+    needs: changes
+    if: >-
+      always() &&
+      (needs.changes.result != 'success' ||
+       needs.changes.outputs.force_all != 'false' ||
+       needs.changes.outputs.release != 'false')
     runs-on: ubuntu-latest
     steps:
+      - name: Require change detection
+        if: needs.changes.result != 'success'
+        run: |
+          echo "::error::Validation change detection failed; refusing to skip Release verifier integration"
+          exit 1
+
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -327,15 +399,15 @@ jobs:
         run: python3 .github/support/release/test_verify.py
 
   changes:
-    name: Detect TypeScript inputs
+    name: Detect validation inputs
     runs-on: ubuntu-latest
     permissions:
       contents: read
       pull-requests: read
     outputs:
-      selected: >-
+      force_all: >-
         ${{
-          steps.filter.outputs.typescript != 'false'
+          steps.filter.outputs.control != 'false'
           || steps.filter.outputs.all_count == ''
           || !(steps.filter.outputs.all_count >= 0 && steps.filter.outputs.all_count < 3000)
           || (github.event_name == 'pull_request' &&
@@ -343,6 +415,15 @@ jobs:
                || !(github.event.pull_request.changed_files >= 0
                     && github.event.pull_request.changed_files < 3000)))
         }}
+      go: ${{ steps.filter.outputs.go }}
+      python: ${{ steps.filter.outputs.python }}
+      go_action: ${{ steps.filter.outputs.go_action }}
+      release: ${{ steps.filter.outputs.release }}
+      rust: ${{ steps.filter.outputs.rust }}
+      typescript: ${{ steps.filter.outputs.typescript }}
+      shell: ${{ steps.filter.outputs.shell }}
+      markdown: ${{ steps.filter.outputs.markdown }}
+      workflow: ${{ steps.filter.outputs.workflow }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -366,17 +447,116 @@ jobs:
         with:
           list-files: none
           filters: |
-            typescript:
-              - 'collectors/typescript/**'
+            control:
+              - '.github/workflows/**'
+              - '.github/actionlint.yaml'
+              - '.gitattributes'
+              - '.gitignore'
+            go:
               - 'cmd/**'
               - 'internal/**'
               - 'schemas/**'
-              - 'test/integration/typescript/**'
               - 'go.mod'
               - 'go.sum'
+              - 'go.work'
+              - 'go.work.sum'
+              - '**/*.go'
+              - 'test/**'
+              - 'examples/go/**'
+              - '.golangci.yml'
+            python:
+              - '**/*.py'
+              - '**/*.pyi'
+              - '.github/support/pyproject.toml'
+              - '.github/support/uv.lock'
+            go_action:
+              - 'cmd/**'
+              - 'internal/**'
+              - 'schemas/**'
+              - 'go.mod'
+              - 'go.sum'
+              - 'go.work'
+              - 'go.work.sum'
               - '.github/actions/policy-guard/**'
               - '.github/support/policy-guard/**'
-              - '.github/workflows/validate.yml'
+            release:
+              - 'cmd/**'
+              - 'internal/**'
+              - 'schemas/**'
+              - 'go.mod'
+              - 'go.sum'
+              - 'go.work'
+              - 'go.work.sum'
+              - '.github/support/release/**'
+              - 'install.sh'
+              - '.goreleaser.yaml'
+              - 'release-please-config.json'
+              - '.release-please-manifest.json'
+              - 'release/**'
+              - 'collectors/typescript/src/**'
+              - 'collectors/typescript/tests/**'
+              - 'collectors/typescript/Cargo.toml'
+              - 'collectors/typescript/Cargo.lock'
+              - 'collectors/typescript/rust-toolchain.toml'
+              - 'collectors/typescript/clippy.toml'
+              - 'collectors/typescript/.cargo/**'
+              - '.cargo/**'
+              - 'Cargo.toml'
+              - 'Cargo.lock'
+              - 'rustfmt.toml'
+              - '.rustfmt.toml'
+              - 'LICENSE'
+              - 'NOTICE'
+              - 'THIRD_PARTY_NOTICES.md'
+            rust:
+              - 'collectors/typescript/src/**'
+              - 'collectors/typescript/tests/**'
+              - 'collectors/typescript/Cargo.toml'
+              - 'collectors/typescript/Cargo.lock'
+              - 'collectors/typescript/rust-toolchain.toml'
+              - 'collectors/typescript/clippy.toml'
+              - 'collectors/typescript/.cargo/**'
+              - '.cargo/**'
+              - 'Cargo.toml'
+              - 'Cargo.lock'
+              - 'rustfmt.toml'
+              - '.rustfmt.toml'
+            typescript:
+              - 'cmd/**'
+              - 'internal/**'
+              - 'schemas/**'
+              - 'go.mod'
+              - 'go.sum'
+              - 'go.work'
+              - 'go.work.sum'
+              - 'collectors/typescript/src/**'
+              - 'collectors/typescript/tests/**'
+              - 'collectors/typescript/Cargo.toml'
+              - 'collectors/typescript/Cargo.lock'
+              - 'collectors/typescript/rust-toolchain.toml'
+              - 'collectors/typescript/clippy.toml'
+              - 'collectors/typescript/.cargo/**'
+              - '.cargo/**'
+              - 'Cargo.toml'
+              - 'Cargo.lock'
+              - 'rustfmt.toml'
+              - '.rustfmt.toml'
+              - 'test/integration/typescript/**'
+              - 'examples/typescript/**'
+              - '.github/actions/policy-guard/**'
+              - '.github/support/policy-guard/**'
+            shell:
+              - '**/*.sh'
+              - '**/.shellcheckrc'
+            markdown:
+              - '**/*.md'
+              - '.rumdl.toml'
+              - '.github/support/markdown/**'
+              - deleted: '**'
+            workflow:
+              - '.github/workflows/**'
+              - '.github/actions/**'
+              - '.github/actionlint.yaml'
             all:
               - '**'
 
@@ -385,7 +565,9 @@ jobs:
     needs: changes
     if: >-
       always() &&
-      (needs.changes.result != 'success' || needs.changes.outputs.selected == 'true')
+      (needs.changes.result != 'success' ||
+       needs.changes.outputs.force_all != 'false' ||
+       needs.changes.outputs.rust != 'false')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -395,7 +577,7 @@ jobs:
       - name: Require change detection
         if: needs.changes.result != 'success'
         run: |
-          echo "::error::TypeScript change detection failed; refusing to skip the Rust gate"
+          echo "::error::Validation change detection failed; refusing to skip Rust quality"
           exit 1
 
       - name: Check out repository
@@ -464,7 +646,9 @@ jobs:
     needs: changes
     if: >-
       always() &&
-      (needs.changes.result != 'success' || needs.changes.outputs.selected == 'true')
+      (needs.changes.result != 'success' ||
+       needs.changes.outputs.force_all != 'false' ||
+       needs.changes.outputs.typescript != 'false')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -474,7 +658,7 @@ jobs:
       - name: Require change detection
         if: needs.changes.result != 'success'
         run: |
-          echo "::error::TypeScript change detection failed; refusing to skip TypeScript integration"
+          echo "::error::Validation change detection failed; refusing to skip TypeScript integration"
           exit 1
 
       - name: Check out repository
