@@ -62,7 +62,7 @@ class ValadoTypescript < Formula
     TYPESCRIPT
     (repository/"src/dep.ts").write "export const dep = 1;\n"
     output = shell_output("#{valado} check #{repository} --adapter typescript --format json")
-    assert_match %Q("result":"pass"), output
-    assert_match %Q("units":2), output
+    assert_match '"result":"pass"', output
+    assert_match '"units":2', output
   end
 end
