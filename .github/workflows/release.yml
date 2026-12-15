@@ -62,11 +62,13 @@ jobs:
           mkdir -p "$captures"
           git_home="$RUNNER_TEMP/git-home"
           mkdir -p "$git_home"
+          git_auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          echo "::add-mask::$git_auth"
           env -i PATH="$PATH" HOME="$git_home" TMPDIR="$RUNNER_TEMP" \
             GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null \
             GIT_ATTR_NOSYSTEM=1 GIT_OPTIONAL_LOCKS=0 GIT_TERMINAL_PROMPT=0 \
-            GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.extraHeader \
-            GIT_CONFIG_VALUE_0="Authorization: Bearer $GH_TOKEN" \
+            GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader \
+            GIT_CONFIG_VALUE_0="Authorization: Basic $git_auth" \
             git ls-remote --exit-code --tags \
             "https://github.com/$GITHUB_REPOSITORY.git" \
             "refs/tags/$RELEASE_TAG" "refs/tags/$RELEASE_TAG^{}" \
@@ -424,11 +426,13 @@ jobs:
           mkdir -p "$captures"
           git_home="$RUNNER_TEMP/git-home"
           mkdir -p "$git_home"
+          git_auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          echo "::add-mask::$git_auth"
           env -i PATH="$PATH" HOME="$git_home" TMPDIR="$RUNNER_TEMP" \
             GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null \
             GIT_ATTR_NOSYSTEM=1 GIT_OPTIONAL_LOCKS=0 GIT_TERMINAL_PROMPT=0 \
-            GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.extraHeader \
-            GIT_CONFIG_VALUE_0="Authorization: Bearer $GH_TOKEN" \
+            GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader \
+            GIT_CONFIG_VALUE_0="Authorization: Basic $git_auth" \
             git ls-remote --exit-code --tags \
             "https://github.com/$GITHUB_REPOSITORY.git" \
             "refs/tags/$RELEASE_TAG" "refs/tags/$RELEASE_TAG^{}" \
@@ -473,11 +477,13 @@ jobs:
           mkdir -p "$captures"
           git_home="$RUNNER_TEMP/git-home"
           mkdir -p "$git_home"
+          git_auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          echo "::add-mask::$git_auth"
           env -i PATH="$PATH" HOME="$git_home" TMPDIR="$RUNNER_TEMP" \
             GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null \
             GIT_ATTR_NOSYSTEM=1 GIT_OPTIONAL_LOCKS=0 GIT_TERMINAL_PROMPT=0 \
-            GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.extraHeader \
-            GIT_CONFIG_VALUE_0="Authorization: Bearer $GH_TOKEN" \
+            GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader \
+            GIT_CONFIG_VALUE_0="Authorization: Basic $git_auth" \
             git ls-remote --exit-code --tags \
             "https://github.com/$GITHUB_REPOSITORY.git" \
             "refs/tags/$RELEASE_TAG" "refs/tags/$RELEASE_TAG^{}" \
@@ -529,11 +535,13 @@ jobs:
           mkdir -p "$captures"
           git_home="$RUNNER_TEMP/git-home"
           mkdir -p "$git_home"
+          git_auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          echo "::add-mask::$git_auth"
           env -i PATH="$PATH" HOME="$git_home" TMPDIR="$RUNNER_TEMP" \
             GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null \
             GIT_ATTR_NOSYSTEM=1 GIT_OPTIONAL_LOCKS=0 GIT_TERMINAL_PROMPT=0 \
-            GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.extraHeader \
-            GIT_CONFIG_VALUE_0="Authorization: Bearer $GH_TOKEN" \
+            GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader \
+            GIT_CONFIG_VALUE_0="Authorization: Basic $git_auth" \
             git ls-remote --exit-code --tags \
             "https://github.com/$GITHUB_REPOSITORY.git" \
             "refs/tags/$RELEASE_TAG" "refs/tags/$RELEASE_TAG^{}" \
