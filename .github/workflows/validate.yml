@@ -142,7 +142,7 @@ jobs:
 
       - name: Install rumdl 0.3.5
         if: needs.changes.outputs.force_all != 'false' || needs.changes.outputs.markdown != 'false'
-        uses: rvben/rumdl@ba563d6780c6119bd526c869a730b492c1ad54e5 # v0.3.5
+        uses: rvben/rumdl@237760b9734bb27a55594226f9a5aa91eeb33d90 # v0.4.2
         with:
           version: 0.3.5
           install-only: true
