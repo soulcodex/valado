@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.2.0](https://github.com/soulcodex/valado/compare/v0.1.0...v0.2.0) (2026-12-15)
+
+
+### Features
+
+* add trusted GitHub policy guard action ([5f520c5](https://github.com/soulcodex/valado/commit/5f520c5f9146206d2e21810236a731625f5d3372))
+* **cli:** add opt-in managed local hooks ([d4e480f](https://github.com/soulcodex/valado/commit/d4e480fc1de4c8e7e4d6d173aa34b54aefcf8ecc))
+* **guard:** enforce strict baseline-aware policy changes ([5b2f6c6](https://github.com/soulcodex/valado/commit/5b2f6c6a2aaeea299457f53bb9d44c75af452db3))
+* **homebrew:** package the TypeScript collector separately ([efeddfa](https://github.com/soulcodex/valado/commit/efeddfa7a5b09743081acc9354df57f9a909aac3))
+* **installer:** support optional prebuilt TypeScript collector ([f1d9fbb](https://github.com/soulcodex/valado/commit/f1d9fbba7f4975236c5833431552d058e84ffdef))
+* prepare native TypeScript release delivery ([9d9ff21](https://github.com/soulcodex/valado/commit/9d9ff21f5691221773b1a9b395b07e3669284761))
+* **typescript:** add native Oxc facts collector ([3d8d180](https://github.com/soulcodex/valado/commit/3d8d180050b6d9ef180abccd3d043139a4f63616))
+* **typescript:** integrate native facts across CLI workflows ([771502e](https://github.com/soulcodex/valado/commit/771502e883ac2a3520c32af54b9e079bc36edbdb))
+* **website:** add galician and streamline design guidance ([#4](https://github.com/soulcodex/valado/issues/4)) ([c0c25ec](https://github.com/soulcodex/valado/commit/c0c25ec33230a22824e3b3e9f1abd4466ec40f82))
+* **website:** add interactive boundary map ([#6](https://github.com/soulcodex/valado/issues/6)) ([5b027de](https://github.com/soulcodex/valado/commit/5b027de1c4c079212d37f5b942fbfd433177dbc4))
+* **website:** add language adapter onboarding ([e0771fe](https://github.com/soulcodex/valado/commit/e0771fe48a349fc63b53694c676e1706a2d1c982))
+* **website:** explain architectural fitness functions ([#5](https://github.com/soulcodex/valado/issues/5)) ([c460cd4](https://github.com/soulcodex/valado/commit/c460cd435599c553e59ad2f8f81a4480eb00f00d))
+
+
+### Bug Fixes
+
+* **policy:** remove priority and reject ambiguous source rules ([3bd8952](https://github.com/soulcodex/valado/commit/3bd89529c169a601128dd3a18e24036f6ec1aa37))
+* **website:** balance onboarding footer spacing ([7c4a058](https://github.com/soulcodex/valado/commit/7c4a05808eaf02b68442072cca091206ee9165a8))
+* **website:** let quick-start panel fill its container ([5875288](https://github.com/soulcodex/valado/commit/587528838a1e5737388361712544825bfa2418d4))
+* **website:** simplify videos and tighten setup gap ([#7](https://github.com/soulcodex/valado/issues/7)) ([a2b312a](https://github.com/soulcodex/valado/commit/a2b312a38a786a9574ddc7dfc5462e9c79bad13a))
+
 ## 0.1.0 (2026-11-30)
 
 

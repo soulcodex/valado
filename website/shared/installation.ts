@@ -27,7 +27,7 @@ export const installationMethods = [
 ] as const;
 export type InstallationMethodId = (typeof installationMethods)[number]['id'];
 export const defaultInstallationMethod = installationMethods[0].id;
-const installerRelease = 'v0.1.0'; // x-release-please-version
+const installerRelease = 'v0.2.0'; // x-release-please-version
 const installerUrl = `https://raw.githubusercontent.com/soulcodex/valado/${installerRelease}/install.sh`;
 const recipes: Readonly<
   Record<
