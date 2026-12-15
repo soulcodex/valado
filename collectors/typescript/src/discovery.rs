@@ -33,22 +33,7 @@ pub fn seeds(root: &Path, context: &ConfigContext, fs: &ObservedFs) -> Seeds {
         ));
     }
     let mut files = BTreeSet::new();
-    let mut walked = Vec::new();
-    let mut walk_errors = Vec::new();
-    for directory in &roots {
-        if directory == &context.dir {
-            walk(directory, fs, &mut walked, &mut walk_errors);
-            continue;
-        }
-        match std::fs::metadata(directory) {
-            Ok(metadata) if metadata.is_dir() => {
-                walk(directory, fs, &mut walked, &mut walk_errors);
-            }
-            Ok(_) => {}
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-            Err(_) => walk_errors.push(directory.clone()),
-        }
-    }
+    let (walked, walk_errors) = walk_roots(&roots, &context.dir, fs);
     for path in walk_errors {
         diagnostics.push(diagnostic(root, DiagnosticCode::InputRead, &path));
     }
@@ -185,6 +170,30 @@ fn wildcard_skip(root: &Path, path: &Path) -> bool {
         let name = component.as_os_str().to_string_lossy();
         name.starts_with('.') || name.ends_with(".min.js")
     })
+}
+
+fn walk_roots(
+    roots: &[PathBuf],
+    context_dir: &Path,
+    fs: &ObservedFs,
+) -> (Vec<PathBuf>, Vec<PathBuf>) {
+    let mut walked = Vec::new();
+    let mut errors = Vec::new();
+    for directory in roots {
+        if directory == context_dir {
+            walk(directory, fs, &mut walked, &mut errors);
+            continue;
+        }
+        match std::fs::metadata(directory) {
+            Ok(metadata) if metadata.is_dir() => {
+                walk(directory, fs, &mut walked, &mut errors);
+            }
+            Ok(_) => {}
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(_) => errors.push(directory.clone()),
+        }
+    }
+    (walked, errors)
 }
 
 fn walk(directory: &Path, fs: &ObservedFs, files: &mut Vec<PathBuf>, errors: &mut Vec<PathBuf>) {
