@@ -1,11 +1,13 @@
 package typescript
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
 
+	"github.com/soulcodex/valado/internal/adapters/analysis/collector"
 	"github.com/soulcodex/valado/internal/application/port"
 	"github.com/soulcodex/valado/internal/pkg/buildversion"
 )
@@ -13,7 +15,6 @@ import (
 const (
 	maxProfileBytes    = 64 * 1024
 	maxFrameBytes      = 8 * 1024 * 1024
-	maxRequestBytes    = 1024 * 1024
 	maxRequiredSources = 100_000
 	maxOccurrences     = 1_000_000
 )
@@ -78,13 +79,18 @@ func installedAdmission(
 	coreVersion buildversion.Version,
 	subjectRoots []string,
 ) (profileAdmission, error) {
-	family, err := trustedDirectory(family)
+	ctx := context.Background()
+	family, err := collector.TrustedDirectory(ctx, family)
 	if err != nil {
 		return profileAdmission{}, err
 	}
 	profilePath := filepath.Join(family, "profile.json")
 	executable := filepath.Join(family, "bin", "valado-typescript-collector")
-	if err := rejectSubjectOverlap(subjectRoots, family, profilePath, executable); err != nil {
+	subject, err := collector.NewSubjectRoots(ctx, subjectRoots)
+	if err != nil {
+		return profileAdmission{}, err
+	}
+	if err := subject.RejectOverlap(ctx, family, profilePath, executable); err != nil {
 		return profileAdmission{}, err
 	}
 	descriptor, err := readProfile(profilePath)
@@ -94,7 +100,7 @@ func installedAdmission(
 	if err := descriptor.validate(coreVersion); err != nil {
 		return profileAdmission{}, err
 	}
-	digest, err := fileSHA256(executable)
+	digest, err := collector.RegularFileSHA256(ctx, executable)
 	if err != nil {
 		return profileAdmission{}, err
 	}
@@ -132,7 +138,7 @@ func readProfile(path string) (profileDescriptor, error) {
 		return profileDescriptor{}, fmt.Errorf("read typescript profile: %w", err)
 	}
 	descriptor := profileDescriptor{}
-	if err := decodeExactObject(
+	if err := collector.DecodeExactObject(
 		data,
 		[]string{"schema", "protocol", "profile", "coreVersion", "buildID", "lockSHA256", "target", "executableSHA256"},
 		[]string{"schema", "protocol", "profile", "coreVersion", "buildID", "lockSHA256", "target", "executableSHA256"},
@@ -141,7 +147,7 @@ func readProfile(path string) (profileDescriptor, error) {
 		return profileDescriptor{}, fmt.Errorf("typescript profile: %w", err)
 	}
 	target := hostTarget{}
-	if err := decodeExactObject(descriptor.Target, []string{"os", "arch"}, []string{"os", "arch"}, &target); err != nil {
+	if err := collector.DecodeExactObject(descriptor.Target, []string{"os", "arch"}, []string{"os", "arch"}, &target); err != nil {
 		return profileDescriptor{}, fmt.Errorf("typescript profile target: %w", err)
 	}
 	descriptor.target = target

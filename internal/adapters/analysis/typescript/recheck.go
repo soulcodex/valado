@@ -5,26 +5,27 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"os"
+
+	"github.com/soulcodex/valado/internal/adapters/analysis/collector"
 )
 
 const maxSourceBytes = 64 * 1024 * 1024
 
 func recheck(ctx context.Context, root string, stream *collectorStream) error {
-	tree, err := openContainedTree(root)
+	tree, err := collector.OpenContainedRoot(ctx, root)
 	if err != nil {
 		return fmt.Errorf("open selected root: %w", err)
 	}
-	return errors.Join(recheckContents(ctx, tree, stream), tree.close())
+	return errors.Join(recheckContents(ctx, tree, stream), tree.Close())
 }
 
-func recheckContents(ctx context.Context, tree *containedTree, stream *collectorStream) error {
+func recheckContents(ctx context.Context, tree *collector.ContainedRoot, stream *collectorStream) error {
 	next := 0
 	for _, source := range stream.sources {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		data, err := tree.readFile(source.Path, maxSourceBytes)
+		data, err := tree.ReadFile(ctx, source.Path, maxSourceBytes)
 		if err != nil {
 			return fmt.Errorf("recheck source %q: %w", source.Path, err)
 		}
@@ -46,7 +47,7 @@ func recheckContents(ctx context.Context, tree *containedTree, stream *collector
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		if err := recheckInput(tree, input); err != nil {
+		if err := recheckInput(ctx, tree, input); err != nil {
 			return err
 		}
 	}
@@ -78,10 +79,10 @@ func recheckOccurrences(source string, data []byte, occurrences []collectorOccur
 	return nil
 }
 
-func recheckInput(tree *containedTree, input collectorInput) error {
+func recheckInput(ctx context.Context, tree *collector.ContainedRoot, input collectorInput) error {
 	switch input.State {
 	case "file":
-		data, err := tree.readFile(input.Path, maxSourceBytes)
+		data, err := tree.ReadFile(ctx, input.Path, maxSourceBytes)
 		if err != nil {
 			return fmt.Errorf("recheck input %q: %w", input.Path, err)
 		}
@@ -89,11 +90,11 @@ func recheckInput(tree *containedTree, input collectorInput) error {
 			return fmt.Errorf("input %q changed after observation", input.Path)
 		}
 	case "missing":
-		if err := tree.missing(input.Path); err != nil {
+		if err := tree.VerifyMissing(ctx, input.Path); err != nil {
 			return err
 		}
 	case "symlink":
-		target, err := tree.linkTarget(input.Path)
+		target, err := tree.LinkTarget(ctx, input.Path)
 		if err != nil {
 			return fmt.Errorf("recheck link %q: %w", input.Path, err)
 		}
@@ -101,7 +102,7 @@ func recheckInput(tree *containedTree, input collectorInput) error {
 			return fmt.Errorf("link %q changed after observation", input.Path)
 		}
 	case "directory":
-		observed, err := tree.readDirectory(input.Path)
+		observed, err := tree.ReadDirectory(ctx, input.Path)
 		if err != nil {
 			return fmt.Errorf("recheck directory %q: %w", input.Path, err)
 		}
@@ -110,29 +111,4 @@ func recheckInput(tree *containedTree, input collectorInput) error {
 		}
 	}
 	return nil
-}
-
-func compareEntries(logical string, observed, declared []collectorEntry) error {
-	if len(observed) != len(declared) {
-		return fmt.Errorf("directory %q changed after observation", logical)
-	}
-	for index, entry := range observed {
-		if entry != declared[index] {
-			return fmt.Errorf("directory %q changed after observation", logical)
-		}
-	}
-	return nil
-}
-
-func entryKind(entry os.DirEntry) string {
-	switch fileType := entry.Type(); {
-	case fileType&os.ModeSymlink != 0:
-		return "symlink"
-	case fileType.IsDir():
-		return "directory"
-	case fileType.IsRegular():
-		return "file"
-	default:
-		return "other"
-	}
 }

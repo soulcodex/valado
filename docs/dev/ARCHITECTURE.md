@@ -36,6 +36,10 @@ internal/adapters -> internal/domain
 A responsibility MUST stay with its owner. Moving policy, validation or presentation across layers
 requires an explicit architecture decision, not a convenient local import.
 
+Concrete external-collector mechanics are adapter-owned in
+[`internal/adapters/analysis/collector`](../../internal/adapters/analysis/collector/); language
+adapters compose them and retain their own profile, request, wire, freshness and mapping policy.
+
 ## Composition root: `cmd/di`
 
 DI owns the object graph, not component behavior. Read this section before adding a constructor,

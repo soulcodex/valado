@@ -2,10 +2,7 @@ package typescript
 
 import (
 	"crypto/sha256"
-	"encoding/hex"
 	"fmt"
-	"os"
-	"path/filepath"
 	"runtime"
 	"strings"
 )
@@ -51,35 +48,6 @@ func isReleasedCoreVersion(value string) bool {
 		}
 	}
 	return true
-}
-
-func trustedDirectory(path string) (string, error) {
-	if path == "" || !filepath.IsAbs(path) || filepath.Clean(path) != path {
-		return "", fmt.Errorf("typescript location must be an absolute clean path")
-	}
-	info, err := os.Stat(path)
-	if err != nil {
-		return "", fmt.Errorf("inspect typescript location: %w", err)
-	}
-	if !info.IsDir() {
-		return "", fmt.Errorf("typescript location is not a directory")
-	}
-	return path, nil
-}
-
-func fileSHA256(path string) (string, error) {
-	info, err := os.Stat(path)
-	if err != nil {
-		return "", fmt.Errorf("inspect typescript executable: %w", err)
-	}
-	if !info.Mode().IsRegular() {
-		return "", fmt.Errorf("typescript executable is not a regular file")
-	}
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return "", fmt.Errorf("read typescript executable: %w", err)
-	}
-	return hex.EncodeToString(sha256Bytes(data)), nil
 }
 
 func sha256Bytes(data []byte) []byte {

@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+
+	"github.com/soulcodex/valado/internal/adapters/analysis/collector"
 )
 
 var (
@@ -21,7 +23,7 @@ var (
 
 func decodeContext(raw json.RawMessage) (collectorContext, error) {
 	payload := collectorContext{}
-	if err := decodeExactObject(raw, contextKeys, contextKeys, &payload); err != nil {
+	if err := collector.DecodeExactObject(raw, contextKeys, contextKeys, &payload); err != nil {
 		return collectorContext{}, err
 	}
 	return payload, validateContext(payload)
@@ -29,7 +31,7 @@ func decodeContext(raw json.RawMessage) (collectorContext, error) {
 
 func decodeSource(raw json.RawMessage) (collectorSource, error) {
 	payload := collectorSource{}
-	if err := decodeExactObject(
+	if err := collector.DecodeExactObject(
 		raw,
 		sourceKeys,
 		[]string{"path", "sha256", "media", "contexts"},
@@ -42,10 +44,10 @@ func decodeSource(raw json.RawMessage) (collectorSource, error) {
 
 func decodeOccurrence(raw json.RawMessage) (collectorOccurrence, error) {
 	payload := collectorOccurrence{}
-	if err := decodeExactObject(raw, occurrenceKeys, occurrenceKeys, &payload); err != nil {
+	if err := collector.DecodeExactObject(raw, occurrenceKeys, occurrenceKeys, &payload); err != nil {
 		return collectorOccurrence{}, err
 	}
-	if err := decodeExactObject(payload.Span, spanKeys, spanKeys, &payload.span); err != nil {
+	if err := collector.DecodeExactObject(payload.Span, spanKeys, spanKeys, &payload.span); err != nil {
 		return collectorOccurrence{}, fmt.Errorf("occurrence span: %w", err)
 	}
 	target, err := decodeTarget(payload.Target)
@@ -58,7 +60,7 @@ func decodeOccurrence(raw json.RawMessage) (collectorOccurrence, error) {
 
 func decodeDiagnostic(raw json.RawMessage) (collectorDiagnostic, error) {
 	payload := collectorDiagnostic{}
-	if err := decodeExactObject(
+	if err := collector.DecodeExactObject(
 		raw,
 		diagnosticKeys,
 		[]string{"code"},
@@ -71,7 +73,7 @@ func decodeDiagnostic(raw json.RawMessage) (collectorDiagnostic, error) {
 
 func decodeEnd(raw json.RawMessage) (collectorEnd, error) {
 	payload := collectorEnd{}
-	return payload, decodeExactObject(raw, endKeys, endKeys, &payload)
+	return payload, collector.DecodeExactObject(raw, endKeys, endKeys, &payload)
 }
 
 func validateContext(payload collectorContext) error {

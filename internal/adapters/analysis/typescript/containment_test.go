@@ -146,55 +146,6 @@ func TestAnalyzeAcceptsContainedWorkspaceLinks(t *testing.T) {
 	}
 }
 
-func TestContainedReadEnforcesLimitOnActualBytes(t *testing.T) {
-	root := t.TempDir()
-	writeFile(t, filepath.Join(root, "data.txt"), []byte("12345"))
-	tree, err := openContainedTree(root)
-	if err != nil {
-		t.Fatalf("open contained tree: %v", err)
-	}
-	if _, err := tree.readFile("data.txt", 4); err == nil {
-		t.Fatal("readFile accepted bytes beyond the admitted limit")
-	}
-	if _, err := tree.readFile(".", 4); err == nil {
-		t.Fatal("readFile accepted a non-regular input")
-	}
-	data, err := tree.readFile("data.txt", 5)
-	if err != nil || string(data) != "12345" {
-		t.Fatalf("readFile within the limit = %q, %v", data, err)
-	}
-	if err := tree.close(); err != nil {
-		t.Fatalf("close contained tree: %v", err)
-	}
-}
-
-func TestContainedContentThroughAbsoluteLink(t *testing.T) {
-	root := t.TempDir()
-	writeFile(t, filepath.Join(root, "packages", "lib", "index.ts"), []byte("export const lib = 1;\n"))
-	canonical, err := filepath.EvalSymlinks(root)
-	if err != nil {
-		t.Fatalf("canonicalize root: %v", err)
-	}
-	if err := os.Symlink(filepath.Join(canonical, "packages", "lib"), filepath.Join(root, "absolute-link")); err != nil {
-		t.Fatalf("create absolute link: %v", err)
-	}
-	tree, err := openContainedTree(root)
-	if err != nil {
-		t.Fatalf("open contained tree: %v", err)
-	}
-	data, err := tree.readFile("absolute-link/index.ts", maxSourceBytes)
-	if err != nil || string(data) != "export const lib = 1;\n" {
-		t.Fatalf("read through absolute link = %q, %v", data, err)
-	}
-	entries, err := tree.readDirectory("absolute-link")
-	if err != nil || len(entries) != 1 || entries[0].Name != "index.ts" || entries[0].Type != "file" {
-		t.Fatalf("directory through absolute link = %v, %v", entries, err)
-	}
-	if err := tree.close(); err != nil {
-		t.Fatalf("close contained tree: %v", err)
-	}
-}
-
 func addMissingProbe(t *testing.T, frames []wireFrame, probePath string) []wireFrame {
 	t.Helper()
 	probe := wireFrame{Kind: "input", Payload: map[string]any{

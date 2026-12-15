@@ -3,6 +3,8 @@ package typescript
 import (
 	"encoding/json"
 	"fmt"
+
+	"github.com/soulcodex/valado/internal/adapters/analysis/collector"
 )
 
 var (
@@ -47,7 +49,7 @@ func decodeInput(raw json.RawMessage) (collectorInput, error) {
 
 func decodeFileInput(raw json.RawMessage) (collectorInput, error) {
 	input := collectorInput{}
-	if err := decodeExactObject(raw, fileInputKeys, fileInputKeys, &input); err != nil {
+	if err := collector.DecodeExactObject(raw, fileInputKeys, fileInputKeys, &input); err != nil {
 		return collectorInput{}, err
 	}
 	if !isLowerHex64(input.SHA256) {
@@ -61,7 +63,7 @@ func decodeFileInput(raw json.RawMessage) (collectorInput, error) {
 
 func decodeMissingInput(raw json.RawMessage) (collectorInput, error) {
 	input := collectorInput{}
-	if err := decodeExactObject(raw, missingInputKeys, missingInputKeys, &input); err != nil {
+	if err := collector.DecodeExactObject(raw, missingInputKeys, missingInputKeys, &input); err != nil {
 		return collectorInput{}, err
 	}
 	if input.Role != "config" && input.Role != "resolution-probe" {
@@ -72,7 +74,7 @@ func decodeMissingInput(raw json.RawMessage) (collectorInput, error) {
 
 func decodeSymlinkInput(raw json.RawMessage) (collectorInput, error) {
 	input := collectorInput{}
-	if err := decodeExactObject(raw, symlinkInputKeys, symlinkInputKeys, &input); err != nil {
+	if err := collector.DecodeExactObject(raw, symlinkInputKeys, symlinkInputKeys, &input); err != nil {
 		return collectorInput{}, err
 	}
 	if !isLogicalPath(input.LinkTarget) || input.Role != "workspace-link" {
@@ -88,7 +90,7 @@ func decodeDirectoryInput(raw json.RawMessage) (collectorInput, error) {
 		State   string            `json:"state"`
 		Entries []json.RawMessage `json:"entries"`
 	}{}
-	if err := decodeExactObject(raw, directoryInputKeys, directoryInputKeys, &value); err != nil {
+	if err := collector.DecodeExactObject(raw, directoryInputKeys, directoryInputKeys, &value); err != nil {
 		return collectorInput{}, err
 	}
 	if value.Role != "source-directory" {
@@ -105,7 +107,7 @@ func decodeEntries(raw []json.RawMessage) ([]collectorEntry, error) {
 	entries := make([]collectorEntry, 0, len(raw))
 	for _, item := range raw {
 		entry := collectorEntry{}
-		if err := decodeExactObject(
+		if err := collector.DecodeExactObject(
 			item,
 			[]string{"name", "type"},
 			[]string{"name", "type"},

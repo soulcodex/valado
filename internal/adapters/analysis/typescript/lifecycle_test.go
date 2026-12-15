@@ -102,7 +102,7 @@ func TestMapStreamStopsAfterCancellationFollowingChildExit(t *testing.T) {
 	if err != nil {
 		t.Fatalf("decode stream: %v", err)
 	}
-	if err := child.wait(); err != nil {
+	if err := child.Wait(); err != nil {
 		t.Fatalf("wait child: %v", err)
 	}
 	cancel()

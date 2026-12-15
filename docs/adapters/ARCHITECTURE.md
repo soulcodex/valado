@@ -21,7 +21,8 @@ stay inside the adapter. Missing facts cannot be replaced with invented units, e
 | Application | Complete checking/config/diff/explain/guard operations and consumed ports |
 | Native Go adapter | In-process direct imports in the selected native Go build context |
 | Private TypeScript producer | Supported static source/dependency/context/input facts through public Oxc APIs |
-| Go TypeScript adapter | Exact tool admission, bounded child lifecycle, strict private evidence validation, input rechecks and canonical mapping |
+| Go TypeScript adapter | TypeScript family/profile admission, local request/protocol/wire semantics, strict private evidence validation, input rechecks, observation policy and canonical mapping through shared mechanics |
+| Shared collector mechanics | Concrete child lifecycle, contained root observation, subject-root overlap, artifact digest and strict JSON object checks in `internal/adapters/analysis/collector` |
 | CLI/JSON/text adapters | Argument/result translation and safe published exits/output |
 | Consumer/VCS | Trusted invocation, policy approval, current validation, protected controls and bypass rules |
 
@@ -51,6 +52,46 @@ core, collector, lock and source paths and builds nothing. Its freshness contrac
 rebuild-before-use, not source scanning or installed fallback. Go-only work needs no collector
 toolchain. See [collector preparation](../dev/COLLECTORS.md#build-and-execution) and
 [quality ownership](../dev/COLLECTORS.md#quality).
+
+## Shared collector mechanics
+
+Concrete external-collector mechanics live once in
+[`internal/adapters/analysis/collector`](../../internal/adapters/analysis/collector/). Language
+adapters compose them and keep their own supported scope, identities, profile/family admission,
+request and wire semantics, freshness policy and mapping into domain records.
+
+| Shared API | Owns | Stays with the language adapter |
+| --- | --- | --- |
+| `ProcessInput`, `Start`, `Process` | One child with explicit executable, argv, cwd, complete environment, request and positive byte bounds; bounded lines and stderr; context-bound cancellation and reaping | Request DTO/marshaling, argv values, numeric limits, frame meaning and incomplete-result policy |
+| `OpenContainedRoot`, `ContainedRoot` | Held root access, containment, bounded regular-file reads, ordered NFC directory observation, missing probes and contained links | Wire entries, source/config roster meaning and freshness decisions |
+| `NewSubjectRoots`, `SubjectRoots` | Effective lexical and symlink subject roots and overlap rejection against caller-supplied candidates | Family/profile/executable candidate selection and admission/start timing |
+| `TrustedDirectory`, `RegularFileSHA256` | Absolute directory admission and actual-byte file digest | Expected digest policy, compatibility and installed-family precedence |
+| `DecodeExactObject` | Exact JSON object grammar, duplicate-key rejection and strict target decoding through `jcs` and JSON | Allowed/required fields, DTOs, frame order and field semantics |
+
+Shared code imports no language adapter, application port, domain package or private wire DTO. A new
+external adapter implements the existing `port.Adapter` contract and composes only the mechanics it
+needs; no generic base adapter, plugin registry, universal protocol or language switch is added.
+Caller context is passed to runtime helpers. Installed construction resolves subject roots at
+admission and before each start without caching, and uses an explicit background context only for
+its synchronous constructor admission.
+
+### Adding another collector
+
+1. Implement the existing `port.Adapter` and emit typed records through `port.AnalysisRecordSink`.
+   Keep language identity, supported scope, protocol/request/DTO/frame order, semantic validation,
+   family/profile admission, mapping, diagnostics and observation policy in the new adapter.
+2. Compose the concrete helpers the adapter uses: `collector.Start` with explicit process inputs and
+   positive bounds; `collector.OpenContainedRoot` for all contained reads and observation;
+   `collector.NewSubjectRoots` with `RejectOverlap` at admission and before every start;
+   `collector.TrustedDirectory` and `RegularFileSHA256` for trusted artifacts; and
+   `collector.DecodeExactObject` for strict frames/profiles. Translate neutral `DirectoryEntry`
+   values to the adapter's private entry type.
+3. Add only approved selection, explicit composition in `cmd/di`, guard/hook context and receipt
+   changes for that language. Keep Go's canonical framing, verifier, policy, findings and rendering
+   authoritative; do not weaken containment, cancellation, safe non-pass or fresh rechecks.
+4. Add evidence at the owning boundary: shared mechanics for shared contracts, adapter tests for
+   language policy, and separate prepared-product evidence for real collector behavior. Update
+   affected adapter, website, installation and release contracts in the same approved change.
 
 ## Workflow evidence and authority
 

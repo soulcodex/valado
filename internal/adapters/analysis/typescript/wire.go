@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+
+	"github.com/soulcodex/valado/internal/adapters/analysis/collector"
 )
 
 const (
@@ -31,7 +33,7 @@ func kindRank(kind string) (int, error) {
 }
 
 func decodeStream(
-	child *childProcess,
+	child *collector.Process,
 	admission profileAdmission,
 	projects []string,
 	writer *recordWriter,
@@ -41,7 +43,7 @@ func decodeStream(
 	count := uint64(0)
 	ended := false
 	for {
-		line, err := child.nextLine(maxFrameBytes)
+		line, err := child.NextLine(maxFrameBytes)
 		if errors.Is(err, io.EOF) {
 			if !ended {
 				return nil, fmt.Errorf("typescript collector ended without a terminal frame")
@@ -55,7 +57,7 @@ func decodeStream(
 			return nil, fmt.Errorf("typescript collector emitted output after the terminal frame")
 		}
 		frame := collectorFrame{}
-		if err := decodeExactObject(
+		if err := collector.DecodeExactObject(
 			line,
 			[]string{"sequence", "kind", "payload"},
 			[]string{"sequence", "kind", "payload"},
@@ -151,7 +153,7 @@ func (s *collectorStream) acceptStart(
 	projects []string,
 	writer *recordWriter,
 ) error {
-	if err := decodeExactObject(
+	if err := collector.DecodeExactObject(
 		payload,
 		[]string{"schema", "profile", "buildID", "lockSHA256", "target", "projects", "requiredSources", "contextCount"},
 		[]string{"schema", "profile", "buildID", "lockSHA256", "target", "projects", "requiredSources", "contextCount"},
@@ -159,7 +161,7 @@ func (s *collectorStream) acceptStart(
 	); err != nil {
 		return err
 	}
-	if err := decodeExactObject(
+	if err := collector.DecodeExactObject(
 		s.start.Target, []string{"os", "arch"}, []string{"os", "arch"}, &s.start.target,
 	); err != nil {
 		return fmt.Errorf("start target: %w", err)

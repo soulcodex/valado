@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/soulcodex/valado/internal/adapters/analysis/collector"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
 	"github.com/soulcodex/valado/internal/domain/policy"
 )
@@ -64,7 +65,7 @@ func encodeFrames(t *testing.T, frames []wireFrame) string {
 
 func newSyntheticAdapter(t *testing.T, executable, lock, buildID string) *Adapter {
 	t.Helper()
-	digest, err := fileSHA256(executable)
+	digest, err := collector.RegularFileSHA256(context.Background(), executable)
 	if err != nil {
 		t.Fatalf("hash helper executable: %v", err)
 	}

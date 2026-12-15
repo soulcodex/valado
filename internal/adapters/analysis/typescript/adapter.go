@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/soulcodex/valado/internal/adapters/analysis/collector"
 	"github.com/soulcodex/valado/internal/application/changeguard"
 	"github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
@@ -31,7 +32,7 @@ func (a *Adapter) Describe(ctx context.Context) (domainanalysis.AdapterCapabilit
 	if err := ctx.Err(); err != nil {
 		return domainanalysis.AdapterCapabilities{}, err
 	}
-	if err := a.admit(); err != nil {
+	if err := a.admit(ctx); err != nil {
 		return domainanalysis.AdapterCapabilities{}, err
 	}
 	identity, err := domainanalysis.NewAdapterIdentity("typescript", "v1")
@@ -54,7 +55,7 @@ func (a *Adapter) Analyze(
 	if err := ctx.Err(); err != nil {
 		return domainanalysis.AnalysisSummary{}, err
 	}
-	if err := a.admit(); err != nil {
+	if err := a.admit(ctx); err != nil {
 		return domainanalysis.AnalysisSummary{}, err
 	}
 	ctx, cancel := context.WithTimeout(ctx, operationCeiling)
@@ -66,13 +67,13 @@ func (a *Adapter) Analyze(
 	writer := newRecordWriter(ctx, sink)
 	stream, err := decodeStream(child, a.admission, a.projects, writer)
 	if err != nil {
-		reapErr := child.terminate()
+		reapErr := child.Terminate()
 		if ctx.Err() != nil {
 			return domainanalysis.AnalysisSummary{}, ctx.Err()
 		}
 		return domainanalysis.AnalysisSummary{}, errors.Join(err, reapErr)
 	}
-	if err := child.wait(); err != nil {
+	if err := child.Wait(); err != nil {
 		if ctx.Err() != nil {
 			return domainanalysis.AnalysisSummary{}, ctx.Err()
 		}
@@ -191,11 +192,11 @@ func (a *Adapter) observation(root string) (snapshotObservation, bool) {
 	return observation, ok
 }
 
-func (a *Adapter) admit() error {
+func (a *Adapter) admit(ctx context.Context) error {
 	if a.admissionErr != nil {
 		return a.admissionErr
 	}
-	digest, err := fileSHA256(a.admission.executable)
+	digest, err := collector.RegularFileSHA256(ctx, a.admission.executable)
 	if err != nil {
 		return err
 	}
@@ -203,10 +204,4 @@ func (a *Adapter) admit() error {
 		return fmt.Errorf("typescript collector executable changed after admission")
 	}
 	return nil
-}
-
-func (a *Adapter) checkSubjectRoots(analysisRoot string) error {
-	roots := append(append([]string{}, a.subjectRoots...), analysisRoot)
-	candidates := []string{a.admission.family, a.admission.profilePath, a.admission.executable}
-	return rejectSubjectOverlap(roots, candidates...)
 }
