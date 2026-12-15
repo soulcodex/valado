@@ -121,7 +121,7 @@ func TestGuardKitchenSinkFlagsAreRejected(t *testing.T) {
 			"--go-version", version, "--goos", goos, "--goarch", goarch, "--cgo", cgo,
 		}, extra...)
 		status, stdout, stderr := run(t, args...)
-		require.Equal(t, 2, status, "%v status; stdout=%s stderr=%s", extra, stdout, stderr)
+		require.Equal(t, 2, status, "%v status, stdout=%s stderr=%s", extra, stdout, stderr)
 		require.Empty(t, stdout)
 		require.Equal(t, "valado: invalid invocation\n", stderr)
 	}

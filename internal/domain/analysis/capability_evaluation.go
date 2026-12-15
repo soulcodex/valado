@@ -135,7 +135,7 @@ func capabilityDeclares(capabilities []policy.Capability, name string) bool {
 }
 
 // AssessCapabilities verifies each declared capability against resolved package
-// evidence. It reports definite policy/adaptor mismatches only; incomplete
+// evidence. It reports definite policy/adaptor mismatches only, while incomplete
 // source evidence is the caller's responsibility.
 func (e *Evaluator) AssessCapabilities(packages []CapabilityPackage) []CapabilityIssue {
 	grouped := make(map[string][]CapabilityPackage, len(packages))

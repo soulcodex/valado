@@ -49,7 +49,7 @@ class SignatureInstallTests(InstallerTestSupport):
     def tearDownClass(cls) -> None:
         gpgconf = shutil.which("gpgconf")
         if gpgconf is not None:
-            subprocess.run(  # noqa: S603 - local gpgconf; fixed args, temp home
+            subprocess.run(  # noqa: S603 - local gpgconf, fixed args, temp home
                 [gpgconf, "--homedir", str(cls.gpg_home), "--kill", "all"],
                 check=False,
                 capture_output=True,

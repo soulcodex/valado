@@ -4,7 +4,7 @@
 #
 # Replace the all-zero Action SHA with the full 40-character revision whose source you
 # reviewed. Set VALADO_CLI_VERSION to an exact available stable vX.Y.Z release that
-# contains guard support. Both are consumer-owned trusted controls; there is no default,
+# contains guard support. Both are consumer-owned trusted controls. There is no default,
 # latest, or version-range fallback.
 #
 # This step must remain a required check on the protected target. Do not add
@@ -17,7 +17,7 @@
 # required checks, independent policy-owner approval, current-revision validation,
 # renewal or dismissal of stale approvals, protected target configuration, and
 # agent/bypass credential separation. Path-based review can over-approximate semantic
-# changes. A candidate-owned workflow can skip or neutralize a named check; use protected
+# changes. A candidate-owned workflow can skip or neutralize a named check. Use protected
 # required checks or centrally required workflows where the platform provides them.
 # This template cannot enforce merge blocking by itself.
 name: Policy guard

@@ -157,7 +157,7 @@ def verify_typescript_archive(
     if set(members) != expected:
         missing = sorted(expected - set(members))
         extra = sorted(set(members) - expected)
-        fail(f"typescript archive member set is not closed; missing={missing} extra={extra}")
+        fail(f"typescript archive member set is not closed: missing={missing} extra={extra}")
     for name, digest in text_digests.items():
         if hashlib.sha256(members[name]).hexdigest() != digest:
             fail(f"typescript archive supplier text digest does not match: {name}")

@@ -17,7 +17,7 @@ examples/typescript
 ```
 
 [Architecture intent](ARCHITECTURE.md) describes the boundary. The policy denies
-`frontend/board.ts` importing `backend/service.ts`; a module appearing in the
+`frontend/board.ts` importing `backend/service.ts`. A module appearing in the
 analyzed source graph is not permission to depend on it. The nested
 [issue-board](issue-board/README.md) fixture has its own selection and policy and
 is never part of this context.
@@ -59,7 +59,7 @@ valado check . --adapter typescript --config valado-relaxed.yaml
 
 That check passes with the same five units and six edges. To repair instead of
 relaxing, copy this fixture and remove the backend import and its use from the
-copy; the original policy then passes with five edges. Never edit the tracked
+copy. The original policy then passes with five edges. Never edit the tracked
 example to make a check pass.
 
 The root `tsconfig.json` uses one narrow Bundler context, so no second compiler

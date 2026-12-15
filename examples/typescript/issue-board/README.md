@@ -70,7 +70,7 @@ valado check . --adapter typescript --config valado-relaxed.yaml
 
 The relaxed check passes with the same eleven units and sixteen edges. To repair
 under the original policy, copy this fixture and remove the `useBoard` import
-and its use from `Badge` in the copy; the check then passes with fifteen edges.
+and its use from `Badge` in the copy. The check then passes with fifteen edges.
 
 See the [TypeScript scope](../../../docs/adapters/TYPESCRIPT.md) and the
 [CLI reference](../../../website/documentation/src/content/docs/reference/cli.md).

@@ -64,7 +64,7 @@ brew install soulcodex/tap/valado
 The installer checks the selected archive against the release `SHA256SUMS`, which
 detects corruption but does not authenticate the publisher. For signature
 verification, download and inspect the script, then run
-`sh install.sh --strict-signature`; the script and pinned key are the trust root.
+`sh install.sh --strict-signature`. The script and pinned key are the trust root.
 Source-checkout builds are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Quick start
@@ -77,7 +77,7 @@ valado config check .
 valado check .
 ```
 
-An empty repository passes both commands after `init`; add components and rules to `valado.yaml`.
+An empty repository passes both commands after `init`. Add components and rules to `valado.yaml`.
 
 ## Documentation
 

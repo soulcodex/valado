@@ -45,7 +45,7 @@ func TestVersionFlagReportsBuildIdentity(t *testing.T) {
 			binary := buildBinary(t, repoRoot, test.ldflags)
 			status, stdout, stderr := runBinary(t, binary, t.TempDir(), "--version")
 			if status != 0 {
-				t.Fatalf("status = %d, want 0; stderr=%s", status, stderr)
+				t.Fatalf("status = %d, want 0, stderr=%s", status, stderr)
 			}
 			if stdout != test.want {
 				t.Fatalf("stdout = %q, want %q", stdout, test.want)
@@ -141,7 +141,7 @@ func runBinary(t *testing.T, binary, dir string, args ...string) (int, string, s
 	command.Stderr = &stderr
 	err := command.Run()
 	if command.ProcessState == nil {
-		t.Fatalf("run binary: %v; stderr=%s", err, stderr.String())
+		t.Fatalf("run binary: %v, stderr=%s", err, stderr.String())
 	}
 	return command.ProcessState.ExitCode(), stdout.String(), stderr.String()
 }

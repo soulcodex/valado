@@ -2,7 +2,7 @@
 
 `scripts/setup.sh` is the maintainer-owned entrypoint for preparing local
 quality checks. It is not used by CI and is not the public standalone
-`install.sh`. CI keeps its pinned setup actions and runner image; this script
+`install.sh`. CI keeps its pinned setup actions and runner image. This script
 only prepares a developer checkout.
 
 ## Supported hosts
@@ -32,7 +32,7 @@ The default and `--check` modes are identical. `--install` requires network
 access to the official ShellCheck release assets when no matching system binary
 exists, the official Pyrefly release archive, the Python package index, and the
 uv-managed Python download when no host Python 3.12 exists. The Python quality
-environment is synchronized from `.github/support/uv.lock` by uv `0.13.9`; it
+environment is synchronized from `.github/support/uv.lock` by uv `0.13.9`. It
 installs only the pinned development tools and their locked transitives, never
 the Valado product. Neither mode accesses release credentials.
 
@@ -40,12 +40,12 @@ the Valado product. Neither mode accesses release credentials.
 
 | Tool | Version | Ownership | Used by |
 | --- | --- | --- | --- |
-| Go | `1.27.4` | External; install separately | Build, tests, vet, example smoke |
-| GolangCI-Lint | `2.15.0` | External; install separately | Go lint |
-| rumdl | `0.3.5` | External; install separately | Markdown check and format |
+| Go | `1.27.4` | External, install separately | Build, tests, vet, example smoke |
+| GolangCI-Lint | `2.15.0` | External, install separately | Go lint |
+| rumdl | `0.3.5` | External, install separately | Markdown check and format |
 | ShellCheck | `0.11.0` | External or project-local | Shell script lint |
-| GnuPG | 2.x, reported version | External; install separately | Release-verifier tests; no credentials read |
-| uv | `0.13.9` | External; install separately | `--install` only |
+| GnuPG | 2.x, reported version | External, install separately | Release-verifier tests, no credentials read |
+| uv | `0.13.9` | External, install separately | `--install` only |
 | Python | `3.12.x` | Project-local virtual environment | Python quality checks and verifier tests |
 | Ruff | `0.17.6` | Project-local virtual environment | Python format and lint |
 | pymaxlines | `0.7.0` | Project-local virtual environment | Python file and function limits |
@@ -62,7 +62,7 @@ and the cross-checked
 [shellcheck-py packaging configuration](https://github.com/shellcheck-py/shellcheck-py/blob/main/setup.cfg).
 Pyrefly archives and fixed per-host SHA-256 digests come from the official
 [v1.5.3 release](https://github.com/pyrefly-org/pyrefly/releases/tag/1.5.3).
-Neither tool is a product dependency; neither enters the Go module, images, or
+Neither tool is a product dependency. Neither enters the Go module, images, or
 release archives.
 
 The script never installs or changes Go, GolangCI-Lint, rumdl, GnuPG, or uv. It
@@ -77,14 +77,14 @@ These are not checked or installed by `scripts/setup.sh`:
 
 - TypeScript collector work needs Rust `1.100.1`, including rustfmt and
   Clippy, prepared separately. The release verifier tests also use Rust
-  `1.100.1` with the `rust-docs` component for collector packager fixtures; those
+  `1.100.1` with the `rust-docs` component for collector packager fixtures. Those
   cases skip when it is absent. Ordinary Go work needs no Rust. See the
   [collector build and integration contract](COLLECTORS.md).
 - Website work needs its own Node and pnpm versions from
-  `website/package.json`; follow the [website operations guide](../../website/docs/OPERATIONS.md)
+  `website/package.json`. Follow the [website operations guide](../../website/docs/OPERATIONS.md)
   and run pnpm from `website/`.
 - Workflow static validation uses actionlint `1.7.12` as a host binary. CI
-  downloads the pinned Linux amd64 asset; do not run that binary on macOS.
+  downloads the pinned Linux amd64 asset. Do not run that binary on macOS.
 - Release-only validation uses GoReleaser `2.20.3`, go-licenses `2.0.1`, and
   `gh`. Release keys, tokens, and publication credentials are never read.
   Follow [CI and release](CI_AND_RELEASE.md) and
@@ -99,11 +99,11 @@ key used by the release workflow.
 `scripts/setup.sh` and `scripts/setup.sh --check` verify command availability
 and exact versions without fetching, installing, or replacing tools. The check:
 
-- does not invoke `uvx` or `uv tool run`;
+- does not invoke `uvx` or `uv tool run`.
 - reads only the prepared checkout-local ShellCheck, Pyrefly, and Python
-  environments, or matching system tools;
+  environments, or matching system tools.
 - verifies actual `--version` output for every pinned tool, including the
-  prepared native Pyrefly binary;
+  prepared native Pyrefly binary.
 - does not run the quality gates themselves and does not write project state.
 
 It exits nonzero and lists every failed requirement with the next action. The
@@ -125,7 +125,7 @@ It then prepares only these ignored areas:
    version, and moves it to `.venv-quality/shellcheck/0.11.0/shellcheck`.
    `curl`, `tar` with xz support, and `sha256sum` or `shasum` are required. A
    private temporary directory is removed on success or failure. The upstream
-   release is mutable; the fixed digest pins archive bytes but is not an
+   release is mutable. The fixed digest pins archive bytes but is not an
    independent signature.
 2. Pyrefly `1.5.3` as one native executable (not a Python launcher
    dependency). It downloads the official archive
@@ -133,12 +133,12 @@ It then prepares only these ignored areas:
    the `pyrefly` member, verifies the binary's version, and moves it to
    `.venv-quality/pyrefly/1.5.3/pyrefly`. `curl`, `tar` with gzip support, and
    `sha256sum` or `shasum` are required. A private temporary directory is
-   removed on success or failure. The upstream release tag is mutable; the
+   removed on success or failure. The upstream release tag is mutable. The
    fixed digest pins archive bytes but is not an independent signature. The
    native binary needs neither Node nor a Python launcher.
 3. The locked Python quality environment in `.venv-quality/python`. `uv sync
    --locked` uses `.github/support/uv.lock`, uv `0.13.9`, and a Python 3.12
-   interpreter. A host `python3.12` is used when available; otherwise uv
+   interpreter. A host `python3.12` is used when available. Otherwise uv
    installs a managed Python 3.12 under `.venv-quality/uv-python` with
    `--no-bin`, so no user or system executable is linked. The lock covers
    Pylint `4.2.0`, Ruff `0.17.6`, pymaxlines `0.7.0`, and their transitives.
@@ -158,7 +158,7 @@ An existing incompatible path is reported instead of overwritten.
 ## State, cleanup, and recovery
 
 All project-local state is under `.venv-quality/`, which is ignored by
-Git. The directory is a tool container, not itself a virtual environment; the
+Git. The directory is a tool container, not itself a virtual environment. The
 Python environment is `.venv-quality/python`.
 
 Contents:
@@ -194,7 +194,7 @@ Recovery rules:
   directory and rerun `--install`. Do not remove a user-level tool installation.
   Preserve the old `.venv-quality/python` directory if it may still be needed.
 - If the lock is missing, corrupt, or no longer matches
-  `.github/support/pyproject.toml`, restore the locked file before installing;
+  `.github/support/pyproject.toml`, restore the locked file before installing.
   `--check` and `--install` refuse a stale or absent lock.
 - If `uv sync --locked` fails because the offline cache is missing or
   incompatible, reconnect and rerun `--install`, then repeat the offline
@@ -285,7 +285,7 @@ GOTOOLCHAIN=local go mod download
 
 `scripts/setup.sh` neither installs nor checks Rust, and ordinary Go commands do not build collector
 inputs. Collector build, test and integration preparation is in the
-[collector guide](COLLECTORS.md#build-and-execution); `--install` does not perform it.
+[collector guide](COLLECTORS.md#build-and-execution). `--install` does not perform it.
 
 CI synchronizes `.github/support/uv.lock` into a runner-owned Python environment, downloads pinned
 Linux Pyrefly and actionlint archives, and uses `Static quality`'s preinstalled ShellCheck

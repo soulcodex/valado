@@ -1,10 +1,10 @@
 # Third-party notices
 
 Valado is licensed under the Apache License, Version 2.0. The Valado copyright
-notice is in [`NOTICE`](NOTICE); the project license terms are in
+notice is in [`NOTICE`](NOTICE). The project license terms are in
 [`LICENSE`](LICENSE). This file records third-party attribution and the known
 limits of the release-time notice bundle. The Valado copyright notice does not
-apply to the third-party components below; each keeps its own copyright and
+apply to the third-party components below. Each keeps its own copyright and
 license, and the project notice and license do not change those upstream terms.
 This is an attribution record, not legal advice.
 
@@ -17,10 +17,10 @@ texts are staged from the pinned `golang.org/x/mod` module at release time.
 
 The committed `.goreleaser.yaml` is the authoritative local packaging
 configuration. It builds the four targets and emits four target archives plus
-`SHA256SUMS`; signing, announcement, and publication are disabled. Per-target
+`SHA256SUMS`. Signing, announcement, and publication are disabled. Per-target
 generation writes notices under GoReleaser's `dist` output and runs
 `go-licenses/v2@v2.0.1` offline for each actual target closure. It is written
-for GoReleaser 2.20.3 and go-licenses v2.0.1; it does not enforce either
+for GoReleaser 2.20.3 and go-licenses v2.0.1. It does not enforce either
 binary's version, so the operator must supply those pins on `PATH`. Both tools
 are release-only: they are not in `go.mod`, `vendor/`, images, or release
 binaries.
@@ -76,7 +76,7 @@ release input.
 The four targets link nine third-party modules, the Go runtime and standard
 library, and Go-vendored `golang.org/x/net/dns/dnsmessage`. The exact module
 versions are the ones pinned in `go.mod` and recorded in each binary's build
-information; this supplement does not duplicate them.
+information. This supplement does not duplicate them.
 
 | Component | License | Release bundle |
 | --- | --- | --- |
@@ -85,7 +85,7 @@ information; this supplement does not duplicate them.
 | `github.com/spf13/cobra` | Apache-2.0 | Generated module LICENSE |
 | `github.com/spf13/pflag` | BSD-3-Clause | Generated module LICENSE |
 | `go.yaml.in/yaml/v3` | MIT and Apache-2.0, file-scoped | Generated module LICENSE and NOTICE |
-| `golang.org/x/mod`, `x/sync`, `x/text`, `x/tools` | BSD-3-Clause | Generated module LICENSE; PATENTS from the shared Go pair |
+| `golang.org/x/mod`, `x/sync`, `x/text`, `x/tools` | BSD-3-Clause | Generated module LICENSE. PATENTS from the shared Go pair |
 | Go runtime, standard library, and vendored `x/net/dns/dnsmessage` | BSD-3-Clause | Staged Go LICENSE and PATENTS |
 
 For the current pinned versions, every `golang.org/x/*` LICENSE and PATENTS
@@ -93,7 +93,7 @@ file is byte-identical to the shared Go texts staged from `golang.org/x/mod
 v0.43.0`. The staged pair is therefore the canonical copy in each archive. The
 generated per-target module LICENSE copies remain for direct attribution.
 
-The Go source tree vendors `golang.org/x/net/dns/dnsmessage`; it is not the
+The Go source tree vendors `golang.org/x/net/dns/dnsmessage`. It is not the
 separate `golang.org/x/net` module version present in the module graph.
 
 ## Known copyright attribution
@@ -107,13 +107,13 @@ attribution:
   and `Copyright 2006-2019 WebPKI.org (http://webpki.org).`
 - cobra: `Copyright 2013-2023 The Cobra Authors`.
 - pflag: the LICENSE carries `Copyright (c) 2012 Alex Ogier` and
-  `Copyright (c) 2012 The Go Authors`; compiled headers also carry 2009, 2010,
+  `Copyright (c) 2012 The Go Authors`. Compiled headers also carry 2009, 2010,
   and 2012 Go Authors notices.
-- yaml/v3: MIT files carry 2006-2010 and 2006-2011 Kirill Simonov; Apache-2.0
-  files carry 2011-2019 Canonical Ltd; the NOTICE carries 2011-2016 Canonical
+- yaml/v3: MIT files carry 2006-2010 and 2006-2011 Kirill Simonov. Apache-2.0
+  files carry 2011-2019 Canonical Ltd. The NOTICE carries 2011-2016 Canonical
   Ltd.
 - x/mod, x/sync, x/text, x/tools, and Go: the LICENSE carries `Copyright 2009
-  The Go Authors`; compiled source headers carry later years.
+  The Go Authors`. Compiled source headers carry later years.
 - jsonschema/v6: no separate copyright line appears in the pinned module's
   LICENSE or compiled Go sources.
 
@@ -128,14 +128,14 @@ assigns specific files to each:
   `yaml.go`.
 
 All thirteen files are compiled into Valado. The generated module LICENSE
-contains the full MIT text; the repository `LICENSE` contains the Apache-2.0
+contains the full MIT text. The repository `LICENSE` contains the Apache-2.0
 terms. The generated YAML NOTICE supplies the upstream attribution notice.
 
 ## Release boundaries
 
 - The `valado-typescript` family is built and admitted per target. Local
   evidence for one host does not qualify the other declared targets, their
-  runner images, linkage, or strip properties; those remain release-readiness
+  runner images, linkage, or strip properties. Those remain release-readiness
   gates.
 - `github.com/inconshreveable/mousetrap` is a Windows-only Cobra dependency. It
   is in the module graph but not in the four target closures or release

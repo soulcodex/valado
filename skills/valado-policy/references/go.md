@@ -2,21 +2,21 @@
 
 Use this resource with the language-independent guidance in `SKILL.md`, and only when the installed
 Valado release documents a Go adapter. The v1alpha1 schema and the release's policy reference remain
-authoritative; this page maps those contracts to Go evidence and shows one correctly shaped policy.
+authoritative. This page maps those contracts to Go evidence and shows one correctly shaped policy.
 
 ## Go evidence
 
 - The adapter analyzes direct imports in packages selected from the repository root's `go.mod` or
   `go.work`, including test variants.
-- A Go package is one logical source unit. A package at the selected root is `.`; other path
-  selectors match repository-relative package directories.
+- A Go package is one logical source unit. A package at the selected root is `.`, while other
+  path selectors match repository-relative package directories.
 - Path components own first-party packages. An `imports.exact` component names one exact external
-  import path and only classifies targets; it is never a source component.
+  import path and only classifies targets. It is never a source component.
 - Project dependencies resolve to packages matching a declared path component. External
   dependencies need a matching `imports.exact` component.
 - Local replacements and workspaces are used only when contained by the selected root.
 - Analysis is offline. A local Go toolchain and the selected build context's dependencies must
-  already be available; Valado does not download modules or toolchains.
+  already be available. Valado does not download modules or toolchains.
 
 ## Policy shape
 
@@ -93,19 +93,19 @@ limits:
   max_findings: 100
 ```
 
-`same: domain` permits only packages in the source component when `project` is included in `kinds`;
-it does not permit platform or other components. `imports.exact` approves only the named pgx v5
+`same: domain` permits only packages in the source component when `project` is included in `kinds`.
+It does not permit platform or other components. `imports.exact` approves only the named pgx v5
 import, not its subpackages or transitive dependencies. Standard-library imports are denied unless
 `standard-library` is listed. Every path component that owns source needs a rule.
 
 The capability is deliberately narrow: `domain` may call only the two named functions from the
 utilities package, not import the utilities package generally, and the utilities target is not also
-allowed as a component. Use a capability only when the architecture justifies that exact use; do
+allowed as a component. Use a capability only when the architecture justifies that exact use. Do
 not use one to avoid an intended boundary. Capabilities require an existing path component target,
 one exact package selected from it, and exported package-level function names. Types, methods,
 variables, constants, wildcards, and imports are not supported members. A source unit that
 references any other member of the capability package is denied. Do not also allow the capability
-target component through `components` or `"*"`; that shadowing is invalid policy. `config check`
+target component through `components` or `"*"`. That shadowing is invalid policy. `config check`
 verifies package identity, target membership, and member existence.
 
 ## Verify
@@ -122,7 +122,7 @@ edge is denied. Treat a pass as evidence only for the selected build context.
 
 ## Explicit limits
 
-- Only direct imports are analyzed; transitive dependencies are not.
+- Only direct imports are analyzed. Transitive dependencies are not.
 - A nonempty repository without a root `go.mod` or `go.work` returns `root-module-missing` as
   `incomplete`, including a repository whose source is not Go.
 - Analysis covers packages selected from the current build context and test variants. A pass does
@@ -131,7 +131,7 @@ edge is denied. Treat a pass as evidence only for the selected build context.
 - The adapter does not fetch modules or toolchains, so missing local dependencies remain incomplete.
 - A package at the root is `.`, not an implicit allow.
 - The empty-repository exception accepts only empty directories, the selected policy file, and root
-  Git metadata; other entries and symlinks fail closed.
+  Git metadata. Other entries and symlinks fail closed.
 
 ## Maintained example
 
@@ -140,7 +140,7 @@ The release's `examples/go` module intentionally violates its primary policy:
 `same: domain` and the `standard-library` kind, so the platform project dependency is denied.
 `valado config check` passes because the policy is valid. `valado check` reports one
 `dependency-not-allowed` violation and exits `1`. That expected violation demonstrates the
-boundary; it is not a defect to suppress.
+boundary. It is not a defect to suppress.
 
 Adapt paths, allow targets, and kinds to the developer's stated architecture instead of copying the
 example. A policy that happens to pass does not prove coverage of unanalyzed packages, other build

@@ -9,7 +9,7 @@ import (
 )
 
 // Location is safe repository-relative provenance for a baseline finding. The
-// line is one-based; the column is one-based when known and zero otherwise.
+// line is one-based. The column is one-based when known and zero otherwise.
 type Location struct {
 	path   policy.LogicalPath
 	line   int

@@ -7,7 +7,7 @@ import (
 )
 
 // Diagnostic describes one policy compilation problem in logical config terms.
-// Provenance is always the repository-relative config path; it never contains a
+// Provenance is always the repository-relative config path. It never contains a
 // host path. Line and Column are one-based when known.
 type Diagnostic struct {
 	Code       string

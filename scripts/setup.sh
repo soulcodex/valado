@@ -24,13 +24,13 @@ PYREFLY_LINUX_ARM64_SHA256="935e4189a97ae137746fe92c4e60099a4cc3dd3c09aa4a6bb4e1
 PYREFLY_LINUX_X86_64_SHA256="249cd42414923d4bf3df7db7f2f1d6bb7b2fd4d101389a1bf50844b10bd21f4f"
 UV_VERSION="0.13.9"
 
-# These pins must match .github/workflows/validate.yml; tool behavior is
+# These pins must match .github/workflows/validate.yml, and tool behavior is
 # configured by .github/support/pyproject.toml.
 SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 ROOT=$(CDPATH='' cd -- "$SCRIPT_DIR/.." && pwd)
 SUPPORT_DIR="$ROOT/.github/support"
 LOCK_FILE="$SUPPORT_DIR/uv.lock"
-# The .venv* name keeps pymaxlines discovery out; .gitignore covers Ruff.
+# The .venv* name keeps pymaxlines discovery out, and .gitignore covers Ruff.
 STATE="$ROOT/.venv-quality"
 VENV_DIR="$STATE/python"
 PYREFLY_DIR="$STATE/pyrefly/$PYREFLY_VERSION"
@@ -159,13 +159,13 @@ system_shellcheck_ok() {
 
 provision_shellcheck() {
   if ! command -v curl >/dev/null 2>&1; then
-    die "curl is required to provision ShellCheck $SHELLCHECK_VERSION; install curl and retry"
+    die "curl is required to provision ShellCheck $SHELLCHECK_VERSION. Install curl and retry"
   fi
   if ! command -v tar >/dev/null 2>&1; then
-    die "tar is required to extract ShellCheck $SHELLCHECK_VERSION; install tar and retry"
+    die "tar is required to extract ShellCheck $SHELLCHECK_VERSION. Install tar and retry"
   fi
   if ! command -v sha256sum >/dev/null 2>&1 && ! command -v shasum >/dev/null 2>&1; then
-    die "sha256sum or shasum is required to verify the ShellCheck archive; install a SHA-256 utility and retry"
+    die "sha256sum or shasum is required to verify the ShellCheck archive. Install a SHA-256 utility and retry"
   fi
 
   case "$(uname -s)" in
@@ -181,7 +181,7 @@ provision_shellcheck() {
           shellcheck_expected_sha=$SHELLCHECK_DARWIN_X86_64_SHA256
           ;;
         *)
-          die "no official ShellCheck $SHELLCHECK_VERSION archive for macOS/$(uname -m); install it separately"
+          die "no official ShellCheck $SHELLCHECK_VERSION archive for macOS/$(uname -m). Install it separately"
           ;;
       esac
       ;;
@@ -197,12 +197,12 @@ provision_shellcheck() {
           shellcheck_expected_sha=$SHELLCHECK_LINUX_X86_64_SHA256
           ;;
         *)
-          die "no official ShellCheck $SHELLCHECK_VERSION archive for Linux/$(uname -m); install it separately"
+          die "no official ShellCheck $SHELLCHECK_VERSION archive for Linux/$(uname -m). Install it separately"
           ;;
       esac
       ;;
     *)
-      die "no official ShellCheck $SHELLCHECK_VERSION archive for $(uname -s)/$(uname -m); install it separately"
+      die "no official ShellCheck $SHELLCHECK_VERSION archive for $(uname -s)/$(uname -m). Install it separately"
       ;;
   esac
 
@@ -216,28 +216,28 @@ provision_shellcheck() {
   if ! curl --fail --silent --show-error --location \
     --proto '=https' --proto-redir '=https' \
     --output "$shellcheck_download" "$shellcheck_url"; then
-    die "could not download ShellCheck $SHELLCHECK_VERSION; check network access and retry"
+    die "could not download ShellCheck $SHELLCHECK_VERSION. Check network access and retry"
   fi
 
   shellcheck_downloaded_sha=$(file_sha256 "$shellcheck_download") || die "could not compute the SHA-256 digest of the ShellCheck archive"
   if [ "$shellcheck_downloaded_sha" != "$shellcheck_expected_sha" ]; then
-    die "ShellCheck archive checksum mismatch: expected $shellcheck_expected_sha, got ${shellcheck_downloaded_sha:-none}; nothing was installed"
+    die "ShellCheck archive checksum mismatch: expected $shellcheck_expected_sha, got ${shellcheck_downloaded_sha:-none}. Nothing was installed"
   fi
 
   if ! tar -xJOf "$shellcheck_download" "shellcheck-v$SHELLCHECK_VERSION/shellcheck" >"$shellcheck_binary"; then
-    die "could not extract shellcheck-v$SHELLCHECK_VERSION/shellcheck; verify tar supports xz archives"
+    die "could not extract shellcheck-v$SHELLCHECK_VERSION/shellcheck. Verify tar supports xz archives"
   fi
   if [ ! -s "$shellcheck_binary" ]; then
-    die "extracted ShellCheck binary is empty; nothing was installed"
+    die "extracted ShellCheck binary is empty. Nothing was installed"
   fi
   chmod 755 "$shellcheck_binary"
   shellcheck_binary_version=$(shellcheck_version_of "$shellcheck_binary") || shellcheck_binary_version=""
   if [ "$shellcheck_binary_version" != "$SHELLCHECK_VERSION" ]; then
-    die "downloaded ShellCheck reports '${shellcheck_binary_version:-unknown}'; expected $SHELLCHECK_VERSION; nothing was installed"
+    die "downloaded ShellCheck reports '${shellcheck_binary_version:-unknown}', but expected $SHELLCHECK_VERSION. Nothing was installed"
   fi
 
   if [ -e "$LOCAL_SHELLCHECK" ]; then
-    die "refusing to overwrite existing $(show_path "$LOCAL_SHELLCHECK"); remove it and rerun --install"
+    die "refusing to overwrite existing $(show_path "$LOCAL_SHELLCHECK"). Remove it and rerun --install"
   fi
   mkdir -p "$STATE/shellcheck/$SHELLCHECK_VERSION"
   mv "$shellcheck_binary" "$LOCAL_SHELLCHECK"
@@ -282,13 +282,13 @@ local_pyrefly_ok() {
 
 provision_pyrefly() {
   if ! command -v curl >/dev/null 2>&1; then
-    die "curl is required to provision Pyrefly $PYREFLY_VERSION; install curl and retry"
+    die "curl is required to provision Pyrefly $PYREFLY_VERSION. Install curl and retry"
   fi
   if ! command -v tar >/dev/null 2>&1; then
-    die "tar is required to extract Pyrefly $PYREFLY_VERSION; install tar and retry"
+    die "tar is required to extract Pyrefly $PYREFLY_VERSION. Install tar and retry"
   fi
   if ! command -v sha256sum >/dev/null 2>&1 && ! command -v shasum >/dev/null 2>&1; then
-    die "sha256sum or shasum is required to verify the Pyrefly archive; install a SHA-256 utility and retry"
+    die "sha256sum or shasum is required to verify the Pyrefly archive. Install a SHA-256 utility and retry"
   fi
 
   case "$(uname -s)" in
@@ -303,7 +303,7 @@ provision_pyrefly() {
           pyrefly_expected_sha=$PYREFLY_DARWIN_X86_64_SHA256
           ;;
         *)
-          die "no official Pyrefly $PYREFLY_VERSION archive for macOS/$(uname -m); install it separately"
+          die "no official Pyrefly $PYREFLY_VERSION archive for macOS/$(uname -m). Install it separately"
           ;;
       esac
       ;;
@@ -318,12 +318,12 @@ provision_pyrefly() {
           pyrefly_expected_sha=$PYREFLY_LINUX_X86_64_SHA256
           ;;
         *)
-          die "no official Pyrefly $PYREFLY_VERSION archive for Linux/$(uname -m); install it separately"
+          die "no official Pyrefly $PYREFLY_VERSION archive for Linux/$(uname -m). Install it separately"
           ;;
       esac
       ;;
     *)
-      die "no official Pyrefly $PYREFLY_VERSION archive for $(uname -s)/$(uname -m); install it separately"
+      die "no official Pyrefly $PYREFLY_VERSION archive for $(uname -s)/$(uname -m). Install it separately"
       ;;
   esac
 
@@ -336,28 +336,28 @@ provision_pyrefly() {
   if ! curl --fail --silent --show-error --location \
     --proto '=https' --proto-redir '=https' \
     --output "$pyrefly_download" "$pyrefly_url"; then
-    die "could not download Pyrefly $PYREFLY_VERSION; check network access and retry"
+    die "could not download Pyrefly $PYREFLY_VERSION. Check network access and retry"
   fi
 
   pyrefly_downloaded_sha=$(file_sha256 "$pyrefly_download") || die "could not compute the SHA-256 digest of the Pyrefly archive"
   if [ "$pyrefly_downloaded_sha" != "$pyrefly_expected_sha" ]; then
-    die "Pyrefly archive checksum mismatch: expected $pyrefly_expected_sha, got ${pyrefly_downloaded_sha:-none}; nothing was installed"
+    die "Pyrefly archive checksum mismatch: expected $pyrefly_expected_sha, got ${pyrefly_downloaded_sha:-none}. Nothing was installed"
   fi
 
   if ! tar -xOzf "$pyrefly_download" pyrefly >"$pyrefly_binary"; then
-    die "could not extract pyrefly from the Pyrefly archive; verify tar supports gzip archives"
+    die "could not extract pyrefly from the Pyrefly archive. Verify tar supports gzip archives"
   fi
   if [ ! -s "$pyrefly_binary" ]; then
-    die "extracted Pyrefly binary is empty; nothing was installed"
+    die "extracted Pyrefly binary is empty. Nothing was installed"
   fi
   chmod 755 "$pyrefly_binary"
   pyrefly_binary_version=$(pyrefly_version_of "$pyrefly_binary") || pyrefly_binary_version=""
   if [ "$pyrefly_binary_version" != "pyrefly $PYREFLY_VERSION" ]; then
-    die "downloaded Pyrefly reports '${pyrefly_binary_version:-unknown}'; expected 'pyrefly $PYREFLY_VERSION'; nothing was installed"
+    die "downloaded Pyrefly reports '${pyrefly_binary_version:-unknown}', but expected 'pyrefly $PYREFLY_VERSION'. Nothing was installed"
   fi
 
   if [ -e "$PYREFLY_BIN" ]; then
-    die "refusing to overwrite existing $(show_path "$PYREFLY_BIN"); remove it and rerun --install"
+    die "refusing to overwrite existing $(show_path "$PYREFLY_BIN"). Remove it and rerun --install"
   fi
   mkdir -p "$PYREFLY_DIR"
   mv "$pyrefly_binary" "$PYREFLY_BIN"
@@ -388,46 +388,46 @@ prepare_pyrefly_state() {
 
 check_go() {
   if ! command -v go >/dev/null 2>&1; then
-    fail "Go: not found on PATH; install go$GO_VERSION separately"
+    fail "Go: not found on PATH. Install go$GO_VERSION separately"
     return
   fi
   go_actual=$(GOTOOLCHAIN=local go version 2>/dev/null | awk '{ print $3 }') || go_actual=""
   if [ "$go_actual" = "go$GO_VERSION" ]; then
     ok "Go go$GO_VERSION"
   else
-    fail "Go: found '${go_actual:-unknown}'; require go$GO_VERSION (this script never changes GOTOOLCHAIN or installs Go)"
+    fail "Go: found '${go_actual:-unknown}'. Require go$GO_VERSION (this script never changes GOTOOLCHAIN or installs Go)"
   fi
 }
 
 check_golangci_lint() {
   if ! command -v golangci-lint >/dev/null 2>&1; then
-    fail "golangci-lint: not found on PATH; install $GOLANGCI_LINT_VERSION separately"
+    fail "golangci-lint: not found on PATH. Install $GOLANGCI_LINT_VERSION separately"
     return
   fi
   lint_actual=$(golangci-lint version --short 2>/dev/null) || lint_actual=""
   if [ "$lint_actual" = "$GOLANGCI_LINT_VERSION" ]; then
     ok "golangci-lint $GOLANGCI_LINT_VERSION"
   else
-    fail "golangci-lint: found '${lint_actual:-unknown}'; require $GOLANGCI_LINT_VERSION"
+    fail "golangci-lint: found '${lint_actual:-unknown}'. Require $GOLANGCI_LINT_VERSION"
   fi
 }
 
 check_rumdl() {
   if ! command -v rumdl >/dev/null 2>&1; then
-    fail "rumdl: not found on PATH; install $RUMDL_VERSION separately"
+    fail "rumdl: not found on PATH. Install $RUMDL_VERSION separately"
     return
   fi
   rumdl_actual=$(rumdl --version 2>/dev/null) || rumdl_actual=""
   if [ "$rumdl_actual" = "rumdl $RUMDL_VERSION" ]; then
     ok "rumdl $RUMDL_VERSION"
   else
-    fail "rumdl: found '${rumdl_actual:-unknown}'; require 'rumdl $RUMDL_VERSION'"
+    fail "rumdl: found '${rumdl_actual:-unknown}'. Require 'rumdl $RUMDL_VERSION'"
   fi
 }
 
 check_gpg() {
   if ! command -v gpg >/dev/null 2>&1; then
-    fail "GPG: not found on PATH; install GnuPG (required by release-verifier tests; no credentials are read)"
+    fail "GPG: not found on PATH. Install GnuPG (required by release-verifier tests). No credentials are read"
     return
   fi
   gpg_actual=$(gpg --version 2>/dev/null | awk 'NR == 1 { print; exit }') || gpg_actual=""
@@ -437,39 +437,39 @@ check_gpg() {
 check_shellcheck() {
   if [ -e "$LOCAL_SHELLCHECK" ]; then
     if [ ! -x "$LOCAL_SHELLCHECK" ]; then
-      fail "ShellCheck: project-local path $(show_path "$LOCAL_SHELLCHECK") is not executable; remove $(show_path "$STATE/shellcheck/$SHELLCHECK_VERSION") and rerun --install"
+      fail "ShellCheck: project-local path $(show_path "$LOCAL_SHELLCHECK") is not executable. Remove $(show_path "$STATE/shellcheck/$SHELLCHECK_VERSION") and rerun --install"
       return
     fi
     shellcheck_actual=$(shellcheck_version_of "$LOCAL_SHELLCHECK") || shellcheck_actual=""
     if [ "$shellcheck_actual" = "$SHELLCHECK_VERSION" ]; then
       ok "ShellCheck $SHELLCHECK_VERSION (project-local)"
     else
-      fail "ShellCheck: project-local binary reports '${shellcheck_actual:-unknown}'; require $SHELLCHECK_VERSION (remove $(show_path "$STATE/shellcheck/$SHELLCHECK_VERSION") and rerun --install)"
+      fail "ShellCheck: project-local binary reports '${shellcheck_actual:-unknown}'. Require $SHELLCHECK_VERSION (remove $(show_path "$STATE/shellcheck/$SHELLCHECK_VERSION") and rerun --install)"
     fi
     return
   fi
   if ! command -v shellcheck >/dev/null 2>&1; then
-    fail "ShellCheck: not found on PATH or at $(show_path "$LOCAL_SHELLCHECK"); rerun --install to provision $SHELLCHECK_VERSION"
+    fail "ShellCheck: not found on PATH or at $(show_path "$LOCAL_SHELLCHECK"). Rerun --install to provision $SHELLCHECK_VERSION"
     return
   fi
   shellcheck_actual=$(shellcheck_version_of "$(command -v shellcheck)") || shellcheck_actual=""
   if [ "$shellcheck_actual" = "$SHELLCHECK_VERSION" ]; then
     ok "ShellCheck $SHELLCHECK_VERSION"
   else
-    fail "ShellCheck: found '${shellcheck_actual:-unknown}'; require $SHELLCHECK_VERSION (rerun --install to provision the pinned binary)"
+    fail "ShellCheck: found '${shellcheck_actual:-unknown}'. Require $SHELLCHECK_VERSION (rerun --install to provision the pinned binary)"
   fi
 }
 
 check_uv() {
   if ! command -v uv >/dev/null 2>&1; then
-    fail "uv: not found on PATH; install uv $UV_VERSION separately (required by scripts/setup.sh --install)"
+    fail "uv: not found on PATH. Install uv $UV_VERSION separately (required by scripts/setup.sh --install)"
     return
   fi
   uv_actual=$(uv --version 2>/dev/null | awk '{ print $2 }') || uv_actual=""
   if [ "$uv_actual" = "$UV_VERSION" ]; then
     ok "uv $UV_VERSION"
   else
-    fail "uv: found '${uv_actual:-unknown}'; require $UV_VERSION (this script never upgrades or downgrades uv)"
+    fail "uv: found '${uv_actual:-unknown}'. Require $UV_VERSION (this script never upgrades or downgrades uv)"
   fi
 }
 
@@ -495,7 +495,7 @@ check_venv_tool() {
   tool_path=$2
   tool_expected=$3
   if [ ! -x "$tool_path" ]; then
-    fail "$tool_name: not installed in $(show_path "$VENV_DIR"); run scripts/setup.sh --install"
+    fail "$tool_name: not installed in $(show_path "$VENV_DIR"). Run scripts/setup.sh --install"
     return
   fi
   if [ "$tool_name" = "pymaxlines" ]; then
@@ -508,13 +508,13 @@ check_venv_tool() {
   if [ "$tool_actual" = "$tool_expected" ]; then
     ok "$tool_name $tool_expected"
   else
-    fail "$tool_name: found '${tool_actual:-unknown}'; require '$tool_expected' (remove $(show_path "$VENV_DIR") and rerun --install)"
+    fail "$tool_name: found '${tool_actual:-unknown}'. Require '$tool_expected' (remove $(show_path "$VENV_DIR") and rerun --install)"
   fi
 }
 
 check_python_lock() {
   if [ ! -f "$LOCK_FILE" ]; then
-    fail "Python lock: missing $(show_path "$LOCK_FILE"); restore the locked .github/support quality environment"
+    fail "Python lock: missing $(show_path "$LOCK_FILE"). Restore the locked .github/support quality environment"
     return 1
   fi
 }
@@ -524,23 +524,23 @@ check_python_environment() {
     return
   fi
   if [ ! -e "$VENV_DIR" ]; then
-    fail "Python $PYTHON_VERSION environment: missing at $(show_path "$VENV_DIR"); run scripts/setup.sh --install"
+    fail "Python $PYTHON_VERSION environment: missing at $(show_path "$VENV_DIR"). Run scripts/setup.sh --install"
     return
   fi
   if [ ! -x "$VENV_DIR/bin/python" ]; then
-    fail "Python $PYTHON_VERSION environment: $(show_path "$VENV_DIR") is not a usable virtual environment; remove it and rerun --install"
+    fail "Python $PYTHON_VERSION environment: $(show_path "$VENV_DIR") is not a usable virtual environment. Remove it and rerun --install"
     return
   fi
   python_actual=$("$VENV_DIR/bin/python" -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")' 2>/dev/null) || python_actual=""
   if [ "$python_actual" = "$PYTHON_VERSION" ]; then
     ok "Python $PYTHON_VERSION environment"
   else
-    fail "Python environment: found '${python_actual:-unknown}'; require $PYTHON_VERSION (remove $(show_path "$VENV_DIR") and rerun --install)"
+    fail "Python environment: found '${python_actual:-unknown}'. Require $PYTHON_VERSION (remove $(show_path "$VENV_DIR") and rerun --install)"
   fi
   if run_uv_project --offline --project "$SUPPORT_DIR" sync --locked --check >/dev/null 2>&1; then
     ok "locked Python quality environment"
   else
-    fail "Python environment: not synchronized with $(show_path "$LOCK_FILE") or its offline cache; rerun --install after checking the lock and cache"
+    fail "Python environment: not synchronized with $(show_path "$LOCK_FILE") or its offline cache. Rerun --install after checking the lock and cache"
   fi
   check_venv_tool "Ruff" "$VENV_DIR/bin/ruff" "ruff $RUFF_VERSION"
   check_venv_tool "pymaxlines" "$VENV_DIR/bin/pymaxlines" "pymaxlines $PYMAXLINES_VERSION"
@@ -549,14 +549,14 @@ check_python_environment() {
 
 check_pyrefly() {
   if [ ! -x "$PYREFLY_BIN" ]; then
-    fail "Pyrefly $PYREFLY_VERSION: missing at $(show_path "$PYREFLY_BIN"); run scripts/setup.sh --install"
+    fail "Pyrefly $PYREFLY_VERSION: missing at $(show_path "$PYREFLY_BIN"). Run scripts/setup.sh --install"
     return
   fi
   pyrefly_actual=$(pyrefly_version_of "$PYREFLY_BIN") || pyrefly_actual=""
   if [ "$pyrefly_actual" = "pyrefly $PYREFLY_VERSION" ]; then
     ok "Pyrefly $PYREFLY_VERSION"
   else
-    fail "Pyrefly: found '${pyrefly_actual:-unknown}'; require 'pyrefly $PYREFLY_VERSION' (remove $(show_path "$PYREFLY_DIR") and rerun --install)"
+    fail "Pyrefly: found '${pyrefly_actual:-unknown}'. Require 'pyrefly $PYREFLY_VERSION' (remove $(show_path "$PYREFLY_DIR") and rerun --install)"
   fi
 }
 
@@ -572,7 +572,7 @@ run_checks() {
     return 0
   fi
   printf '\n%d required check(s) failed.\n' "$FAILURES" >&2
-  printf 'Provision project-local ShellCheck, Pyrefly, and Python tools with scripts/setup.sh --install; install other missing external tools separately.\n' >&2
+  printf 'Provision project-local ShellCheck, Pyrefly, and Python tools with scripts/setup.sh --install. Install other missing external tools separately.\n' >&2
   printf 'Commands and recovery are documented in docs/dev/LOCAL_QUALITY_SETUP.md.\n' >&2
   return 1
 }
@@ -603,7 +603,7 @@ python_state_ok() {
 
 prepare_python_state() {
   if [ ! -f "$LOCK_FILE" ]; then
-    die "missing $(show_path "$LOCK_FILE"); restore the locked Python quality environment before running --install"
+    die "missing $(show_path "$LOCK_FILE"). Restore the locked Python quality environment before running --install"
   fi
   if [ -e "$VENV_DIR" ]; then
     if python_state_ok; then
@@ -621,13 +621,13 @@ prepare_python_state() {
     python_command=$(command -v "python$PYTHON_VERSION")
     python_host_version=$("$python_command" -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")' 2>/dev/null) || python_host_version=""
     if [ "$python_host_version" != "$PYTHON_VERSION" ]; then
-      die "python$PYTHON_VERSION reports '${python_host_version:-unknown}'; expected $PYTHON_VERSION"
+      die "python$PYTHON_VERSION reports '${python_host_version:-unknown}', but expected $PYTHON_VERSION"
     fi
     python_spec=$python_command
     printf 'Synchronizing the locked Python %s quality environment from %s...\n' \
       "$PYTHON_VERSION" "$python_command"
   else
-    printf 'python%s is not on PATH; provisioning uv-managed Python %s under %s...\n' \
+    printf 'python%s is not on PATH. Provisioning uv-managed Python %s under %s...\n' \
       "$PYTHON_VERSION" \
       "$PYTHON_VERSION" "$(show_path "$STATE/uv-python")"
     if ! run_uv python install --no-bin "$PYTHON_VERSION"; then
@@ -639,7 +639,7 @@ prepare_python_state() {
     printf 'Synchronizing the locked Python %s quality environment...\n' "$PYTHON_VERSION"
   fi
   if ! run_uv_project --project "$SUPPORT_DIR" sync --locked --python "$python_spec"; then
-    printf 'error: uv sync failed. The lock, cache, or Python %s interpreter is missing or incompatible; no global or user installation was attempted.\n' "$PYTHON_VERSION" >&2
+    printf 'error: uv sync failed. The lock, cache, or Python %s interpreter is missing or incompatible. No global or user installation was attempted.\n' "$PYTHON_VERSION" >&2
     printf 'Preserve any unverified state, check %s, and retry --install.\n' "$(show_path "$LOCK_FILE")" >&2
     exit 1
   fi
@@ -648,7 +648,7 @@ prepare_python_state() {
 install_tools() {
   printf 'Installing project-local quality tools under %s\n' "$(show_path "$STATE")"
   if ! preflight_external_tools; then
-    printf '\nerror: external prerequisites are missing or incompatible; nothing was installed.\n' >&2
+    printf '\nerror: external prerequisites are missing or incompatible. Nothing was installed.\n' >&2
     exit 1
   fi
   prepare_shellcheck_state
@@ -697,14 +697,14 @@ done
 case "$(uname -s)" in
   Darwin | Linux) ;;
   *)
-    die "unsupported host '$(uname -s)'; supported hosts are macOS and Linux"
+    die "unsupported host '$(uname -s)'. Supported hosts are macOS and Linux"
     ;;
 esac
 
 case "$(uname -m)" in
   x86_64 | amd64 | arm64 | aarch64) ;;
   *)
-    die "unsupported architecture '$(uname -m)'; official ShellCheck archives support x86_64 and aarch64"
+    die "unsupported architecture '$(uname -m)'. Official ShellCheck archives support x86_64 and aarch64"
     ;;
 esac
 

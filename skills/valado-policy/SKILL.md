@@ -124,7 +124,7 @@ Exact imports are target classifiers only and are never first-party sources.
 
 A source unit is selected by the single rule declared by any matching path component. `kind`
 defaults to `standard`. If more than one matching component declares a rule, the unit is ambiguous
-and the policy is invalid; there is no precedence by declaration order, component name, or selector
+and the policy is invalid. There is no precedence by declaration order, component name, or selector
 specificity. A unit with no matching rule is unclassified. `config check` treats an unclassified
 source unit as `invalid-policy`, while `check` treats it as a violation.
 
@@ -183,7 +183,7 @@ version-matched source references below or the documentation shipped with the in
 
 Packaged resources ship with this skill and resolve relative to this file:
 [Go policy](references/go.md), [TypeScript policy](references/typescript.md), and
-[change workflow](references/workflow.md). They teach authoring and workflow; the installed
+[change workflow](references/workflow.md). They teach authoring and workflow. The installed
 release's own documentation remains authoritative for exact fields, flags, and results.
 
 - Policy reference and advanced contracts:

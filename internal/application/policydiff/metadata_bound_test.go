@@ -66,7 +66,7 @@ limits: {max_findings: 5}
 		t.Fatalf("CompareAt: %v", err)
 	}
 	if result.State() != domainanalysis.StatePass {
-		t.Fatalf("state = %s, want pass; findings = %+v", result.State(), result.Findings())
+		t.Fatalf("state = %s, want pass, findings = %+v", result.State(), result.Findings())
 	}
 	if result.Summary().Changes() != len(full) {
 		t.Fatalf("summary changes = %d, want %d", result.Summary().Changes(), len(full))

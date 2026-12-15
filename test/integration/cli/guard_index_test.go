@@ -165,5 +165,5 @@ func runGitAllowFailure(t *testing.T, root string, args ...string) {
 	var stdout, stderr bytes.Buffer
 	command.Stdout = &stdout
 	command.Stderr = &stderr
-	require.Error(t, command.Run(), "git %v should fail; stdout=%s stderr=%s", args, stdout.String(), stderr.String())
+	require.Error(t, command.Run(), "git %v should fail, stdout=%s stderr=%s", args, stdout.String(), stderr.String())
 }

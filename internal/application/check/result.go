@@ -9,7 +9,7 @@ import (
 )
 
 // Location is safe repository-relative provenance for a check finding. The
-// line is one-based; the column is one-based when known and zero otherwise.
+// line is one-based. The column is one-based when known and zero otherwise.
 type Location struct {
 	path   policy.LogicalPath
 	line   int
@@ -42,7 +42,7 @@ func (l Location) Line() int { return l.line }
 // Column returns the one-based logical location column when known.
 func (l Location) Column() int { return l.column }
 
-// Finding is one safe check finding. Semantic findings carry a stable ID;
+// Finding is one safe check finding. Semantic findings carry a stable ID, while
 // pre-compilation and adapter-description failures deliberately do not.
 type Finding struct {
 	id       domainanalysis.FindingID

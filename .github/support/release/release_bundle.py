@@ -56,7 +56,7 @@ def require_entry_set(
     if len(entries) != len(expected_names) or names != expected_names:
         missing = sorted(expected_names - names)
         extra = sorted(names - expected_names)
-        fail(f"{description}; missing={missing} extra={extra}")
+        fail(f"{description}: missing={missing} extra={extra}")
     for entry in entries:
         if not entry.is_file(follow_symlinks=False):
             fail(f"bundle entry is not a regular file: {entry.name}")

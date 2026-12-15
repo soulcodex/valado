@@ -14,7 +14,7 @@ func TestExplainPreservesBlockingInvalidAndIncompleteEvidence(t *testing.T) {
 		root := containedRepository(t, absoluteSelectorManifest)
 		status, stdout, stderr := run(t, "explain", valid, root, "--format", "json")
 		if status != 1 {
-			t.Fatalf("status = %d, want 1; stderr=%s stdout=%s", status, stderr, stdout)
+			t.Fatalf("status = %d, want 1, stderr=%s stdout=%s", status, stderr, stdout)
 		}
 		result := decodeResult(t, stdout)
 		if result.Result != "invalid-policy" || result.Explanation != nil {
@@ -34,7 +34,7 @@ func TestExplainPreservesBlockingInvalidAndIncompleteEvidence(t *testing.T) {
 		writeFile(t, filepath.Join(root, "valado.yaml"), validManifest)
 		status, stdout, stderr := run(t, "explain", valid, root, "--format", "json")
 		if status != 1 {
-			t.Fatalf("status = %d, want 1; stderr=%s stdout=%s", status, stderr, stdout)
+			t.Fatalf("status = %d, want 1, stderr=%s stdout=%s", status, stderr, stdout)
 		}
 		result := decodeResult(t, stdout)
 		if result.Result != "incomplete" || result.Explanation != nil {

@@ -603,4 +603,4 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --ref main \
             --field "tag=$RELEASE_TAG")"
-          echo "dispatch accepted for $RELEASE_TAG; run=${run_url:-not-returned}"
+          echo "dispatch accepted for $RELEASE_TAG (run=${run_url:-not-returned})"

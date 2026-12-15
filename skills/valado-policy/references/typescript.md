@@ -42,12 +42,12 @@ The profile is narrower than the TypeScript compiler or a runtime module graph.
   non-pass.
 - When a selector's effective value is not exposed, inherit only the selected config's direct value
   or the first declaration in a single non-array chain. Multiple or array ancestry requires an
-  explicit value or reports an unsupported profile; `null` clears an inherited value.
+  explicit value or reports an unsupported profile. `null` clears an inherited value.
 - The source set follows `files`, `include` and `exclude` plus imported contained first-party
-  targets. Wildcard JavaScript needs `allowJs`; JSON is data only when requested and supported.
+  targets. Wildcard JavaScript needs `allowJs`. JSON is data only when requested and supported.
   Dependency storage is not analyzed as first-party source.
 - Sources inherit their importing context unless a selected or referenced context owns the target.
-  Identical overlapping owners collapse once; conflicting owners are incomplete.
+  Identical overlapping owners collapse once. Conflicting owners are incomplete.
 - Supported static forms include static imports, side effects, re-exports, import types, literal
   dynamic imports, literal `require` and `import x = require(...)`, canonical `createRequire`
   loaders, substitution-free templates and value-preserving wrappers, and a literal relative file
@@ -120,7 +120,7 @@ limits:
 A path component owns the source files matched by its selectors and must declare the rule for them.
 Standard-library imports are denied unless listed. `imports.exact` approves only the named external
 identity, not its subpaths or the packages it imports. Do not reuse Go fields such as `go.package`
-or `go.functions`; do not declare capabilities.
+or `go.functions`. Do not declare capabilities.
 
 ## Verify
 
@@ -130,11 +130,11 @@ valado check . --adapter typescript
 ```
 
 Add `--project <file>` for each selected project when the default is not what you want. A
-`config check` validates the manifest, adapter compatibility and applicability; it does not evaluate
+`config check` validates the manifest, adapter compatibility and applicability. It does not evaluate
 dependency edges. A `check` evaluates the selected union. A pass covers the selected projects and
 the supported static profile, not unsupported loaders, every build configuration or runtime
 behavior. The adapter checks each analyzed file's direct edges and follows the required first-party
-import closure; it does not claim a complete runtime graph.
+import closure. It does not claim a complete runtime graph.
 
 ## Maintained example
 
@@ -146,7 +146,7 @@ with one narrow Bundler context. It analyzes five source units and six direct ed
 `valado check . --adapter typescript` reports one `dependency-not-allowed` violation and exits `1`
 with an untruncated summary.
 
-The candidate `valado-relaxed.yaml` adds only `frontend -> backend`; the check then passes with the
+The candidate `valado-relaxed.yaml` adds only `frontend -> backend`. The check then passes with the
 same five units and six edges. To repair under the original policy, copy the fixture, remove the
 backend import and its use from the copy, and rerun: the original policy passes with five edges.
 Never edit the tracked example to obtain a pass.
@@ -155,12 +155,12 @@ The independent nested `examples/typescript/issue-board` fixture is a non-runnab
 with its own selection and policy. It analyzes eleven source units and sixteen direct edges.
 `src/components/ui/Badge.tsx` line 1 imports the board-specific `src/hooks/useBoard.ts`, while
 `ui-uses-lib-types` allows only `same: ui`, `lib` and `types`, so that project edge is denied.
-Config check passes; check reports one `dependency-not-allowed` violation and exits `1`. Its relaxed
+Config check passes. Check reports one `dependency-not-allowed` violation and exits `1`. Its relaxed
 policy adds only `ui -> hooks` and passes with the same counts. A copied repair that removes the
 `useBoard` import and its use passes under the original policy with fifteen edges.
 
 Adapt paths, components and rules to the stated architecture instead of copying the example. Each
-finding is one resolved direct dependency of one analyzed source file; the adapter also analyzes
+finding is one resolved direct dependency of one analyzed source file. The adapter also analyzes
 required first-party files reached through the supported import closure, but it does not invent a
 transitive A-to-C edge. A pass does not prove unanalyzed files, other project selections,
 unsupported loaders or runtime behavior, and it never justifies weakening an intended rule.
@@ -178,5 +178,5 @@ paths to the opt-in integration suite, which builds nothing and must rebuild tho
 use. An ordinary development-identity core uses the same family profile admission and hook receipt
 binding, and the route must never be described as a user installation. Presence of
 `--adapter typescript` does not prove that the installed release ships an available collector
-family. Confirm the release and its installation documentation; otherwise report that TypeScript
+family. Confirm the release and its installation documentation. Otherwise report that TypeScript
 coverage is uncertain and do not claim a pass.

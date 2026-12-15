@@ -13,7 +13,7 @@ func TestConfigCheckInvalidManifestNeverEchoesSelectorText(t *testing.T) {
 		t.Run(format, func(t *testing.T) {
 			status, stdout, stderr := run(t, "config", "check", root, "--config", "policy/bad.yaml", "--format", format)
 			if status != 1 {
-				t.Fatalf("status = %d, want 1; stderr=%s stdout=%s", status, stderr, stdout)
+				t.Fatalf("status = %d, want 1, stderr=%s stdout=%s", status, stderr, stdout)
 			}
 			if stderr != "" {
 				t.Fatalf("stderr = %q, want empty", stderr)
@@ -74,7 +74,7 @@ func TestConfigCheckRejectsLegacyPriorityKey(t *testing.T) {
 	writeFile(t, filepath.Join(root, "valado.yaml"), legacyPriorityManifest)
 	status, stdout, stderr := run(t, "config", "check", root, "--format", "json")
 	if status != 1 || stderr != "" {
-		t.Fatalf("status = %d, stderr = %q; stdout=%s", status, stderr, stdout)
+		t.Fatalf("status = %d, stderr = %q, stdout=%s", status, stderr, stdout)
 	}
 	result := decodeResult(t, stdout)
 	if result.Result != "invalid-policy" || len(result.Findings) != 1 ||
@@ -91,7 +91,7 @@ func TestConfigCheckRejectsDuplicateSourceRules(t *testing.T) {
 	writeFile(t, filepath.Join(root, "valado.yaml"), duplicateSourceRuleManifest)
 	status, stdout, stderr := run(t, "config", "check", root, "--format", "json")
 	if status != 1 || stderr != "" {
-		t.Fatalf("status = %d, stderr = %q; stdout=%s", status, stderr, stdout)
+		t.Fatalf("status = %d, stderr = %q, stdout=%s", status, stderr, stdout)
 	}
 	result := decodeResult(t, stdout)
 	if result.Result != "invalid-policy" || result.PolicyHash != "" ||
@@ -104,7 +104,7 @@ func TestConfigCheckMissingConfigUsesSafeTargetFailure(t *testing.T) {
 	root := t.TempDir()
 	status, stdout, stderr := run(t, "config", "check", root, "--format", "json")
 	if status != 1 {
-		t.Fatalf("status = %d, want 1; stderr=%s stdout=%s", status, stderr, stdout)
+		t.Fatalf("status = %d, want 1, stderr=%s stdout=%s", status, stderr, stdout)
 	}
 	if stderr != "" {
 		t.Fatalf("stderr = %q, want empty", stderr)
@@ -130,7 +130,7 @@ func TestConfigCheckInvalidInvocationIsSafeStatusTwo(t *testing.T) {
 	} {
 		status, stdout, stderr := run(t, args...)
 		if status != 2 {
-			t.Fatalf("%v status = %d, want 2; stdout=%s stderr=%s", args, status, stdout, stderr)
+			t.Fatalf("%v status = %d, want 2, stdout=%s stderr=%s", args, status, stdout, stderr)
 		}
 		if stdout != "" {
 			t.Fatalf("%v stdout = %q, want empty", args, stdout)

@@ -3,7 +3,7 @@
 Use this resource with the language-independent guidance in `SKILL.md`. It explains how to work
 inside Valado's advisory model when a task changes source or policy. Exact guard flags, result
 fields, receipts and provider settings belong to the installed release and the repository's own
-documentation; this page teaches decisions, not another command contract.
+documentation. This page teaches decisions, not another command contract.
 
 Valado reports evidence about a complete comparison of an approved base and a candidate. It does not
 enforce policy, approve architecture, query provider approvals, advance a baseline or modify source.
@@ -38,7 +38,7 @@ implementation work. Moving the policy edit to a later commit does not split the
 3. If the requested design cannot satisfy the approved architecture, stop and report the conflict.
    Do not choose a new architecture silently.
 4. If a policy change is genuinely intended, separate it into its own proposal with rationale. It
-   needs independent owner authorization before adoption; submitting it does not approve it.
+   needs independent owner authorization before adoption. Submitting it does not approve it.
 5. If neither the code nor the policy can safely go first, propose a finite transition for review
    instead of retrying or forcing a pass.
 
@@ -58,7 +58,7 @@ new architectural dependency or guarantee provider review coverage.
 A proposal adds one allow target and changes only the configured policy path. The description
 carries the rationale. Its technical result reports the semantic difference, the complete
 current-code impact and whether independent review is required. A final pair that passes can be
-technically ready while approval is still pending; a green result is not approval.
+technically ready while approval is still pending. A green result is not approval.
 
 If the proposed rule conflicts with current code, a complete failing impact may still be reviewable
 for discussion, but it cannot activate on a protected target until the code and policy pass
@@ -79,8 +79,8 @@ prove independent approval.
 
 When a code move and a policy change cannot safely land together, a reviewed sequence can be:
 
-1. a policy-only bridge that recognizes both exact old and new paths;
-2. a code-only move to the new path;
+1. a policy-only bridge that recognizes both exact old and new paths.
+2. a code-only move to the new path.
 3. a policy-only tightening that removes the old selector.
 
 Each adopted state must pass on its own and needs the same independent authorization. Do not add a

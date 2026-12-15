@@ -134,7 +134,7 @@ def tap_expectation(args: argparse.Namespace) -> homebrew_pr.PullExpectation:
 def run_release(args: argparse.Namespace) -> str:
     releases = require_path(args.releases, "releases")
     latest = checked_latest_tag(read_releases(releases), args.tag, args.sha)
-    return f"release {args.tag} is current; latest published stable release is {latest}"
+    return f"release {args.tag} is current. The latest published stable release is {latest}"
 
 
 def run_preflight(args: argparse.Namespace, *, require_pull: bool) -> str:

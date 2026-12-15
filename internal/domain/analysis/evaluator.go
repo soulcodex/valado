@@ -19,7 +19,7 @@ type Evaluator struct {
 }
 
 // NewEvaluator indexes one immutable plan for deterministic evaluation.
-// Exceptions are filtered to those active at now; the manifest compiler
+// Exceptions are filtered to those active at now. The manifest compiler
 // already rejects expired declarations, so the domain service stays correct for
 // directly constructed plans too.
 func NewEvaluator(plan policy.PolicyPlan, now time.Time) *Evaluator {

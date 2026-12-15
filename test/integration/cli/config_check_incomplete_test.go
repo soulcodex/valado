@@ -13,7 +13,7 @@ func TestConfigCheckMissingModuleIsIncompleteWithoutRawToolText(t *testing.T) {
 	writeFile(t, filepath.Join(root, "valado.yaml"), validManifest)
 	status, stdout, stderr := run(t, "config", "check", root, "--format", "json")
 	if status != 1 {
-		t.Fatalf("status = %d, want 1; stderr=%s stdout=%s", status, stderr, stdout)
+		t.Fatalf("status = %d, want 1, stderr=%s stdout=%s", status, stderr, stdout)
 	}
 	if stderr != "" {
 		t.Fatalf("stderr = %q, want empty", stderr)
@@ -38,7 +38,7 @@ func TestConfigCheckNonGoNonemptyMissingModuleIsIncomplete(t *testing.T) {
 
 	status, stdout, stderr := run(t, "config", "check", root, "--format", "json")
 	if status != 1 {
-		t.Fatalf("status = %d, want 1; stderr=%s stdout=%s", status, stderr, stdout)
+		t.Fatalf("status = %d, want 1, stderr=%s stdout=%s", status, stderr, stdout)
 	}
 	if stderr != "" {
 		t.Fatalf("stderr = %q, want empty", stderr)
@@ -74,7 +74,7 @@ func TestConfigCheckUnreadableRepositoryContentFailsClosed(t *testing.T) {
 
 	status, stdout, stderr := run(t, "config", "check", root, "--format", "json")
 	if status != 1 {
-		t.Fatalf("status = %d, want 1; stderr=%s stdout=%s", status, stderr, stdout)
+		t.Fatalf("status = %d, want 1, stderr=%s stdout=%s", status, stderr, stdout)
 	}
 	if stderr != "" {
 		t.Fatalf("stderr = %q, want empty", stderr)

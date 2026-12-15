@@ -68,7 +68,7 @@ func TestSelectorMatching(t *testing.T) {
 				return
 			}
 			if !hasContext || context.String() != tt.capture {
-				t.Fatalf("context = %q, %v; want %q, true", context, hasContext, tt.capture)
+				t.Fatalf("context = %q, %v, want %q, true", context, hasContext, tt.capture)
 			}
 		})
 	}

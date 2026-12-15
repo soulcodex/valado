@@ -1,4 +1,4 @@
-# Python tool configuration only; Valado is not a distributable Python package.
+# Python tool configuration only. Valado is not a distributable Python package.
 
 [project]
 name = "valado-python-quality"

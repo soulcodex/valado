@@ -92,7 +92,7 @@ func (c *Command) runHooksRemove(command *cobra.Command, args []string) error {
 		command.OutOrStdout(),
 		"hooks: remove\n"+
 			"scope: removes only the unchanged Valado-managed pair from the repository's shared "+
-			"default Git hooks directory; applies to this repository and every linked worktree\n",
+			"default Git hooks directory, and applies to this repository and every linked worktree\n",
 	); err != nil {
 		return fmt.Errorf("%w: render hooks disclosure", errOutput)
 	}
@@ -193,24 +193,24 @@ func (c *Command) completeHooksFailure(command *cobra.Command, err error) error 
 func hooksFailureMessage(err error) string {
 	switch {
 	case errors.Is(err, localhooks.ErrHooksUnavailable):
-		return "hooks: native Git hooks configuration could not be read; no changes were made\n"
+		return "hooks: native Git hooks configuration could not be read, so no changes were made\n"
 	case errors.Is(err, localhooks.ErrHooksUnsupported):
 		return "hooks: no changes were made. Valado installs only into the default shared hooks " +
 			"directory when there is no core.hooksPath override, configured native hook, or existing " +
 			"pre-commit hook. Keep existing hooks unchanged and call Valado's guard explicitly if desired.\n"
 	case errors.Is(err, localhooks.ErrBaselineInvalid):
 		return "hooks setup: the baseline is not a committed ancestor of HEAD with a valid applicable " +
-			"policy; no changes were made\n"
+			"policy, so no changes were made\n"
 	case errors.Is(err, localhooks.ErrInstallationChanged):
-		return "hooks: existing managed files are changed or ambiguous; nothing was overwritten or removed\n"
+		return "hooks: existing managed files are changed or ambiguous, so nothing was overwritten or removed\n"
 	case errors.Is(err, localhooks.ErrInstallationFailed):
-		return "hooks: the managed file operation could not be completed; verify the installation state\n"
+		return "hooks: the managed file operation could not be completed, so verify the installation state\n"
 	case errors.Is(err, localhooks.ErrExecutableUnavailable):
-		return "hooks setup: the running Valado executable could not be bound; no changes were made\n"
+		return "hooks setup: the running Valado executable could not be bound, so no changes were made\n"
 	case errors.Is(err, localhooks.ErrInstallationInvalid):
 		return "hooks: managed hook installation is invalid\n"
 	case errors.Is(err, localhooks.ErrCheckFailed):
-		return "hooks check: blocked; the managed hook receipt, baseline, or staged evidence is unavailable\n"
+		return "hooks check: blocked because the managed hook receipt, baseline, or staged evidence is unavailable\n"
 	default:
 		return "hooks: command could not be completed\n"
 	}
@@ -233,7 +233,7 @@ func writeSetupDisclosure(writer io.Writer, prepared localhooks.PreparedSetup) e
 	if controls := prepared.Controls(); len(controls) > 0 {
 		text += "controls: " + strings.Join(controls, ", ") + "\n"
 	}
-	text += "scope: installs only in the repository's shared default Git hooks directory; applies " +
+	text += "scope: installs only in the repository's shared default Git hooks directory, and applies " +
 		"to this repository and every linked worktree\n"
 	return writeHooksString(writer, text)
 }

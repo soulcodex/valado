@@ -37,7 +37,7 @@ A responsibility MUST stay with its owner. Moving policy, validation or presenta
 requires an explicit architecture decision, not a convenient local import.
 
 Concrete external-collector mechanics are adapter-owned in
-[`internal/adapters/analysis/collector`](../../internal/adapters/analysis/collector/); language
+[`internal/adapters/analysis/collector`](../../internal/adapters/analysis/collector/). Language
 adapters compose them and retain their own profile, request, wire, freshness and mapping policy.
 
 ## Composition root: `cmd/di`
@@ -169,7 +169,7 @@ and invalid public shape. Semantic compilation owns cross-field/repository-depen
 domain constructors and `NewPolicyPlan`, including selectors, identities, references, duplicate
 imports/rules, contexts, capability shadowing, exception expiry and positive `limits.max_findings`.
 An exception expires at 00:00:00Z on the day after `expires_on`.
-`apiVersion` remains `valado.soulcodex.link/v1alpha1`; other versions are invalid policy.
+`apiVersion` remains `valado.soulcodex.link/v1alpha1`. Other versions are invalid policy.
 Only composition/technical rules may allow all first-party targets, expanding path components,
 never exact-import components. Capability rules cannot broadly allow their capability target.
 

@@ -3,7 +3,7 @@
 The `collectors/typescript` crate produces static facts through public Oxc parser,
 semantic and resolver APIs. Go owns policy, canonical verification and result shaping. Public
 Oxc/vendor types stay inside the facts boundary. The [TypeScript support
-contract](../adapters/TYPESCRIPT.md) defines installed checking; this guide owns contributor
+contract](../adapters/TYPESCRIPT.md) defines installed checking. This guide owns contributor
 build, quality and test containment. CI coverage is in [CI and release](CI_AND_RELEASE.md).
 
 Supported users acquire prebuilt collector families. Rust, Cargo, Node and Oxc setup or
@@ -12,7 +12,7 @@ compilation are never required for installation or checking. Ordinary Go work ne
 ## Build and execution
 
 Collector preparation and builds require current work authority and an inspected dependency and
-build surface. Cargo build scripts and proc macros execute dependency code; lock, metadata or fetch
+build surface. Cargo build scripts and proc macros execute dependency code. Lock, metadata or fetch
 evidence neither admits them nor proves executable behavior. Use the approved environment and owned
 Cargo-home, target and temporary paths. Do not execute subject scripts, config, plugins, hooks,
 builds or dependency installation.
@@ -57,7 +57,7 @@ never runs an older local or installed fallback. Rebuild prepared inputs after c
 their evidence. There is no source-scanning freshness service or check-time compilation, and default
 Go commands do not inspect collector inputs. Local collector evidence is host-scoped, not
 release-target or installation qualification. Host tool setup is in
-[local quality setup](LOCAL_QUALITY_SETUP.md); it does not prepare Rust.
+[local quality setup](LOCAL_QUALITY_SETUP.md). It does not prepare Rust.
 
 ## Shared mechanics
 
@@ -68,7 +68,7 @@ overlap, trusted-directory and actual-file digest checks, and strict exact-objec
 The [adapter ownership guide](../adapters/ARCHITECTURE.md#shared-collector-mechanics) maps each API
 to what the TypeScript adapter still owns. TypeScript retains its profile/family admission,
 collector request, frame order, field and record semantics, source freshness rechecks, observation
-policy and canonical mapping; it translates neutral `DirectoryEntry` values to its private
+policy and canonical mapping. It translates neutral `DirectoryEntry` values to its private
 `collectorEntry`.
 
 A future external adapter implements the existing `port.Adapter`, composes only the concrete
@@ -103,10 +103,10 @@ Separate protocol/input validation, filesystem observation, source discovery, AS
 resolution and output when they own different decisions. Do not scatter one decision among
 forwarding helpers, generic registries, callback pipelines or interfaces with no real consumer.
 
-The crate enables `too_many_lines` and `excessive_nesting`; `clippy.toml` sets the nesting threshold
+The crate enables `too_many_lines` and `excessive_nesting`. `clippy.toml` sets the nesting threshold
 to 5, and the all-target Clippy command denies warnings. `too_many_lines` uses the pinned default
 100 function body-code lines, excluding blanks, comments and some expansions. It does not replace
-the physical cap. Pinned Clippy has no true cyclomatic metric; review actual control flow and
+the physical cap. Pinned Clippy has no true cyclomatic metric. Review actual control flow and
 responsibility independently, and do not extract an arbitrary tail or stateful framework to reduce
 a score.
 

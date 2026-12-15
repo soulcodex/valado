@@ -1,5 +1,5 @@
 # Data-only benchmark descriptor. The normal test suite never reads or fetches
-# this corpus; docs/dev/PERFORMANCE.md contains the manual procedure.
+# this corpus, and docs/dev/PERFORMANCE.md contains the manual procedure.
 descriptor: valado-benchmark-corpus
 version: 1
 status: verified
@@ -27,8 +27,8 @@ corpus:
     notice: >
       Goldmark is Copyright (c) 2019 Yusuke Inuzuka and is distributed under
       the MIT License. The benchmark leaves the original corpus source files
-      unchanged and adds only a temporary policy file at the extracted root;
-      the LICENSE file remains with that tree and is not vendored here.
+      unchanged and adds only a temporary policy file at the extracted root.
+      The LICENSE file remains with that tree and is not vendored here.
   source_scope:
     module_root: .
     patterns:
@@ -124,8 +124,8 @@ benchmark_environment:
     note: >
       Goldmark has no external module requirements, so no module cache source
       is needed. "Cold" means a fresh Go build/list cache only. The
-      operating-system page-cache state was not controlled or measured;
-      correctness runs before timing may already have warmed it.
+      operating-system page-cache state was not controlled or measured.
+      Correctness runs before timing may already have warmed it.
 
 correctness_gate:
   order: config check before check before timing
@@ -227,7 +227,7 @@ measurement:
   rss_control:
     single_descendant_200_mib_reported_bytes: 225001472
     two_concurrent_descendants_120_mib_reported_bytes: 141131776
-    interpretation: descendants are included; concurrent maxima are not summed
+    interpretation: descendants are included. Concurrent maxima are not summed.
 
 bounded_queue:
   configured_capacity_records: 4096
@@ -247,10 +247,10 @@ bounded_queue:
   total_application_memory_bounded: not_claimed
 
 limitations:
-  - Single Apple M5 host and one local Go toolchain; results are not cross-platform.
-  - The corpus has 11 units and 125 edges; the 0.01-second timer resolution makes throughput coarse.
-  - Cold Go-cache runs varied from 0.21 to 0.46 seconds; warm runs were 0.09 seconds.
-  - Cold means only a fresh Go build/list cache; OS page-cache state was uncontrolled and unknown.
+  - Single Apple M5 host and one local Go toolchain. Results are not cross-platform.
+  - The corpus has 11 units and 125 edges. The 0.01-second timer resolution makes throughput coarse.
+  - Cold Go-cache runs varied from 0.21 to 0.46 seconds, while warm runs were 0.09 seconds.
+  - Cold means only a fresh Go build/list cache. OS page-cache state was uncontrolled and unknown.
   - Maximum RSS covers the process tree's maximum, not a sum of all process memory.
   - Queue occupancy and saturation were not instrumented or measured.
   - This benchmark is correctness-first evidence, not a speed target or a memory-bound proof.
