@@ -156,7 +156,7 @@ def run_driver(
     except DriverStepError as error:
         return completed(
             error.returncode,
-            stderr=f"policy-guard: {error.message}; evidence: {error.work}\n".encode(),
+            stderr=f"policy-guard: {error.message} (evidence: {error.work})\n".encode(),
         )
 
 

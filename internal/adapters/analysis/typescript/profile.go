@@ -175,7 +175,7 @@ func (d profileDescriptor) validate(coreVersion buildversion.Version) error {
 }
 
 // matchesCore binds the profile to the running core identity. The empty build
-// input is the ordinary development identity; every other identity must be an
+// input is the ordinary development identity. Every other identity must be an
 // exact released version.
 func (d profileDescriptor) matchesCore(coreVersion buildversion.Version) bool {
 	if coreVersion.Display() == "dev" {

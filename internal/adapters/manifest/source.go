@@ -138,7 +138,7 @@ func walkStrict(node *yaml.Node, source *sourceDocument) *Failure {
 	}
 	// The pinned yaml/v3 parser erases the non-specific bare "!" tag before
 	// exposing Node, so only tags that set TaggedStyle remain detectable. The
-	// erased form has ordinary implicit resolution and is accepted; all
+	// erased form has ordinary implicit resolution and is accepted. All
 	// detectable explicit tags are rejected below.
 	if node.Style&yaml.TaggedStyle != 0 {
 		return source.failureAtNode(node, "yaml-explicit-tag", "explicit YAML tags are not allowed", nil)

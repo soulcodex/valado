@@ -40,7 +40,7 @@ V2 rejects unknown/duplicate fields, unknown schema and malformed or incomplete 
 is no silent migration, receipt overwrite or compatibility relaxation. Repeating identical setup is
 idempotent. A different existing receipt is a refusal requiring deliberate owner removal and
 re-enrollment. Normal installed-compatible TypeScript family and profile preparation is required.
-An ordinary development-identity core uses that same admission and receipt binding; there is no
+An ordinary development-identity core uses that same admission and receipt binding. There is no
 build-variant hook exemption and no development environment executable override.
 
 ## Replay and removal

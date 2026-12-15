@@ -9,7 +9,7 @@ func TestConfigCheckRepresentsRootUnitAndTarget(t *testing.T) {
 	root := rootCheckRepository(t, rootCoverageManifest)
 	status, stdout, stderr := run(t, "config", "check", root, "--format", "json")
 	if status != 0 {
-		t.Fatalf("status = %d, want 0; stderr=%s stdout=%s", status, stderr, stdout)
+		t.Fatalf("status = %d, want 0, stderr=%s stdout=%s", status, stderr, stdout)
 	}
 	if stderr != "" {
 		t.Fatalf("stderr = %q, want empty", stderr)
@@ -58,7 +58,7 @@ func TestConfigCheckUncoveredRootIsInvalidPolicy(t *testing.T) {
 	root := rootCheckRepository(t, rootUncoveredManifest)
 	status, stdout, stderr := run(t, "config", "check", root, "--format", "json")
 	if status != 1 {
-		t.Fatalf("status = %d, want 1; stderr=%s stdout=%s", status, stderr, stdout)
+		t.Fatalf("status = %d, want 1, stderr=%s stdout=%s", status, stderr, stdout)
 	}
 	if stderr != "" {
 		t.Fatalf("stderr = %q, want empty", stderr)

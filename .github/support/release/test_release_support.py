@@ -50,7 +50,7 @@ def load_go_texts() -> dict[str, bytes]:
     go = shutil.which("go")
     if go is None:
         raise unittest.SkipTest("go is required to build release archive fixtures")
-    result = subprocess.run(  # noqa: S603 - local go toolchain; fixed module query
+    result = subprocess.run(  # noqa: S603 - local go toolchain, fixed module query
         [go, "list", "-m", "-f", "{{.Dir}}", "golang.org/x/mod"],
         cwd=ROOT,
         check=False,

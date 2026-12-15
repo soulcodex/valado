@@ -70,7 +70,7 @@ func TestInitCreatesEmptyRepositoryStarterAndConfigCheckPasses(t *testing.T) {
 
 	status, stdout, stderr := run(t, "init", root)
 	if status != 0 {
-		t.Fatalf("status = %d, want 0; stderr=%s stdout=%s", status, stderr, stdout)
+		t.Fatalf("status = %d, want 0, stderr=%s stdout=%s", status, stderr, stdout)
 	}
 	if stderr != "" {
 		t.Fatalf("stderr = %q, want empty", stderr)
@@ -95,12 +95,12 @@ func TestInitCreatesEmptyRepositoryStarterAndConfigCheckPasses(t *testing.T) {
 		t.Fatalf("stdout = %q, want concise next steps and documentation link", stdout)
 	}
 	if strings.Contains(stdout, root) || strings.Contains(stderr, root) {
-		t.Fatalf("init output exposed the absolute root; stdout=%s stderr=%s", stdout, stderr)
+		t.Fatalf("init output exposed the absolute root, stdout=%s stderr=%s", stdout, stderr)
 	}
 
 	checkStatus, checkOutput, checkStderr := run(t, "config", "check", root, "--format", "json")
 	if checkStatus != 0 {
-		t.Fatalf("config check status = %d, want 0; stderr=%s stdout=%s", checkStatus, checkStderr, checkOutput)
+		t.Fatalf("config check status = %d, want 0, stderr=%s stdout=%s", checkStatus, checkStderr, checkOutput)
 	}
 	if checkStderr != "" {
 		t.Fatalf("config check stderr = %q, want empty", checkStderr)
@@ -127,7 +127,7 @@ func TestInitCreatesCustomNestedConfig(t *testing.T) {
 
 	status, stdout, stderr := run(t, "init", root, "--config", "config/team.yaml")
 	if status != 0 {
-		t.Fatalf("status = %d, want 0; stderr=%s stdout=%s", status, stderr, stdout)
+		t.Fatalf("status = %d, want 0, stderr=%s stdout=%s", status, stderr, stdout)
 	}
 	if stderr != "" {
 		t.Fatalf("stderr = %q, want empty", stderr)
@@ -143,7 +143,7 @@ func TestInitCreatesCustomNestedConfig(t *testing.T) {
 		"--format", "json",
 	)
 	if checkStatus != 0 {
-		t.Fatalf("config check status = %d, want 0; stderr=%s stdout=%s", checkStatus, checkStderr, checkOutput)
+		t.Fatalf("config check status = %d, want 0, stderr=%s stdout=%s", checkStatus, checkStderr, checkOutput)
 	}
 	result := decodeInitCheckResult(t, checkOutput)
 	if result.Result != "pass" || result.Config == nil || result.Config.Path != "config/team.yaml" {
@@ -166,7 +166,7 @@ func TestInitWithoutRootUsesDiscoveryAndCreatesContainedConfig(t *testing.T) {
 
 	status, stdout, stderr := run(t, "init", "--config", "valado.yaml")
 	if status != 0 {
-		t.Fatalf("status = %d, want 0; stderr=%s stdout=%s", status, stderr, stdout)
+		t.Fatalf("status = %d, want 0, stderr=%s stdout=%s", status, stderr, stdout)
 	}
 	if stderr != "" {
 		t.Fatalf("stderr = %q, want empty", stderr)
@@ -186,7 +186,7 @@ func TestInitWithoutRootUsesDiscoveryAndCreatesContainedConfig(t *testing.T) {
 		"--format", "json",
 	)
 	if checkStatus != 0 {
-		t.Fatalf("config check status = %d, want 0; stderr=%s stdout=%s", checkStatus, checkStderr, checkOutput)
+		t.Fatalf("config check status = %d, want 0, stderr=%s stdout=%s", checkStatus, checkStderr, checkOutput)
 	}
 	result := decodeInitCheckResult(t, checkOutput)
 	if result.Result != "pass" || result.Config == nil || result.Config.Path != "service/valado.yaml" {

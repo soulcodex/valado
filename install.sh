@@ -80,7 +80,7 @@ verifies the selected archive. The pinned primary key fingerprint is:
   ${EXPECTED_PRIMARY_FINGERPRINT}
 
 This script and that fingerprint are a trust root. They do not authenticate
-themselves; compare the fingerprint through an independent channel when that
+themselves. Compare the fingerprint through an independent channel when that
 matters.
 
 --adapter typescript additionally prepares the matching prebuilt TypeScript
@@ -89,7 +89,7 @@ falling back to \$HOME/.local/share. It fetches and verifies
 valado-typescript_<version>_<os>_<arch>.tar.gz against
 ${TYPESCRIPT_MANIFEST_NAME} and its detached signature from the same release. gpg is
 required for this adapter even without --strict-signature. The collector is
-prepared, not executed; valado admits it when a check runs. The default adapter
+prepared, not executed. Valado admits it when a check runs. The default adapter
 installs only the valado core with built-in Go analysis.
 
 Supported hosts: Darwin and Linux on amd64 and arm64. The installer never uses
@@ -202,7 +202,7 @@ validate_version() {
 
 resolve_bin_dir() {
   if [ -z "$bin_dir" ]; then
-    [ -n "${HOME:-}" ] || die "HOME is not set; pass --bin-dir"
+    [ -n "${HOME:-}" ] || die "HOME is not set. Pass --bin-dir"
     bin_dir=$HOME/.local/bin
   fi
 }
@@ -346,7 +346,7 @@ require_tools() {
   if ! command -v sha256sum >/dev/null 2>&1 \
     && ! command -v shasum >/dev/null 2>&1 \
     && ! command -v openssl >/dev/null 2>&1; then
-    die "no SHA-256 tool found; install sha256sum, shasum, or openssl"
+    die "no SHA-256 tool found. Install sha256sum, shasum, or openssl"
   fi
 
   if [ "$adapter" = typescript ]; then
@@ -433,7 +433,7 @@ sha256_file() {
     sha256_output=$(LC_ALL=C openssl dgst -sha256 "$sha256_path") || die "openssl failed for $sha256_path"
     sha256_digest=${sha256_output##* }
   else
-    die "no SHA-256 tool found; install sha256sum, shasum, or openssl"
+    die "no SHA-256 tool found. Install sha256sum, shasum, or openssl"
   fi
   case $sha256_digest in
     *[!0-9a-f]*) die "SHA-256 tool returned an unexpected digest for $sha256_path" ;;
@@ -946,13 +946,13 @@ fi
 
 printf 'Installed valado %s at %s\n' "$version" "$destination"
 if [ "$adapter" = typescript ]; then
-  printf 'Prepared the TypeScript collector at %s; valado admits it when a check runs.\n' \
+  printf 'Prepared the TypeScript collector at %s, and valado admits it when a check runs.\n' \
     "$typescript_final"
   printf 'SHA-256 checksums and detached OpenPGP signatures verified for both families against the pinned key in this script.\n'
 elif [ "$strict_signature" -eq 1 ]; then
   printf 'SHA-256 checksum and detached OpenPGP signature verified against the pinned key in this script.\n'
 else
-  printf 'SHA-256 checksum verified; checksums alone do not authenticate the publisher.\n'
+  printf 'SHA-256 checksum verified, but checksums alone do not authenticate the publisher.\n'
 fi
 
 case ":${PATH:-}:" in

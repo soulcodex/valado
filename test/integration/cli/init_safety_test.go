@@ -69,7 +69,7 @@ func TestInitPreservesExistingFile(t *testing.T) {
 
 	status, stdout, stderr := run(t, "init", root)
 	if status != 2 {
-		t.Fatalf("status = %d, want 2; stderr=%s stdout=%s", status, stderr, stdout)
+		t.Fatalf("status = %d, want 2, stderr=%s stdout=%s", status, stderr, stdout)
 	}
 	if stdout != "" {
 		t.Fatalf("stdout = %q, want empty", stdout)
@@ -167,7 +167,7 @@ func TestInitRejectsMissingParentAndOutsideRoot(t *testing.T) {
 	} {
 		status, stdout, stderr := run(t, "init", root, "--config", config)
 		if status != 2 {
-			t.Fatalf("%q status = %d, want 2; stderr=%s stdout=%s", config, status, stderr, stdout)
+			t.Fatalf("%q status = %d, want 2, stderr=%s stdout=%s", config, status, stderr, stdout)
 		}
 		if stdout != "" || stderr != "valado: invalid invocation\n" {
 			t.Fatalf("%q stdout=%q stderr=%q", config, stdout, stderr)
@@ -191,7 +191,7 @@ func TestInitInvalidInvocationIsSafeStatusTwo(t *testing.T) {
 	} {
 		status, stdout, stderr := run(t, args...)
 		if status != 2 {
-			t.Fatalf("%v status = %d, want 2; stdout=%s stderr=%s", args, status, stdout, stderr)
+			t.Fatalf("%v status = %d, want 2, stdout=%s stderr=%s", args, status, stdout, stderr)
 		}
 		if stdout != "" {
 			t.Fatalf("%v stdout = %q, want empty", args, stdout)

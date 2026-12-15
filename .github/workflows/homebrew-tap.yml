@@ -156,7 +156,7 @@ jobs:
 
       - name: Report unchanged tap no-op
         if: steps.formula.outputs.changed != 'true'
-        run: echo "tap formulas already match $RELEASE_TAG; no pull request needed"
+        run: echo "tap formulas already match $RELEASE_TAG. No pull request needed"
 
       - name: Validate the candidate formulas
         if: steps.formula.outputs.changed == 'true'

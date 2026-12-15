@@ -90,7 +90,7 @@ limits: {max_findings: 10}
 		t.Fatalf("CompareAt before expiry: %v", err)
 	}
 	if result.State() != domainanalysis.StatePass {
-		t.Fatalf("state before expiry = %s, want pass; findings = %+v", result.State(), result.Findings())
+		t.Fatalf("state before expiry = %s, want pass, findings = %+v", result.State(), result.Findings())
 	}
 	if equivalent, ok := result.Equivalent(); !ok || !equivalent {
 		t.Fatalf("equivalent before expiry = %t, %t, want true", equivalent, ok)

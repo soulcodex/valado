@@ -64,7 +64,7 @@ func TestEvaluatorRootOverlapSelectsSingleRuleAndReportsAmbiguity(t *testing.T) 
 	decision := evaluator.SelectSource(root)
 	rule, ok := decision.Rule()
 	if !ok || rule.ID().String() != "root-deps" {
-		t.Fatalf("root source rule = %v, %v; want root-deps", rule.ID(), ok)
+		t.Fatalf("root source rule = %v, %v, want root-deps", rule.ID(), ok)
 	}
 	sources := evaluator.SourceComponents(root)
 	if len(sources) != 2 || sources[0].String() != "all" || sources[1].String() != "root" {
@@ -119,7 +119,7 @@ func TestEvaluatorCapturesWinningSourceContext(t *testing.T) {
 	)
 	context, ok := decision.Context()
 	if !ok || context.String() != "Accounts" {
-		t.Fatalf("context = %q, %v; want Accounts, true", context, ok)
+		t.Fatalf("context = %q, %v, want Accounts, true", context, ok)
 	}
 }
 
@@ -138,7 +138,7 @@ func TestEvaluatorUsesFirstCanonicalContextSelector(t *testing.T) {
 	)
 	context, ok := decision.Context()
 	if !ok || context.String() != "app" {
-		t.Fatalf("context = %q, %v; want app, true", context, ok)
+		t.Fatalf("context = %q, %v, want app, true", context, ok)
 	}
 }
 
@@ -158,7 +158,7 @@ func TestEvaluatorContextRequiresWinningSourceComponent(t *testing.T) {
 	)
 	rule, ok := decision.Rule()
 	if !ok || rule.ID().String() != "unscoped-deps" {
-		t.Fatalf("rule = %v, %v; want unscoped-deps", rule.ID(), ok)
+		t.Fatalf("rule = %v, %v, want unscoped-deps", rule.ID(), ok)
 	}
 	if context, ok := decision.Context(); ok {
 		t.Fatalf("non-winning component supplied context %q", context)

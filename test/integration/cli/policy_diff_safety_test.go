@@ -55,7 +55,7 @@ func TestPolicyDiffInvalidInvocationIsSafeStatusTwo(t *testing.T) {
 		{"policy", "diff", root, root, "--unknown=/Users/example/secret"},
 	} {
 		status, stdout, stderr := run(t, args...)
-		require.Equal(t, 2, status, "%v status; stdout=%s stderr=%s", args, stdout, stderr)
+		require.Equal(t, 2, status, "%v status, stdout=%s stderr=%s", args, stdout, stderr)
 		require.Empty(t, stdout, "%v stdout", args)
 		require.Equal(t, "valado: invalid invocation\n", stderr, "%v stderr", args)
 		require.NotContains(t, stderr, "/Users/example", "%v stderr echoed user input", args)
@@ -80,7 +80,7 @@ func TestPolicyDiffRejectsEscapingAndSymlinkConfigs(t *testing.T) {
 			"--base-config", config,
 			"--format", "json",
 		)
-		require.Equal(t, 1, status, "%s status; stderr=%s stdout=%s", config, stderr, stdout)
+		require.Equal(t, 1, status, "%s status, stderr=%s stdout=%s", config, stderr, stdout)
 		require.Empty(t, stderr, "%s stderr", config)
 		result := decodePolicyDiff(t, stdout)
 		require.Equal(t, "incomplete", result.Result, "%s result", config)
@@ -101,7 +101,7 @@ func TestPolicyDiffDoesNotInvokeGitForExplicitRoots(t *testing.T) {
 	t.Setenv("VALADO_GIT_MARKER", marker)
 	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 	status, stdout, stderr := run(t, "policy", "diff", base, candidate, "--format", "json")
-	require.Equal(t, 0, status, "status; stderr=%s stdout=%s", stderr, stdout)
+	require.Equal(t, 0, status, "status, stderr=%s stdout=%s", stderr, stdout)
 	_, err := os.Stat(marker)
 	require.True(t, os.IsNotExist(err), "explicit-root policy diff invoked Git: marker err=%v", err)
 }

@@ -68,4 +68,4 @@ def require_exact_keys(value: dict[str, object], keys: frozenset[str], descripti
     if actual != set(keys):
         missing = sorted(keys - actual)
         extra = sorted(actual - keys)
-        fail(f"{description} has unexpected keys; missing={missing} extra={extra}")
+        fail(f"{description} has unexpected keys: missing={missing} extra={extra}")

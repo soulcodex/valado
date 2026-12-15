@@ -5,7 +5,7 @@ These rules are specific to Valado. Use ordinary Go style for everything they do
 ## Errors and context
 
 - Domain and application failures MUST be classified explicitly. The composition or CLI adapter maps
-  them to a policy state or invocation exit; inner packages MUST NOT call `os.Exit`, print user
+  them to a policy state or invocation exit. Inner packages MUST NOT call `os.Exit`, print user
   output, or decide a process status.
 - Errors MUST be wrapped once with `%w` and context that names the failed operation. Callers that
   branch MUST use `errors.Is` or `errors.As`.
@@ -25,8 +25,8 @@ These rules are specific to Valado. Use ordinary Go style for everything they do
 
 ## Interfaces
 
-- An interface belongs to the package that consumes it. Application packages own their ports;
-  adapter packages own their concrete implementations.
+- An interface belongs to the package that consumes it. Application packages own their ports.
+  Adapter packages own their concrete implementations.
 - Interfaces MUST stay small and contain only methods the consumer calls.
 - Do NOT define an interface for a single implementation, to mirror a third-party API, or as a
   test-only seam. Test through the public boundary or a real local fixture instead.
@@ -60,7 +60,7 @@ Go source and test files MUST stay at or below 300 physical lines, including com
 lines. `revive`'s `file-length-limit` rule enforces this through `golangci-lint`. The gate is
 provisional while existing oversized files are split: `.golangci.yml` lists exact temporary
 exceptions for files that were already over the limit, and each exception suppresses only
-`file-length-limit`. Remove an exception when its file is split; do not add one for new or growing
+`file-length-limit`. Remove an exception when its file is split. Do not add one for new or growing
 files.
 
 ## Required checks
@@ -68,7 +68,7 @@ files.
 Once Go code exists, a functional slice MUST pass its focused package tests, a zero-output
 `gofmt -l` over tracked Go files, `go vet ./...`, `golangci-lint config verify`,
 `golangci-lint run`, and `go test ./...`. Concurrency, cancellation, and bounded-queue changes MUST
-also pass `go test -race ./...`. These checks complement behavioral evidence; they do not replace
+also pass `go test -race ./...`. These checks complement behavioral evidence. They do not replace
 it.
 
 GolangCI-Lint `v2.15.0` is an externally installed development and CI binary under the approved

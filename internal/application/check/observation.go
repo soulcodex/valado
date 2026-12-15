@@ -6,7 +6,7 @@ import (
 
 // Execution is one complete shared check run plus an optional observation for a
 // requested finding ID. The observation is released only for a completed
-// violation result; incomplete or invalid evidence never becomes explanation.
+// violation result. Incomplete or invalid evidence never becomes explanation.
 type Execution struct {
 	result      Result
 	observation *Observation

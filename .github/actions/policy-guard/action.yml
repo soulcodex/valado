@@ -4,7 +4,7 @@ description: >-
 author: soulcodex
 inputs:
   cli-version:
-    description: Exact stable vX.Y.Z release with guard support; no default or latest.
+    description: Exact stable vX.Y.Z release with guard support. No default or latest.
     required: true
   base:
     description: github.event.pull_request.base.sha as a full lowercase object ID.
@@ -20,23 +20,23 @@ inputs:
     required: false
     default: go
   projects:
-    description: Optional newline-separated TypeScript project files; TypeScript mode only.
+    description: Optional newline-separated TypeScript project files (TypeScript mode only).
     required: false
     default: ""
   go-version:
-    description: Expected full native go1.N.P toolchain identity; required only in Go mode.
+    description: Expected full native go1.N.P toolchain identity (required only in Go mode).
     required: false
     default: ""
   goos:
-    description: Explicit native GOOS expected by the guard; required only in Go mode.
+    description: Explicit native GOOS expected by the guard (required only in Go mode).
     required: false
     default: ""
   goarch:
-    description: Explicit native GOARCH expected by the guard; required only in Go mode.
+    description: Explicit native GOARCH expected by the guard (required only in Go mode).
     required: false
     default: ""
   cgo:
-    description: Exact expected native CGO setting, 0 or 1; required only in Go mode.
+    description: Exact expected native CGO setting, 0 or 1 (required only in Go mode).
     required: false
     default: ""
   config:
@@ -58,7 +58,7 @@ outputs:
     description: Validated GuardResult proposalReviewable field.
     value: ${{ steps.result.outputs['proposal-reviewable'] }}
   review-required:
-    description: Validated GuardResult reviewRequired field; never approval.
+    description: Validated GuardResult reviewRequired field (never approval).
     value: ${{ steps.result.outputs['review-required'] }}
   result-path:
     description: Absolute job-local file with the unmodified complete guard JSON.
@@ -108,7 +108,7 @@ runs:
           "${{ inputs.candidate }}" > "$work/merge-parents.txt" 2> "$work/merge-parents.err" \
           || status=$?
         if [ "$status" -ne 0 ]; then
-          printf 'policy-guard: candidate merge history is unavailable; evidence: %s\n' "$work" >&2
+          printf 'policy-guard: candidate merge history is unavailable (evidence: %s)\n' "$work" >&2
           exit 2
         fi
 
@@ -133,7 +133,7 @@ runs:
         sh "$installer" "${install_args[@]}" > "$work/install.stdout" 2> "$work/install.stderr" \
           || status=$?
         if [ "$status" -ne 0 ]; then
-          printf 'policy-guard: trusted CLI acquisition failed; evidence: %s\n' "$work" >&2
+          printf 'policy-guard: trusted CLI acquisition failed (evidence: %s)\n' "$work" >&2
           exit 2
         fi
 
@@ -145,13 +145,13 @@ runs:
         "$work/bin/valado" --version > "$work/cli-version.stdout" 2> "$work/cli-version.stderr" \
           || status=$?
         if [ "$status" -ne 0 ]; then
-          printf 'policy-guard: acquired CLI version check failed; evidence: %s\n' "$work" >&2
+          printf 'policy-guard: acquired CLI version check failed (evidence: %s)\n' "$work" >&2
           exit 2
         fi
         printf 'valado version %s\n' "${{ inputs['cli-version'] }}" > "$work/expected-version"
         if [ -s "$work/cli-version.stderr" ] \
           || ! cmp -s "$work/cli-version.stdout" "$work/expected-version"; then
-          printf 'policy-guard: acquired CLI does not match the selected release; evidence: %s\n' \
+          printf 'policy-guard: acquired CLI does not match the selected release (evidence: %s)\n' \
             "$work" >&2
           exit 2
         fi
@@ -172,7 +172,7 @@ runs:
           if [ "$status" -ge 128 ]; then
             status=2
           fi
-          printf 'policy-guard: guard exited %s; evidence: %s\n' "$status" "$work" >&2
+          printf 'policy-guard: guard exited %s (evidence: %s)\n' "$status" "$work" >&2
           exit "$status"
         fi
 

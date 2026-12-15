@@ -29,7 +29,7 @@ jobs:
       - name: Require change detection
         if: needs.changes.result != 'success'
         run: |
-          echo "::error::Validation change detection failed; refusing to skip Go quality"
+          echo "::error::Validation change detection failed. Refusing to skip Go quality"
           exit 1
 
       - name: Check out repository
@@ -112,7 +112,7 @@ jobs:
       - name: Require change detection
         if: needs.changes.result != 'success'
         run: |
-          echo "::error::Validation change detection failed; refusing to skip static quality"
+          echo "::error::Validation change detection failed. Refusing to skip static quality"
           exit 1
 
       - name: Check out repository
@@ -200,7 +200,7 @@ jobs:
       - name: Require change detection
         if: needs.changes.result != 'success'
         run: |
-          echo "::error::Validation change detection failed; refusing to skip Python quality"
+          echo "::error::Validation change detection failed. Refusing to skip Python quality"
           exit 1
 
       - name: Check out repository
@@ -304,7 +304,7 @@ jobs:
       - name: Require change detection
         if: needs.changes.result != 'success'
         run: |
-          echo "::error::Validation change detection failed; refusing to skip Go Action integration"
+          echo "::error::Validation change detection failed. Refusing to skip Go Action integration"
           exit 1
 
       - name: Check out repository
@@ -352,7 +352,7 @@ jobs:
       - name: Require change detection
         if: needs.changes.result != 'success'
         run: |
-          echo "::error::Validation change detection failed; refusing to skip Release verifier integration"
+          echo "::error::Validation change detection failed. Refusing to skip Release verifier integration"
           exit 1
 
       - name: Check out repository
@@ -577,7 +577,7 @@ jobs:
       - name: Require change detection
         if: needs.changes.result != 'success'
         run: |
-          echo "::error::Validation change detection failed; refusing to skip Rust quality"
+          echo "::error::Validation change detection failed. Refusing to skip Rust quality"
           exit 1
 
       - name: Check out repository
@@ -658,7 +658,7 @@ jobs:
       - name: Require change detection
         if: needs.changes.result != 'success'
         run: |
-          echo "::error::Validation change detection failed; refusing to skip TypeScript integration"
+          echo "::error::Validation change detection failed. Refusing to skip TypeScript integration"
           exit 1
 
       - name: Check out repository

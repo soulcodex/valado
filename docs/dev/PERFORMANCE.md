@@ -10,7 +10,7 @@ fetch this corpus.
 The corpus is MIT-licensed `github.com/yuin/goldmark/v2` at commit
 `c3f939122ba4dd6f80e05043ad195b82e77fcb41` (`v2.1.16`). The archive SHA-256 is
 `021d27d2c9e80866b38f7de829e2ddd5ad84de84211bb6443aec72813c373da7`. The selected module has no
-external requirements. Its root `./...` selects 11 packages; `_benchmark/go` is excluded as an
+external requirements. Its root `./...` selects 11 packages. `_benchmark/go` is excluded as an
 underscore-prefixed nested module and is not loaded.
 
 The benchmark analyzed the corpus directly at its extracted root, without a workspace wrapper.
@@ -35,7 +35,7 @@ arm64. Three cold/warm pairs were recorded. Every run returned the same `check` 
 | cold | 3 | 0.21 | 36274176 | 52.38 | 595.24 |
 | warm | 3 | 0.09 | 36372480 | 122.22 | 1388.89 |
 
-Cold runs varied from 0.21 to 0.46 seconds. "Cold" here means only a fresh Go build/list cache; the
+Cold runs varied from 0.21 to 0.46 seconds. "Cold" here means only a fresh Go build/list cache. The
 operating-system page-cache state was not controlled or measured and may already have been warmed
 by the correctness runs. Warm Go-cache runs were stable at 0.09 seconds.
 
@@ -94,8 +94,8 @@ GOPROXY=off GOTOOLCHAIN=local GOFLAGS=-mod=readonly GOWORK=off \
   go list -deps -f '{{if not .Standard}}{{.ImportPath}}{{end}}' ./...
 ```
 
-Write the validation policy at the corpus root. The descriptor repeats the same block as data;
-this copy is the exact measured file and must end with a single newline. Its SHA-256 is
+Write the validation policy at the corpus root. The descriptor repeats the same block as data.
+This copy is the exact measured file and must end with a single newline. Its SHA-256 is
 `f24f81bf1cd4a1bff84497dee03779197e7e5ba9ada0841fb19253643b4bd1c4`. The policy selects the
 complete root with `**` and allows project and standard-library dependencies within the single
 declared component.
@@ -215,7 +215,7 @@ PY
 
 Record cold and warm runs. The adapter preserves only selected operating-system variables and
 passes `HOME` to the Go tool, so `GOCACHE` and `GOMODCACHE` derive from `HOME`. A cold run uses a
-fresh empty `HOME`; a warm run reuses that `HOME`. Repeat with two more fresh `HOME` directories.
+fresh empty `HOME`. A warm run reuses that `HOME`. Repeat with two more fresh `HOME` directories.
 
 ```sh
 set -eu
@@ -248,7 +248,7 @@ done
 
 All six result files must print `OK` for the recorded JSON SHA-256 before accepting metrics. Read
 `real` and `maximum resident set size` from each time file. The descriptor repeats the same policy
-block as data; verify the policy file hash before timing.
+block as data. Verify the policy file hash before timing.
 
 ## Measurement limits
 
@@ -274,5 +274,5 @@ cross-platform performance target or a memory-bound proof.
 
 Goldmark is Copyright (c) 2019 Yusuke Inuzuka and distributed under the MIT License. The benchmark
 leaves the original corpus source files unchanged and adds only a temporary policy file at the
-extracted root; the LICENSE file remains with that tree. The archive is not vendored into this
+extracted root. The LICENSE file remains with that tree. The archive is not vendored into this
 repository.

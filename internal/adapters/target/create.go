@@ -75,7 +75,7 @@ func createFile(ctx context.Context, directory *os.Root, name string, content []
 		}
 	}
 	if _, writeErr := file.Write(content); writeErr != nil {
-		// Remove-by-name could unlink a concurrently replaced file; truncate
+		// Remove-by-name could unlink a concurrently replaced file. Truncate
 		// through the opened descriptor instead.
 		truncateErr := file.Truncate(0)
 		closeErr := file.Close()

@@ -11,7 +11,7 @@ func TestInitHooksGuidanceDefersInstallation(t *testing.T) {
 	root := t.TempDir()
 	status, stdout, stderr := run(t, "init", root, "--hooks")
 	if status != 0 {
-		t.Fatalf("status = %d; stderr=%s stdout=%s", status, stderr, stdout)
+		t.Fatalf("status = %d, stderr=%s stdout=%s", status, stderr, stdout)
 	}
 	if stderr != "" {
 		t.Fatalf("stderr = %q, want empty", stderr)

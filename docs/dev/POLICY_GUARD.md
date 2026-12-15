@@ -27,7 +27,7 @@ names additional concrete repository-relative caller/tool/invocation control fil
 The caller owns trustworthy baseline, candidate, root, config, context and explicit control inputs.
 Candidate files cannot select approval or a weaker baseline. Committed identities are verified full
 object IDs. Staged identity is a named digest of the complete index entries, not a fabricated
-commit. Baseline ancestry and required objects must be available locally; checking never fetches,
+commit. Baseline ancestry and required objects must be available locally. Checking never fetches,
 installs, repairs or updates dependencies. A guard cannot prove its own mandatory invocation.
 
 ## Complete checking in another CI system
@@ -68,11 +68,11 @@ that the consumer's actual pipeline ran or blocked adoption.
 
 Classification uses complete compiled semantics, the complete cumulative path delta and actual
 reached controls. It never uses a PR title, label, separate commit messages or an intent assertion.
-A policy-only proposal changes only the configured policy path; rationale belongs in the PR body.
+A policy-only proposal changes only the configured policy path. Rationale belongs in the PR body.
 
 | Classification | Complete facts |
 | --- | --- |
-| `implementation` | Equivalent policy and unchanged reached controls; ordinary code/tests/docs may change. |
+| `implementation` | Equivalent policy and unchanged reached controls. Ordinary code/tests/docs may change. |
 | `policy-proposal` | Semantic policy change with no other changed path. |
 | `control-change` | Policy meaning unchanged but actual reached checking controls changed. This is not ordinary work. |
 | `mixed-change` | Semantic policy change plus any other changed path, including tests, documents, controls or either side of a rename. |
@@ -99,14 +99,14 @@ not cross the output boundary.
 - `technicalReady` requires verified context, valid baseline, a fully passing final candidate
   configuration/dependency check and no mixed-change rejection.
 - `proposalReviewable` requires a strictly compiled policy-only proposal and complete current-code
-  impact. Definite current applicability/conformance failures can be reviewed; missing analysis
+  impact. Definite current applicability/conformance failures can be reviewed. Missing analysis
   cannot. Invalid-policy precedence must not conceal a positive incomplete count or unverified
   stream.
 - `reviewRequired` identifies policy/control governance changes. It never states that approval
   exists.
 
 Exit0 means full technical readiness. A ready policy/control proposal may have exit0 with
-reviewRequired true; it must not be presented as ordinary implementation or permission to merge.
+reviewRequired true. It must not be presented as ordinary implementation or permission to merge.
 Exit1 preserves mixed, failing, invalid or incomplete results. A complete nonconforming future
 policy-only proposal may be reviewable with exit1, but is not activation-ready. Invocation/output/
 unrecoverable execution failures retain the safe exit2 contract. There is no approval-specific
@@ -142,7 +142,7 @@ baseline.
 
 ## Snapshot and execution boundary
 
-The installed Git/toolchain and operator's normal Git metadata are trusted; candidate source is
+The installed Git/toolchain and operator's normal Git metadata are trusted. Candidate source is
 data. This is not a sandbox for attacker-supplied .git directories or a same-user tamper-proof
 system. Native Git integration owns raw source reads, path/mode validation, exact private snapshot
 creation and cleanup. It does not own classification, policy meaning or approval.
@@ -158,7 +158,7 @@ are independently copied into fully private object storage with verified identit
 alternates, hardlinks or symlinks are shared with a private write operation.
 
 The complete pre-write private index map must equal the generated tree map. Intent-to-add entries
-omitted by native tree generation cannot silently disappear; genuine staged empty files remain
+omitted by native tree generation cannot silently disappear. Genuine staged empty files remain
 supported. Unsupported modes/states, unsafe paths, missing objects or changed source identity are
 non-pass. Snapshot materialization never uses checkout/archive, source hooks/filters, replacement
 refs, lazy fetch or original index/object writes.
@@ -173,7 +173,7 @@ private root, including on failure/cancellation, never user source or another op
 Go input knowledge belongs to the existing Go adapter, not Git or the domain. Protect actual
 selected module/workspace/resolver/source-boundary inputs and explicit caller controls. Compare
 the union of reached inputs across both complete snapshots. A newly reached but identical declared
-replacement is not itself a control edit; inactive fixture metadata is not universally locked.
+replacement is not itself a control edit. Inactive fixture metadata is not universally locked.
 Adding/removing a nested module boundary that can prune selected source must be detected. Unknown
 required influence is incomplete, not guessed away.
 
@@ -188,7 +188,7 @@ The repository owner supplies trusted mandatory checking, protected target branc
 policy/control/workflow/ownership coverage, independent owner review, approval freshness and agent/
 bypass credential separation. An agent must not gain policy approval merely by submitting two PRs.
 Native path-based review may over-review formatting without changing Valado's semantic
-classification. Provider limitations and authorized bypass actors remain explicit; the CLI does not
+classification. Provider limitations and authorized bypass actors remain explicit. The CLI does not
 query approval, configure protections or claim that an approved architecture is necessarily good
 design.
 
@@ -197,10 +197,10 @@ It evaluates complete facts and derives one decision without Git, Go execution, 
 provider authority. The application cannot assert separate readiness flags that contradict it.
 `internal/application/changeguard` owns consumed ports, validated requests, cohesive evidence
 assessment collaborators and snapshot lifecycle. Native Git/filesystem checks remain in their Git
-adapter; reached native Go inputs remain in the Go adapter. `cmd/di` alone composes.
+adapter. Reached native Go inputs remain in the Go adapter. `cmd/di` alone composes.
 
 The JSON adapter owns one guard wire DTO graph, reusing existing summary/finding/difference shapes.
 Behavior tests decode that graph rather than redeclaring it. Independent wire assertions protect
 consumer-visible naming, omission, arrays and canonical output. JSON tags do not belong on domain
-values. Each boundary validates its own invariants once; inner code trusts those validated values.
+values. Each boundary validates its own invariants once. Inner code trusts those validated values.
 Domain analysis and its stream contract receive no Git/provider concerns or fabricated evidence.

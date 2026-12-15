@@ -98,7 +98,7 @@ func (c *Command) rootCommand() *cobra.Command {
 		Short: "Install managed local hooks for an existing committed policy",
 		Long: "Validate a committed HEAD, explicit ancestor baseline and the selected policy in that\n" +
 			"baseline, then install a default shared-hook pre-commit check after explicit consent.\n\n" +
-			"Select --adapter go or --adapter typescript; TypeScript projects are repeatable --project\n" +
+			"Select --adapter go or --adapter typescript. TypeScript projects are repeatable --project\n" +
 			"files relative to the repository root. Setup never stages, commits or changes Git\n" +
 			"configuration. Existing hooks, configured native hooks and custom hook paths are preserved\n" +
 			"with instructions instead of being replaced.",
@@ -140,7 +140,7 @@ func (c *Command) rootCommand() *cobra.Command {
 		Short: "Compare semantic policies across two repository roots",
 		Long: "Validate both explicit repository roots and compare their semantic policies.\n\n" +
 			"This command never invokes Git or compares source code. A completed comparison " +
-			"exits 0 even when the policies differ; invalid or incomplete inputs exit 1.\n\n" +
+			"exits 0 even when the policies differ, while invalid or incomplete inputs exit 1.\n\n" +
 			"For scripts and CI, use --format json. Text output is for people.",
 		Args: diffArguments,
 		RunE: c.runPolicyDiff,
@@ -158,7 +158,7 @@ func (c *Command) rootCommand() *cobra.Command {
 			"Detect semantic policy changes, reached control changes and mixed changes from cumulative\n" +
 			"content. A semantic policy change with any other changed path is rejected even when the\n" +
 			"candidate code passes under the weaker policy. Policy-only proposals and reached control\n" +
-			"changes require independent review; technical readiness is not approval.\n\n" +
+			"changes require independent review. Technical readiness is not approval.\n\n" +
 			"For scripts and CI, use --format json. Text output is for people.",
 		Args: guardArguments,
 		RunE: c.runGuard,

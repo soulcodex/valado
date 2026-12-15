@@ -2,13 +2,13 @@
 
 The TypeScript adapter supplies static source facts to Valado's language-independent policy core.
 Go keeps policy compilation, applicability, canonical verification, finding identity and result
-rendering. Use this page with the installed release's policy and CLI references; the selector does
+rendering. Use this page with the installed release's policy and CLI references. The selector does
 not by itself prove that a release ships a compatible TypeScript collector.
 
 ## Evidence and ownership
 
 - Each analyzed TypeScript, TSX, declaration or allowed JavaScript source file is one source unit.
-  Component `paths` selectors match repository-relative logical source paths; a project dependency
+  Component `paths` selectors match repository-relative logical source paths. A project dependency
   target is the resolved logical source path of the imported file.
 - The adapter reports direct module dependencies as `project`, `external` or `standard-library`
   edges. A path alias that resolves into the repository remains a project edge and needs the same
@@ -17,7 +17,7 @@ not by itself prove that a release ships a compatible TypeScript collector.
   evaluate policy. Go admits its protocol and profile identity, validates the complete bounded
   evidence, and rechecks observed inputs before completing canonical records.
 - Capability evidence is unavailable for this adapter. A policy that declares capabilities is
-  invalid for TypeScript checking; do not add capability blocks to a TypeScript policy.
+  invalid for TypeScript checking. Do not add capability blocks to a TypeScript policy.
 
 ## Selection
 
@@ -33,7 +33,7 @@ selected root.
 - Projects must stay repository-relative and contained. Guard's Go-only context flags are rejected
   in this mode.
 
-Selection is a command input; the policy manifest has no adapter or project field. Do not add fields
+Selection is a command input. The policy manifest has no adapter or project field. Do not add fields
 that the schema does not define.
 
 ## Supported source profile
@@ -52,15 +52,15 @@ graph.
   `module` and `moduleResolution` settings and the documented spellings. Other resolution modes,
   conflicting combinations and unknown overrides are unsupported, not guessed.
 - The source set follows the selected `files`, `include` and `exclude` patterns plus imported
-  contained first-party targets. Wildcard JavaScript sources require effective `allowJs`; JSON is
+  contained first-party targets. Wildcard JavaScript sources require effective `allowJs`. JSON is
   data only when requested and supported. Dependency storage is not walked as first-party source.
 - Sources inherit their importing context unless a selected or referenced context owns the target.
-  Overlapping owners with identical relevant source and resolver settings collapse once;
-  conflicting owners are incomplete, not an arbitrary first or last choice.
-- Supported static forms include static imports, side effects, re-exports, TypeScript import types
-  and literal dynamic imports; literal `require` and `import x = require(...)`; canonical
-  `createRequire` loaders with semantic binding; substitution-free templates and value-preserving
-  wrappers; and a literal relative file URL import.
+  Overlapping owners with identical relevant source and resolver settings collapse once.
+  Conflicting owners are incomplete, not an arbitrary first or last choice.
+- Supported static forms include static imports, side effects, re-exports, TypeScript import types,
+  literal dynamic imports, literal `require` and `import x = require(...)`, canonical
+  `createRequire` loaders with semantic binding, substitution-free templates and value-preserving
+  wrappers, and a literal relative file URL import.
 - The file URL form is exactly a direct `import(new URL(relativeLiteral, import.meta.url).href)`
   with an unshadowed, unmodified `URL` reference. The target must be a plain existing contained `./`
   or `../` file path with no `%`, query, fragment, backslash, control characters or leading/trailing
@@ -141,7 +141,7 @@ valado check . --adapter typescript
 ```
 
 Add `--project <file>` for each selected project when the default is not what you want. A
-`config check` validates the manifest, adapter compatibility and applicability; it does not evaluate
+`config check` validates the manifest, adapter compatibility and applicability. It does not evaluate
 dependency edges. A `check` evaluates the selected union. A pass covers the selected projects and
 the supported static profile, not every build configuration, unsupported loader or transitive
 dependency.
@@ -155,7 +155,7 @@ never downloads, builds, installs, repairs or falls back to another collector du
 
 Supported users acquire the compatible prebuilt collector family with their release and do not
 install Rust, Cargo, Node, npm or Oxc, or compile anything during installation or checking.
-Availability is defined by the release's installation instructions; do not infer it from this page
+Availability is defined by the release's installation instructions. Do not infer it from this page
 or from the presence of `--adapter typescript`.
 
 Contributor verification passes explicit prepared core, collector, lock and source paths to the

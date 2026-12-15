@@ -165,7 +165,7 @@ fn unreadable_anchored_root_is_non_pass_and_missing_root_is_empty() {
     if fs::read_dir(&locked).is_ok() {
         fs::set_permissions(&locked, fs::Permissions::from_mode(0o755)).expect("restore search");
         eprintln!(
-            "permission mode is not effective for this user; unreadable-root assertion skipped"
+            "permission mode is not effective for this user. Unreadable-root assertion skipped"
         );
         return;
     }

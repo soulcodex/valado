@@ -68,14 +68,14 @@ def prepare(environment: dict[str, str]) -> int:
     except GuardDriverError as error:
         if work is not None:
             write_diagnostic(work.root, str(error))
-            print(f"policy-guard: {error}; evidence: {work.root}", file=sys.stderr)
+            print(f"policy-guard: {error} (evidence: {work.root})", file=sys.stderr)
         else:
             print(f"policy-guard: {error}", file=sys.stderr)
         return EXIT_HARNESS_FAILURE
     except OSError:
         if work is not None:
             write_diagnostic(work.root, "Action I/O failed")
-            print(f"policy-guard: Action I/O failed; evidence: {work.root}", file=sys.stderr)
+            print(f"policy-guard: Action I/O failed (evidence: {work.root})", file=sys.stderr)
         else:
             print("policy-guard: Action I/O failed", file=sys.stderr)
         return EXIT_HARNESS_FAILURE

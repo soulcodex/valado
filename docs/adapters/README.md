@@ -12,10 +12,10 @@ flag does not prove that a release can analyze a language or repository shape.
 
 An adapter emits one ordered stream of typed records describing:
 
-- analyzed source units and their logical locations;
+- analyzed source units and their logical locations.
 - direct dependency edges, classified as `project`, `external` or `standard-library`, with the
-  resolved logical target unit for project edges;
-- capability evidence only where the adapter documents it;
+  resolved logical target unit for project edges.
+- capability evidence only where the adapter documents it.
 - safe diagnostics for missing or unsupported evidence.
 
 An adapter does not decide policy meaning, finding identity, canonical framing, counts or digests,
@@ -37,7 +37,7 @@ Valado never infers a language from policy YAML, file extensions or subject scri
 installed release's command help for current flags, the
 [normative schema](../../schemas/valado.schema.json) for the manifest shape, and the
 [adapter architecture](ARCHITECTURE.md) and [guard contract](../dev/POLICY_GUARD.md) for current
-boundaries. Version-match public CLI and policy pages before relying on them; they can lag the
+boundaries. Version-match public CLI and policy pages before relying on them. They can lag the
 installed release.
 
 ## Bundled adapters
@@ -52,7 +52,7 @@ dependencies. See the [Go policy resource](../../skills/valado-policy/references
 ### TypeScript
 
 TypeScript analysis reads static source facts from a separately prepared TypeScript collector. The
-collector uses public Oxc parser, semantic and resolver APIs; the Go core keeps policy decisions and
+collector uses public Oxc parser, semantic and resolver APIs. The Go core keeps policy decisions and
 canonical results. The supported configuration presets, static forms and limits are in
 [TypeScript support](TYPESCRIPT.md).
 

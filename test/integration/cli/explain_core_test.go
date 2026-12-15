@@ -25,7 +25,7 @@ func TestExplainReplaysFullAnalysisAndReturnsTargetedEvidence(t *testing.T) {
 
 	status, stdout, stderr := run(t, "explain", targetID, root, "--format", "json")
 	if status != 1 {
-		t.Fatalf("status = %d, want 1; stderr=%s stdout=%s", status, stderr, stdout)
+		t.Fatalf("status = %d, want 1, stderr=%s stdout=%s", status, stderr, stdout)
 	}
 	if stderr != "" {
 		t.Fatalf("stderr = %q, want empty", stderr)
@@ -95,7 +95,7 @@ func TestExplainTextRendersTheSameTypedEvidence(t *testing.T) {
 	targetID := explainFindingID(t, checkOutput)
 	status, stdout, stderr := run(t, "explain", targetID, root, "--format", "text")
 	if status != 1 {
-		t.Fatalf("status = %d, want 1; stderr=%s stdout=%s", status, stderr, stdout)
+		t.Fatalf("status = %d, want 1, stderr=%s stdout=%s", status, stderr, stdout)
 	}
 	if stderr != "" {
 		t.Fatalf("stderr = %q, want empty", stderr)
@@ -128,7 +128,7 @@ func TestExplainNoMatchReturnsFindingNotObserved(t *testing.T) {
 	targetID := "f1_" + strings.Repeat("0", 64)
 	status, stdout, stderr := run(t, "explain", targetID, root, "--format", "json")
 	if status != 1 {
-		t.Fatalf("status = %d, want 1; stderr=%s stdout=%s", status, stderr, stdout)
+		t.Fatalf("status = %d, want 1, stderr=%s stdout=%s", status, stderr, stdout)
 	}
 	if stderr != "" {
 		t.Fatalf("stderr = %q, want empty", stderr)
@@ -170,7 +170,7 @@ func TestExplainMalformedFindingIDAndArgumentsExitTwo(t *testing.T) {
 	} {
 		status, stdout, stderr := run(t, args...)
 		if status != 2 {
-			t.Fatalf("%v status = %d, want 2; stdout=%s stderr=%s", args, status, stdout, stderr)
+			t.Fatalf("%v status = %d, want 2, stdout=%s stderr=%s", args, status, stdout, stderr)
 		}
 		if stdout != "" {
 			t.Fatalf("%v stdout = %q, want empty", args, stdout)

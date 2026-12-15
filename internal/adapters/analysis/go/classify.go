@@ -8,7 +8,7 @@ import (
 )
 
 // packageIdentity is the adapter's normalized view of go/packages metadata.
-// The canonical directory drives containment; the lexical directory preserves
+// The canonical directory drives containment, while the lexical directory preserves
 // vendor provenance so a symlinked vendor package cannot be reclassified after
 // its target escapes the repository root.
 type packageIdentity struct {

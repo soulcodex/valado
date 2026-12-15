@@ -158,7 +158,7 @@ func configuredPreCommit(ctx context.Context, root string) (bool, error) {
 	default:
 		return false, localhooks.ErrHooksUnavailable
 	}
-	// Configured hooks are scope-prefixed; hookdir entries carry only their label.
+	// Configured hooks are scope-prefixed, while hookdir entries carry only their label.
 	for _, record := range bytes.Split(output, []byte{0}) {
 		if bytes.ContainsRune(record, '\t') {
 			return true, nil

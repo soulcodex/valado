@@ -185,7 +185,7 @@ func TestCheckDependencyFindingCarriesSourceContext(t *testing.T) {
 	subject := findings[0].Subject()
 	context, ok := subject.Context()
 	if !ok || context.String() != "accounts" {
-		t.Fatalf("context = %q, %v; want accounts", context, ok)
+		t.Fatalf("context = %q, %v, want accounts", context, ok)
 	}
 	if unit, ok := subject.SourceUnit(); !ok || unit.String() != "internal/accounts/app" {
 		t.Fatalf("source unit = %q, %v", unit, ok)

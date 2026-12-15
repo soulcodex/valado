@@ -36,7 +36,7 @@ def gpg_environment(home: Path) -> dict[str, str]:
 
 
 def run_gpg(home: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(  # noqa: S603 - local gpg from test PATH; test-owned args
+    return subprocess.run(  # noqa: S603 - local gpg from test PATH, test-owned args
         [
             require_real_gpg(),
             "--homedir",
@@ -88,7 +88,7 @@ def generate_test_key(home: Path, uid: str, *, signing: bool) -> TestKey:
         if result.returncode != 0:
             raise RuntimeError(result.stderr)
     primary, subkey = gpg_fingerprints(home, primary)
-    exported = subprocess.run(  # noqa: S603 - local gpg; generated key ID, temp home
+    exported = subprocess.run(  # noqa: S603 - local gpg, generated key ID, temp home
         [
             require_real_gpg(),
             "--homedir",

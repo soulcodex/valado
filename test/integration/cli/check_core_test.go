@@ -150,7 +150,7 @@ func TestCheckInvalidInvocationIsSafeStatusTwo(t *testing.T) {
 		{"check", root, "--unknown=/Users/example/secret"},
 	} {
 		status, stdout, stderr := run(t, args...)
-		require.Equal(t, 2, status, "%v status; stdout=%s stderr=%s", args, stdout, stderr)
+		require.Equal(t, 2, status, "%v status, stdout=%s stderr=%s", args, stdout, stderr)
 		require.Empty(t, stdout, "%v stdout = %q, want empty", args, stdout)
 		require.Equal(t, "valado: invalid invocation\n", stderr, "%v stderr = %q", args, stderr)
 		require.NotContains(t, stderr, "/Users/example", "%v stderr echoed user input: %q", args, stderr)
