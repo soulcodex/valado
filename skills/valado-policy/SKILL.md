@@ -204,11 +204,11 @@ Version-matched source fallbacks:
 
 <!-- x-release-please-start-version -->
 - Policy reference:
-  <https://github.com/soulcodex/valado/blob/v0.2.0/website/documentation/src/content/docs/reference/policy.md>
+  <https://github.com/soulcodex/valado/blob/v0.2.1/website/documentation/src/content/docs/reference/policy.md>
 - CLI and result reference:
-  <https://github.com/soulcodex/valado/blob/v0.2.0/website/documentation/src/content/docs/reference/cli.md>
+  <https://github.com/soulcodex/valado/blob/v0.2.1/website/documentation/src/content/docs/reference/cli.md>
 - Examples:
-  <https://github.com/soulcodex/valado/tree/v0.2.0/examples>
+  <https://github.com/soulcodex/valado/tree/v0.2.1/examples>
 <!-- x-release-please-end -->
 
 Treat examples as conceptual guidance, not as proof that your project is analyzed. These source

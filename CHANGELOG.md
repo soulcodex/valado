@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/soulcodex/valado/compare/v0.2.0...v0.2.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **ci:** authenticate release Git captures with basic credentials ([5930e05](https://github.com/soulcodex/valado/commit/5930e05a998747ae99a85084b2a72617273d694a))
+
 ## [0.2.0](https://github.com/soulcodex/valado/compare/v0.1.0...v0.2.0) (2026-12-15)
 
 
