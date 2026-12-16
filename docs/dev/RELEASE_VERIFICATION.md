@@ -181,6 +181,13 @@ wrong subkey or primary. It also rejects a missing, duplicated or modified share
 archive, and an extra, missing or tampered TypeScript member, profile, build record or supplier
 text. It creates no signatures and modifies neither bundle.
 
+Published-release admission additionally requires the refreshed release response to expose
+`immutable: true` as a boolean. A false, missing or nonboolean value fails even when the release
+list claims immutability and every asset matches. Draft and uploaded phases do not require
+immutability, because assets must remain writable until publication. Local bundle and signature
+inspection remain available for historical mutable releases, but `published` does not admit them
+for automated distribution. There is no mutable-release bypass.
+
 `homebrew-tap.yml` partitions the complete downloaded asset set into a core directory and a
 TypeScript directory before calling `published --bundle <core> --typescript-family <typescript>`.
 The Homebrew updater then consumes exactly one six-file family per invocation: `--formula valado`

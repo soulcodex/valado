@@ -201,8 +201,17 @@ re-fetches the release identity and complete paginated asset list and requires e
 expected names, each `uploaded` with a non-null SHA-256 digest matching the local release. It
 rechecks both signatures, the tag and the draft identity. Only then does it publish with a numeric
 REST release-ID update. Publication does not create, replace or delete assets. A final read
-verifies the published release and asset set. Upload and publication are separate remote
-operations with no transaction across them.
+verifies the published release and asset set and requires the refreshed release response's
+`immutable` field to be exactly boolean `true`. A false, missing or nonboolean field stops the
+publish job before Homebrew dispatch. Upload and publication are separate remote operations with
+no transaction across them.
+
+Repository immutable releases must be enabled before creating a release draft. The draft stays
+editable while all assets are attached. Publication locks the assets and associated tag, regardless
+of whether the release is marked latest. Titles and release notes remain editable. GitHub's
+automatic release attestation is separate from uploaded assets, so the twelve-asset gate stays
+unchanged. The workflow token needs no additional scope for this setting or attestation: the owner
+confirms the repository setting, and the workflow verifies the resulting release state.
 
 ### Homebrew dispatch and tap
 
@@ -213,8 +222,9 @@ token scoped to `soulcodex/valado`, and dispatches `homebrew-tap.yml` on `main`.
 supersession before any tap write. It downloads the twelve published assets once with the read-only
 `GITHUB_TOKEN`, partitions core and TypeScript directories, and rejects unknown or leftover files.
 `verify.py published --bundle <core> --typescript-family <typescript>` keeps exact twelve-asset
-remote matching, tag/source binding, immutable version checks and independently signed six-file
-families. It never uses the retained artifact or builds, signs, retags or republishes.
+remote matching, tag/source binding, refreshed `immutable: true` admission and independently signed
+six-file families. Mutable historical releases cannot pass this gate. It never uses the retained
+artifact or builds, signs, retags or republishes.
 
 `homebrew_tap.py` renders one formula per invocation: `--formula valado` (default core) and
 `--formula valado-typescript` from their six-file families. It keeps canonical URL order,
@@ -275,13 +285,19 @@ pattern-matched archive. No automatic reconciliation, deletion, re-signing or re
 partial upload, missing or expired artifact, missing draft ID, ambiguous upload or publish result,
 or mismatched identity is a stop condition.
 
-A tap failure does not change the release. Retry the same published tag:
+A failed or timed-out publication must be resolved by reading the exact retained release ID. If it
+is already published and immutable, verify its contents instead of rerunning upload or publication.
+A wrong or missing published asset requires a new version. Never delete an immutable release to
+reuse its tag: GitHub permanently reserves that tag name. Disabling repository immutability does
+not unlock releases already published immutable.
+
+A tap failure does not change the release. Retry the same admitted immutable published tag:
 
 ```sh
 gh workflow run homebrew-tap.yml \
   --repo soulcodex/valado \
   --ref main \
-  --field tag=v0.2.0
+  --field tag=vX.Y.Z
 ```
 
 The tag must identify the published stable release. A rerun re-reads tap main, release currency and
@@ -289,7 +305,8 @@ the owned branch/PR: it reuses a matching open PR, accepts a matching merged no-
 closed-unmerged, mismatched or ambiguous evidence. Failed/open PRs remain inspectable. Do not rerun
 release-please/build/publish, rebuild/replace assets, force-push, delete/recreate tags or rewrite
 tap history. Merge timeouts/ambiguous results stop without automatic retry or rollback. Inspect
-current PR state before another run. Public tag deletion/reuse remains a separate owner decision.
+current PR state before another run. Existing mutable releases are not converted or republished
+by changing the repository setting and cannot pass the current published-release admission gate.
 
 GitHub requires workflow-modification authorization when the release target's workflow tree
 differs from the default branch. `GITHUB_TOKEN` cannot receive it. Keep `main` free of workflow
