@@ -58,50 +58,25 @@ def build_parser(description: str | None) -> argparse.ArgumentParser:
     return parser
 
 
-def package_arguments(values: dict[str, object]) -> PackageArguments:
-    match values:
-        case {
-            "tag": str(tag),
-            "sha": str(sha),
-            "target": str(target),
-            "source": Path() as source,
-            "binary": Path() as binary,
-            "metadata": Path() as metadata,
-            "rust_docs": Path() as rust_docs,
-            "rust_manifest": Path() as rust_manifest,
-            "supplier_texts": Path() as supplier_texts,
-            "output": Path() as output,
-        }:
-            return PackageArguments(
-                tag=tag,
-                sha=sha,
-                target=target,
-                source=source,
-                binary=binary,
-                metadata=metadata,
-                rust_docs=rust_docs,
-                rust_manifest=rust_manifest,
-                supplier_texts=supplier_texts,
-                output=output,
-            )
-    raise TypeError("package parser produced invalid arguments")
-
-
-def manifest_arguments(values: dict[str, object]) -> ManifestArguments:
-    match values:
-        case {
-            "archives": Path() as archives,
-            "source": Path() as source,
-            "tag": str(tag),
-            "sha": str(sha),
-            "output": Path() as output,
-        }:
-            return ManifestArguments(archives, source, tag, sha, output)
-    raise TypeError("manifest parser produced invalid arguments")
-
-
 def parse_arguments(argv: list[str] | None, description: str | None) -> TypeScriptCommand:
-    values: dict[str, object] = vars(build_parser(description).parse_args(argv))
-    if values["command"] == "package":
-        return package_arguments(values)
-    return manifest_arguments(values)
+    arguments = build_parser(description).parse_args(argv)
+    if arguments.command == "package":
+        return PackageArguments(
+            tag=arguments.tag,
+            sha=arguments.sha,
+            target=arguments.target,
+            source=arguments.source,
+            binary=arguments.binary,
+            metadata=arguments.metadata,
+            rust_docs=arguments.rust_docs,
+            rust_manifest=arguments.rust_manifest,
+            supplier_texts=arguments.supplier_texts,
+            output=arguments.output,
+        )
+    return ManifestArguments(
+        archives=arguments.archives,
+        source=arguments.source,
+        tag=arguments.tag,
+        sha=arguments.sha,
+        output=arguments.output,
+    )
