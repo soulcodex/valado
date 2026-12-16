@@ -10,10 +10,14 @@ sidebar:
 [Install TypeScript support](/guides/installation/), then run:
 
 ```sh
-valado init . --adapter typescript
+valado init .
+# Declare components and rules in valado.yaml.
+valado config check . --adapter typescript
+valado check . --adapter typescript
 ```
 
-The policy stores `analysis.adapter: typescript`. Subsequent checks use that selection.
+Pass `--adapter typescript` on every analysis command. Adapter selection is not stored in the
+policy.
 
 ## Prepare your project {#prepare-source-inputs}
 
@@ -29,8 +33,8 @@ By default, Valado uses `tsconfig.json` at the selected root and its supported p
 To select other projects, repeat `--project`:
 
 ```sh
-valado config check . --project frontend/tsconfig.json --project backend/tsconfig.json
-valado check . --project frontend/tsconfig.json --project backend/tsconfig.json
+valado config check . --project frontend/tsconfig.json --project backend/tsconfig.json --adapter typescript
+valado check . --project frontend/tsconfig.json --project backend/tsconfig.json --adapter typescript
 ```
 
 Paths are relative to the selected root. Explicit projects replace the default selection.

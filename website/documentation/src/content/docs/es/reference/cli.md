@@ -18,7 +18,7 @@ evidencia de dependencias.
 ## Invocación {#invocation}
 
 ```text
-valado init [root] --adapter go|typescript [--config <file>]
+valado init [root] [--config <file>]
 valado config check [root] [--config <file>] [--format text|json]
 valado check [root] [--config <file>] [--format text|json]
 valado explain <finding-id> [root] [--config <file>] [--format text|json]
@@ -31,9 +31,9 @@ valado policy diff <base-root> <candidate-root> [--base-config <file>] \
 
 ## Selección de adaptador y proyectos {#adapter-and-project-selection}
 
-Init exige un adaptador explícito y lo guarda en `analysis.adapter`. Los comandos de análisis leen
-esa selección. `--adapter go` o `--adapter typescript` permiten cambiarla para una ejecución.
-Si se omite `analysis`, se usa Go. Valado no deduce el lenguaje.
+Selecciona el adaptador en cada comando de análisis con `--adapter go` o `--adapter typescript`. Si
+omites la opción, se usa Go. Valado no deduce el lenguaje ni guarda esta selección en la política.
+`init` crea una política inicial genérica sin seleccionar ni comprobar un adaptador.
 
 TypeScript utiliza por defecto `tsconfig.json` en la raíz y sus referencias admitidas. La opción
 repetible `--project <file>` sustituye esa selección por contextos explícitos. Las rutas parten de
@@ -106,12 +106,11 @@ Crea un archivo de política solo si esa ruta aún no existe. El directorio que 
 existir y estar dentro de la raíz. Nunca sobrescribe una ruta existente, tampoco un enlace
 simbólico. No crea CI, reglas de responsables, configuración del proveedor ni ramas.
 
-`init` comprueba que el adaptador esté disponible y pueda ejecutarse antes de escribir. Si falta
-o es incompatible, no modifica el destino. Instala el adaptador por separado.
-
-La [política inicial](/es/reference/policy/#manifest-location-and-schema-pin) guarda
-`analysis.adapter`. Edita sus componentes y reglas antes de comprobar un proyecto existente. La
-inicialización puede preparar un directorio vacío, pero no analiza el proyecto.
+`init` crea una [política inicial genérica](/es/reference/policy/#manifest-location-and-schema-pin).
+No selecciona ni comprueba adaptadores. Edita sus componentes y reglas antes de comprobar un
+proyecto existente. La inicialización puede preparar un directorio vacío, pero no analiza el
+proyecto. Los comandos de análisis comprueban la disponibilidad y compatibilidad del adaptador
+seleccionado.
 
 ## `config check` {#config-check}
 
@@ -122,12 +121,12 @@ No comprueba si las dependencias ordinarias cumplen los permisos. Su resultado e
 Un análisis completado sin diagnósticos incluye `report` con evidencia de aplicabilidad. También
 lo incluye cuando los hallazgos de aplicabilidad o de capacidades producen `invalid-policy`.
 
-| Campo de `report` | Contenido                                                                                                                                                                    |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `components`      | Componentes ordenados por nombre, con su tipo, recuentos de unidades de origen y destino, coincidencias de importaciones exactas y regla de mayor prioridad cuando es única. |
-| `overlaps`        | Unidades que coinciden con varios componentes de rutas y sus nombres.                                                                                                        |
-| `contexts`        | Modo `inferred` o `declared`, recuentos exactos y listas acotadas.                                                                                                           |
-| `coverage`        | Orígenes y destinos propios sin clasificar, y empates de prioridad máxima entre componentes.                                                                                 |
+| Campo de `report` | Contenido                                                                                                                                                              |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `components`      | Componentes ordenados por nombre, con su tipo, recuentos de unidades de origen y destino, coincidencias de importaciones exactas y regla seleccionada cuando es única. |
+| `overlaps`        | Unidades que coinciden con varios componentes de rutas y sus nombres.                                                                                                  |
+| `contexts`        | Modo `inferred` o `declared`, recuentos exactos y listas acotadas.                                                                                                     |
+| `coverage`        | Unidades de origen y destino propias sin clasificar, y orígenes con varias reglas aplicables.                                                                          |
 
 Un resultado `pass` confirma que la política es válida y compatible con el adaptador. No demuestra
 que las dependencias cumplan los permisos.
@@ -170,7 +169,7 @@ restringe archivos, paquetes, dependencias ni alcance. No reutiliza resultados g
 | Campo de `explanation` | Información incluida                                                                                       |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------- |
 | `source`               | Unidad, componentes coincidentes y, si procede, contexto, modo y pertenencia a la declaración.             |
-| `rule`                 | ID, componente origen, prioridad, tipo, destinos permitidos y tipos de dependencia.                        |
+| `rule`                 | ID, componente de origen, tipo, destinos permitidos y tipos de dependencia.                                |
 | `target`               | Unidad destino propia si existe, tipo de dependencia y componentes coincidentes.                           |
 | `decision`             | `allowed`, `denied` o `unclassified-target`, con evidencia de capacidad o excepción activa si corresponde. |
 
@@ -215,7 +214,7 @@ de salida 1. Al flexibilizar la política, el mismo código devuelve `pass`. La 
 
 El ejemplo original tiene tres unidades, cuatro dependencias y un incumplimiento en
 `internal/domain/order.go:7`. El ID del hallazgo es
-`f1_23792170f929c9173c8ea2eee39ad23ba48b6b0930f35ffc8e52ba03a53ed68e`.
+`f1_ae1a5758a1a1b257f18ad6a8dc43f34155dfa83721d8cc38a2a6c69d587ff823`.
 
 Consulta la [corrección paso a paso](/es/guides/findings/) y la
 [revisión de permisos](/es/guides/policy-diff/). La salida literal de la CLI conserva sus

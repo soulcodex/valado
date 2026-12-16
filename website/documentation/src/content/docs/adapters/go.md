@@ -7,8 +7,8 @@ sidebar:
 
 ## Analysis scope {#analysis-scope}
 
-Go support is included with Valado. Initialize with `valado init . --adapter go`.
-Subsequent checks use `analysis.adapter: go` from the policy.
+Go support is included with Valado. Initialize a generic policy with `valado init .`.
+Analysis commands use Go by default. Pass `--adapter go` to select it explicitly.
 
 The Go adapter supplies package and import evidence to the language-independent policy engine.
 

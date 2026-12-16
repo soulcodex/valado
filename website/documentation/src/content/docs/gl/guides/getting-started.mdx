@@ -29,8 +29,8 @@ antes de executar as comprobacións:
 
 <QuickStart />
 
-`init` crea `valado.yaml` e garda a linguaxe escollida en `analysis.adapter`. Comproba que o
-adaptador está preparado antes de escribir e non sobrescribe unha política existente.
+`init` crea un `valado.yaml` xenérico sen seleccionar nin comprobar un adaptador. Non sobrescribe
+ficheiros nin ligazóns simbólicas existentes.
 
 Edita a política inicial para declarar os compoñentes e as dependencias permitidas. A inicialización
 non deduce a arquitectura nin comproba o código. [A primeira política](/gl/guides/first-policy/)
@@ -38,9 +38,9 @@ explica que debes declarar.
 
 ## Valida e comproba \{#validate-and-check\}
 
-`valado config check .` valida a declaración e a súa aplicabilidade ao contexto de código fonte
-seleccionado. `valado check .` avalía as dependencias directas cos permisos da política. Ambos len o
-adaptador do manifesto. Non necesitas repetir `--adapter` en cada execución.
+`valado config check` valida a declaración e a súa aplicabilidade ao contexto de código fonte
+seleccionado. `valado check` avalía as dependencias directas cos permisos da política. Selecciona o
+adaptador en cada execución con `--adapter go` ou `--adapter typescript`. Go é o valor por defecto.
 
 Corrixe o código e volve comprobalo coa mesma política. Un `pass` devolve o código de saída **0**.
 Un incumprimento, unha análise incompleta ou unha política non válida devolve **1**. Unha invocación

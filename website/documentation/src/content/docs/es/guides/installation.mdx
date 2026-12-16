@@ -36,16 +36,24 @@ Instala el soporte de TypeScript junto a Valado. Si tienes Go en `backend` y Typ
 `frontend`, crea una política en cada carpeta:
 
 ```sh
-valado init backend --adapter go
-valado init frontend --adapter typescript
+valado init backend
+valado init frontend
 ```
 
 Edita cada política y ejecuta `valado config check` y `valado check` con su carpeta como raíz.
-Cada comprobación utiliza un adaptador de lenguaje. Las políticas no heredan permisos ni forman
+Selecciona `--adapter go` para `backend` y `--adapter typescript` para `frontend` en ambas
+comprobaciones. Cada ejecución utiliza un adaptador. Las políticas no heredan permisos ni forman
 un grafo conjunto de dependencias entre lenguajes.
 
 Si el frontend y el backend usan TypeScript, utiliza
 [una política en la raíz](/es/guides/project-boundaries/) para comprobar el límite entre ambos.
+
+```sh
+valado config check backend --adapter go
+valado check backend --adapter go
+valado config check frontend --adapter typescript
+valado check frontend --adapter typescript
+```
 
 ## Actualiza Valado \{#locations-and-upgrades\}
 

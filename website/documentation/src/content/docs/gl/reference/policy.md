@@ -7,22 +7,23 @@ Esta páxina describe a API de políticas **`v1alpha1`** que compila Valado. O e
 definición normativa da estrutura dos campos: [esquema da política](/schemas/valado.schema.json).
 Esta páxina explica a semántica deses campos.
 
+O manifesto inicial está completo. Os demais exemplos YAML desta páxina son fragmentos para
+incorporar ao teu manifesto.
+
 ## Localización do manifesto e versión fixada do esquema {#manifest-location-and-schema-pin}
 
 Por defecto, Valado le `valado.yaml` na raíz seleccionada do repositorio. Usa
 `--config` para indicar outra ruta. Unha ruta de configuración debe quedar dentro da raíz tras
 resolver as ligazóns simbólicas. Unha ruta exterior considérase incompleta e non se acepta.
 
-Para `valado init . --adapter go`, o manifesto inicial v1alpha1 usa a liña de configuración do
+Para `valado init .`, o manifesto inicial v1alpha1 usa a liña de configuración do
 editor fixada á versión publicada:
 
 <!-- x-release-please-start-version -->
 
 ```yaml
-# yaml-language-server: $schema=https://raw.githubusercontent.com/soulcodex/valado/v0.1.0/schemas/valado.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/soulcodex/valado/v0.2.1/schemas/valado.schema.json
 apiVersion: valado.soulcodex.link/v1alpha1
-analysis:
-  adapter: go
 components: {}
 rules: []
 limits:
@@ -37,9 +38,8 @@ O editor usa o URL do esquema fixado á versión publicada. A validación da CLI
 
 ## Selección da análise {#analysis-selection}
 
-`analysis.adapter` selecciona `go` ou `typescript`. As comprobacións usan este valor salvo que se
-substitúa con `--adapter`. Se se omite, úsase Go. A inicialización rexistra o adaptador seleccionado
-de forma explícita.
+Selecciona o adaptador en cada comando de análise con `--adapter go` ou `--adapter typescript`.
+Go é o valor por defecto. `init` crea unha política inicial xenérica.
 
 Isto selecciona como se analizan as dependencias, non cales están permitidas. Non cambia os permisos
 arquitectónicos nin o seu `policyHash`. Para seleccionar proxectos de TypeScript, usa
@@ -62,16 +62,15 @@ columna lóxicas cando están dispoñibles.
 
 ## Campos de nivel superior {#top-level-fields}
 
-| Campo          | Obrigatorio         | Estrutura                                                       |
-| -------------- | ------------------- | --------------------------------------------------------------- |
-| `apiVersion`   | si                  | Exactamente `valado.soulcodex.link/v1alpha1`.                   |
-| `analysis`     | non, Go por defecto | Obxecto que só contén `adapter: go` ou `adapter: typescript`.   |
-| `components`   | si                  | Mapa de nomes en lower-kebab a compoñentes. Pode estar baleiro. |
-| `rules`        | si                  | Array de regras. Pode estar baleiro.                            |
-| `capabilities` | non                 | Mapa de nomes en lower-kebab a capacidades.                     |
-| `exceptions`   | non                 | Array de excepcións.                                            |
-| `contexts`     | non                 | Array non baleiro de nomes en lower-kebab.                      |
-| `limits`       | si                  | Obxecto con `max_findings` obrigatorio e positivo.              |
+| Campo          | Obrigatorio | Estrutura                                                       |
+| -------------- | ----------- | --------------------------------------------------------------- |
+| `apiVersion`   | si          | Exactamente `valado.soulcodex.link/v1alpha1`.                   |
+| `components`   | si          | Mapa de nomes en lower-kebab a compoñentes. Pode estar baleiro. |
+| `rules`        | si          | Array de regras. Pode estar baleiro.                            |
+| `capabilities` | non         | Mapa de nomes en lower-kebab a capacidades.                     |
+| `exceptions`   | non         | Array de excepcións.                                            |
+| `contexts`     | non         | Array non baleiro de nomes en lower-kebab.                      |
+| `limits`       | si          | Obxecto con `max_findings` obrigatorio e positivo.              |
 
 As claves descoñecidas, os ID de regra ou excepción duplicados, os nomes de compoñente duplicados
 e as importacións exactas duplicadas fan que o manifesto sexa unha política non válida.
@@ -102,10 +101,9 @@ distinguen maiúsculas de minúsculas e están en UTF-8 e NFC. Admiten:
 A raíz ten cero segmentos de ruta. `**` coincide con ela, mentres que `*` e as capturas requiren
 un segmento e non coinciden. `foo/**` segue a coincidir con `foo` e os seus descendentes. A raíz é
 unha unidade normal de código fonte propio e un destino do proxecto, non un permiso automático.
-Un compoñente `.` e un compoñente `**` solápanse na raíz: aplícanse a prioridade ordinaria das
-regras de orixe e a xestión de empates, e as coincidencias de destino seguen a ser aditivas.
-Non se concede prioridade aos selectores exactos, polo que unha regra ampla xa existente pode
-agora clasificar a raíz.
+Un compoñente `.` e un compoñente `**` solápanse na raíz. Se ambos achegan unha regra de orixe
+aplicable, a selección é ambigua. Os selectores máis específicos non teñen preferencia. As
+coincidencias de destino seguen a ser aditivas.
 
 Non son válidas as rutas absolutas, as barras invertidas, os segmentos `..`, un `.` dentro dun
 selector máis longo como `./x` ou `x/.`, os patróns glob parciais, as clases de caracteres, a
@@ -135,7 +133,6 @@ Unha regra selecciona a política para as unidades de código fonte dun compoñe
 rules:
   - id: domain-is-pure
     from: domain
-    priority: 10
     kind: standard
     allow:
       components:
@@ -144,19 +141,19 @@ rules:
         - standard-library
 ```
 
-| Campo      | Obrigatorio | Significado                                                       |
-| ---------- | ----------- | ----------------------------------------------------------------- |
-| `id`       | si          | Identificador único de regra en lower-kebab.                      |
-| `from`     | si          | Compoñente de rutas existente ao que pertence a regra.            |
-| `priority` | non         | Enteiro non negativo, `0` por defecto.                            |
-| `kind`     | non         | `standard`, `composition` ou `technical`. `standard` por defecto. |
-| `allow`    | si          | Obxecto con `components`, `capabilities` e `kinds` opcionais.     |
+| Campo   | Obrigatorio | Significado                                                       |
+| ------- | ----------- | ----------------------------------------------------------------- |
+| `id`    | si          | Identificador único de regra en lower-kebab.                      |
+| `from`  | si          | Compoñente de rutas existente ao que pertence a regra.            |
+| `kind`  | non         | `standard`, `composition` ou `technical`. `standard` por defecto. |
+| `allow` | si          | Obxecto con `components`, `capabilities` e `kinds` opcionais.     |
 
 ### Selección da orixe {#source-selection}
 
-Unha unidade de código fonte pode coincidir con varios compoñentes de rutas. Valado selecciona a
-única regra coa prioridade máis alta entre eses compoñentes. Un empate entre regras de prioridade
-máxima non se resolve por suposición: é un achado `invalid-policy`.
+Unha unidade de código fonte pode coincidir con varios compoñentes de rutas, pero debe ter
+exactamente unha regra de orixe aplicable. Máis dunha regra aplicable produce
+`ambiguous-source-rule` co resultado `invalid-policy`. O solapamento de compoñentes por si só non
+implica ambigüidade.
 
 Unha unidade de código fonte sen regra seleccionada produce `unclassified-first-party-unit`.
 `valado check` comunícao como un incumprimento. `valado config check` comunícao como
@@ -201,7 +198,7 @@ usa `"*"` é unha política non válida.
 ## Contextos {#contexts}
 
 Un segmento `{context}` captura o valor observado no selector coincidente do compoñente de orixe
-gañador.
+seleccionado.
 
 ```yaml
 components:

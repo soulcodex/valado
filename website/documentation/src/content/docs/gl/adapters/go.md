@@ -7,8 +7,8 @@ sidebar:
 
 ## Alcance da análise {#analysis-scope}
 
-A compatibilidade con Go está incluída en Valado. Inicializa con `valado init . --adapter go`.
-As comprobacións posteriores usan `analysis.adapter: go` da política.
+A compatibilidade con Go está incluída en Valado. Inicializa con `valado init .`. Os comandos de
+análise usan Go por defecto. Tamén podes seleccionalo de forma explícita con `--adapter go`.
 
 O adaptador de Go achega información sobre paquetes e importacións ao motor de políticas
 independente da linguaxe.

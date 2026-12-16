@@ -7,13 +7,16 @@ sidebar:
 
 ## Selecciona o adaptador {#select-the-adapter}
 
-[Instala a compatibilidade con TypeScript](/gl/guides/installation/) e executa:
+[Instala a compatibilidade con TypeScript](/gl/guides/installation/) e inicializa a política:
 
 ```sh
-valado init . --adapter typescript
+valado init .
+# Define os compoñentes e as regras en valado.yaml.
+valado config check . --adapter typescript
+valado check . --adapter typescript
 ```
 
-A política garda `analysis.adapter: typescript`. As comprobacións posteriores usan esa selección.
+Selecciona TypeScript con `--adapter typescript` en cada comando de análise.
 
 ## Prepara o teu proxecto {#prepare-source-inputs}
 
@@ -31,8 +34,8 @@ Por defecto, Valado usa `tsconfig.json` da raíz seleccionada e as súas referen
 admitidas. Para seleccionar outros proxectos, repite `--project`:
 
 ```sh
-valado config check . --project frontend/tsconfig.json --project backend/tsconfig.json
-valado check . --project frontend/tsconfig.json --project backend/tsconfig.json
+valado config check . --project frontend/tsconfig.json --project backend/tsconfig.json --adapter typescript
+valado check . --project frontend/tsconfig.json --project backend/tsconfig.json --adapter typescript
 ```
 
 As rutas son relativas á raíz seleccionada. Os proxectos explícitos substitúen a selección por

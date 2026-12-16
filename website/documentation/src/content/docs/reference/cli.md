@@ -17,7 +17,7 @@ is on your `PATH`. The analysis adapter relies on its local toolchain and depend
 ## Invocation {#invocation}
 
 ```text
-valado init [root] --adapter go|typescript [--config <file>]
+valado init [root] [--config <file>]
 valado config check [root] [--config <file>] [--format text|json]
 valado check [root] [--config <file>] [--format text|json]
 valado explain <finding-id> [root] [--config <file>] [--format text|json]
@@ -30,9 +30,10 @@ valado policy diff <base-root> <candidate-root> [--base-config <file>] \
 
 ## Adapter and project selection {#adapter-and-project-selection}
 
-Init requires an explicit adapter and stores it in `analysis.adapter`. Normal analysis commands
-read that selection. An explicit `--adapter go` or `--adapter typescript` overrides it for that
-invocation. If `analysis` is omitted, Go is used. Valado does not infer the language.
+`config check`, `check`, `explain` and `policy diff` accept `--adapter go` or
+`--adapter typescript` for that invocation. Go is the default. Repeat the same selection on
+each command. Valado does not infer the language or store adapter selection in the policy.
+`init` accepts neither `--adapter` nor `--project`.
 
 TypeScript uses the root `tsconfig.json` and its supported references by default. Repeatable
 `--project <file>` replaces that default with explicit project contexts. Paths resolve from the
@@ -106,17 +107,15 @@ dependency-edge trace.
 
 ## `init` {#init}
 
-`valado init [root] --adapter go|typescript [--config <file>]` creates one starter policy file with
+`valado init [root] [--config <file>]` creates one generic starter policy file with
 exclusive creation. The parent directory must already exist and stay inside the
 root. An existing file, including a symlink, is never overwritten. `init`
 creates no CI, ownership, provider, or branch artifacts.
 
-`init` checks that the selected adapter is available and ready before writing. If it is missing
-or incompatible, the destination stays untouched. Install the adapter separately.
-
-The [starter](/reference/policy/#manifest-location-and-schema-pin) records `analysis.adapter`.
-Edit its components and rules before checking an existing codebase. Initialization can prepare
-an empty directory, but does not analyze the project.
+`init` does not discover or validate an adapter. Edit the
+[starter](/reference/policy/#manifest-location-and-schema-pin) to declare components and rules,
+then run analysis with the intended adapter. `config check` and `check` verify adapter readiness.
+Initialization can prepare an empty directory, but does not analyze the project.
 
 ## `config check` {#config-check}
 
@@ -129,12 +128,12 @@ A completed, diagnostic-free analysis includes a `report` with applicability
 evidence. The report is also present when applicability or capability findings
 make the result `invalid-policy`.
 
-| Field        | Meaning                                                                                                                                   |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `components` | Declared components in name order, with kind, source and target unit counts, exact-import match count, and selected top rule when unique. |
-| `overlaps`   | Source units matching more than one path component, with their component names.                                                           |
-| `contexts`   | `inferred` or `declared` mode with exact counts and bounded value lists.                                                                  |
-| `coverage`   | Unclassified source units, unclassified project target units, and cross-component top-priority ties.                                      |
+| Field        | Meaning                                                                                                                                 |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `components` | Declared components in name order, with kind, source and target unit counts, exact-import match count, and the source rule when unique. |
+| `overlaps`   | Source units matching more than one path component, with their component names.                                                         |
+| `contexts`   | `inferred` or `declared` mode with exact counts and bounded value lists.                                                                |
+| `coverage`   | Unclassified source units, unclassified project target units, and source units with multiple applicable rules.                          |
 
 A pass means the policy is valid and compatible with the selected adapter. It
 does not mean that source dependencies conform to the policy.
@@ -185,7 +184,7 @@ The `explanation` object contains safe facts from the same evaluator decision:
 | Field      | Meaning                                                                                                      |
 | ---------- | ------------------------------------------------------------------------------------------------------------ |
 | `source`   | Source unit, matching components, and context value/mode/declaration membership when applicable.             |
-| `rule`     | Rule ID, source component, priority, kind, allowed target descriptions, and allowed kinds.                   |
+| `rule`     | Rule ID, source component, kind, allowed target descriptions, and allowed kinds.                             |
 | `target`   | Project target unit when present, dependency kind, and matching components.                                  |
 | `decision` | `allowed`, `denied`, or `unclassified-target`, plus capability or active-exception evidence when applicable. |
 
@@ -226,7 +225,7 @@ valado config check .
 ```text
 config check: pass
 config: valado.yaml
-policy: 6ed555e0b142bd35759a58e2833e8ac49acc48db0cf0bee09ebb974ead34dc28
+policy: 1319219e9668fbc03fce7bf4677281a0a345f7fb5bd52059e86937597614078f
 summary: units=3 edges=4 violations=0 incomplete=0 invalid-policy=0 truncated=false
 report:
   components:
@@ -238,7 +237,7 @@ report:
   coverage:
     unclassified-source-units: count=0 units=[]
     unclassified-target-units: count=0 units=[]
-    tied-source-units: count=0 units=[]
+    ambiguous-source-units: count=0 units=[]
 findings: none
 ```
 
@@ -249,11 +248,11 @@ valado check .
 ```text
 check: violation
 config: valado.yaml
-policy: 6ed555e0b142bd35759a58e2833e8ac49acc48db0cf0bee09ebb974ead34dc28
+policy: 1319219e9668fbc03fce7bf4677281a0a345f7fb5bd52059e86937597614078f
 summary: units=3 edges=4 violations=1 incomplete=0 invalid-policy=0 truncated=false
 findings:
 - violation dependency-not-allowed: the dependency is not allowed
-  id: f1_23792170f929c9173c8ea2eee39ad23ba48b6b0930f35ffc8e52ba03a53ed68e
+  id: f1_ae1a5758a1a1b257f18ad6a8dc43f34155dfa83721d8cc38a2a6c69d587ff823
   source: internal/domain (domain)
   dependency: example.com/valado-example/internal/platform (project)
   rule: domain-is-pure
@@ -265,7 +264,9 @@ The canonical JSON form of the same result is:
 ```json
 {
   "apiVersion": "valado.soulcodex.link/v1alpha1",
-  "config": { "path": "valado.yaml" },
+  "config": {
+    "path": "valado.yaml"
+  },
   "findings": [
     {
       "code": "dependency-not-allowed",
@@ -273,16 +274,22 @@ The canonical JSON form of the same result is:
         "id": "example.com/valado-example/internal/platform",
         "kind": "project"
       },
-      "id": "f1_23792170f929c9173c8ea2eee39ad23ba48b6b0930f35ffc8e52ba03a53ed68e",
-      "location": { "line": 7, "path": "internal/domain/order.go" },
+      "id": "f1_ae1a5758a1a1b257f18ad6a8dc43f34155dfa83721d8cc38a2a6c69d587ff823",
+      "location": {
+        "line": 7,
+        "path": "internal/domain/order.go"
+      },
       "message": "the dependency is not allowed",
       "rule": "domain-is-pure",
-      "source": { "component": "domain", "unit": "internal/domain" },
+      "source": {
+        "component": "domain",
+        "unit": "internal/domain"
+      },
       "state": "violation"
     }
   ],
   "kind": "CheckResult",
-  "policyHash": "6ed555e0b142bd35759a58e2833e8ac49acc48db0cf0bee09ebb974ead34dc28",
+  "policyHash": "1319219e9668fbc03fce7bf4677281a0a345f7fb5bd52059e86937597614078f",
   "result": "violation",
   "summary": {
     "edges": 4,
@@ -296,24 +303,24 @@ The canonical JSON form of the same result is:
 ```
 
 ```sh
-valado explain f1_23792170f929c9173c8ea2eee39ad23ba48b6b0930f35ffc8e52ba03a53ed68e .
+valado explain f1_ae1a5758a1a1b257f18ad6a8dc43f34155dfa83721d8cc38a2a6c69d587ff823 .
 ```
 
 ```text
 explain: violation
 config: valado.yaml
-policy: 6ed555e0b142bd35759a58e2833e8ac49acc48db0cf0bee09ebb974ead34dc28
+policy: 1319219e9668fbc03fce7bf4677281a0a345f7fb5bd52059e86937597614078f
 summary: units=3 edges=4 violations=1 incomplete=0 invalid-policy=0 truncated=false
 findings:
 - violation dependency-not-allowed: the dependency is not allowed
-  id: f1_23792170f929c9173c8ea2eee39ad23ba48b6b0930f35ffc8e52ba03a53ed68e
+  id: f1_ae1a5758a1a1b257f18ad6a8dc43f34155dfa83721d8cc38a2a6c69d587ff823
   source: internal/domain (domain)
   dependency: example.com/valado-example/internal/platform (project)
   rule: domain-is-pure
   at internal/domain/order.go:7
 explanation:
   source: internal/domain components=[domain]
-  rule: domain-is-pure component=domain priority=0 kind=standard allowed-targets=[same(domain)] allowed-kinds=[standard-library]
+  rule: domain-is-pure component=domain kind=standard allowed-targets=[same(domain)] allowed-kinds=[standard-library]
   target: internal/platform kind=project components=[platform]
   decision: denied
 ```
@@ -329,8 +336,8 @@ valado policy diff . . --base-config valado.yaml \
 ```text
 policy diff: pass
 equivalent: false
-base: 6ed555e0b142bd35759a58e2833e8ac49acc48db0cf0bee09ebb974ead34dc28
-candidate: 09884a30794555bd377953edb549fa08c8ddbb91f1a7103501f929f221d758c0
+base: 1319219e9668fbc03fce7bf4677281a0a345f7fb5bd52059e86937597614078f
+candidate: 568cfb10c7fe1d373df9ae96dfdaffc4678f2e331da1235b029f101c6e20600a
 summary: changes=2 truncated=false
 changes:
 - added allow-entry domain-is-pure/component/platform

@@ -58,10 +58,11 @@ by itself. Keep policy evaluation distinct from source analysis and repository e
 ## Analysis and distribution
 
 Core includes Go. TypeScript is an optional external adapter. Official Homebrew packages discover
-the adapter through their own installation context without user registration. Each policy selects
-one adapter through `analysis.adapter`. Init requires an explicit available adapter and checks its
-readiness before writing. Analysis settings select evidence. The language-independent policy engine
-evaluates declared permissions and does not infer compiler settings.
+the adapter through their own installation context without user registration. Analysis commands
+select the adapter for each invocation with `--adapter`, defaulting to Go. Init creates a generic
+starter without selecting or checking an adapter. Analysis settings select evidence. The
+language-independent policy engine evaluates declared permissions and does not infer compiler
+settings.
 
 Go is first and selected by default in shared onboarding. Both sites offer language icons and the
 same cURL + Bash/Homebrew recipes. Consume the existing release-version and command owners.

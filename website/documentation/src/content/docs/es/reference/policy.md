@@ -8,20 +8,21 @@ Esta página describe la API de políticas **`v1alpha1`** que compila Valado. El
 manifiesto. Aquí se explica el comportamiento de sus campos. El esquema servido y el binario
 utilizan el mismo archivo fuente.
 
+La política inicial es un manifiesto completo. Los demás ejemplos YAML de esta página son fragmentos
+que debes incorporar a tu manifiesto.
+
 ## Ubicación y esquema {#manifest-location-and-schema-pin}
 
 Valado lee `valado.yaml` en la raíz seleccionada. `--config` permite otra ruta contenida en esa raíz
 tras resolver enlaces simbólicos. Una ruta exterior produce `incomplete`.
 
-Con `valado init . --adapter go`, la política inicial utiliza el modeline fijado a la versión:
+Con `valado init .`, la política inicial genérica utiliza el modeline fijado a la versión:
 
 <!-- x-release-please-start-version -->
 
 ```yaml
 # yaml-language-server: $schema=https://raw.githubusercontent.com/soulcodex/valado/v0.2.1/schemas/valado.schema.json
 apiVersion: valado.soulcodex.link/v1alpha1
-analysis:
-  adapter: go
 components: {}
 rules: []
 limits:
@@ -35,8 +36,8 @@ primera línea. Esa URL permite al editor consultar el esquema de la versión in
 
 ## Selección de análisis {#analysis-selection}
 
-`analysis.adapter` selecciona `go` o `typescript`. Las comprobaciones usan ese valor salvo que
-lo cambies con `--adapter`. Si se omite, se usa Go. Init guarda el adaptador elegido explícitamente.
+Selecciona el adaptador en cada comando de análisis con `--adapter go` o `--adapter typescript`.
+Si omites la opción, se usa Go. La selección pertenece al comando, no al manifiesto.
 
 Esta selección determina cómo se analizan las dependencias, no cuáles están permitidas. No cambia
 los permisos arquitectónicos ni su `policyHash`. Para seleccionar proyectos de TypeScript, usa
@@ -58,16 +59,15 @@ disponibles.
 
 ## Campos principales {#top-level-fields}
 
-| Campo          | Obligatorio        | Forma                                                               |
-| -------------- | ------------------ | ------------------------------------------------------------------- |
-| `apiVersion`   | Sí                 | Exactamente `valado.soulcodex.link/v1alpha1`.                       |
-| `analysis`     | No, Go por defecto | Objeto con `adapter: go` o `adapter: typescript`, sin otros campos. |
-| `components`   | Sí                 | Mapa de nombres lower-kebab a componentes. Puede estar vacío.       |
-| `rules`        | Sí                 | Array de reglas. Puede estar vacío.                                 |
-| `capabilities` | No                 | Mapa lower-kebab de capacidades.                                    |
-| `exceptions`   | No                 | Array de excepciones.                                               |
-| `contexts`     | No                 | Array no vacío de nombres lower-kebab.                              |
-| `limits`       | Sí                 | Objeto con `max_findings` positivo y obligatorio.                   |
+| Campo          | Obligatorio | Forma                                                         |
+| -------------- | ----------- | ------------------------------------------------------------- |
+| `apiVersion`   | Sí          | Exactamente `valado.soulcodex.link/v1alpha1`.                 |
+| `components`   | Sí          | Mapa de nombres lower-kebab a componentes. Puede estar vacío. |
+| `rules`        | Sí          | Array de reglas. Puede estar vacío.                           |
+| `capabilities` | No          | Mapa lower-kebab de capacidades.                              |
+| `exceptions`   | No          | Array de excepciones.                                         |
+| `contexts`     | No          | Array no vacío de nombres lower-kebab.                        |
+| `limits`       | Sí          | Objeto con `max_findings` positivo y obligatorio.             |
 
 Claves desconocidas, IDs de regla/excepción duplicados, nombres de componente duplicados e
 importaciones exactas duplicadas invalidan la política.
@@ -100,10 +100,11 @@ anclados, usan `/`, distinguen mayúsculas y minúsculas y requieren UTF-8 NFC.
 La raíz tiene cero segmentos. `**` la incluye. `*` y las capturas no. `foo/**` incluye `foo` y sus
 descendientes.
 
-La raíz es una unidad/destino propio normal, no un permiso automático. `.` y `**` se solapan en
-ella. Para seleccionar la regla de origen se aplican las prioridades y los criterios de empate
-habituales. Para los destinos basta con que coincida alguno de los selectores permitidos. Un
-selector exacto no recibe prioridad especial.
+La raíz es una unidad y un destino propio normal, no un permiso automático. `.` y `**` se solapan en
+ella. Se aplica la única regla que corresponda a esa unidad. Si hay varias reglas aplicables, la
+selección es ambigua y produce `ambiguous-source-rule` con resultado `invalid-policy`. Para los
+destinos basta con que coincida alguno de los selectores permitidos. Un selector exacto no desplaza
+a uno más amplio.
 
 Son inválidos las rutas absolutas, barras invertidas, segmentos `..`, `.` dentro de un selector
 mayor (`./x`, `x/.`), globs parciales, clases de caracteres, negación y capturas duplicadas.
@@ -131,7 +132,6 @@ Una regla define los permisos de dependencia de las unidades de un componente de
 rules:
   - id: domain-is-pure
     from: domain
-    priority: 10
     kind: standard
     allow:
       components:
@@ -140,18 +140,19 @@ rules:
         - standard-library
 ```
 
-| Campo      | Obligatorio | Significado                                                          |
-| ---------- | ----------- | -------------------------------------------------------------------- |
-| `id`       | Sí          | ID lower-kebab único.                                                |
-| `from`     | Sí          | Componente de rutas existente.                                       |
-| `priority` | No          | Entero no negativo. Predeterminado: `0`.                             |
-| `kind`     | No          | `standard`, `composition` o `technical`. Predeterminado: `standard`. |
-| `allow`    | Sí          | Objeto con `components`, `capabilities` y `kinds` opcionales.        |
+| Campo   | Obligatorio | Significado                                                          |
+| ------- | ----------- | -------------------------------------------------------------------- |
+| `id`    | Sí          | ID lower-kebab único.                                                |
+| `from`  | Sí          | Componente de rutas existente.                                       |
+| `kind`  | No          | `standard`, `composition` o `technical`. Predeterminado: `standard`. |
+| `allow` | Sí          | Objeto con `components`, `capabilities` y `kinds` opcionales.        |
 
 ### Selección del origen {#source-selection}
 
-Si una unidad coincide con varios componentes, se selecciona la única regla con prioridad máxima. Un
-empate entre las reglas con mayor prioridad produce `invalid-policy`.
+Valado selecciona la única regla aplicable a la unidad de origen. Si se aplican varias reglas, la
+selección es ambigua y produce `ambiguous-source-rule` con resultado `invalid-policy`. Coincidir con
+varios componentes no es ambiguo por sí solo. La especificidad de los selectores no resuelve la
+selección.
 
 Una unidad sin regla seleccionada produce `unclassified-first-party-unit`: `violation` en `check` e
 `invalid-policy` en `config check`. Declara una regla para cada componente con código.

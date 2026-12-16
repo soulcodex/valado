@@ -31,16 +31,17 @@ missing, check the selected agent and the project directory before continuing.
 
 ## Use it with a declared boundary \{#use-with-a-declared-boundary\}
 
-Select Go or TypeScript through the [initialization guide](/guides/getting-started/). The adapter
-must be available before init writes a policy. Keep architectural rationale in a short document
-alongside the executable permissions. The skill does not install an analysis adapter.
+Create a policy through the [getting-started guide](/guides/getting-started/). Select the adapter on
+each analysis command and prepare its required inputs. Keep architectural rationale in a short
+document alongside the executable permissions. The skill does not install an analysis adapter.
 
 Start with one architectural boundary:
 
 1. Describe the components and dependency permissions you intend.
 2. Ask your agent to create or review `valado.yaml` against those decisions.
 3. Have it run `valado config check .` and `valado check .`, then report findings and any
-   incomplete analysis.
+   incomplete analysis. For TypeScript, pass `--adapter typescript` and the same explicit
+   `--project` selection on each command.
 
 Review proposed policy changes as architectural decisions. The skill guides the agent. Valado
 checks dependencies against the declared policy. Repository settings determine merge enforcement.

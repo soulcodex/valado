@@ -50,9 +50,10 @@ política válida.
 
 ## Mantén explícita a responsabilidade \{#keep-ownership-explicit\}
 
-Asigna unha regra seleccionada a cada unidade de código fonte. Se os selectores se solapan, debe
-gañar unha única regra de maior prioridade. Un empate na prioridade máis alta produce
-`invalid-policy`. Valado non adiviña a quen querías asignar a responsabilidade arquitectónica.
+Asigna exactamente unha regra de orixe aplicable a cada unidade de código fonte. Se hai varias
+regras aplicables, a selección é ambigua e produce `invalid-policy`. O solapamento de compoñentes
+por si só non implica ambigüidade. Valado non adiviña a quen querías asignar a responsabilidade
+arquitectónica.
 
 Usa compoñentes de importación externa exacta ao conceder permiso para unha dependencia concreta
 de terceiros. Permitir unha importación nunca permite automaticamente os seus subpaquetes nin as

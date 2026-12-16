@@ -28,8 +28,8 @@ before running the checks:
 
 <QuickStart />
 
-`init` creates `valado.yaml` and records your language choice in `analysis.adapter`. It checks
-that the adapter is ready before writing and does not overwrite an existing policy.
+`init` creates a generic `valado.yaml` without selecting or checking an adapter. It does not
+overwrite an existing policy.
 
 Edit the starter to declare your components and allowed dependencies. Initialization does not
 infer your architecture or check the code. [Your first policy](/guides/first-policy/) explains
@@ -38,8 +38,9 @@ what to declare.
 ## Validate and check \{#validate-and-check\}
 
 `valado config check .` validates the declaration and its applicability to the selected source
-context. `valado check .` evaluates direct dependencies against its permissions. Both read the
-adapter from the manifest. You do not need to repeat `--adapter` on each run.
+context. `valado check .` evaluates direct dependencies against its permissions. Both use Go by
+default. For TypeScript, pass `--adapter typescript` on each command and repeat any explicit
+`--project` selection.
 
 Repair the code and check it again under the same policy. A pass exits **0**. A violation,
 incomplete analysis or invalid policy exits **1**. Invalid invocation exits **2**.

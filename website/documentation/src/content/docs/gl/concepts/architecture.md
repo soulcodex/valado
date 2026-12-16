@@ -24,9 +24,9 @@ Esa separación mantén o núcleo de políticas independente da linguaxe. Os ada
 análise sintáctica da linguaxe e das ferramentas de compilación. O motor encárgase de avaliar os
 permisos arquitectónicos.
 
-Go e TypeScript usan o mesmo modelo de políticas. `analysis.adapter` selecciona a linguaxe que se
-vai analizar. Un tsconfig selecciona un proxecto TypeScript. As túas regras definen que dependencias
-se permiten.
+Go e TypeScript usan o mesmo modelo de políticas. `--adapter` selecciona a linguaxe en cada
+comando de análise. `--project` permite seleccionar proxectos tsconfig de TypeScript. As túas
+regras definen que dependencias se permiten.
 
 ## Declara a intención unha vez {#declare-intent-once}
 

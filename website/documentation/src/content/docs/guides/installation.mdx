@@ -35,11 +35,19 @@ Install TypeScript support alongside Valado. For Go in `backend` and TypeScript 
 create a policy in each folder:
 
 ```sh
-valado init backend --adapter go
-valado init frontend --adapter typescript
+valado init backend
+valado init frontend
 ```
 
-Edit each policy, then run `valado config check` and `valado check` with its folder as the root.
+Edit each policy, then check it with the intended adapter:
+
+```sh
+valado config check backend --adapter go
+valado check backend --adapter go
+valado config check frontend --adapter typescript
+valado check frontend --adapter typescript
+```
+
 Each check uses one language adapter. Policies do not inherit permissions or combine into a
 cross-language dependency graph.
 

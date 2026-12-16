@@ -7,21 +7,21 @@ This page describes the **`v1alpha1`** policy API that Valado compiles. The sche
 normative field shape: [policy schema](/schemas/valado.schema.json). This page
 explains the semantics of those fields.
 
+The starter is a complete manifest. Other YAML examples on this page are fragments to merge into it.
+
 ## Manifest location and schema pin {#manifest-location-and-schema-pin}
 
 By default Valado reads `valado.yaml` at the selected repository root. Pass
 `--config` to use another path. A config path must resolve inside the root after
 symlink resolution. An outside path is incomplete, not accepted.
 
-For `valado init . --adapter go`, the v1alpha1 starter uses the pinned release modeline:
+`valado init .` creates this generic starter with the release-pinned schema modeline:
 
 <!-- x-release-please-start-version -->
 
 ```yaml
 # yaml-language-server: $schema=https://raw.githubusercontent.com/soulcodex/valado/v0.2.1/schemas/valado.schema.json
 apiVersion: valado.soulcodex.link/v1alpha1
-analysis:
-  adapter: go
 components: {}
 rules: []
 limits:
@@ -36,8 +36,8 @@ The editor uses the release-pinned schema URL. CLI validation works offline.
 
 ## Analysis selection {#analysis-selection}
 
-`analysis.adapter` selects `go` or `typescript`. Checks use this value unless overridden with
-`--adapter`. If omitted, Go is used. Init records the explicitly selected adapter.
+Select the adapter on each analysis command with `--adapter go` or `--adapter typescript`.
+Go is the default. Adapter selection is not stored in the policy, and `init` does not select one.
 
 This selects how dependencies are analyzed, not which dependencies are allowed. It does not
 change architectural permissions or their `policyHash`. For TypeScript project selection, use
@@ -59,16 +59,15 @@ column when available.
 
 ## Top-level fields {#top-level-fields}
 
-| Field          | Required           | Shape                                                          |
-| -------------- | ------------------ | -------------------------------------------------------------- |
-| `apiVersion`   | yes                | Exactly `valado.soulcodex.link/v1alpha1`.                      |
-| `analysis`     | no, defaults to Go | Object containing only `adapter: go` or `adapter: typescript`. |
-| `components`   | yes                | Mapping of lower-kebab names to components. May be empty.      |
-| `rules`        | yes                | Array of rules. May be empty.                                  |
-| `capabilities` | no                 | Mapping of lower-kebab names to capabilities.                  |
-| `exceptions`   | no                 | Array of exceptions.                                           |
-| `contexts`     | no                 | Non-empty array of lower-kebab names.                          |
-| `limits`       | yes                | Object with required positive `max_findings`.                  |
+| Field          | Required | Shape                                                     |
+| -------------- | -------- | --------------------------------------------------------- |
+| `apiVersion`   | yes      | Exactly `valado.soulcodex.link/v1alpha1`.                 |
+| `components`   | yes      | Mapping of lower-kebab names to components. May be empty. |
+| `rules`        | yes      | Array of rules. May be empty.                             |
+| `capabilities` | no       | Mapping of lower-kebab names to capabilities.             |
+| `exceptions`   | no       | Array of exceptions.                                      |
+| `contexts`     | no       | Non-empty array of lower-kebab names.                     |
+| `limits`       | yes      | Object with required positive `max_findings`.             |
 
 Unknown keys, duplicate rule or exception IDs, duplicate component names, and
 duplicate exact imports make the manifest invalid policy.
@@ -99,10 +98,9 @@ UTF-8, and NFC. They support:
 The root has zero path segments. `**` matches it, while `*` and captures require
 one segment and do not. `foo/**` still matches `foo` and its descendants. The
 root is a normal first-party source unit and project target, not an automatic
-allow. A `.` component and a `**` component overlap at the root: ordinary
-source-rule priority and tie handling apply, and target matching stays additive.
-No exact-selector priority is granted, so a broad existing rule may now classify
-the root.
+allow. A `.` component and a `**` component overlap at the root. Exactly one source rule
+must apply. If both components have a rule, source selection is ambiguous. A more specific
+selector does not override another rule. Target matching remains additive.
 
 Absolute paths, backslashes, `..` segments, a `.` inside a longer selector such
 as `./x` or `x/.`, partial globs, character classes, negation, and duplicate
@@ -132,7 +130,6 @@ A rule selects the policy for source units in one path component.
 rules:
   - id: domain-is-pure
     from: domain
-    priority: 10
     kind: standard
     allow:
       components:
@@ -141,19 +138,19 @@ rules:
         - standard-library
 ```
 
-| Field      | Required | Meaning                                                         |
-| ---------- | -------- | --------------------------------------------------------------- |
-| `id`       | yes      | Unique lower-kebab rule identifier.                             |
-| `from`     | yes      | Existing path component that owns the rule.                     |
-| `priority` | no       | Non-negative integer, default `0`.                              |
-| `kind`     | no       | `standard`, `composition`, or `technical`. Default `standard`.  |
-| `allow`    | yes      | Object with optional `components`, `capabilities`, and `kinds`. |
+| Field   | Required | Meaning                                                         |
+| ------- | -------- | --------------------------------------------------------------- |
+| `id`    | yes      | Unique lower-kebab rule identifier.                             |
+| `from`  | yes      | Existing path component that owns the rule.                     |
+| `kind`  | no       | `standard`, `composition`, or `technical`. Default `standard`.  |
+| `allow` | yes      | Object with optional `components`, `capabilities`, and `kinds`. |
 
 ### Source selection {#source-selection}
 
-A source unit may match several path components. Valado selects the unique
-highest-priority rule among those components. A tie between top-priority rules
-is not guessed: it is an `invalid-policy` finding.
+A source unit may match several path components, but exactly one source rule must apply. More than
+one applicable rule produces `ambiguous-source-rule` with result `invalid-policy`. Component overlap
+alone is not ambiguous when only one matching component has a rule. Rule order and selector
+specificity do not resolve multiple applicable rules.
 
 A source unit with no selected rule produces `unclassified-first-party-unit`.
 `valado check` reports it as a violation. `valado config check` reports it as

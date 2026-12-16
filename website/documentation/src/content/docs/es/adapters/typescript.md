@@ -10,10 +10,14 @@ sidebar:
 [Instala el soporte de TypeScript](/es/guides/installation/) y ejecuta:
 
 ```sh
-valado init . --adapter typescript
+valado init .
+# Define los componentes y las reglas en valado.yaml.
+valado config check . --adapter typescript
+valado check . --adapter typescript
 ```
 
-La política guarda `analysis.adapter: typescript`. Las siguientes comprobaciones usan esa selección.
+Edita la política inicial y selecciona `--adapter typescript` en cada comando de análisis.
+El adaptador no se guarda en la política.
 
 ## Prepara tu proyecto {#prepare-source-inputs}
 
@@ -30,8 +34,8 @@ Valado utiliza de forma predeterminada el `tsconfig.json` de la raíz selecciona
 de proyecto admitidas. Para elegir otros proyectos, repite `--project`:
 
 ```sh
-valado config check . --project frontend/tsconfig.json --project backend/tsconfig.json
-valado check . --project frontend/tsconfig.json --project backend/tsconfig.json
+valado config check . --project frontend/tsconfig.json --project backend/tsconfig.json --adapter typescript
+valado check . --project frontend/tsconfig.json --project backend/tsconfig.json --adapter typescript
 ```
 
 Las rutas parten de la raíz seleccionada. Los proyectos explícitos sustituyen la selección
