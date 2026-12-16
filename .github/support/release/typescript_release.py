@@ -7,7 +7,6 @@ directory. It does not fetch, execute, sign, publish, install, or repair.
 
 from __future__ import annotations
 
-import argparse
 import hashlib
 import shutil
 import sys
@@ -54,6 +53,7 @@ from release_typescript_notices import (
     TYPESCRIPT_NOTICE_PATH,
     build_typescript_inventory,
 )
+from typescript_arguments import ManifestArguments, PackageArguments, parse_arguments
 from verification_support import (
     VerificationError,
     fail,
@@ -73,29 +73,6 @@ class ArchiveInputs:
     sha: str
     inventory_bytes: bytes
     text_files: dict[str, Path]
-
-
-def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description=__doc__)
-    subparsers = parser.add_subparsers(dest="command", required=True)
-    package = subparsers.add_parser("package", help="package one built collector target")
-    package.add_argument("--tag", required=True)
-    package.add_argument("--sha", required=True)
-    package.add_argument("--target", required=True, choices=sorted(TYPESCRIPT_TARGETS))
-    package.add_argument("--source", type=Path, required=True)
-    package.add_argument("--binary", type=Path, required=True)
-    package.add_argument("--metadata", type=Path, required=True)
-    package.add_argument("--rust-docs", type=Path, required=True)
-    package.add_argument("--rust-manifest", type=Path, required=True)
-    package.add_argument("--supplier-texts", type=Path, required=True)
-    package.add_argument("--output", type=Path, required=True)
-    manifest = subparsers.add_parser("manifest", help="assemble four built collector archives")
-    manifest.add_argument("--archives", type=Path, required=True)
-    manifest.add_argument("--source", type=Path, required=True)
-    manifest.add_argument("--tag", required=True)
-    manifest.add_argument("--sha", required=True)
-    manifest.add_argument("--output", type=Path, required=True)
-    return parser
 
 
 def require_new_directory(path: Path) -> None:
@@ -161,7 +138,7 @@ def archive_members(inputs: ArchiveInputs) -> list[tuple[str, bytes, int]]:
     return members
 
 
-def run_package(args: argparse.Namespace) -> None:
+def run_package(args: PackageArguments) -> None:
     version = release_version(args.tag)
     validate_tag_sha(args.tag, args.sha)
     source = args.source.resolve()
@@ -197,7 +174,7 @@ def run_package(args: argparse.Namespace) -> None:
     print(archive)
 
 
-def run_manifest(args: argparse.Namespace) -> None:
+def run_manifest(args: ManifestArguments) -> None:
     version = release_version(args.tag)
     validate_tag_sha(args.tag, args.sha)
     verify_source_cohort(args.tag, args.source)
@@ -229,9 +206,9 @@ def run_manifest(args: argparse.Namespace) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
+    args = parse_arguments(argv, __doc__)
     try:
-        if args.command == "package":
+        if isinstance(args, PackageArguments):
             run_package(args)
         else:
             run_manifest(args)

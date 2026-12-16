@@ -22,6 +22,10 @@ FINDINGS = 1
 FAILURE = 2
 
 
+class CheckArguments:
+    files: list[str]
+
+
 class CheckError(Exception):
     """A tool, input, or protocol failure."""
 
@@ -149,7 +153,7 @@ def check_files(executable: str, paths: Sequence[str]) -> int:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("files", nargs="+", help="explicit Markdown files to check")
-    arguments = parser.parse_args(argv)
+    arguments = parser.parse_args(argv, namespace=CheckArguments())
     try:
         executable = verify_tool()
     except CheckError as error:

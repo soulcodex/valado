@@ -69,6 +69,7 @@ search-path = [".", "markdown", "policy-guard", "release"]
 min-severity = "warn"
 
 [tool.pyrefly.errors]
+no-any-return = "error"
 unknown-attribute-access = "error"
 unknown-attribute-type = "error"
 unknown-from-error = "error"

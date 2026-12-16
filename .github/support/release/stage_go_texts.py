@@ -21,6 +21,12 @@ TEXT_DIGESTS = {
 }
 
 
+class StageArguments:
+    go_env: Path
+    go_module: Path
+    destination: Path
+
+
 def digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -51,15 +57,15 @@ def write_text(destination: Path, name: str, content: bytes, expected: str) -> N
         temporary.unlink(missing_ok=True)
 
 
-def parse_args(arguments: list[str]) -> argparse.Namespace:
+def parse_args(arguments: list[str]) -> StageArguments:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--go-env", required=True, type=Path)
     parser.add_argument("--go-module", required=True, type=Path)
     parser.add_argument("--destination", required=True, type=Path)
-    return parser.parse_args(arguments)
+    return parser.parse_args(arguments, namespace=StageArguments())
 
 
-def run(args: argparse.Namespace) -> None:
+def run(args: StageArguments) -> None:
     environment = load_json_object(args.go_env, "captured go env")
     if environment.get("GOVERSION") != EXPECTED_TOOLCHAIN:
         fail(f"captured Go toolchain must be {EXPECTED_TOOLCHAIN}")

@@ -26,6 +26,20 @@ MIN_RELEASE_ID = 1
 MODES = ("release", "pr-preflight", "pr-resolve", "pr-admit", "merge-response", "readback")
 
 
+class ReleaseArguments:
+    mode: str
+    tag: str
+    sha: str
+    releases: Path | None
+    app_slug: str | None
+    captures: Path | None
+    candidate_tap: Path | None
+    tap_main: Path | None
+    expected_head: str | None
+    merge_sha: str | None
+    pr_number: int | None
+
+
 @dataclass(frozen=True, slots=True)
 class StableRelease:
     release_id: int
@@ -126,18 +140,18 @@ def require_number(value: int | None, option: str) -> int:
     return value
 
 
-def tap_expectation(args: argparse.Namespace) -> homebrew_pr.PullExpectation:
+def tap_expectation(args: ReleaseArguments) -> homebrew_pr.PullExpectation:
     slug = require_text(args.app_slug, "app-slug")
     return homebrew_pr.pull_expectation(args.tag, args.sha, slug)
 
 
-def run_release(args: argparse.Namespace) -> str:
+def run_release(args: ReleaseArguments) -> str:
     releases = require_path(args.releases, "releases")
     latest = checked_latest_tag(read_releases(releases), args.tag, args.sha)
     return f"release {args.tag} is current. The latest published stable release is {latest}"
 
 
-def run_preflight(args: argparse.Namespace, *, require_pull: bool) -> str:
+def run_preflight(args: ReleaseArguments, *, require_pull: bool) -> str:
     captures = require_path(args.captures, "captures")
     result = homebrew_pr.preflight(tap_expectation(args), captures)
     if require_pull and result == "create":
@@ -145,7 +159,7 @@ def run_preflight(args: argparse.Namespace, *, require_pull: bool) -> str:
     return result
 
 
-def run_admit(args: argparse.Namespace) -> str:
+def run_admit(args: ReleaseArguments) -> str:
     releases = require_path(args.releases, "releases")
     checked_latest_tag(read_releases(releases), args.tag, args.sha)
     return homebrew_pr.admit(
@@ -156,12 +170,12 @@ def run_admit(args: argparse.Namespace) -> str:
     )
 
 
-def run_merge_response(args: argparse.Namespace) -> str:
+def run_merge_response(args: ReleaseArguments) -> str:
     captures = require_path(args.captures, "captures")
     return f"merge-sha {homebrew_pr.validate_merge_response(captures)}"
 
 
-def run_readback(args: argparse.Namespace) -> str:
+def run_readback(args: ReleaseArguments) -> str:
     receipt = homebrew_pr.build_receipt(
         require_number(args.pr_number, "pr-number"),
         require_text(args.expected_head, "expected-head"),
@@ -175,7 +189,7 @@ def run_readback(args: argparse.Namespace) -> str:
     )
 
 
-def run_mode(args: argparse.Namespace) -> str:
+def run_mode(args: ReleaseArguments) -> str:
     mode = args.mode
     if mode == "release":
         return run_release(args)
@@ -209,7 +223,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
+    args = build_parser().parse_args(argv, namespace=ReleaseArguments())
     try:
         print(run_mode(args))
         return 0

@@ -274,6 +274,18 @@ Pyrefly, using the same strict configuration as CI:
   --config .github/support/pyproject.toml
 ```
 
+Ruff requires explicit function input/output annotations, including test helpers.
+Pyrefly checks every support module and test, rejects incompatible arguments and
+returns, and rejects `Any` escaping a concrete return type. Keep raw JSON ingress
+as `object` until validation narrows it. Malformed-input fixtures may still accept
+`object` rather than pretending to satisfy a valid record contract.
+
+CLI consumers use owned argument types without `Namespace`'s dynamic attribute
+fallback. Flat parsers populate annotation-only destinations through argparse's
+`namespace=` parameter. Do not initialize those fields before parsing, because
+existing values override parser defaults. Subcommand parsers narrow selected
+values into command-specific records before dispatch.
+
 Release-verifier tests, using the local Python 3.12 environment:
 
 ```sh
