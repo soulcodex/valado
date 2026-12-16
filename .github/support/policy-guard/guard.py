@@ -6,7 +6,9 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+from dataclasses import dataclass
 from pathlib import Path
+from typing import assert_never
 
 # Isolated mode omits the support directory, so add this trusted directory explicitly.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -27,6 +29,24 @@ from guard_state import (  # noqa: E402
 )
 
 EXIT_HARNESS_FAILURE = 2
+
+
+@dataclass(frozen=True, slots=True)
+class PrepareCommand:
+    pass
+
+
+@dataclass(frozen=True, slots=True)
+class ParentsCommand:
+    work: str
+
+
+@dataclass(frozen=True, slots=True)
+class ResultCommand:
+    work: str
+
+
+type GuardCommand = PrepareCommand | ParentsCommand | ResultCommand
 
 
 def write_diagnostic(work_root: Path, message: str) -> None:
@@ -114,7 +134,7 @@ def result(work_value: str, environment: dict[str, str]) -> int:
         return EXIT_HARNESS_FAILURE
 
 
-def parse_arguments(arguments: list[str]) -> argparse.Namespace:
+def parse_arguments(arguments: list[str]) -> GuardCommand:
     parser = argparse.ArgumentParser(prog="guard.py")
     subcommands = parser.add_subparsers(dest="command", required=True)
     subcommands.add_parser("prepare", help="validate context and prepare inert guard data")
@@ -122,16 +142,26 @@ def parse_arguments(arguments: list[str]) -> argparse.Namespace:
     parents_parser.add_argument("--work", required=True)
     result_parser = subcommands.add_parser("result", help="validate and publish guard outputs")
     result_parser.add_argument("--work", required=True)
-    return parser.parse_args(arguments)
+    match vars(parser.parse_args(arguments)):
+        case {"command": "prepare"}:
+            return PrepareCommand()
+        case {"command": "parents", "work": str(work)}:
+            return ParentsCommand(work)
+        case {"command": "result", "work": str(work)}:
+            return ResultCommand(work)
+    raise TypeError("guard parser produced an invalid command")
 
 
 def main(arguments: list[str]) -> int:
     options = parse_arguments(arguments)
-    if options.command == "prepare":
-        return prepare(dict(os.environ))
-    if options.command == "parents":
-        return parents(options.work)
-    return result(options.work, dict(os.environ))
+    match options:
+        case PrepareCommand():
+            return prepare(dict(os.environ))
+        case ParentsCommand(work):
+            return parents(work)
+        case ResultCommand(work):
+            return result(work, dict(os.environ))
+    assert_never(options)
 
 
 if __name__ == "__main__":

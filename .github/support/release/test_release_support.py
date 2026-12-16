@@ -80,8 +80,16 @@ def write_executable(path: Path, content: str) -> None:
     path.chmod(0o755)
 
 
-def release(release_id: int, tag: str, draft: bool, sha: str) -> dict[str, object]:
-    return {"id": release_id, "tag_name": tag, "draft": draft, "target_commitish": sha}
+def release(
+    release_id: int, tag: str, draft: bool, sha: str, *, immutable: bool = False
+) -> dict[str, object]:
+    return {
+        "id": release_id,
+        "tag_name": tag,
+        "draft": draft,
+        "target_commitish": sha,
+        "immutable": immutable,
+    }
 
 
 def asset(

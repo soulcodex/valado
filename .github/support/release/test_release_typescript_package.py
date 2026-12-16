@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import tarfile
 import unittest
+from dataclasses import dataclass
 from pathlib import Path
 
 from release_typescript_archive import ROOT_MEMBERS, TYPESCRIPT_NOTICE_PATH, typescript_archive_name
@@ -15,6 +16,15 @@ from release_typescript_notices import RUST_LIBRARY_DIGESTS
 from test_release_fixtures import SHA, TAG, TARGETS
 from test_release_support import file_digest, temporary_root
 from test_release_typescript_support import DEP_TEXT, VERSION, run_manifest, run_packager
+
+
+@dataclass(frozen=True, slots=True)
+class PackageFixture:
+    source: Path
+    binary: Path
+    metadata: Path
+    supplier: Path
+    dependency: Path
 
 
 class TypeScriptPackageTests(unittest.TestCase):
@@ -39,7 +49,7 @@ class TypeScriptPackageTests(unittest.TestCase):
                 raise unittest.SkipTest("pinned rust-docs component is not installed")
         return docs, manifest
 
-    def fixture(self) -> dict[str, object]:
+    def fixture(self) -> PackageFixture:
         source = self.root / "source"
         collector = source / "collectors" / "typescript"
         collector.mkdir(parents=True)
@@ -100,16 +110,16 @@ class TypeScriptPackageTests(unittest.TestCase):
         binary.write_bytes(b"built collector")
         supplier = self.root / "supplier"
         supplier.mkdir()
-        return {
-            "source": source,
-            "binary": binary,
-            "metadata": metadata_path,
-            "supplier": supplier,
-            "dependency": dependency,
-        }
+        return PackageFixture(
+            source=source,
+            binary=binary,
+            metadata=metadata_path,
+            supplier=supplier,
+            dependency=dependency,
+        )
 
     def package(
-        self, fixture: dict[str, object], target: str, output: Path
+        self, fixture: PackageFixture, target: str, output: Path
     ) -> subprocess.CompletedProcess[str]:
         docs, manifest = self.require_rust_docs()
         return run_packager(
@@ -122,17 +132,17 @@ class TypeScriptPackageTests(unittest.TestCase):
                 "--target",
                 target,
                 "--source",
-                str(fixture["source"]),
+                str(fixture.source),
                 "--binary",
-                str(fixture["binary"]),
+                str(fixture.binary),
                 "--metadata",
-                str(fixture["metadata"]),
+                str(fixture.metadata),
                 "--rust-docs",
                 str(docs),
                 "--rust-manifest",
                 str(manifest),
                 "--supplier-texts",
-                str(fixture["supplier"]),
+                str(fixture.supplier),
                 "--output",
                 str(output),
             ]
@@ -148,12 +158,12 @@ class TypeScriptPackageTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             name = typescript_archive_name(VERSION, target)
             (archives / name).write_bytes((output / name).read_bytes())
-        result = run_manifest(archives, Path(str(fixture["source"])), self.root / "family")
+        result = run_manifest(archives, fixture.source, self.root / "family")
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_package_includes_all_supplied_license_variants(self) -> None:
         fixture = self.fixture()
-        dependency = Path(str(fixture["dependency"]))
+        dependency = fixture.dependency
         variants = {
             "LICENSE": b"license\n",
             "LICENSE-APACHE": b"apache\n",
@@ -192,7 +202,7 @@ class TypeScriptPackageTests(unittest.TestCase):
 
     def test_package_rejects_missing_supplied_text(self) -> None:
         fixture = self.fixture()
-        (Path(str(fixture["dependency"])) / "LICENSE").unlink()
+        (fixture.dependency / "LICENSE").unlink()
         result = self.package(fixture, TARGETS[0], self.root / "out")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("no supplied license text", result.stderr)

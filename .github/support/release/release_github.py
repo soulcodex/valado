@@ -222,6 +222,8 @@ def verify_refreshed_release(
     if refreshed_draft != policy.draft:
         changed_to = "draft" if refreshed_draft else "published"
         fail(f"release identity changed to {changed_to} during verification")
+    if not policy.draft and release.get("immutable") is not True:
+        fail("published release is not immutable")
 
 
 def verify_assets(assets: list[object], digests: dict[str, str]) -> None:

@@ -23,8 +23,12 @@ class TypeScriptPublishedTests(ReleaseVerificationTest):
     def run_published(self, assets: list[dict[str, object]]) -> subprocess.CompletedProcess[str]:
         self.set_responses(
             {
-                f"repos/{REPO}/releases?per_page=100": [[release(RELEASE_ID, TAG, False, SHA)]],
-                f"repos/{REPO}/releases/{RELEASE_ID}": release(RELEASE_ID, TAG, False, SHA),
+                f"repos/{REPO}/releases?per_page=100": [
+                    [release(RELEASE_ID, TAG, False, SHA, immutable=True)]
+                ],
+                f"repos/{REPO}/releases/{RELEASE_ID}": release(
+                    RELEASE_ID, TAG, False, SHA, immutable=True
+                ),
                 f"repos/{REPO}/releases/{RELEASE_ID}/assets?per_page=100": [assets],
                 f"repos/{REPO}/git/ref/tags/{TAG}": {"object": {"type": "commit", "sha": SHA}},
             }

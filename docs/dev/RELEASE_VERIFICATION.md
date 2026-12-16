@@ -181,6 +181,27 @@ wrong subkey or primary. It also rejects a missing, duplicated or modified share
 archive, and an extra, missing or tampered TypeScript member, profile, build record or supplier
 text. It creates no signatures and modifies neither bundle.
 
+Published-release admission additionally requires the refreshed release response to expose
+`immutable: true` as a boolean. A false, missing or nonboolean value fails even when the release
+list claims immutability and every asset matches. Draft and uploaded phases do not require
+immutability, because assets must remain writable until publication. Local bundle and signature
+inspection remain available for historical mutable releases, but `published` does not admit them
+for automated distribution. There is no mutable-release bypass.
+
+Repository immutable releases must be enabled before creating a release draft. The draft stays
+editable while all assets are attached. Publication locks the assets and associated tag, regardless
+of whether the release is marked latest. Titles and release notes remain editable. GitHub's
+automatic release attestation is separate from uploaded assets, so the twelve-asset gate stays
+unchanged. The workflow token needs no additional scope for this setting or attestation: the owner
+confirms the repository setting, and the workflow verifies the resulting release state.
+
+A failed or timed-out publication must be resolved by reading the exact retained release ID. If it
+is already published and immutable, verify its contents instead of rerunning upload or publication.
+A wrong or missing published asset requires a new version. Never delete an immutable release to
+reuse its tag: GitHub permanently reserves that tag name. Disabling repository immutability does
+not unlock releases already published immutable. Changing the setting does not convert or
+republish historical mutable releases.
+
 `homebrew-tap.yml` partitions the complete downloaded asset set into a core directory and a
 TypeScript directory before calling `published --bundle <core> --typescript-family <typescript>`.
 The Homebrew updater then consumes exactly one six-file family per invocation: `--formula valado`

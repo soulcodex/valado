@@ -46,6 +46,13 @@ TAG_PATTERN = re.compile(rf"^v(?P<version>{VERSION_TEXT})$")
 PLACEHOLDER_PATTERN = re.compile(r"\{\{[A-Z0-9_]+\}\}")
 
 
+class TapArguments:
+    bundle: Path
+    tag: str
+    formula: str
+    tap_root: Path
+
+
 def canonical_version(tag: str) -> str:
     match = TAG_PATTERN.fullmatch(tag)
     if match is None:
@@ -148,13 +155,13 @@ def existing_version(formula: str, data: bytes) -> str:
         text = data.decode("utf-8")
     except UnicodeDecodeError:
         fail("existing formula is not valid UTF-8")
-    matches = formula_url_pattern(formula).findall(text)
+    matches = list(formula_url_pattern(formula).finditer(text))
     targets = formula_targets(formula)
     if len(matches) != len(targets):
         fail("existing formula must contain exactly four canonical release URLs")
-    tags = {tag for tag, _, _ in matches}
-    versions = {version for _, version, _ in matches}
-    found_targets = {target for _, _, target in matches}
+    tags = {match.group("tag") for match in matches}
+    versions = {match.group("version") for match in matches}
+    found_targets = {match.group("target") for match in matches}
     if len(tags) != 1 or tags != versions or found_targets != set(targets):
         fail("existing formula release URLs must share one canonical tag, version, and target set")
     return versions.pop()
@@ -221,7 +228,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
+    args = build_parser().parse_args(argv, namespace=TapArguments())
     try:
         version = canonical_version(args.tag)
         digests = verified_digests(args.bundle, args.tag, args.formula)
