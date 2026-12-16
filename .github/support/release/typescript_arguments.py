@@ -5,8 +5,12 @@ from __future__ import annotations
 import argparse
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Final
 
 from release_typescript_archive import TYPESCRIPT_TARGETS
+
+PACKAGE_COMMAND: Final = "package"
+MANIFEST_COMMAND: Final = "manifest"
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,7 +42,7 @@ type TypeScriptCommand = PackageArguments | ManifestArguments
 def build_parser(description: str | None) -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=description)
     subparsers = parser.add_subparsers(dest="command", required=True)
-    package = subparsers.add_parser("package", help="package one built collector target")
+    package = subparsers.add_parser(PACKAGE_COMMAND, help="package one built collector target")
     package.add_argument("--tag", required=True)
     package.add_argument("--sha", required=True)
     package.add_argument("--target", required=True, choices=sorted(TYPESCRIPT_TARGETS))
@@ -49,7 +53,9 @@ def build_parser(description: str | None) -> argparse.ArgumentParser:
     package.add_argument("--rust-manifest", type=Path, required=True)
     package.add_argument("--supplier-texts", type=Path, required=True)
     package.add_argument("--output", type=Path, required=True)
-    manifest = subparsers.add_parser("manifest", help="assemble four built collector archives")
+    manifest = subparsers.add_parser(
+        MANIFEST_COMMAND, help="assemble four built collector archives"
+    )
     manifest.add_argument("--archives", type=Path, required=True)
     manifest.add_argument("--source", type=Path, required=True)
     manifest.add_argument("--tag", required=True)
@@ -60,7 +66,7 @@ def build_parser(description: str | None) -> argparse.ArgumentParser:
 
 def parse_arguments(argv: list[str] | None, description: str | None) -> TypeScriptCommand:
     arguments = build_parser(description).parse_args(argv)
-    if arguments.command == "package":
+    if arguments.command == PACKAGE_COMMAND:
         return PackageArguments(
             tag=arguments.tag,
             sha=arguments.sha,
