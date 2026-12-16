@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.2](https://github.com/soulcodex/valado/compare/v0.2.1...v0.2.2) (2026-12-16)
+
+
+### Bug Fixes
+
+* **website:** align onboarding and policy docs with cli ([#18](https://github.com/soulcodex/valado/issues/18)) ([976cb64](https://github.com/soulcodex/valado/commit/976cb6475b7cd9a20520aec7f6ca7299cde64c01))
+
 ## [0.2.1](https://github.com/soulcodex/valado/compare/v0.2.0...v0.2.1) (2026-12-15)
 
 

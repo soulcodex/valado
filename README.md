@@ -51,7 +51,7 @@ Install with the version-pinned installer:
 
 <!-- x-release-please-start-version -->
 ```sh
-curl -fsSL https://raw.githubusercontent.com/soulcodex/valado/v0.2.1/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/soulcodex/valado/v0.2.2/install.sh | bash
 ```
 <!-- x-release-please-end -->
 
