@@ -119,6 +119,10 @@
         },
         {
           "type": "generic",
+          "path": "website/documentation/src/content/docs/gl/reference/policy.md"
+        },
+        {
+          "type": "generic",
           "path": "website/shared/installation.ts"
         },
         {
