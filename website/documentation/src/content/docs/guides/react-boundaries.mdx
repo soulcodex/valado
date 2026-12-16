@@ -24,8 +24,8 @@ src/
   types/index.ts
 ```
 
-This example checks React/TSX source without launching the application. Prepare its declared
-React and type dependencies before analysis.
+This example checks TypeScript and TSX source without launching an application. For your own
+project, prepare the packages and types needed to resolve its imports.
 
 The architecture document explains the intent. The policy makes the direct dependency permissions
 explicit:
@@ -42,7 +42,7 @@ explicit:
 | Types              | No other local role                                 |
 
 Declare the external React imports actually present in source separately. Each selected file needs
-a unique highest-priority owning rule. Folder names are your architectural choices, not a
+exactly one applicable source rule. Folder names are your architectural choices, not a
 framework convention that Valado infers.
 
 ## Declare the shared UI boundary \{#declare-the-boundary\}
@@ -104,17 +104,18 @@ repair. Adding `hooks` to UI's permissions would instead relax the architecture.
 From a Valado checkout, use the independent example root and its own tsconfig:
 
 ```sh
-valado config check examples/typescript/issue-board
-valado check examples/typescript/issue-board --format json
+valado config check examples/typescript/issue-board --adapter typescript
+valado check examples/typescript/issue-board --format json --adapter typescript
 ```
 
 Read the finding's source, resolved dependency and selected rule together. Use the actual finding ID
-with `valado explain`. Do not substitute a remembered ID or infer a pass from an incomplete result.
+with `valado explain <finding-id> examples/typescript/issue-board --adapter typescript`.
+Do not substitute a remembered ID or infer a pass from an incomplete result.
 
 The relaxed variant changes the shared-UI permission. Compare it separately:
 
 ```sh
-valado policy diff examples/typescript/issue-board examples/typescript/issue-board \
+valado policy diff examples/typescript/issue-board examples/typescript/issue-board --adapter typescript \
   --base-config valado.yaml --candidate-config valado-relaxed.yaml
 ```
 

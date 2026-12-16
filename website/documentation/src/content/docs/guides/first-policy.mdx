@@ -49,9 +49,9 @@ distinguish an invalid or inapplicable policy from code that violates a valid po
 
 ## Keep ownership explicit \{#keep-ownership-explicit\}
 
-Give every source unit a selected rule. If selectors overlap, a unique highest-priority rule must
-win. Equal top priorities produce `invalid-policy`. Valado does not guess which architectural owner
-you meant.
+Give every source unit exactly one applicable source rule. Multiple applicable rules produce
+`invalid-policy`. Adjust the component selectors or rule ownership to make that selection
+unambiguous. Overlapping components are valid when only one matching component has a rule.
 
 Use exact external import components when granting a specific third-party dependency. Allowing one
 import never automatically allows its subpackages or transitive dependencies.

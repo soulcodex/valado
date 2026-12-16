@@ -7,8 +7,8 @@ sidebar:
 
 ## Alcance del análisis {#analysis-scope}
 
-Valado incluye soporte para Go. Inicializa con `valado init . --adapter go`.
-Las siguientes comprobaciones usan `analysis.adapter: go` de la política.
+Valado incluye soporte para Go. Crea la política con `valado init .`.
+Las comprobaciones usan Go por defecto. También puedes seleccionarlo con `--adapter go`.
 
 El adaptador de Go aporta evidencia sobre paquetes e importaciones al núcleo de políticas
 independiente del lenguaje.

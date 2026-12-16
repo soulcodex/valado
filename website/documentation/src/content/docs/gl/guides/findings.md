@@ -32,7 +32,7 @@ regra arquitectónica.
 Copia o ID completo do resultado actual. O exemplo incluído usa:
 
 ```sh
-valado explain f1_23792170f929c9173c8ea2eee39ad23ba48b6b0930f35ffc8e52ba03a53ed68e examples/go
+valado explain f1_ae1a5758a1a1b257f18ad6a8dc43f34155dfa83721d8cc38a2a6c69d587ff823 examples/go
 ```
 
 Resultado esperado: `decision: denied`, regra `domain-is-pure`, orixe `internal/domain`, destino

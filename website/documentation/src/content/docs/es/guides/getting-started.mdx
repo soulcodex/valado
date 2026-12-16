@@ -28,8 +28,8 @@ ejecutar las comprobaciones:
 
 <QuickStart />
 
-`init` crea `valado.yaml` y guarda el lenguaje elegido en `analysis.adapter`. Comprueba que el
-adaptador pueda ejecutarse antes de escribir y no sobrescribe una política existente.
+`init` crea un `valado.yaml` genérico sin sobrescribir una política existente. El adaptador se
+selecciona al ejecutar los comandos de análisis.
 
 Edita la política inicial para declarar tus componentes y las dependencias permitidas.
 La inicialización no deduce tu arquitectura ni comprueba el código.
@@ -38,8 +38,9 @@ La inicialización no deduce tu arquitectura ni comprueba el código.
 ## Valida y comprueba \{#validate-and-check\}
 
 `valado config check .` valida la declaración y si puede aplicarse al código seleccionado.
-`valado check .` evalúa las dependencias directas según sus permisos. Ambos leen el adaptador del
-manifiesto. No hace falta repetir `--adapter` en cada ejecución.
+`valado check .` evalúa las dependencias directas según sus permisos. Ambos usan Go por defecto.
+Para TypeScript, añade `--adapter typescript` en cada ejecución y repite la misma selección
+`--project` si utilizas proyectos distintos del predeterminado.
 
 Corrige el código y compruébalo con la misma política. Un resultado `pass` devuelve el código de
 salida **0**. Un incumplimiento, un análisis incompleto o una política inválida devuelven **1**. Una

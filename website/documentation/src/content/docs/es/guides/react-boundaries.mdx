@@ -24,8 +24,8 @@ src/
   types/index.ts
 ```
 
-Este ejemplo comprueba código React/TSX sin iniciar la aplicación. Prepara las dependencias de
-React y sus tipos antes del análisis.
+Este ejemplo analiza código TSX sin iniciar una aplicación. Para analizar tu propio proyecto,
+prepara los paquetes y tipos locales necesarios para resolver sus importaciones.
 
 El documento de arquitectura explica los motivos. La política declara los permisos de dependencia
 directa:
@@ -41,8 +41,8 @@ directa:
 | Lib                          | Types                                                            |
 | Types                        | Ninguna otra responsabilidad local                               |
 
-Declara por separado las importaciones externas de React presentes en el código. Cada archivo
-seleccionado necesita una única regla de mayor prioridad. Los nombres de las carpetas son decisiones
+En tu proyecto, declara por separado las importaciones externas de React que use el código. Cada
+archivo seleccionado necesita una única regla aplicable. Los nombres de las carpetas son decisiones
 arquitectónicas tuyas, no convenciones de un framework que Valado deduzca.
 
 ## Declara el límite de la UI compartida \{#declare-the-boundary\}
@@ -105,18 +105,19 @@ Eso corrige el código. Añadir `hooks` a los permisos de UI flexibilizaría la 
 Desde un checkout de Valado, utiliza la raíz independiente del ejemplo y su propio tsconfig:
 
 ```sh
-valado config check examples/typescript/issue-board
-valado check examples/typescript/issue-board --format json
+valado config check examples/typescript/issue-board --adapter typescript
+valado check examples/typescript/issue-board --format json --adapter typescript
 ```
 
 Interpreta juntos el origen, la dependencia resuelta y la regla seleccionada del hallazgo. Usa su
-ID real con `valado explain`. No sustituyas ese ID por uno recordado ni interpretes un resultado
+ID real con `valado explain`, conservando `--adapter typescript` y la selección de proyectos.
+No sustituyas ese ID por uno recordado ni interpretes un resultado
 incompleto como un `pass`.
 
 La variante flexibilizada cambia el permiso de UI compartida. Compárala por separado:
 
 ```sh
-valado policy diff examples/typescript/issue-board examples/typescript/issue-board \
+valado policy diff examples/typescript/issue-board examples/typescript/issue-board --adapter typescript \
   --base-config valado.yaml --candidate-config valado-relaxed.yaml
 ```
 

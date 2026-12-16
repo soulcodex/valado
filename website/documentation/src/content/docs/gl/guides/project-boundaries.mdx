@@ -11,7 +11,7 @@ Considera un repositorio TypeScript con cartafoles `frontend`, `backend` e `shar
 backend poden depender dos tipos compartidos. Frontend non debe importar a implementación do
 backend. Son decisións arquitectónicas independentes de como compile cada proxecto.
 
-Inicializa na raíz común con `valado init . --adapter typescript`. Conserva os motivos nun documento
+Inicializa na raíz común con `valado init .`. Conserva os motivos nun documento
 breve de arquitectura. Valado avalía os permisos de `valado.yaml`, non o texto arquitectónico.
 
 Engade este fragmento de compoñentes e regras á política xerada:
@@ -53,16 +53,17 @@ Frontend usa un contexto Bundler e backend usa NodeNext. Selecciona ambos cando 
 teña un punto de entrada raíz que os inclúa mediante referencias:
 
 ```sh
-valado config check . --project frontend/tsconfig.json --project backend/tsconfig.json
-valado check . --project frontend/tsconfig.json --project backend/tsconfig.json
+valado config check . --project frontend/tsconfig.json --project backend/tsconfig.json --adapter typescript
+valado check . --project frontend/tsconfig.json --project backend/tsconfig.json --adapter typescript
 ```
 
 Estas opcións seleccionan contextos de análise. Non permiten importacións de frontend a backend.
 A política segue avaliando con `frontend-boundary` unha importación do frontend que se resolva
 en `backend`. As importacións con alias, relativas e só de tipos seguen sendo dependencias.
 
-`--project` substitúe a selección predeterminada do tsconfig raíz nesa execución. Non escribas un
-array `projects` no manifesto. A política común só garda `analysis.adapter: typescript`.
+`--project` substitúe a selección predeterminada do tsconfig raíz nesa execución. Selecciona
+TypeScript con `--adapter typescript` en cada comando de análise e conserva os mesmos proxectos
+ao repetir a comprobación. O adaptador e os proxectos selecciónanse nos comandos, non no manifesto.
 
 ## Corrixe sen flexibilizar o límite \{#repair-the-boundary\}
 
@@ -80,7 +81,7 @@ Unha política raíz é a opción directa para un límite que abrangue estes car
 de política separados son opcionais e deben seleccionarse explicitamente. Por exemplo:
 
 ```sh
-valado check . --config policies/frontend.yaml --project frontend/tsconfig.json
+valado check . --config policies/frontend.yaml --project frontend/tsconfig.json --adapter typescript
 ```
 
 A raíz seleccionada segue sendo `.`. Seleccionar contextos de código fonte do frontend non fai
@@ -94,14 +95,14 @@ execución usa un adaptador. Varias políticas non crean un grafo conxunto entre
 
 ## Sigue o exemplo do repositorio \{#repository-example\}
 
-Nunha copia do repositorio de Valado, o exemplo didáctico usa contextos independentes de frontend
-e backend e tipos compartidos:
+Nunha copia do repositorio de Valado, o exemplo didáctico ten ficheiros en `frontend`, `backend`
+e `shared`, seleccionados por un único `tsconfig.json` na raíz cun contexto Bundler:
 
 ```sh
-valado check examples/typescript --project frontend/tsconfig.json --project backend/tsconfig.json
+valado check examples/typescript --adapter typescript
 ```
 
-Selecciona eses contextos de forma explícita. Non inclúen o exemplo independente do taboleiro de
-incidencias aniñado en `examples/typescript/issue-board`. Continúa cos
+Ese contexto non inclúe o exemplo independente do taboleiro de incidencias aniñado en
+`examples/typescript/issue-board`. Continúa cos
 [límites en React/TSX](/gl/guides/react-boundaries/) para ver un exemplo de frontend organizado por
 responsabilidades habituais dunha aplicación.

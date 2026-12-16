@@ -51,9 +51,9 @@ válida.
 
 ## Define qué regla se aplica \{#keep-ownership-explicit\}
 
-Cada unidad de código necesita una regla seleccionada. Si los selectores se solapan, debe haber una
-única regla con la prioridad más alta. Un empate produce `invalid-policy`. Valado no decide por ti
-qué componente debe regir esa unidad de código.
+Cada unidad de código necesita una única regla aplicable. Si se aplican varias, Valado informa de
+una selección ambigua como `invalid-policy`. El solapamiento de componentes no es ambiguo por sí
+solo. Revisa sus selectores y reglas para que la unidad tenga un único responsable.
 
 Usa componentes de importación exacta para conceder una dependencia externa concreta. Permitir una
 importación nunca permite automáticamente sus subpaquetes o dependencias transitivas.

@@ -36,16 +36,23 @@ Instala a compatibilidade con TypeScript xunto con Valado. Se usas Go en `backen
 `frontend`, crea unha política en cada cartafol:
 
 ```sh
-valado init backend --adapter go
-valado init frontend --adapter typescript
+valado init backend
+valado init frontend
 ```
 
-Edita cada política e executa `valado config check` e `valado check` co seu cartafol como raíz.
-Cada comprobación usa un adaptador de linguaxe. As políticas non herdan permisos nin se combinan
-nun grafo de dependencias entre linguaxes.
+Edita cada política e executa `valado config check` e `valado check` co seu cartafol como raíz. Usa
+`--adapter go` para `backend` e `--adapter typescript` para `frontend` en ambas as comprobacións. As
+políticas non herdan permisos nin se combinan nun grafo de dependencias entre linguaxes.
 
 Se frontend e backend usan TypeScript, utiliza [unha política raíz](/gl/guides/project-boundaries/)
 para comprobar o límite entre eles.
+
+```sh
+valado config check backend --adapter go
+valado check backend --adapter go
+valado config check frontend --adapter typescript
+valado check frontend --adapter typescript
+```
 
 ## Actualiza \{#locations-and-upgrades\}
 

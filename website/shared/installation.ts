@@ -77,9 +77,9 @@ export function quickStartCommands(
   policyStep: string,
 ): string {
   return [
-    `valado init . --adapter ${adapter}`,
+    'valado init .',
     `# ${policyStep}`,
-    'valado config check .',
-    'valado check .',
+    `valado config check . --adapter ${adapter}`,
+    `valado check . --adapter ${adapter}`,
   ].join('\n');
 }

@@ -31,16 +31,20 @@ comproba o axente seleccionado e o directorio do proxecto antes de continuar.
 
 ## Úsaa cun límite declarado \{#use-with-a-declared-boundary\}
 
-Selecciona Go ou TypeScript coa [guía de inicialización](/gl/guides/getting-started/). O adaptador
-debe estar dispoñible antes de que init escriba unha política. Conserva os motivos arquitectónicos
-nun documento breve xunto aos permisos executables. A skill non instala un adaptador de análise.
+Crea a política coa [guía de inicialización](/gl/guides/getting-started/). `init` escribe un
+manifesto xenérico. Antes de analizar o código, comproba que o adaptador está dispoñible e prepara
+os datos do proxecto. Conserva os motivos arquitectónicos nun documento breve xunto aos permisos
+executables. A skill non instala un adaptador de análise.
 
 Comeza cun límite arquitectónico:
 
 1. Describe os compoñentes e os permisos de dependencia que queres.
 2. Pídelle ao axente que cree ou revise `valado.yaml` segundo esas decisións.
-3. Fai que execute `valado config check .` e `valado check .` e que informe dos achados e de
-   calquera análise incompleta.
+3. Fai que execute `valado config check` e `valado check` co mesmo adaptador e cos mesmos proxectos
+   seleccionados, e que informe dos achados e de calquera análise incompleta.
+
+Para TypeScript, inclúe `--adapter typescript` en cada comando e repite os mesmos `--project`
+cando corresponda.
 
 Revisa os cambios de política propostos como decisións arquitectónicas. A skill guía o axente.
 Valado comproba as dependencias coa política declarada. A configuración do repositorio determina

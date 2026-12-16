@@ -18,7 +18,7 @@ información sobre as dependencias.
 ## Invocación {#invocation}
 
 ```text
-valado init [root] --adapter go|typescript [--config <file>]
+valado init [root] [--config <file>]
 valado config check [root] [--config <file>] [--format text|json]
 valado check [root] [--config <file>] [--format text|json]
 valado explain <finding-id> [root] [--config <file>] [--format text|json]
@@ -31,9 +31,9 @@ O valor por defecto de `--config` é `valado.yaml` na raíz seleccionada.
 
 ## Selección do adaptador e dos proxectos {#adapter-and-project-selection}
 
-A inicialización require un adaptador explícito e gárdao en `analysis.adapter`. Os comandos de
-análise ordinarios len esa selección. Un `--adapter go` ou `--adapter typescript` explícito
-substitúea para esa invocación. Se se omite `analysis`, úsase Go. Valado non infire a linguaxe.
+Selecciona o adaptador en cada comando de análise con `--adapter go` ou `--adapter typescript`.
+Go é o valor por defecto. `init` crea unha política inicial xenérica sen seleccionar nin comprobar
+un adaptador. Valado non infire a linguaxe.
 
 TypeScript usa por defecto `tsconfig.json` da raíz e as súas referencias admitidas. A opción
 repetible `--project <file>` substitúe esa selección por defecto por contextos de proxecto
@@ -108,17 +108,15 @@ arestas de dependencia aceptadas.
 
 ## `init` {#init}
 
-`valado init [root] --adapter go|typescript [--config <file>]` crea un ficheiro inicial de política
+`valado init [root] [--config <file>]` crea un ficheiro inicial de política
 mediante creación exclusiva. O directorio pai debe existir xa e permanecer dentro da raíz.
 Un ficheiro existente, incluída unha ligazón simbólica, nunca se sobrescribe. `init` non crea
 artefactos de CI, propiedade, provedores nin ramas.
 
-`init` comproba que o adaptador seleccionado está dispoñible e preparado antes de escribir. Se
-falta ou é incompatible, o destino queda intacto. Instala o adaptador por separado.
-
-O [manifesto inicial](/gl/reference/policy/#manifest-location-and-schema-pin) rexistra
-`analysis.adapter`. Edita os seus compoñentes e regras antes de comprobar unha base de código
-existente. A inicialización pode preparar un directorio baleiro, pero non analiza o proxecto.
+`init` escribe o [manifesto inicial](/gl/reference/policy/#manifest-location-and-schema-pin) sen
+analizar o proxecto nin comprobar a dispoñibilidade dun adaptador. Edita os seus compoñentes e
+regras antes de comprobar unha base de código existente. Os comandos de análise comproban os
+requisitos do adaptador seleccionado.
 
 ## `config check` {#config-check}
 
@@ -130,12 +128,12 @@ Unha análise completada sen diagnósticos inclúe un `report` con información 
 O informe tamén está presente cando os achados de aplicabilidade ou de capacidades fan que o
 resultado sexa `invalid-policy`.
 
-| Campo        | Significado                                                                                                                                                                                                 |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `components` | Compoñentes declarados ordenados por nome, co tipo, os recontos de unidades de orixe e destino, o reconto de coincidencias de importación exacta e a regra de máxima prioridade seleccionada cando é única. |
-| `overlaps`   | Unidades de código fonte que coinciden con máis dun compoñente de rutas, cos nomes dos seus compoñentes.                                                                                                    |
-| `contexts`   | Modo `inferred` ou `declared` con recontos exactos e listas de valores limitadas.                                                                                                                           |
-| `coverage`   | Unidades de código fonte sen clasificar, unidades de destino do proxecto sen clasificar e empates de prioridade máxima entre compoñentes.                                                                   |
+| Campo        | Significado                                                                                                                                                                            |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `components` | Compoñentes declarados ordenados por nome, co tipo, os recontos de unidades de orixe e destino, o reconto de coincidencias de importación exacta e a regra seleccionada cando é única. |
+| `overlaps`   | Unidades de código fonte que coinciden con máis dun compoñente de rutas, cos nomes dos seus compoñentes.                                                                               |
+| `contexts`   | Modo `inferred` ou `declared` con recontos exactos e listas de valores limitadas.                                                                                                      |
+| `coverage`   | Unidades de código fonte e destinos do proxecto sen clasificar, e unidades con varias regras de orixe aplicables.                                                                      |
 
 Un resultado satisfactorio significa que a política é válida e compatible co adaptador
 seleccionado. Non significa que as dependencias do código fonte cumpran a política.
@@ -187,7 +185,7 @@ O obxecto `explanation` contén datos seguros da mesma decisión do avaliador:
 | Campo      | Significado                                                                                                             |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------- |
 | `source`   | Unidade de código fonte, compoñentes coincidentes e valor, modo e pertenza á declaración do contexto cando corresponda. |
-| `rule`     | ID da regra, compoñente de orixe, prioridade, tipo, descricións dos destinos permitidos e tipos permitidos.             |
+| `rule`     | ID da regra, compoñente de orixe, tipo, descricións dos destinos permitidos e tipos permitidos.                         |
 | `target`   | Unidade de destino do proxecto cando exista, tipo de dependencia e compoñentes coincidentes.                            |
 | `decision` | `allowed`, `denied` ou `unclassified-target`, máis información da capacidade ou da excepción activa cando corresponda.  |
 
@@ -226,7 +224,7 @@ valado config check .
 ```text
 config check: pass
 config: valado.yaml
-policy: 6ed555e0b142bd35759a58e2833e8ac49acc48db0cf0bee09ebb974ead34dc28
+policy: 1319219e9668fbc03fce7bf4677281a0a345f7fb5bd52059e86937597614078f
 summary: units=3 edges=4 violations=0 incomplete=0 invalid-policy=0 truncated=false
 report:
   components:
@@ -238,7 +236,7 @@ report:
   coverage:
     unclassified-source-units: count=0 units=[]
     unclassified-target-units: count=0 units=[]
-    tied-source-units: count=0 units=[]
+    ambiguous-source-units: count=0 units=[]
 findings: none
 ```
 
@@ -249,11 +247,11 @@ valado check .
 ```text
 check: violation
 config: valado.yaml
-policy: 6ed555e0b142bd35759a58e2833e8ac49acc48db0cf0bee09ebb974ead34dc28
+policy: 1319219e9668fbc03fce7bf4677281a0a345f7fb5bd52059e86937597614078f
 summary: units=3 edges=4 violations=1 incomplete=0 invalid-policy=0 truncated=false
 findings:
 - violation dependency-not-allowed: the dependency is not allowed
-  id: f1_23792170f929c9173c8ea2eee39ad23ba48b6b0930f35ffc8e52ba03a53ed68e
+  id: f1_ae1a5758a1a1b257f18ad6a8dc43f34155dfa83721d8cc38a2a6c69d587ff823
   source: internal/domain (domain)
   dependency: example.com/valado-example/internal/platform (project)
   rule: domain-is-pure
@@ -265,7 +263,9 @@ A forma JSON canónica do mesmo resultado é:
 ```json
 {
   "apiVersion": "valado.soulcodex.link/v1alpha1",
-  "config": { "path": "valado.yaml" },
+  "config": {
+    "path": "valado.yaml"
+  },
   "findings": [
     {
       "code": "dependency-not-allowed",
@@ -273,16 +273,22 @@ A forma JSON canónica do mesmo resultado é:
         "id": "example.com/valado-example/internal/platform",
         "kind": "project"
       },
-      "id": "f1_23792170f929c9173c8ea2eee39ad23ba48b6b0930f35ffc8e52ba03a53ed68e",
-      "location": { "line": 7, "path": "internal/domain/order.go" },
+      "id": "f1_ae1a5758a1a1b257f18ad6a8dc43f34155dfa83721d8cc38a2a6c69d587ff823",
+      "location": {
+        "line": 7,
+        "path": "internal/domain/order.go"
+      },
       "message": "the dependency is not allowed",
       "rule": "domain-is-pure",
-      "source": { "component": "domain", "unit": "internal/domain" },
+      "source": {
+        "component": "domain",
+        "unit": "internal/domain"
+      },
       "state": "violation"
     }
   ],
   "kind": "CheckResult",
-  "policyHash": "6ed555e0b142bd35759a58e2833e8ac49acc48db0cf0bee09ebb974ead34dc28",
+  "policyHash": "1319219e9668fbc03fce7bf4677281a0a345f7fb5bd52059e86937597614078f",
   "result": "violation",
   "summary": {
     "edges": 4,
@@ -296,24 +302,24 @@ A forma JSON canónica do mesmo resultado é:
 ```
 
 ```sh
-valado explain f1_23792170f929c9173c8ea2eee39ad23ba48b6b0930f35ffc8e52ba03a53ed68e .
+valado explain f1_ae1a5758a1a1b257f18ad6a8dc43f34155dfa83721d8cc38a2a6c69d587ff823 .
 ```
 
 ```text
 explain: violation
 config: valado.yaml
-policy: 6ed555e0b142bd35759a58e2833e8ac49acc48db0cf0bee09ebb974ead34dc28
+policy: 1319219e9668fbc03fce7bf4677281a0a345f7fb5bd52059e86937597614078f
 summary: units=3 edges=4 violations=1 incomplete=0 invalid-policy=0 truncated=false
 findings:
 - violation dependency-not-allowed: the dependency is not allowed
-  id: f1_23792170f929c9173c8ea2eee39ad23ba48b6b0930f35ffc8e52ba03a53ed68e
+  id: f1_ae1a5758a1a1b257f18ad6a8dc43f34155dfa83721d8cc38a2a6c69d587ff823
   source: internal/domain (domain)
   dependency: example.com/valado-example/internal/platform (project)
   rule: domain-is-pure
   at internal/domain/order.go:7
 explanation:
   source: internal/domain components=[domain]
-  rule: domain-is-pure component=domain priority=0 kind=standard allowed-targets=[same(domain)] allowed-kinds=[standard-library]
+  rule: domain-is-pure component=domain kind=standard allowed-targets=[same(domain)] allowed-kinds=[standard-library]
   target: internal/platform kind=project components=[platform]
   decision: denied
 ```
@@ -329,8 +335,8 @@ valado policy diff . . --base-config valado.yaml \
 ```text
 policy diff: pass
 equivalent: false
-base: 6ed555e0b142bd35759a58e2833e8ac49acc48db0cf0bee09ebb974ead34dc28
-candidate: 09884a30794555bd377953edb549fa08c8ddbb91f1a7103501f929f221d758c0
+base: 1319219e9668fbc03fce7bf4677281a0a345f7fb5bd52059e86937597614078f
+candidate: 568cfb10c7fe1d373df9ae96dfdaffc4678f2e331da1235b029f101c6e20600a
 summary: changes=2 truncated=false
 changes:
 - added allow-entry domain-is-pure/component/platform
