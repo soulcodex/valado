@@ -2,9 +2,6 @@ name: Validate
 
 on:
   pull_request:
-  push:
-    branches:
-      - main
 
 permissions:
   contents: read
@@ -19,7 +16,6 @@ jobs:
        needs.changes.outputs.force_all != 'false' ||
        needs.changes.outputs.go != 'false') &&
       (needs.changes.result != 'success' ||
-       github.event_name != 'pull_request' ||
        github.event.pull_request.head.repo.full_name != github.repository ||
        github.event.pull_request.head.ref != 'release-please--branches--main' ||
        github.event.pull_request.user.login != 'github-actions[bot]' ||
@@ -410,10 +406,9 @@ jobs:
           steps.filter.outputs.control != 'false'
           || steps.filter.outputs.all_count == ''
           || !(steps.filter.outputs.all_count >= 0 && steps.filter.outputs.all_count < 3000)
-          || (github.event_name == 'pull_request' &&
-              (format('{0}', github.event.pull_request.changed_files) == ''
-               || !(github.event.pull_request.changed_files >= 0
-                    && github.event.pull_request.changed_files < 3000)))
+          || format('{0}', github.event.pull_request.changed_files) == ''
+          || !(github.event.pull_request.changed_files >= 0
+               && github.event.pull_request.changed_files < 3000)
         }}
       go: ${{ steps.filter.outputs.go }}
       python: ${{ steps.filter.outputs.python }}
@@ -430,16 +425,6 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-
-      - name: Reject missing push baseline
-        if: github.event_name == 'push'
-        env:
-          BEFORE: ${{ github.event.before }}
-        run: |
-          if [ -z "$BEFORE" ]; then
-            echo "::error::push event is missing its before commit"
-            exit 1
-          fi
 
       - name: Detect changed paths
         id: filter

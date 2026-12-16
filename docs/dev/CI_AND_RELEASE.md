@@ -1,6 +1,6 @@
 # CI and release process
 
-Valado has four workflows. `validate.yml` validates pull requests and pushes to `main`.
+Valado has four workflows. `validate.yml` validates pull requests only.
 `release.yml` maintains the version pull request, creates the draft release and tag, builds and
 signs both artifact families, publishes only after every gate, and dispatches the Homebrew update.
 `collector-typescript.yml` is the reusable workflow that builds the four unsigned collector targets,
@@ -10,11 +10,10 @@ are consumer-configured. This automation does not assert current provider enforc
 
 ## Validation workflow
 
-`validate.yml` starts on every pull request and `main` push with `contents: read`. Its single
-`Detect validation inputs` job uses pinned `dorny/paths-filter`, full history, no persisted
-credentials and `pull-requests: read`. PRs use the cumulative file list. Main pushes use the
-previous tip, including every commit in the push. The default base/ref also handles an initial
-zero-SHA push.
+`validate.yml` starts only on pull requests with `contents: read`, never on pushes to `main`.
+Its single `Detect validation inputs` job uses pinned `dorny/paths-filter`, full history, no
+persisted credentials and `pull-requests: read`. Selection uses the complete cumulative PR file
+list, not only the latest pushed commit.
 
 Each existing check runs only for its inputs or conservative all-selection. Filters stay inline in
 this workflow. Shared Go/module/schema inputs select their Go-dependent consumers, not Rust-only
@@ -33,15 +32,16 @@ quality. Collector inputs select Rust and TypeScript/release consumers. The main
 Workflow/actionlint controls, `.gitattributes` and `.gitignore` select all checks. Every deletion
 selects Markdown because a non-Markdown target may have incoming links. Renames include the old
 and new paths. Missing scope outputs select conservatively. Unknown or at least 3,000 files select
-all because the PR files API cannot report truncation. A push missing `before` fails detection.
+all because the PR files API cannot report truncation.
 Every gated job runs and fails before setup when detection fails, rather than skipping successfully.
 The narrow Go bot exception below applies only after successful detection.
 
-A skipped job is successful for required-check purposes. A path-filtered workflow can leave checks
-pending, so the top-level event triggers remain unfiltered. Consumers still own mandatory guard
-invocation, protected controls and required checks. Neither static lint nor local fixture evidence
-proves real PR/push delivery, routing, approvals or enforcement. Token-created PR/tag/release events
-may not trigger other workflows, so do not assume a release PR validation ran.
+A skipped job can satisfy a required context. Keep the top-level PR trigger free of path filters so
+required checks are not left pending. Protect `main` with all eight Validate check contexts,
+including input detection, bound to GitHub Actions and strict up-to-date checking. Authorized
+bypasses can still merge without checks. Consumers own their actual ruleset and guard invocation.
+Static lint and local fixtures do not prove PR delivery or enforcement. Token-created PR/tag/release
+events may not trigger other workflows, so do not assume a release PR validation ran.
 
 ### Go quality
 
