@@ -150,9 +150,10 @@ python3 .github/support/release/stage_go_texts.py \
   --destination /path/to/go-texts
 ```
 
-The stager rejects a different toolchain or module version, requires the captured module's
+The stager rejects a different toolchain or module identity, requires the captured module's
 absolute `Dir`, and writes only `LICENSE` and `PATENTS` after checking their pinned SHA-256
-digests.
+digests. `go.mod` owns the selected module version, and the pinned content digests admit the
+text bytes.
 
 A local snapshot must skip signing because the repository contains a signing configuration. Set
 `VALADO_GO_TEXTS_DIR` to that verified stage in the same command:
@@ -249,9 +250,10 @@ the project module ignored. Per-target output goes under `dist/notices/<os>_<arc
 the target's `GOOS` and `GOARCH` and the same offline settings as the build. A nonzero hook stops
 the build. The workflow captures `go env -json GOVERSION` and `go list -m -json golang.org/x/mod`
 after module preparation. `.github/support/release/stage_go_texts.py` requires exactly Go 1.27.4
-and `golang.org/x/mod v0.43.0`, checks the source `LICENSE` and `PATENTS` against pinned SHA-256
-digests, and writes exactly those files to one job-owned directory that GoReleaser maps to
-`third_party/licenses/go/` for every target.
+and the `golang.org/x/mod` module identity, checks the source `LICENSE` and `PATENTS` against
+pinned SHA-256 digests, and writes exactly those files to one job-owned directory that GoReleaser
+maps to `third_party/licenses/go/` for every target. `go.mod` owns module version selection, and
+the pinned content digests own text admission.
 
 The go-licenses hook is generation, not a compliance gate. It does not run go-licenses' license
 check or enforce the tool version. The stager is a fail-closed integrity gate and stops on a

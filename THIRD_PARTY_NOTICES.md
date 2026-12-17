@@ -13,7 +13,8 @@ This is an attribution record, not legal advice.
 The source tree tracks `LICENSE`, `NOTICE`, and this file. It does not track any
 third-party license texts. The per-dependency copies required recurring manual
 reconciliation, so release packaging generates them per target. The shared Go
-texts are staged from the pinned `golang.org/x/mod` module at release time.
+texts are staged from the `golang.org/x/mod` module selected by `go.mod` at
+release time.
 
 The committed `.goreleaser.yaml` is the authoritative local packaging
 configuration. It builds the four targets and emits four target archives plus
@@ -32,12 +33,13 @@ compiled source headers. The release bundle therefore adds the staged Go pair
 and the curated attribution below. No release archive has been published from
 this configuration.
 
-Before GoReleaser runs, the release workflow captures the pinned
-`golang.org/x/mod v0.43.0` module metadata and Go 1.27.4 identity. The data-only
-`.github/support/release/stage_go_texts.py` copies `LICENSE` and `PATENTS` only
-after checking their exact SHA-256 digests. The release verifier checks the same
-digests inside every archive. A missing module, a different toolchain, or
-changed bytes stops the build.
+Before GoReleaser runs, the release workflow captures the `golang.org/x/mod`
+module metadata selected through `go.mod` and the Go 1.27.4 identity. The
+data-only `.github/support/release/stage_go_texts.py` copies `LICENSE` and
+`PATENTS` only after checking their exact SHA-256 digests. The release verifier
+checks the same digests inside every archive. `go.mod` owns module version
+selection, and the pinned content digests own text admission. A missing module,
+a different toolchain, or changed bytes stops the build.
 
 For source attribution, `NOTICE` points to this file. Binary release archives
 add the generated dependency texts under `third_party/licenses/` and the staged
@@ -88,10 +90,11 @@ information. This supplement does not duplicate them.
 | `golang.org/x/mod`, `x/sync`, `x/text`, `x/tools` | BSD-3-Clause | Generated module LICENSE. PATENTS from the shared Go pair |
 | Go runtime, standard library, and vendored `x/net/dns/dnsmessage` | BSD-3-Clause | Staged Go LICENSE and PATENTS |
 
-For the current pinned versions, every `golang.org/x/*` LICENSE and PATENTS
-file is byte-identical to the shared Go texts staged from `golang.org/x/mod
-v0.43.0`. The staged pair is therefore the canonical copy in each archive. The
-generated per-target module LICENSE copies remain for direct attribution.
+For the currently resolved module graph, every `golang.org/x/*` LICENSE and
+PATENTS file is byte-identical to the shared Go texts staged from
+`golang.org/x/mod`. The staged pair is therefore the canonical copy in each
+archive. The generated per-target module LICENSE copies remain for direct
+attribution.
 
 The Go source tree vendors `golang.org/x/net/dns/dnsmessage`. It is not the
 separate `golang.org/x/net` module version present in the module graph.
