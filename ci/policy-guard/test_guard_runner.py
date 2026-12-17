@@ -106,7 +106,7 @@ def action_git_environment(work: Path, environment: Mapping[str, str]) -> dict[s
 def run_driver(
     fixture: ActionFixture, environment: Mapping[str, str]
 ) -> subprocess.CompletedProcess[bytes]:
-    helper = fixture.root / ".github" / "support" / "policy-guard" / "guard.py"
+    helper = fixture.root / "ci" / "policy-guard" / "guard.py"
     prepare_environment = dict(environment)
     prepare_environment["GITHUB_OUTPUT"] = str(fixture.prepare_output_path)
     prepare = subprocess.run(  # noqa: S603 - trusted Python interpreter and helper entrypoint

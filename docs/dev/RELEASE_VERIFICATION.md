@@ -3,7 +3,7 @@
 This document owns the release packaging boundary: artifact closures, integrity gates, the trust
 chain, snapshot staging and offline recipient verification. Core packaging is
 [`.goreleaser.yaml`](../../.goreleaser.yaml). The TypeScript family is
-[`.github/support/release/typescript_release.py`](../../.github/support/release/typescript_release.py).
+[`ci/release/typescript_release.py`](../../ci/release/typescript_release.py).
 Orchestration is
 [`.github/workflows/release.yml`](../../.github/workflows/release.yml), which calls the
 [shared collector workflow](../../.github/workflows/shared.collector-typescript.yml) for the
@@ -144,7 +144,7 @@ run the stager into an owned destination:
 ```sh
 go env -json GOVERSION > /path/to/go-env.json
 go list -m -json golang.org/x/mod > /path/to/go-module.json
-python3 .github/support/release/stage_go_texts.py \
+python3 ci/release/stage_go_texts.py \
   --go-env /path/to/go-env.json \
   --go-module /path/to/go-module.json \
   --destination /path/to/go-texts
@@ -173,17 +173,17 @@ configuration to make snapshots appear signed. Stage the four archives and `SHA2
 clean directory and verify:
 
 ```sh
-python3 .github/support/release/verify.py snapshot --bundle ./snapshot-bundle
+python3 ci/release/verify.py snapshot --bundle ./snapshot-bundle
 ```
 
 Local TypeScript collector and complete-bundle verification use the same captured-data boundary:
 
 ```sh
-python3 .github/support/release/verify.py typescript-snapshot --bundle ./typescript-snapshot
-python3 .github/support/release/verify.py typescript-bundle \
+python3 ci/release/verify.py typescript-snapshot --bundle ./typescript-snapshot
+python3 ci/release/verify.py typescript-bundle \
   --bundle ./typescript --tag vX.Y.Z --sha <released-commit-sha> \
   --gpg-captures ./gpg-captures
-python3 .github/support/release/verify.py bundle \
+python3 ci/release/verify.py bundle \
   --bundle ./release/core --typescript-family ./release/typescript \
   --tag vX.Y.Z --sha <released-commit-sha> --gpg-captures ./gpg-captures
 ```
@@ -249,7 +249,7 @@ Before each target build, the configuration invokes go-licenses v2.0.1 against `
 the project module ignored. Per-target output goes under `dist/notices/<os>_<arch>/licenses`, using
 the target's `GOOS` and `GOARCH` and the same offline settings as the build. A nonzero hook stops
 the build. The workflow captures `go env -json GOVERSION` and `go list -m -json golang.org/x/mod`
-after module preparation. `.github/support/release/stage_go_texts.py` requires exactly Go 1.27.4
+after module preparation. `ci/release/stage_go_texts.py` requires exactly Go 1.27.4
 and the `golang.org/x/mod` module identity, checks the source `LICENSE` and `PATENTS` against
 pinned SHA-256 digests, and writes exactly those files to one job-owned directory that GoReleaser
 maps to `third_party/licenses/go/` for every target. `go.mod` owns module version selection, and

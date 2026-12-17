@@ -35,7 +35,7 @@ this configuration.
 
 Before GoReleaser runs, the release workflow captures the `golang.org/x/mod`
 module metadata selected through `go.mod` and the Go 1.27.4 identity. The
-data-only `.github/support/release/stage_go_texts.py` copies `LICENSE` and
+data-only `ci/release/stage_go_texts.py` copies `LICENSE` and
 `PATENTS` only after checking their exact SHA-256 digests. The release verifier
 checks the same digests inside every archive. `go.mod` owns module version
 selection, and the pinned content digests own text admission. A missing module,

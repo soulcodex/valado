@@ -117,7 +117,7 @@ jobs:
             > "$gpg_captures/TYPESCRIPT_SHA256SUMS.status.txt" \
             2> "$gpg_captures/TYPESCRIPT_SHA256SUMS.stderr.txt" || status=$?
           printf '%s\n' "$status" > "$gpg_captures/TYPESCRIPT_SHA256SUMS.returncode.txt"
-          python3 .github/support/release/verify.py published \
+          python3 ci/release/verify.py published \
             --bundle "$CORE" --typescript-family "$TYPESCRIPT" \
             --captures "$captures" --gpg-captures "$gpg_captures" \
             --tag "$RELEASE_TAG" --sha "$source_sha" --release-id "$release_id"
@@ -138,12 +138,12 @@ jobs:
           TYPESCRIPT: ${{ runner.temp }}/typescript
         run: |
           set -euo pipefail
-          python3 .github/support/release/homebrew_tap.py \
+          python3 ci/release/homebrew_tap.py \
             --formula valado --bundle "$CORE" \
             --tag "$RELEASE_TAG" --tap-root "$TAP" \
             | tee "$RUNNER_TEMP/updater-valado.out"
           core_action="$(cut -d' ' -f1 "$RUNNER_TEMP/updater-valado.out")"
-          python3 .github/support/release/homebrew_tap.py \
+          python3 ci/release/homebrew_tap.py \
             --formula valado-typescript --bundle "$TYPESCRIPT" \
             --tag "$RELEASE_TAG" --tap-root "$TAP" \
             | tee "$RUNNER_TEMP/updater-valado-typescript.out"
@@ -213,7 +213,7 @@ jobs:
           gh api --paginate --slurp -H "X-GitHub-Api-Version: 2022-11-28" \
             "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
             > "$CAPTURES/latest-releases.json"
-          python3 .github/support/release/homebrew_release.py \
+          python3 ci/release/homebrew_release.py \
             --tag "$RELEASE_TAG" --sha "$RELEASE_SHA" \
             --releases "$CAPTURES/latest-releases.json"
 
@@ -246,7 +246,7 @@ jobs:
           gh api --paginate --slurp -H "X-GitHub-Api-Version: 2022-11-28" \
             "repos/soulcodex/homebrew-tap/pulls?state=all&head=soulcodex:$branch&base=main&per_page=100" \
             > "$CAPTURES/pulls.json"
-          result="$(python3 .github/support/release/homebrew_release.py \
+          result="$(python3 ci/release/homebrew_release.py \
             --mode pr-preflight --tag "$RELEASE_TAG" --sha "$RELEASE_SHA" \
             --app-slug "$APP_SLUG" --captures "$CAPTURES")"
           action="${result%% *}"
@@ -301,7 +301,7 @@ jobs:
           gh api --paginate --slurp -H "X-GitHub-Api-Version: 2022-11-28" \
             "repos/soulcodex/homebrew-tap/pulls?state=all&head=soulcodex:$branch&base=main&per_page=100" \
             > "$CAPTURES/pulls.json"
-          result="$(python3 .github/support/release/homebrew_release.py \
+          result="$(python3 ci/release/homebrew_release.py \
             --mode pr-resolve --tag "$RELEASE_TAG" --sha "$RELEASE_SHA" \
             --app-slug "$APP_SLUG" --captures "$CAPTURES")"
           read -r action number <<< "$result"
@@ -354,7 +354,7 @@ jobs:
           MAIN_TAP: ${{ runner.temp }}/tap-main
         run: |
           set -euo pipefail
-          result="$(python3 .github/support/release/homebrew_release.py \
+          result="$(python3 ci/release/homebrew_release.py \
             --mode pr-admit --tag "$RELEASE_TAG" --sha "$RELEASE_SHA" \
             --app-slug "$APP_SLUG" --captures "$CAPTURES" \
             --candidate-tap "$TAP" --tap-main "$MAIN_TAP" \
@@ -386,7 +386,7 @@ jobs:
           CAPTURES: ${{ runner.temp }}/tap-captures
         run: |
           set -euo pipefail
-          result="$(python3 .github/support/release/homebrew_release.py \
+          result="$(python3 ci/release/homebrew_release.py \
             --mode merge-response --tag "$RELEASE_TAG" --sha "$RELEASE_SHA" \
             --captures "$CAPTURES")"
           read -r key merge_sha <<< "$result"
@@ -417,7 +417,7 @@ jobs:
             -H "Accept: application/vnd.github.raw+json" \
             "repos/soulcodex/homebrew-tap/contents/Formula/valado-typescript.rb?ref=$MERGE_SHA" \
             > "$CAPTURES/squash-formula-valado-typescript.rb"
-          python3 .github/support/release/homebrew_release.py \
+          python3 ci/release/homebrew_release.py \
             --mode readback --tag "$RELEASE_TAG" --sha "$RELEASE_SHA" \
             --app-slug "$APP_SLUG" --captures "$CAPTURES" \
             --candidate-tap "$TAP" --expected-head "$EXPECTED_HEAD" \

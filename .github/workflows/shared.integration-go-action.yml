@@ -69,4 +69,4 @@ jobs:
           GOPROXY: 'off'
           GOSUMDB: 'off'
           GOTOOLCHAIN: local
-        run: python3 -B .github/support/policy-guard/test_policy_guard.py
+        run: python3 -B ci/policy-guard/test_policy_guard.py

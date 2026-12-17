@@ -32,7 +32,7 @@ The default and `--check` modes are identical. `--install` requires network
 access to the official ShellCheck release assets when no matching system binary
 exists, the official Pyrefly release archive, the Python package index, and the
 uv-managed Python download when no host Python 3.12 exists. The Python quality
-environment is synchronized from `.github/support/uv.lock` by uv `0.13.9`. It
+environment is synchronized from `ci/uv.lock` by uv `0.13.9`. It
 installs only the pinned development tools and their locked transitives, never
 the Valado product. Neither mode accesses release credentials.
 
@@ -53,8 +53,8 @@ the Valado product. Neither mode accesses release credentials.
 | Pyrefly | `1.5.3` | Project-local native binary | Strict Python type checking |
 
 Version sources are the workflow callers and shared workflows under `.github/workflows/` for the CI
-pins, `.github/support/pyproject.toml` for Ruff, Pylint, pymaxlines, and strict Pyrefly
-configuration, and `.github/support/uv.lock` for the locked Python quality packages and transitives.
+pins, `ci/pyproject.toml` for Ruff, Pylint, pymaxlines, and strict Pyrefly
+configuration, and `ci/uv.lock` for the locked Python quality packages and transitives.
 ShellCheck archives and fixed SHA-256
 digests come from the official
 [v0.11.0 release](https://github.com/koalaman/shellcheck/releases/tag/v0.11.0)
@@ -139,7 +139,7 @@ It then prepares only these ignored areas:
    fixed digest pins archive bytes but is not an independent signature. The
    native binary needs neither Node nor a Python launcher.
 3. The locked Python quality environment in `.venv-quality/python`. `uv sync
-   --locked` uses `.github/support/uv.lock`, uv `0.13.9`, and a Python 3.12
+   --locked` uses `ci/uv.lock`, uv `0.13.9`, and a Python 3.12
    interpreter. A host `python3.12` is used when available. Otherwise uv
    installs a managed Python 3.12 under `.venv-quality/uv-python` with
    `--no-bin`, so no user or system executable is linked. The lock covers
@@ -196,7 +196,7 @@ Recovery rules:
   directory and rerun `--install`. Do not remove a user-level tool installation.
   Preserve the old `.venv-quality/python` directory if it may still be needed.
 - If the lock is missing, corrupt, or no longer matches
-  `.github/support/pyproject.toml`, restore the locked file before installing.
+  `ci/pyproject.toml`, restore the locked file before installing.
   `--check` and `--install` refuse a stale or absent lock.
 - If `uv sync --locked` fails because the offline cache is missing or
   incompatible, reconnect and rerun `--install`, then repeat the offline
@@ -241,7 +241,7 @@ actionlint .github/workflows/*.yml
 rumdl check .
 rumdl fmt --check .
 git ls-files -z -- '*.md' '*.mdx' | \
-  xargs -0 -r .venv-quality/python/bin/python .github/support/markdown/check.py
+  xargs -0 -r .venv-quality/python/bin/python ci/markdown/check.py
 ```
 
 The Markdown physical-line checker enforces the 350-line maximum over every
@@ -251,15 +251,15 @@ width, formatting, MD057 relative links and MD051 anchors. The checker exits
 `0` clean, `1` findings, and `2` for an input, tool or protocol failure.
 
 Python quality, using the prepared environment and
-`.github/support/pyproject.toml`:
+`ci/pyproject.toml`:
 
 ```sh
-.venv-quality/python/bin/ruff format --check --config .github/support/pyproject.toml .github/support .
-.venv-quality/python/bin/ruff check --no-cache --config .github/support/pyproject.toml .github/support .
-.venv-quality/python/bin/pymaxlines --config .github/support/pyproject.toml .github/support .
-PYTHONPATH="$PWD/.github/support/policy-guard:$PWD/.github/support/release:$PWD/.github/support/markdown" \
-  .venv-quality/python/bin/pylint --rcfile .github/support/pyproject.toml \
-  --recursive=y .github/support/policy-guard .github/support/release .github/support/markdown
+.venv-quality/python/bin/ruff format --check --config ci/pyproject.toml ci .
+.venv-quality/python/bin/ruff check --no-cache --config ci/pyproject.toml ci .
+.venv-quality/python/bin/pymaxlines --config ci/pyproject.toml ci .
+PYTHONPATH="$PWD/ci/policy-guard:$PWD/ci/release:$PWD/ci/markdown" \
+  .venv-quality/python/bin/pylint --rcfile ci/pyproject.toml \
+  --recursive=y ci/policy-guard ci/release ci/markdown
 ```
 
 Pylint keeps its fatal and parser failures non-passing even though only
@@ -271,7 +271,7 @@ Pyrefly, using the same strict configuration as CI:
 
 ```sh
 .venv-quality/pyrefly/1.5.3/pyrefly check \
-  --config .github/support/pyproject.toml
+  --config ci/pyproject.toml
 ```
 
 Ruff requires explicit function input/output annotations, including test helpers.
@@ -290,7 +290,7 @@ Release-verifier tests, using the local Python 3.12 environment:
 
 ```sh
 GOTOOLCHAIN=local go mod download
-.venv-quality/python/bin/python .github/support/release/test_verify.py
+.venv-quality/python/bin/python ci/release/test_verify.py
 ```
 
 ### TypeScript collector (optional)
@@ -300,7 +300,7 @@ inputs. Collector build, test and integration preparation is in the
 [collector guide](COLLECTORS.md#build-and-execution). `--install` does not perform it.
 
 CI takes required string language-version inputs from workflow callers, synchronizes
-`.github/support/uv.lock` into a runner-owned Python environment, downloads pinned Linux Pyrefly and
+`ci/uv.lock` into a runner-owned Python environment, downloads pinned Linux Pyrefly and
 uses the maintained actionlint action. `Markdown quality` prepares the selected Python and rumdl
 `0.3.5` for the global physical cap, `Static quality` uses preinstalled ShellCheck `0.11.0` and
 actionlint, and `Python quality` covers the `policy-guard`, `release` and `markdown` scopes. The

@@ -12,8 +12,8 @@ from typing import Mapping, cast
 
 from test_guard_fixture_data import ALLOWED_A, B_SOURCE, C_SOURCE, CLI_VERSION, GO_MOD, MANIFEST
 
-REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
-SUPPORT_DIRECTORY = REPOSITORY_ROOT / ".github" / "support" / "policy-guard"
+REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
+SUPPORT_DIRECTORY = REPOSITORY_ROOT / "ci" / "policy-guard"
 ACTION_DIRECTORY = REPOSITORY_ROOT / ".github" / "actions" / "policy-guard"
 PRODUCTION_MODULES = (
     "guard.py",
@@ -262,7 +262,7 @@ def create_action_fixture(
     root = base / "action"
     action_path = root / ".github" / "actions" / "policy-guard"
     action_path.mkdir(parents=True, exist_ok=True)
-    copy_action_modules(root / ".github" / "support" / "policy-guard")
+    copy_action_modules(root / "ci" / "policy-guard")
     (root / "install.sh").write_text(installer, encoding="utf-8")
     if runner_temp is None:
         runner_temp = base / "runner-temp"

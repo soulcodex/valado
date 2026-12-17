@@ -163,7 +163,7 @@ jobs:
           TRIPLE: ${{ matrix.triple }}
         run: |
           sysroot="$(rustup run "$RUST_VERSION" rustc --print sysroot)"
-          python3 .github/support/release/typescript_release.py package \
+          python3 ci/release/typescript_release.py package \
             --tag "$RELEASE_TAG" \
             --sha "$RELEASE_SHA" \
             --target "$TARGET" \

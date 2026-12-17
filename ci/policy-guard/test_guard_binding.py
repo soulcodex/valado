@@ -64,7 +64,7 @@ class GuardDriverBindingTests(GuardDriverTestBase):
         repository, selection = self.boundary_selection(base)
         workspace_action = repository.root / ".github" / "actions" / "policy-guard"
         workspace_action.mkdir(parents=True)
-        copy_action_modules(repository.root / ".github" / "support" / "policy-guard")
+        copy_action_modules(repository.root / "ci" / "policy-guard")
         candidate_marker = base / "workspace-installer-ran.txt"
         (repository.root / "install.sh").write_text(
             f"#!/bin/sh\ntouch '{candidate_marker}'\n", encoding="utf-8"

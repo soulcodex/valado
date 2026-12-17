@@ -73,8 +73,8 @@ jobs:
             python:
               - '**/*.py'
               - '**/*.pyi'
-              - '.github/support/pyproject.toml'
-              - '.github/support/uv.lock'
+              - 'ci/pyproject.toml'
+              - 'ci/uv.lock'
             go_action:
               - 'cmd/**'
               - 'internal/**'
@@ -84,7 +84,7 @@ jobs:
               - 'go.work'
               - 'go.work.sum'
               - '.github/actions/policy-guard/**'
-              - '.github/support/policy-guard/**'
+              - 'ci/policy-guard/**'
             release:
               - 'cmd/**'
               - 'internal/**'
@@ -93,7 +93,7 @@ jobs:
               - 'go.sum'
               - 'go.work'
               - 'go.work.sum'
-              - '.github/support/release/**'
+              - 'ci/release/**'
               - 'install.sh'
               - '.goreleaser.yaml'
               - 'release-please-config.json'
@@ -150,7 +150,7 @@ jobs:
               - 'test/integration/typescript/**'
               - 'examples/typescript/**'
               - '.github/actions/policy-guard/**'
-              - '.github/support/policy-guard/**'
+              - 'ci/policy-guard/**'
             shell:
               - '**/*.sh'
               - '**/.shellcheckrc'

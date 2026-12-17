@@ -14,7 +14,7 @@ from pathlib import Path
 
 from test_release_support import file_digest, temporary_root
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[2]
 INSTALL = ROOT / "install.sh"
 REAL_GPG = shutil.which("gpg")
 

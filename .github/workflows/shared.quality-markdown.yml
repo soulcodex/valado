@@ -40,7 +40,7 @@ jobs:
           install-only: true
 
       - name: Check Markdown physical line caps
-        run: git ls-files -z -- '*.md' '*.mdx' | xargs -0 -r python3 .github/support/markdown/check.py
+        run: git ls-files -z -- '*.md' '*.mdx' | xargs -0 -r python3 ci/markdown/check.py
 
       - name: Verify and run rumdl
         run: |
@@ -49,4 +49,4 @@ jobs:
           rumdl fmt --check .
 
       - name: Test the Markdown physical line checker
-        run: python3 -B .github/support/markdown/test_check.py
+        run: python3 -B ci/markdown/test_check.py

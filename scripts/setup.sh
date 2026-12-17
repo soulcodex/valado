@@ -25,10 +25,10 @@ PYREFLY_LINUX_X86_64_SHA256="249cd42414923d4bf3df7db7f2f1d6bb7b2fd4d101389a1bf50
 UV_VERSION="0.13.9"
 
 # These pins must match the shared CI workflows under .github/workflows/, and
-# tool behavior is configured by .github/support/pyproject.toml.
+# tool behavior is configured by ci/pyproject.toml.
 SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 ROOT=$(CDPATH='' cd -- "$SCRIPT_DIR/.." && pwd)
-SUPPORT_DIR="$ROOT/.github/support"
+SUPPORT_DIR="$ROOT/ci"
 LOCK_FILE="$SUPPORT_DIR/uv.lock"
 # The .venv* name keeps pymaxlines discovery out, and .gitignore covers Ruff.
 STATE="$ROOT/.venv-quality"
@@ -514,7 +514,7 @@ check_venv_tool() {
 
 check_python_lock() {
   if [ ! -f "$LOCK_FILE" ]; then
-    fail "Python lock: missing $(show_path "$LOCK_FILE"). Restore the locked .github/support quality environment"
+    fail "Python lock: missing $(show_path "$LOCK_FILE"). Restore the locked ci quality environment"
     return 1
   fi
 }
@@ -708,7 +708,7 @@ case "$(uname -m)" in
     ;;
 esac
 
-for required_file in go.mod .github/support/pyproject.toml .github/support/uv.lock; do
+for required_file in go.mod ci/pyproject.toml ci/uv.lock; do
   if [ ! -e "$ROOT/$required_file" ]; then
     die "not a complete Valado checkout: missing $required_file"
   fi

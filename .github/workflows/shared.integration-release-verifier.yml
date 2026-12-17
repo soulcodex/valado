@@ -86,4 +86,4 @@ jobs:
           GOPROXY: 'off'
           GOSUMDB: 'off'
           GOTOOLCHAIN: local
-        run: python3 .github/support/release/test_verify.py
+        run: python3 ci/release/test_verify.py
