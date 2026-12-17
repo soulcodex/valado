@@ -47,7 +47,7 @@ the Valado product. Neither mode accesses release credentials.
 | GnuPG | 2.x, reported version | External, install separately | Release-verifier tests, no credentials read |
 | uv | `0.13.9` | External, install separately | `--install` only |
 | Python | `3.12.x` | Project-local virtual environment | Python quality checks and verifier tests |
-| Ruff | `0.17.6` | Project-local virtual environment | Python format and lint |
+| Ruff | `0.17.7` | Project-local virtual environment | Python format and lint |
 | pymaxlines | `0.7.0` | Project-local virtual environment | Python file and function limits |
 | Pylint | `4.2.0` | Project-local virtual environment | Complementary Python import-cycle, resource, and encoding checks |
 | Pyrefly | `1.5.3` | Project-local native binary | Strict Python type checking |
@@ -143,7 +143,7 @@ It then prepares only these ignored areas:
    interpreter. A host `python3.12` is used when available. Otherwise uv
    installs a managed Python 3.12 under `.venv-quality/uv-python` with
    `--no-bin`, so no user or system executable is linked. The lock covers
-   Pylint `4.2.0`, Ruff `0.17.6`, pymaxlines `0.7.0`, and their transitives.
+   Pylint `4.2.0`, Ruff `0.17.7`, pymaxlines `0.7.0`, and their transitives.
    The environment never installs the Valado product.
 
 The install never uses `sudo`, global package installs, remote shell scripts,
