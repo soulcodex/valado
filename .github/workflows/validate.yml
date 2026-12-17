@@ -7,395 +7,15 @@ permissions:
   contents: read
 
 jobs:
-  go-quality:
-    name: Go quality
-    needs: changes
-    if: >-
-      always() &&
-      (needs.changes.result != 'success' ||
-       needs.changes.outputs.force_all != 'false' ||
-       needs.changes.outputs.go != 'false') &&
-      (needs.changes.result != 'success' ||
-       github.event.pull_request.head.repo.full_name != github.repository ||
-       github.event.pull_request.head.ref != 'release-please--branches--main' ||
-       github.event.pull_request.user.login != 'github-actions[bot]' ||
-       github.actor != 'github-actions[bot]')
-    runs-on: ubuntu-latest
-    steps:
-      - name: Require change detection
-        if: needs.changes.result != 'success'
-        run: |
-          echo "::error::Validation change detection failed. Refusing to skip Go quality"
-          exit 1
-
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up Go 1.27.4
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version: '1.27.4'
-          cache: true
-
-      - name: Verify Go toolchain
-        run: test "$(go env GOVERSION)" = "go1.27.4"
-
-      - name: Verify Go formatting
-        run: |
-          git ls-files -z '*.go' | xargs -0 -r gofmt -l > "$RUNNER_TEMP/gofmt.txt"
-          if [ -s "$RUNNER_TEMP/gofmt.txt" ]; then
-            cat "$RUNNER_TEMP/gofmt.txt"
-            exit 1
-          fi
-
-      - name: Build CLI
-        run: go build -o "$RUNNER_TEMP/valado" ./cmd/valado
-
-      - name: Vet
-        run: go vet -tags integration ./... ./internal/adapters/analysis/typescript/testdata/collector
-
-      - name: Verify embedded schema bytes
-        run: go test ./schemas
-
-      - name: Install golangci-lint v2.15.0
-        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
-        with:
-          version: v2.15.0
-          install-mode: binary
-          install-only: true
-
-      - name: Verify and run golangci-lint
-        run: |
-          golangci-lint version
-          test "$(golangci-lint version --short)" = "2.15.0"
-          golangci-lint config verify
-          golangci-lint run --build-tags integration ./... ./internal/adapters/analysis/typescript/testdata/collector
-
-      - name: Test
-        run: go test ./...
-
-      - name: Test with race detector
-        run: go test -race ./...
-
-      - name: Smoke test the Go example
-        run: |
-          if "$RUNNER_TEMP/valado" check examples/go; then
-            echo "expected the intentional example violation" >&2
-            exit 1
-          else
-            test $? -eq 1
-          fi
-          "$RUNNER_TEMP/valado" check examples/go --config valado-relaxed.yaml
-          "$RUNNER_TEMP/valado" policy diff examples/go examples/go \
-            --base-config valado.yaml \
-            --candidate-config valado-relaxed.yaml > "$RUNNER_TEMP/policy-diff.txt"
-          grep -q '^equivalent: false$' "$RUNNER_TEMP/policy-diff.txt"
-
-  static-quality:
-    name: Static quality
-    needs: changes
-    if: >-
-      always() &&
-      (needs.changes.result != 'success' ||
-       needs.changes.outputs.force_all != 'false' ||
-       needs.changes.outputs.shell != 'false' ||
-       needs.changes.outputs.markdown != 'false' ||
-       needs.changes.outputs.workflow != 'false')
-    runs-on: ubuntu-26.04
-    steps:
-      - name: Require change detection
-        if: needs.changes.result != 'success'
-        run: |
-          echo "::error::Validation change detection failed. Refusing to skip static quality"
-          exit 1
-
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up Python 3.12
-        if: needs.changes.outputs.force_all != 'false' || needs.changes.outputs.markdown != 'false'
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.12'
-
-      - name: Verify Python 3.12
-        if: needs.changes.outputs.force_all != 'false' || needs.changes.outputs.markdown != 'false'
-        run: python3 -c 'import sys; assert sys.version_info[:2] == (3, 12), sys.version'
-
-      - name: Verify ShellCheck version
-        if: needs.changes.outputs.force_all != 'false' || needs.changes.outputs.shell != 'false'
-        run: |
-          shellcheck --version
-          test "$(shellcheck --version | awk '$1 == "version:" { print $2 }')" = "0.11.0"
-
-      - name: Run ShellCheck
-        if: needs.changes.outputs.force_all != 'false' || needs.changes.outputs.shell != 'false'
-        run: git ls-files -z -- '*.sh' | xargs -0 -r shellcheck --
-
-      - name: Install rumdl 0.3.5
-        if: needs.changes.outputs.force_all != 'false' || needs.changes.outputs.markdown != 'false'
-        uses: rvben/rumdl@237760b9734bb27a55594226f9a5aa91eeb33d90 # v0.4.2
-        with:
-          version: 0.3.5
-          install-only: true
-
-      - name: Verify and run rumdl
-        if: needs.changes.outputs.force_all != 'false' || needs.changes.outputs.markdown != 'false'
-        run: |
-          test "$(rumdl --version)" = "rumdl 0.3.5"
-          rumdl check .
-          rumdl fmt --check .
-
-      - name: Check Markdown physical line caps
-        if: needs.changes.outputs.force_all != 'false' || needs.changes.outputs.markdown != 'false'
-        run: >-
-          python3 .github/support/markdown/check.py
-          AGENTS.md CONTRIBUTING.md README.md collectors/typescript/AGENTS.md
-          docs/dev/*.md docs/adapters/*.md
-
-      - name: Test the Markdown physical line checker
-        if: needs.changes.outputs.force_all != 'false' || needs.changes.outputs.markdown != 'false'
-        run: python3 -B .github/support/markdown/test_check.py
-
-      - name: Prepare actionlint 1.7.12
-        if: needs.changes.outputs.force_all != 'false' || needs.changes.outputs.workflow != 'false'
-        run: |
-          archive="$RUNNER_TEMP/actionlint_1.7.12_linux_amd64.tar.gz"
-          curl --fail --silent --show-error --location \
-            --proto '=https' --proto-redir '=https' \
-            --output "$archive" \
-            "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz"
-          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $archive" | sha256sum --check --status
-          tar -xOzf "$archive" actionlint > "$RUNNER_TEMP/actionlint"
-          chmod 755 "$RUNNER_TEMP/actionlint"
-          test "$("$RUNNER_TEMP/actionlint" --version | head -n1)" = "1.7.12"
-
-      - name: Run actionlint
-        if: needs.changes.outputs.force_all != 'false' || needs.changes.outputs.workflow != 'false'
-        run: |
-          "$RUNNER_TEMP/actionlint" \
-            .github/workflows/validate.yml \
-            .github/workflows/release.yml \
-            .github/workflows/collector-typescript.yml \
-            .github/workflows/homebrew-tap.yml
-
-  python-quality:
-    name: Python quality
-    needs: changes
-    if: >-
-      always() &&
-      (needs.changes.result != 'success' ||
-       needs.changes.outputs.force_all != 'false' ||
-       needs.changes.outputs.python != 'false')
-    runs-on: ubuntu-latest
-    steps:
-      - name: Require change detection
-        if: needs.changes.result != 'success'
-        run: |
-          echo "::error::Validation change detection failed. Refusing to skip Python quality"
-          exit 1
-
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up Python 3.12
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.12'
-
-      - name: Set up uv 0.13.9
-        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          version: '0.13.9'
-
-      - name: Synchronize locked Python quality environment
-        env:
-          UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/python-quality
-        run: uv sync --locked --no-build --project .github/support
-
-      - name: Verify Python quality toolchain
-        env:
-          UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/python-quality
-        run: |
-          python3 -c 'import sys; assert sys.version_info[:2] == (3, 12), sys.version'
-          test "$(uv --version | cut -d' ' -f2)" = "0.13.9"
-          test "$("$UV_PROJECT_ENVIRONMENT/bin/ruff" --version)" = "ruff 0.17.6"
-          "$UV_PROJECT_ENVIRONMENT/bin/pymaxlines" --version > "$RUNNER_TEMP/pymaxlines-version.txt"
-          test "$(cat "$RUNNER_TEMP/pymaxlines-version.txt")" = "pymaxlines 0.7.0"
-          test "$("$UV_PROJECT_ENVIRONMENT/bin/pylint" --version | head -n1)" = "pylint 4.2.0"
-
-      - name: Verify Python discovery
-        env:
-          UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/python-quality
-        run: |
-          "$UV_PROJECT_ENVIRONMENT/bin/ruff" check --no-cache --config .github/support/pyproject.toml \
-            --show-files .github/support . > "$RUNNER_TEMP/ruff-files.txt"
-          grep -q '/\.github/support/' "$RUNNER_TEMP/ruff-files.txt"
-          "$UV_PROJECT_ENVIRONMENT/bin/pymaxlines" --config .github/support/pyproject.toml \
-            --show-sizes .github/support . > "$RUNNER_TEMP/pymaxlines-sizes.txt"
-          grep -q '^\.github/support/' "$RUNNER_TEMP/pymaxlines-sizes.txt"
-
-      - name: Check Python formatting
-        env:
-          UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/python-quality
-        run: >-
-          "$UV_PROJECT_ENVIRONMENT/bin/ruff" format --check
-          --config .github/support/pyproject.toml .github/support .
-
-      - name: Lint Python
-        env:
-          UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/python-quality
-        run: >-
-          "$UV_PROJECT_ENVIRONMENT/bin/ruff" check --no-cache
-          --config .github/support/pyproject.toml .github/support .
-
-      - name: Check Python file and function sizes
-        env:
-          UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/python-quality
-        run: >-
-          "$UV_PROJECT_ENVIRONMENT/bin/pymaxlines"
-          --config .github/support/pyproject.toml .github/support .
-
-      - name: Check Python import, resource, and encoding rules
-        env:
-          UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/python-quality
-          PYTHONPATH: ${{ github.workspace }}/.github/support/markdown:${{ github.workspace }}/.github/support/policy-guard:${{ github.workspace }}/.github/support/release
-        run: >-
-          "$UV_PROJECT_ENVIRONMENT/bin/pylint"
-          --rcfile .github/support/pyproject.toml
-          --recursive=y .github/support/markdown .github/support/policy-guard .github/support/release
-
-      - name: Prepare Pyrefly 1.5.3
-        run: |
-          archive="$RUNNER_TEMP/pyrefly-linux-x86_64.tar.gz"
-          curl --fail --silent --show-error --location \
-            --proto '=https' --proto-redir '=https' \
-            --output "$archive" \
-            "https://github.com/pyrefly-org/pyrefly/releases/download/1.5.3/pyrefly-linux-x86_64.tar.gz"
-          echo "249cd42414923d4bf3df7db7f2f1d6bb7b2fd4d101389a1bf50844b10bd21f4f  $archive" | sha256sum --check --status
-          tar -xOzf "$archive" pyrefly > "$RUNNER_TEMP/pyrefly"
-          chmod 755 "$RUNNER_TEMP/pyrefly"
-          test "$("$RUNNER_TEMP/pyrefly" --version)" = "pyrefly 1.5.3"
-
-      - name: Check Python code with Pyrefly
-        run: |
-          "$RUNNER_TEMP/pyrefly" check --config .github/support/pyproject.toml
-
-  go-action-integration:
-    name: Go Action integration
-    needs: changes
-    if: >-
-      always() &&
-      (needs.changes.result != 'success' ||
-       needs.changes.outputs.force_all != 'false' ||
-       needs.changes.outputs.go_action != 'false')
-    runs-on: ubuntu-latest
-    steps:
-      - name: Require change detection
-        if: needs.changes.result != 'success'
-        run: |
-          echo "::error::Validation change detection failed. Refusing to skip Go Action integration"
-          exit 1
-
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up Python 3.12
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.12'
-
-      - name: Set up Go 1.27.4
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version: '1.27.4'
-          cache: true
-
-      - name: Verify Go Action toolchains
-        run: |
-          python3 -c 'import sys; assert sys.version_info[:2] == (3, 12), sys.version'
-          test "$(go env GOVERSION)" = "go1.27.4"
-
-      - name: Download Go modules for Action fixtures
-        run: go mod download
-
-      - name: Test policy guard Action driver
-        env:
-          GOFLAGS: -mod=readonly
-          GOPROXY: 'off'
-          GOSUMDB: 'off'
-          GOTOOLCHAIN: local
-        run: python3 -B .github/support/policy-guard/test_policy_guard.py
-
-  release-verifier-integration:
-    name: Release verifier integration
-    needs: changes
-    if: >-
-      always() &&
-      (needs.changes.result != 'success' ||
-       needs.changes.outputs.force_all != 'false' ||
-       needs.changes.outputs.release != 'false')
-    runs-on: ubuntu-latest
-    steps:
-      - name: Require change detection
-        if: needs.changes.result != 'success'
-        run: |
-          echo "::error::Validation change detection failed. Refusing to skip Release verifier integration"
-          exit 1
-
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up Python 3.12
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.12'
-
-      - name: Set up Go 1.27.4
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version: '1.27.4'
-          cache: true
-
-      - name: Set up Rust 1.100.1 with rust-docs
-        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master (2026-12-10)
-        with:
-          toolchain: 1.100.1
-          components: rust-docs
-
-      - name: Verify release fixture prerequisites
-        run: |
-          python3 -c 'import sys; assert sys.version_info[:2] == (3, 12), sys.version'
-          test "$(go env GOVERSION)" = "go1.27.4"
-          command -v gpg
-          gpg --version >/dev/null
-          rustup component list --installed --toolchain 1.100.1 | grep -q '^rust-docs'
-
-      - name: Download Go modules for release fixtures
-        run: |
-          go mod download
-          test -n "$(go list -m -f '{{.Dir}}' golang.org/x/mod)"
-
-      - name: Test release verifier
-        env:
-          GOFLAGS: -mod=readonly
-          GOPROXY: 'off'
-          GOSUMDB: 'off'
-          GOTOOLCHAIN: local
-        run: python3 .github/support/release/test_verify.py
+  markdown-quality:
+    name: Markdown quality
+    permissions:
+      contents: read
+    uses: ./.github/workflows/shared.quality-markdown.yml
 
   changes:
     name: Detect validation inputs
+    needs: markdown-quality
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -417,7 +37,6 @@ jobs:
       rust: ${{ steps.filter.outputs.rust }}
       typescript: ${{ steps.filter.outputs.typescript }}
       shell: ${{ steps.filter.outputs.shell }}
-      markdown: ${{ steps.filter.outputs.markdown }}
       workflow: ${{ steps.filter.outputs.workflow }}
     steps:
       - name: Check out repository
@@ -533,11 +152,6 @@ jobs:
             shell:
               - '**/*.sh'
               - '**/.shellcheckrc'
-            markdown:
-              - '**/*.md'
-              - '.rumdl.toml'
-              - '.github/support/markdown/**'
-              - deleted: '**'
             workflow:
               - '.github/workflows/**'
               - '.github/actions/**'
@@ -545,178 +159,166 @@ jobs:
             all:
               - '**'
 
-  rust-quality:
-    name: Rust quality
-    needs: changes
-    if: >-
-      always() &&
-      (needs.changes.result != 'success' ||
-       needs.changes.outputs.force_all != 'false' ||
-       needs.changes.outputs.rust != 'false')
-    runs-on: ubuntu-latest
+  go-quality:
+    name: Go quality
+    needs:
+      - markdown-quality
+      - changes
+    if: always()
     permissions:
       contents: read
-    env:
-      RUSTUP_AUTO_INSTALL: '0'
-    steps:
-      - name: Require change detection
-        if: needs.changes.result != 'success'
-        run: |
-          echo "::error::Validation change detection failed. Refusing to skip Rust quality"
-          exit 1
+    uses: ./.github/workflows/shared.quality-go.yml
+    with:
+      prerequisites_ok: >-
+        ${{
+          needs.markdown-quality.result == 'success' &&
+          needs.changes.result == 'success'
+        }}
+      selected: >-
+        ${{
+          needs.changes.result == 'success' &&
+          (needs.changes.outputs.force_all != 'false' ||
+           needs.changes.outputs.go != 'false') &&
+          (github.event.pull_request.head.repo.full_name != github.repository ||
+           github.event.pull_request.head.ref != 'release-please--branches--main' ||
+           github.event.pull_request.user.login != 'github-actions[bot]' ||
+           github.actor != 'github-actions[bot]')
+        }}
 
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+  static-quality:
+    name: Static quality
+    needs:
+      - markdown-quality
+      - changes
+    if: always()
+    permissions:
+      contents: read
+    uses: ./.github/workflows/shared.quality-static.yml
+    with:
+      prerequisites_ok: >-
+        ${{
+          needs.markdown-quality.result == 'success' &&
+          needs.changes.result == 'success'
+        }}
+      shell: >-
+        ${{
+          needs.changes.result == 'success' &&
+          (needs.changes.outputs.force_all != 'false' ||
+           needs.changes.outputs.shell != 'false')
+        }}
+      workflow: >-
+        ${{
+          needs.changes.result == 'success' &&
+          (needs.changes.outputs.force_all != 'false' ||
+           needs.changes.outputs.workflow != 'false')
+        }}
 
-      - name: Set up Rust 1.100.1
-        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master (2026-12-10)
-        with:
-          toolchain: 1.100.1
-          components: rustfmt, clippy
+  python-quality:
+    name: Python quality
+    needs:
+      - markdown-quality
+      - changes
+    if: always()
+    permissions:
+      contents: read
+    uses: ./.github/workflows/shared.quality-python.yml
+    with:
+      prerequisites_ok: >-
+        ${{
+          needs.markdown-quality.result == 'success' &&
+          needs.changes.result == 'success'
+        }}
+      selected: >-
+        ${{
+          needs.changes.result == 'success' &&
+          (needs.changes.outputs.force_all != 'false' ||
+           needs.changes.outputs.python != 'false')
+        }}
 
-      - name: Verify Rust toolchains
-        env:
-          CARGO_HOME: ${{ runner.temp }}/cargo-home
-        run: |
-          test "$(rustup run 1.100.1 rustc --version | cut -d' ' -f2)" = "1.100.1"
-          test "$(rustup run 1.100.1 cargo clippy --version | cut -d' ' -f2)" = "0.1.100"
-          rustup run 1.100.1 rustfmt --version >/dev/null
+  go-action-integration:
+    name: Go Action integration
+    needs:
+      - markdown-quality
+      - changes
+    if: always()
+    permissions:
+      contents: read
+    uses: ./.github/workflows/shared.integration-go-action.yml
+    with:
+      prerequisites_ok: >-
+        ${{
+          needs.markdown-quality.result == 'success' &&
+          needs.changes.result == 'success'
+        }}
+      selected: >-
+        ${{
+          needs.changes.result == 'success' &&
+          (needs.changes.outputs.force_all != 'false' ||
+           needs.changes.outputs.go_action != 'false')
+        }}
 
-      - name: Prepare locked Cargo dependencies
-        working-directory: collectors/typescript
-        env:
-          CARGO_HOME: ${{ runner.temp }}/cargo-home
-        run: cargo fetch --locked
+  release-verifier-integration:
+    name: Release verifier integration
+    needs:
+      - markdown-quality
+      - changes
+    if: always()
+    permissions:
+      contents: read
+    uses: ./.github/workflows/shared.integration-release-verifier.yml
+    with:
+      prerequisites_ok: >-
+        ${{
+          needs.markdown-quality.result == 'success' &&
+          needs.changes.result == 'success'
+        }}
+      selected: >-
+        ${{
+          needs.changes.result == 'success' &&
+          (needs.changes.outputs.force_all != 'false' ||
+           needs.changes.outputs.release != 'false')
+        }}
 
-      - name: Check collector physical line cap
-        working-directory: collectors/typescript
-        run: |
-          find . -path './target' -prune -o -type f -name '*.rs' \
-            -exec awk 'FNR == 301 { print FILENAME " exceeds 300 physical lines"; failed = 1 } END { exit failed }' {} +
-
-      - name: Verify collector formatting
-        working-directory: collectors/typescript
-        env:
-          CARGO_HOME: ${{ runner.temp }}/cargo-home
-        run: cargo fmt --all -- --check
-
-      - name: Check collector code
-        working-directory: collectors/typescript
-        env:
-          CARGO_HOME: ${{ runner.temp }}/cargo-home
-        run: cargo check --locked --offline --all-targets
-
-      - name: Lint collector code
-        working-directory: collectors/typescript
-        env:
-          CARGO_HOME: ${{ runner.temp }}/cargo-home
-        run: cargo clippy --locked --offline --all-targets -- -D warnings
-
-      - name: Test collector code
-        working-directory: collectors/typescript
-        env:
-          CARGO_HOME: ${{ runner.temp }}/cargo-home
-        run: cargo test --locked --offline --all-targets
-
-      - name: Build collector
-        working-directory: collectors/typescript
-        env:
-          CARGO_HOME: ${{ runner.temp }}/cargo-home
-        run: cargo build --locked --offline --release
+  rust-quality:
+    name: Rust quality
+    needs:
+      - markdown-quality
+      - changes
+    if: always()
+    permissions:
+      contents: read
+    uses: ./.github/workflows/shared.quality-rust.yml
+    with:
+      prerequisites_ok: >-
+        ${{
+          needs.markdown-quality.result == 'success' &&
+          needs.changes.result == 'success'
+        }}
+      selected: >-
+        ${{
+          needs.changes.result == 'success' &&
+          (needs.changes.outputs.force_all != 'false' ||
+           needs.changes.outputs.rust != 'false')
+        }}
 
   typescript-integration:
     name: TypeScript integration
-    needs: changes
-    if: >-
-      always() &&
-      (needs.changes.result != 'success' ||
-       needs.changes.outputs.force_all != 'false' ||
-       needs.changes.outputs.typescript != 'false')
-    runs-on: ubuntu-latest
+    needs:
+      - markdown-quality
+      - changes
+    if: always()
     permissions:
       contents: read
-    env:
-      RUSTUP_AUTO_INSTALL: '0'
-    steps:
-      - name: Require change detection
-        if: needs.changes.result != 'success'
-        run: |
-          echo "::error::Validation change detection failed. Refusing to skip TypeScript integration"
-          exit 1
-
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up Go 1.27.4
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version: '1.27.4'
-          cache: true
-
-      - name: Set up Python 3.12
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.12'
-
-      - name: Set up Rust 1.100.1
-        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master (2026-12-10)
-        with:
-          toolchain: 1.100.1
-
-      - name: Verify integration toolchains
-        env:
-          CARGO_HOME: ${{ runner.temp }}/cargo-home
-        run: |
-          test "$(go env GOVERSION)" = "go1.27.4"
-          python3 -c 'import sys; assert sys.version_info[:2] == (3, 12), sys.version'
-          test "$(rustup run 1.100.1 rustc --version | cut -d' ' -f2)" = "1.100.1"
-
-      - name: Download Go modules
-        run: go mod download
-
-      - name: Prepare locked Cargo dependencies
-        working-directory: collectors/typescript
-        env:
-          CARGO_HOME: ${{ runner.temp }}/cargo-home
-        run: cargo fetch --locked
-
-      - name: Build collector
-        working-directory: collectors/typescript
-        env:
-          CARGO_HOME: ${{ runner.temp }}/cargo-home
-        run: cargo build --locked --offline --release
-
-      - name: Build ordinary core
-        env:
-          GOFLAGS: -mod=readonly
-          GOPROXY: 'off'
-          GOSUMDB: 'off'
-          GOTOOLCHAIN: local
-        run: go build -buildvcs=false -mod=readonly -o "$RUNNER_TEMP/valado" ./cmd/valado
-
-      - name: Test TypeScript product integration
-        env:
-          CARGO_HOME: ${{ runner.temp }}/cargo-home
-          GOFLAGS: -mod=readonly
-          GOPROXY: 'off'
-          GOSUMDB: 'off'
-          GOTOOLCHAIN: local
-        run: |
-          go test -tags integration -count=1 ./test/integration/typescript/ -args \
-            -valado-core "$RUNNER_TEMP/valado" \
-            -valado-collector "$PWD/collectors/typescript/target/release/valado-typescript-collector" \
-            -valado-lock "$PWD/collectors/typescript/Cargo.lock" \
-            -valado-source "$PWD"
-
-      - name: Test TypeScript Action agreement
-        env:
-          VALADO_TEST_TS_COLLECTOR: ${{ github.workspace }}/collectors/typescript/target/release/valado-typescript-collector
-          GOFLAGS: -mod=readonly
-          GOPROXY: 'off'
-          GOSUMDB: 'off'
-          GOTOOLCHAIN: local
-        run: python3 -B .github/support/policy-guard/test_guard_typescript_live.py
+    uses: ./.github/workflows/shared.integration-typescript.yml
+    with:
+      prerequisites_ok: >-
+        ${{
+          needs.markdown-quality.result == 'success' &&
+          needs.changes.result == 'success'
+        }}
+      selected: >-
+        ${{
+          needs.changes.result == 'success' &&
+          (needs.changes.outputs.force_all != 'false' ||
+           needs.changes.outputs.typescript != 'false')
+        }}

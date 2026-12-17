@@ -1,0 +1,121 @@
+name: TypeScript integration
+
+on:
+  workflow_call:
+    inputs:
+      prerequisites_ok:
+        description: Whether Markdown quality and change detection succeeded
+        required: true
+        type: boolean
+      selected:
+        description: Whether TypeScript integration is selected for this pull request
+        required: true
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  typescript-integration:
+    name: TypeScript integration
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      RUSTUP_AUTO_INSTALL: '0'
+    steps:
+      - name: Require validation prerequisites
+        if: ${{ !inputs.prerequisites_ok }}
+        run: |
+          echo "::error::Validation prerequisites failed. Refusing to run TypeScript integration"
+          exit 1
+
+      - name: Report unselected TypeScript integration no-op
+        if: ${{ inputs.prerequisites_ok && !inputs.selected }}
+        run: echo "TypeScript integration not selected for this pull request"
+
+      - name: Check out repository
+        if: ${{ inputs.prerequisites_ok && inputs.selected }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Go 1.27.4
+        if: ${{ inputs.prerequisites_ok && inputs.selected }}
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.4'
+          cache: true
+
+      - name: Set up Python 3.12
+        if: ${{ inputs.prerequisites_ok && inputs.selected }}
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Set up Rust 1.100.1
+        if: ${{ inputs.prerequisites_ok && inputs.selected }}
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master (2026-12-10)
+        with:
+          toolchain: 1.100.1
+
+      - name: Verify integration toolchains
+        if: ${{ inputs.prerequisites_ok && inputs.selected }}
+        env:
+          CARGO_HOME: ${{ runner.temp }}/cargo-home
+        run: |
+          test "$(go env GOVERSION)" = "go1.27.4"
+          python3 -c 'import sys; assert sys.version_info[:2] == (3, 12), sys.version'
+          test "$(rustup run 1.100.1 rustc --version | cut -d' ' -f2)" = "1.100.1"
+
+      - name: Download Go modules
+        if: ${{ inputs.prerequisites_ok && inputs.selected }}
+        run: go mod download
+
+      - name: Prepare locked Cargo dependencies
+        if: ${{ inputs.prerequisites_ok && inputs.selected }}
+        working-directory: collectors/typescript
+        env:
+          CARGO_HOME: ${{ runner.temp }}/cargo-home
+        run: cargo fetch --locked
+
+      - name: Build collector
+        if: ${{ inputs.prerequisites_ok && inputs.selected }}
+        working-directory: collectors/typescript
+        env:
+          CARGO_HOME: ${{ runner.temp }}/cargo-home
+        run: cargo build --locked --offline --release
+
+      - name: Build ordinary core
+        if: ${{ inputs.prerequisites_ok && inputs.selected }}
+        env:
+          GOFLAGS: -mod=readonly
+          GOPROXY: 'off'
+          GOSUMDB: 'off'
+          GOTOOLCHAIN: local
+        run: go build -buildvcs=false -mod=readonly -o "$RUNNER_TEMP/valado" ./cmd/valado
+
+      - name: Test TypeScript product integration
+        if: ${{ inputs.prerequisites_ok && inputs.selected }}
+        env:
+          CARGO_HOME: ${{ runner.temp }}/cargo-home
+          GOFLAGS: -mod=readonly
+          GOPROXY: 'off'
+          GOSUMDB: 'off'
+          GOTOOLCHAIN: local
+        run: |
+          go test -tags integration -count=1 ./test/integration/typescript/ -args \
+            -valado-core "$RUNNER_TEMP/valado" \
+            -valado-collector "$PWD/collectors/typescript/target/release/valado-typescript-collector" \
+            -valado-lock "$PWD/collectors/typescript/Cargo.lock" \
+            -valado-source "$PWD"
+
+      - name: Test TypeScript Action agreement
+        if: ${{ inputs.prerequisites_ok && inputs.selected }}
+        env:
+          VALADO_TEST_TS_COLLECTOR: ${{ github.workspace }}/collectors/typescript/target/release/valado-typescript-collector
+          GOFLAGS: -mod=readonly
+          GOPROXY: 'off'
+          GOSUMDB: 'off'
+          GOTOOLCHAIN: local
+        run: python3 -B .github/support/policy-guard/test_guard_typescript_live.py

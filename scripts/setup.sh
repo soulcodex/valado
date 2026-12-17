@@ -24,8 +24,8 @@ PYREFLY_LINUX_ARM64_SHA256="935e4189a97ae137746fe92c4e60099a4cc3dd3c09aa4a6bb4e1
 PYREFLY_LINUX_X86_64_SHA256="249cd42414923d4bf3df7db7f2f1d6bb7b2fd4d101389a1bf50844b10bd21f4f"
 UV_VERSION="0.13.9"
 
-# These pins must match .github/workflows/validate.yml, and tool behavior is
-# configured by .github/support/pyproject.toml.
+# These pins must match the shared CI workflows under .github/workflows/, and
+# tool behavior is configured by .github/support/pyproject.toml.
 SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 ROOT=$(CDPATH='' cd -- "$SCRIPT_DIR/.." && pwd)
 SUPPORT_DIR="$ROOT/.github/support"

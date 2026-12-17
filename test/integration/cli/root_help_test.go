@@ -5,22 +5,15 @@ import (
 	"testing"
 )
 
-func TestRootHelpStatesSupportedAdapters(t *testing.T) {
+func TestRootHelpStatesConcisePurpose(t *testing.T) {
 	status, stdout, stderr := run(t, "--help")
 	if status != 0 {
 		t.Fatalf("status = %d, stderr = %q", status, stderr)
 	}
-	if strings.Contains(stdout, "Advisory Go dependency-boundary CLI") {
-		t.Fatalf("root help identifies Valado as Go-only:\n%s", stdout)
-	}
-	help := strings.ToLower(stdout)
-	if strings.Contains(help, "ships one analysis adapter") {
-		t.Fatalf("root help still claims a single adapter:\n%s", stdout)
-	}
-	for _, want := range []string{"go adapter", "typescript adapter"} {
-		if !strings.Contains(help, want) {
-			t.Errorf("root help does not describe the %q:\n%s", want, stdout)
-		}
+	const expected = "Check Go and TypeScript dependencies against your declared architectural boundaries."
+	firstParagraph, _, _ := strings.Cut(stdout, "\n\n")
+	if firstParagraph != expected {
+		t.Errorf("root help first paragraph = %q, want %q:\n%s", firstParagraph, expected, stdout)
 	}
 }
 

@@ -1,0 +1,83 @@
+name: Release verifier integration
+
+on:
+  workflow_call:
+    inputs:
+      prerequisites_ok:
+        description: Whether Markdown quality and change detection succeeded
+        required: true
+        type: boolean
+      selected:
+        description: Whether Release verifier integration is selected for this pull request
+        required: true
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  release-verifier-integration:
+    name: Release verifier integration
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Require validation prerequisites
+        if: ${{ !inputs.prerequisites_ok }}
+        run: |
+          echo "::error::Validation prerequisites failed. Refusing to run Release verifier integration"
+          exit 1
+
+      - name: Report unselected Release verifier integration no-op
+        if: ${{ inputs.prerequisites_ok && !inputs.selected }}
+        run: echo "Release verifier integration not selected for this pull request"
+
+      - name: Check out repository
+        if: ${{ inputs.prerequisites_ok && inputs.selected }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.12
+        if: ${{ inputs.prerequisites_ok && inputs.selected }}
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Set up Go 1.27.4
+        if: ${{ inputs.prerequisites_ok && inputs.selected }}
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.4'
+          cache: true
+
+      - name: Set up Rust 1.100.1 with rust-docs
+        if: ${{ inputs.prerequisites_ok && inputs.selected }}
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master (2026-12-10)
+        with:
+          toolchain: 1.100.1
+          components: rust-docs
+
+      - name: Verify release fixture prerequisites
+        if: ${{ inputs.prerequisites_ok && inputs.selected }}
+        run: |
+          python3 -c 'import sys; assert sys.version_info[:2] == (3, 12), sys.version'
+          test "$(go env GOVERSION)" = "go1.27.4"
+          command -v gpg
+          gpg --version >/dev/null
+          rustup component list --installed --toolchain 1.100.1 | grep -q '^rust-docs'
+
+      - name: Download Go modules for release fixtures
+        if: ${{ inputs.prerequisites_ok && inputs.selected }}
+        run: |
+          go mod download
+          test -n "$(go list -m -f '{{.Dir}}' golang.org/x/mod)"
+
+      - name: Test release verifier
+        if: ${{ inputs.prerequisites_ok && inputs.selected }}
+        env:
+          GOFLAGS: -mod=readonly
+          GOPROXY: 'off'
+          GOSUMDB: 'off'
+          GOTOOLCHAIN: local
+        run: python3 .github/support/release/test_verify.py

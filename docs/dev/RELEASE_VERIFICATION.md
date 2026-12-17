@@ -5,9 +5,9 @@ chain, snapshot staging and offline recipient verification. Core packaging is
 [`.goreleaser.yaml`](../../.goreleaser.yaml). The TypeScript family is
 [`.github/support/release/typescript_release.py`](../../.github/support/release/typescript_release.py).
 Orchestration is
-[`.github/workflows/release.yml`](../../.github/workflows/release.yml), which calls
-[`.github/workflows/collector-typescript.yml`](../../.github/workflows/collector-typescript.yml) for
-the unsigned collector targets. CI and retry procedure are in
+[`.github/workflows/release.yml`](../../.github/workflows/release.yml), which calls the
+[shared collector workflow](../../.github/workflows/shared.collector-typescript.yml) for the
+unsigned collector targets. CI and retry procedure are in
 [CI_AND_RELEASE.md](CI_AND_RELEASE.md). [`go.mod`](../../go.mod)
 defines module pins. [`LICENSE`](../../LICENSE), [`NOTICE`](../../NOTICE),
 [`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md) and
@@ -55,11 +55,26 @@ exact Rust toolchain, target triple, default-feature setting, selected features 
 digest. It does not duplicate the public profile.
 
 The packager consumes an already-built binary plus trusted metadata, source, prepared supplier
-texts and pinned rust-docs data. It writes a new owned directory and does not fetch, execute, sign,
-publish, install or repair. The manifest operation consumes exactly four built archives and the
-released checkout, verifies each archive and their shared source, lock, manifest, toolchain and
-feature identity, copies the bytes unchanged, and writes `TYPESCRIPT_SHA256SUMS`. It does not
-rebuild or re-sign.
+texts and installed `rust-docs` texts and channel manifest read directly from the pinned sysroot.
+It verifies the channel manifest, `rust-docs` declaration, 13 fixed text digests and exact notice
+inventory, writes a new owned directory, and does not fetch, execute, sign, publish, install or
+repair. The manifest operation consumes exactly four built archives and the released checkout,
+verifies each archive and their shared source, lock, manifest, toolchain and feature identity,
+copies the bytes unchanged, and writes `TYPESCRIPT_SHA256SUMS`. It does not rebuild or re-sign.
+
+On trusted `push` builds of `refs/heads/main` with `inputs.sha == github.sha`, the collector
+workflow restores and saves one bounded `actions/cache` entry per runner and target. Cached paths
+are only the job-owned `CARGO_HOME` `registry/index`, `registry/cache` and `git/db` plus
+`collectors/typescript/target`. The key separates runner OS and architecture, target triple,
+release profile, pinned Rust toolchain and build configuration, hashes the collector workflow and
+`collectors/typescript/rust-toolchain.toml`, then adds `Cargo.toml` and `Cargo.lock`. The restore
+prefix stops before manifest/lock identity so Cargo owns restored dependency freshness. PR, fork
+and signer jobs use no collector cache. After packaging, a successful cache step runs
+`cargo clean --package valado-typescript-collector --release --target <triple> --locked --offline`
+through `rustup run 1.100.1`, removing root-package outputs from the cached target while keeping
+dependency outputs and the retained archive. The action keeps its default success-only post save.
+Cached paths exclude source trees, registry sources, Cargo binaries, Rust docs and manifests,
+supplier texts, metadata, archives, credentials and GPG homes.
 
 The core gate checks the exact file set, regular-file and path shape, manifest entries, archive
 digests, the shared Go texts inside every archive, public key identity and detached signature. The
@@ -77,12 +92,12 @@ GORELEASER_CURRENT_TAG=vX.Y.Z goreleaser release --skip=publish
 ```
 
 It signs the checksum manifest with the intended signing subkey using the full subkey fingerprint
-and `!`, so GnuPG cannot select another key. The pinned import action seeds the isolated GPG agent.
-The passphrase is not a sign argument or a GoReleaser environment value. The workflow verifies the
-core bundle before retaining it, downloads the retained numeric artifact ID in `publish`, verifies
-both families again before upload, and rechecks the twelve names, uploaded state and non-null
-SHA-256 asset digest after upload and after publication. The verifier never uploads, deletes or
-publishes.
+and `!`, so GnuPG cannot select another key. The pinned import action seeds the isolated GPG agent
+and includes its upstream cleanup correction. The passphrase is not a sign argument or a GoReleaser
+environment value. The workflow verifies the core bundle before retaining it, downloads the
+retained numeric artifact ID in `publish`, verifies both families again before upload, and rechecks
+the twelve names, uploaded state and non-null SHA-256 asset digest after upload and after
+publication. The verifier never uploads, deletes or publishes.
 
 Only `SHA256SUMS` and `TYPESCRIPT_SHA256SUMS` are signed. The workflow creates no signed tag and
 does not sign the source commit. A checksum fixes archive bytes but does not authenticate origin.
@@ -202,7 +217,7 @@ reuse its tag: GitHub permanently reserves that tag name. Disabling repository i
 not unlock releases already published immutable. Changing the setting does not convert or
 republish historical mutable releases.
 
-`homebrew-tap.yml` partitions the complete downloaded asset set into a core directory and a
+`dispatch.homebrew-tap.yml` partitions the complete downloaded asset set into a core directory and a
 TypeScript directory before calling `published --bundle <core> --typescript-family <typescript>`.
 The Homebrew updater then consumes exactly one six-file family per invocation: `--formula valado`
 (the default) for `Formula/valado.rb` and `--formula valado-typescript` for
@@ -260,19 +275,21 @@ with no real text fails unless an explicit reviewed omission mapping names its e
 version, license, repository, supplied bytes and digest. The pinned `oxc-LICENSE`,
 `oxc-resolver-LICENSE` and `nodejs-built-in-modules-LICENSE` files are fetched only during trusted
 release preparation. The packager never fetches them. The archive also includes the pinned Rust
-`1.100.1` standard-library `COPYRIGHT-library.html` and supplied license bundle from `rust-docs`.
-The packager verifies the channel manifest version, the `rust-docs` declaration and exact text
-digests. `third_party/notices.json` records safe package identity, declared license expression,
-reached roles and features, archive text paths and digests. It records no cache paths and claims no
-legal sufficiency, SPDX branch selection or that every build-only package is linked.
+`1.100.1` standard-library `COPYRIGHT-library.html` and supplied license bundle read directly from
+installed `rust-docs` and the sysroot channel manifest. The packager verifies the channel manifest
+version, the `rust-docs` declaration and 13 fixed text digests. `third_party/notices.json` records
+safe package identity, declared license expression, reached roles and features, archive text paths
+and digests. It records no cache paths and claims no legal sufficiency, SPDX branch selection or
+that every build-only package is linked.
 
 ## Qualification and operating limits
 
 Local tests and static inspection do not prove GitHub-hosted event delivery, environment
-protection, pinned GPG import, signature creation, upload or publish behavior, asset digest
-availability, API eventual consistency, race behavior or the remote effect of a failed or
-timed-out request. Verifier tests use controlled `gh` and GPG status output and the real public
-certificate. They create no published signatures and do not contact GitHub.
+protection, pinned GPG import or cleanup, signature creation, cache restore/save or warm reuse,
+upload or publish behavior, asset digest availability, API eventual consistency, race behavior or
+the remote effect of a failed or timed-out request. Verifier tests use controlled `gh` and GPG
+status output and the real public certificate. They create no published signatures and do not
+contact GitHub.
 
 Local TypeScript collector evidence is host-scoped. Building and admitting one Darwin/arm64 archive
 does not qualify the other three targets, their runner images, linkage or strip properties, the real
@@ -281,8 +298,9 @@ those targets ran. Missing target qualification is a release-readiness gate, nev
 delete a target or claim a passing run. Packager tests use fake archive fixtures. The optional
 real-artifact test is skipped unless an explicit host archive is supplied.
 
-Real signing-key, passphrase and environment behavior remain unqualified until an authorized
-release run succeeds. A local snapshot or passing verifier does not authorize publication.
+Real signing-key, passphrase, GPG cleanup and environment behavior remain unqualified until an
+authorized release run succeeds. A local snapshot or passing verifier does not authorize
+publication.
 
 Operational rules:
 

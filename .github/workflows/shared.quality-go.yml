@@ -1,0 +1,110 @@
+name: Go quality
+
+on:
+  workflow_call:
+    inputs:
+      prerequisites_ok:
+        description: Whether Markdown quality and change detection succeeded
+        required: true
+        type: boolean
+      selected:
+        description: Whether Go quality is selected for this pull request
+        required: true
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  go-quality:
+    name: Go quality
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Require validation prerequisites
+        if: ${{ !inputs.prerequisites_ok }}
+        run: |
+          echo "::error::Validation prerequisites failed. Refusing to run Go quality"
+          exit 1
+
+      - name: Report unselected Go quality no-op
+        if: ${{ inputs.prerequisites_ok && !inputs.selected }}
+        run: echo "Go quality not selected for this pull request"
+
+      - name: Check out repository
+        if: ${{ inputs.prerequisites_ok && inputs.selected }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Go 1.27.4
+        if: ${{ inputs.prerequisites_ok && inputs.selected }}
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.4'
+          cache: true
+
+      - name: Verify Go toolchain
+        if: ${{ inputs.prerequisites_ok && inputs.selected }}
+        run: test "$(go env GOVERSION)" = "go1.27.4"
+
+      - name: Verify Go formatting
+        if: ${{ inputs.prerequisites_ok && inputs.selected }}
+        run: |
+          git ls-files -z '*.go' | xargs -0 -r gofmt -l > "$RUNNER_TEMP/gofmt.txt"
+          if [ -s "$RUNNER_TEMP/gofmt.txt" ]; then
+            cat "$RUNNER_TEMP/gofmt.txt"
+            exit 1
+          fi
+
+      - name: Build CLI
+        if: ${{ inputs.prerequisites_ok && inputs.selected }}
+        run: go build -o "$RUNNER_TEMP/valado" ./cmd/valado
+
+      - name: Vet
+        if: ${{ inputs.prerequisites_ok && inputs.selected }}
+        run: go vet -tags integration ./... ./internal/adapters/analysis/typescript/testdata/collector
+
+      - name: Verify embedded schema bytes
+        if: ${{ inputs.prerequisites_ok && inputs.selected }}
+        run: go test ./schemas
+
+      - name: Install golangci-lint v2.15.0
+        if: ${{ inputs.prerequisites_ok && inputs.selected }}
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        with:
+          version: v2.15.0
+          install-mode: binary
+          install-only: true
+
+      - name: Verify and run golangci-lint
+        if: ${{ inputs.prerequisites_ok && inputs.selected }}
+        run: |
+          golangci-lint version
+          test "$(golangci-lint version --short)" = "2.15.0"
+          golangci-lint config verify
+          golangci-lint run --build-tags integration ./... ./internal/adapters/analysis/typescript/testdata/collector
+
+      - name: Test
+        if: ${{ inputs.prerequisites_ok && inputs.selected }}
+        run: go test ./...
+
+      - name: Test with race detector
+        if: ${{ inputs.prerequisites_ok && inputs.selected }}
+        run: go test -race ./...
+
+      - name: Smoke test the Go example
+        if: ${{ inputs.prerequisites_ok && inputs.selected }}
+        run: |
+          if "$RUNNER_TEMP/valado" check examples/go; then
+            echo "expected the intentional example violation" >&2
+            exit 1
+          else
+            test $? -eq 1
+          fi
+          "$RUNNER_TEMP/valado" check examples/go --config valado-relaxed.yaml
+          "$RUNNER_TEMP/valado" policy diff examples/go examples/go \
+            --base-config valado.yaml \
+            --candidate-config valado-relaxed.yaml > "$RUNNER_TEMP/policy-diff.txt"
+          grep -q '^equivalent: false$' "$RUNNER_TEMP/policy-diff.txt"

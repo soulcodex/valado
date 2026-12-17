@@ -347,5 +347,4 @@ changes:
 findings: none
 ```
 
-`check` with `--config valado-relaxed.yaml` passes with
-`units=3 edges=4 violations=0`.
+`check` with `--config valado-relaxed.yaml` passes with `units=3 edges=4 violations=0`.
