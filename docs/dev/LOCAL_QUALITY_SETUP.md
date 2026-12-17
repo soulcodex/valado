@@ -52,10 +52,10 @@ the Valado product. Neither mode accesses release credentials.
 | Pylint | `4.2.0` | Project-local virtual environment | Complementary Python import-cycle, resource, and encoding checks |
 | Pyrefly | `1.5.3` | Project-local native binary | Strict Python type checking |
 
-Version sources are the quality workflows under `.github/workflows/` for the
-CI pins, `.github/support/pyproject.toml` for Ruff, Pylint, pymaxlines, and
-strict Pyrefly configuration, and `.github/support/uv.lock` for the locked
-Python quality packages and transitives. ShellCheck archives and fixed SHA-256
+Version sources are the workflow callers and shared workflows under `.github/workflows/` for the CI
+pins, `.github/support/pyproject.toml` for Ruff, Pylint, pymaxlines, and strict Pyrefly
+configuration, and `.github/support/uv.lock` for the locked Python quality packages and transitives.
+ShellCheck archives and fixed SHA-256
 digests come from the official
 [v0.11.0 release](https://github.com/koalaman/shellcheck/releases/tag/v0.11.0)
 and the cross-checked
@@ -299,10 +299,11 @@ GOTOOLCHAIN=local go mod download
 inputs. Collector build, test and integration preparation is in the
 [collector guide](COLLECTORS.md#build-and-execution). `--install` does not perform it.
 
-CI synchronizes `.github/support/uv.lock` into a runner-owned Python environment, downloads pinned
-Linux Pyrefly and uses the maintained actionlint action. `Markdown quality` prepares Python `3.12`
-and rumdl `0.3.5` for the global physical cap, `Static quality` uses preinstalled ShellCheck
-`0.11.0` and actionlint, and `Python quality` covers the `policy-guard`, `release` and `markdown`
-scopes. The local setup uses the same pinned Ruff, Pylint, pymaxlines, Pyrefly, actionlint and
-ShellCheck versions with the same configuration files and discovery. The check command verifies
-availability and versions, not gate results.
+CI takes required string language-version inputs from workflow callers, synchronizes
+`.github/support/uv.lock` into a runner-owned Python environment, downloads pinned Linux Pyrefly and
+uses the maintained actionlint action. `Markdown quality` prepares the selected Python and rumdl
+`0.3.5` for the global physical cap, `Static quality` uses preinstalled ShellCheck `0.11.0` and
+actionlint, and `Python quality` covers the `policy-guard`, `release` and `markdown` scopes. The
+local setup uses the same pinned Ruff, Pylint, pymaxlines, Pyrefly, actionlint and ShellCheck
+versions with the same configuration files and discovery. The check command verifies availability
+and versions, not gate results.

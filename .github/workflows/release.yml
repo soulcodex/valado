@@ -110,6 +110,8 @@ jobs:
     with:
       sha: ${{ needs.release-please.outputs.sha }}
       tag: ${{ needs.release-please.outputs.tag_name }}
+      python_version: '3.12'
+      rust_version: '1.100.1'
 
   build:
     name: Build and sign release

@@ -21,16 +21,16 @@ notice checks fail closed. YAML validation does not qualify hosted updater or uv
 `validate.yml` starts only on pull requests with `contents: read`, never on pushes to `main`. Its
 first job always calls Markdown quality. `changes` depends on that gate and uses pinned
 `dorny/paths-filter`, full history, no persisted credentials and `pull-requests: read` over the
-complete cumulative PR file list, not only the latest pushed commit; filters stay inline.
-Other callers depend on both Markdown quality and `changes`, always invoke their reusable workflow,
-and pass a required boolean `prerequisites_ok` computed from both prior results. Every called
-workflow has one always-present job: it fails before setup when either prerequisite failed, reports
-a cheap successful no-op for unselected inputs, and conditions only its selected setup and checks.
-Failed Markdown starts no language setup, build or behavior tests. Workflow/actionlint controls,
-`.gitattributes` and `.gitignore` select all language checks. Markdown always runs, so deletions and
-non-Markdown changes cannot skip it. Renames include old and new paths; missing scope outputs select
-conservatively, and unknown or at least 3,000 files select all because the PR files API cannot
-report truncation.
+complete cumulative PR file list, not only the latest pushed commit; filters stay inline. Other
+callers depend on both Markdown quality and `changes` and pass required string language-version
+inputs owned by the caller. Native default-success dependency gating admits them only after both
+prerequisites succeed; failed or cancelled prerequisites skip them before setup. Each called
+workflow reports a cheap successful no-op for unselected inputs and conditions only its selected
+setup and checks. Failed Markdown starts no language setup, build or behavior tests.
+Workflow/actionlint controls, `.gitattributes` and `.gitignore` select all language checks. Markdown
+always runs, so deletions and non-Markdown changes cannot skip it. Renames include old and new
+paths; missing scope outputs select conservatively, and unknown or at least 3,000 files select all
+because the PR files API cannot report truncation.
 
 | Check | Reusable workflow | Owned inputs beyond shared workflow/control changes |
 | --- | --- | --- |
@@ -43,30 +43,30 @@ report truncation.
 | Rust quality | `shared.quality-rust.yml` | Collector source/tests, Cargo/config/toolchain and formatting/lint inputs |
 | TypeScript integration | `shared.integration-typescript.yml` | Core, collector, TS fixtures/examples and policy-guard Action/support |
 
-A skipped job can satisfy a required context. Keep the top-level PR trigger free of path filters
-so required checks are not left pending. Protect `main` with all nine Validate check contexts,
-including Markdown quality and input detection, bound to GitHub Actions and strict up-to-date
-checking. Authorized bypasses can still merge without checks. Static lint and local fixtures do not
-prove PR delivery or enforcement. Token-created PR/tag/release events may not trigger other
-workflows, so do not assume a release PR validation ran.
+Skipped jobs can satisfy required contexts; keep the PR trigger unfiltered. Native gating admits
+dependent calls only when both upstream gates succeed, so the target ruleset must require all nine
+Validate contexts, including Markdown quality and input detection, bound to GitHub Actions with
+strict up-to-date checking; current settings are not asserted here. Authorized bypasses can still
+merge without checks; static lint and local fixtures do not prove delivery or enforcement.
+Token-created PR/tag/release events may not trigger workflows; do not assume release validation ran.
 
 ### Markdown quality
 
-`Markdown quality` has no path selection and uses `ubuntu-26.04`. After checkout and Python `3.12`
-and rumdl `0.3.5` preparation, it runs `check.py` over NUL-safe Git discovery of every tracked `.md`
-and `.mdx` file, including website/translation, skill, example, notice and generated changelog
-files. The cap ignores normal rumdl ignores and keeps the 350-line ceiling, 300-line editing target,
-0/1/2 exits and source-hash/UTF-8 semantics through rumdl's pinned export/report protocol. Normal
-`rumdl check`/`fmt` and checker tests follow. LSP ignores remain distinct. rumdl owns width,
-formatting, MD057 links and MD051 anchors, and Python quality includes the checker.
+`Markdown quality` has no path selection and uses `ubuntu-26.04`. After checkout and caller-selected
+Python `3.12` and rumdl `0.3.5` preparation, it runs `check.py` over NUL-safe Git discovery of every
+tracked `.md` and `.mdx` file, including website/translation, skill, example, notice and generated
+changelog files. The cap ignores normal rumdl ignores and keeps the 350-line ceiling, 300-line
+editing target, 0/1/2 exits and source-hash/UTF-8 semantics through rumdl's pinned export/report
+protocol. Normal `rumdl check`/`fmt` and checker tests follow. LSP ignores remain distinct. rumdl
+owns width, formatting, MD057 links and MD051 anchors, and Python quality includes the checker.
 
 ### Go quality
 
-Go `1.27.4` runs formatting, build, vet, embedded-schema, GolangCI-Lint `2.15.0`, full/race tests
-and the Go example gates; commands and pins remain authoritative in the workflow. The collector
-test helper compiles for lint without Rust or Python setup. The example's intended violation exits
-`1`, relaxed policy exits `0`, and policy diff reports `equivalent: false`. After successful
-Markdown and detection, Go quality reports a successful no-op only for a same-repository
+Caller-selected Go `1.27.4` runs formatting, build, vet, embedded-schema, GolangCI-Lint `2.15.0`,
+full/race tests and the Go example gates; commands and pins remain authoritative in the workflow.
+The collector test helper compiles for lint without Rust or Python setup. The example's intended
+violation exits `1`, relaxed policy exits `0`, and policy diff reports `equivalent: false`. After
+successful Markdown and detection, Go quality reports a successful no-op only for a same-repository
 `pull_request` from `release-please--branches--main`, with author and triggering actor
 `github-actions[bot]`. Human/fork PRs have no exception, reruns retain the initial actor, this
 narrows noise rather than security, and owners still review release diffs/schema output. Other
@@ -82,30 +82,30 @@ native version assertion checks its downloaded executable. It sets up no Python,
 
 ### Python quality
 
-Python `3.12` and uv `0.13.9` synchronize `.github/support/uv.lock` with
-`uv sync --locked --no-build` into an owned runner environment. Ruff, Pylint, pymaxlines and native
-Pyrefly use `.github/support/pyproject.toml`; discovery covers `policy-guard`, `release` and
-`markdown`, Pyrefly's archive SHA-256 is verified, and strict diagnostics and limits stay in
-configuration. This job sets up no Go, Rust or GPG and runs no Action/release fixture.
+Caller-selected Python `3.12` and uv `0.13.9` synchronize `.github/support/uv.lock` into an owned
+runner environment with `uv sync --locked --no-build --python` for the requested Python. Ruff,
+Pylint, pymaxlines and Pyrefly use `.github/support/pyproject.toml`; discovery covers
+`policy-guard`, `release` and `markdown`, Pyrefly's SHA-256 is verified, with strict diagnostics and
+limits in configuration. No Go, Rust or GPG setup or Action/release fixture runs.
 
 ### Integration jobs
 
-`Go Action integration` prepares Python `3.12`, Go `1.27.4` and modules, then runs
+`Go Action integration` prepares caller-selected Python `3.12`, Go `1.27.4` and modules, then runs
 `test_policy_guard.py` with a test-owned installer, without Rust or GPG. `Release verifier
-integration` prepares Rust `1.100.1` with `rust-docs` and runner GPG, then runs `test_verify.py`
-including cross-language installation, signing and Git fixtures. Local/CI fixture success is not
-proof of a real release event, acquisition or provider behavior.
+integration` prepares caller-selected Rust `1.100.1` with `rust-docs` and runner GPG, then runs
+`test_verify.py` including cross-language installation, signing and Git fixtures. Local/CI fixture
+success is not proof of a real release event, acquisition or provider behavior.
 
 ### TypeScript collector gates
 
 `Rust quality` prepares Rust `1.100.1` with rustfmt/Clippy and locked dependencies in an owned Cargo
-home, enforces the [300-physical-line cap](COLLECTORS.md#quality), and runs formatting, check,
+home, enforces the [300-physical-line cap](COLLECTORS.md#quality), runs formatting, check,
 warnings-denied Clippy, tests and release build; Go-only changes do not select it.
-`TypeScript integration` prepares Go `1.27.4`, Python `3.12`, Rust `1.100.1` and locked
-dependencies, builds an ordinary core/collector and runs the `integration` suite with four explicit
-prepared core/collector/lock/source paths plus Action agreement with `VALADO_TEST_TS_COLLECTOR`.
-The [prepared product commands](COLLECTORS.md#prepared-product-checks) have no hidden build,
-installed fallback or missing-input skip; ordinary Go remains Rust-independent.
+`TypeScript integration` prepares Go `1.27.4`, Python `3.12`, Rust `1.100.1`, locked dependencies,
+builds ordinary core/collector and runs the `integration` suite with four explicit
+core/collector/lock/source paths plus Action agreement via `VALADO_TEST_TS_COLLECTOR`. Both take
+caller inputs and set `RUSTUP_TOOLCHAIN`; [prepared commands](COLLECTORS.md#prepared-product-checks)
+have no hidden build, installed fallback or missing-input skip; ordinary Go stays Rust-independent.
 
 ## Release workflow
 
@@ -162,10 +162,10 @@ automated workaround.
 tree, and tag/Cargo/Cargo.lock version agreement. The read-only `verify.py cohort` gate runs
 before the GPG home or key import, so a mismatch stops before signing.
 
-`typescript-build` calls `shared.collector-typescript.yml` with the released SHA and tag as
-required string inputs, `contents: read` and no secret inheritance. The called workflow is
-read-only: it receives no signing secrets, has no release environment and no write token. Its
-fixed matrix is:
+`typescript-build` calls `shared.collector-typescript.yml` with the released SHA, tag, Python `3.12`
+and Rust `1.100.1` as required string inputs, `contents: read` and no secret inheritance. The called
+workflow is read-only: it receives no signing secrets, has no release environment and no write
+token. Its fixed matrix is:
 
 | Target | Runner | Rust triple |
 | --- | --- | --- |
@@ -175,13 +175,13 @@ fixed matrix is:
 | `linux_arm64` | `ubuntu-24.04-arm` | `aarch64-unknown-linux-gnu` |
 
 Each leg installs Python `3.12` and Rust `1.100.1` with `rust-docs`, fetches locked dependencies,
-prepares pinned Oxc/Node supplier files and offline metadata, builds with `rustup run 1.100.1 cargo
-build --locked --offline --release --target <triple>`, and packages one unsigned archive via
-`typescript_release.py package` from trusted binary, metadata, source, supplier texts and sysroot
-rust-docs paths, without fetching, executing, signing or repairing. Trusted `push` `main` runs
-matching `inputs.sha == github.sha` use the cache, and a successful cache step cleans root-package
-outputs after packaging. Signer/other runs use no collector cache. Each leg emits its target-keyed
-numeric artifact ID as four individual workflow outputs, not one shared upload expression.
+prepares pinned Oxc/Node supplier files and offline metadata, builds via `rustup run` with selected
+Rust: `cargo build --locked --offline --release --target <triple>`, and packages an unsigned archive
+via `typescript_release.py package` from trusted binary, metadata, source, supplier texts and
+rust-docs sysroot paths, without fetching, executing, signing or repairing. Trusted `push` `main`
+runs matching `inputs.sha == github.sha` use the selected-Rust cache key/prefix; successful cache
+steps clean root-package outputs afterward. Signer/other runs use no collector cache. Each emits its
+target-keyed numeric artifact ID as four workflow outputs, not one shared upload expression.
 
 The central job requires four nonempty IDs and downloads those explicit IDs. `typescript_release.py
 manifest` verifies each archive's closure, profile, provenance, supplier inventory, target, source

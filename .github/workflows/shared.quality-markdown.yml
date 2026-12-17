@@ -2,6 +2,11 @@ name: Markdown quality
 
 on:
   workflow_call:
+    inputs:
+      python_version:
+        description: Python version supplied by the caller
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -18,13 +23,15 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Python 3.12
+      - name: Set up Python ${{ inputs.python_version }}
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.12'
+          python-version: ${{ inputs.python_version }}
 
-      - name: Verify Python 3.12
-        run: python3 -c 'import sys; assert sys.version_info[:2] == (3, 12), sys.version'
+      - name: Verify Python ${{ inputs.python_version }}
+        env:
+          PYTHON_VERSION: ${{ inputs.python_version }}
+        run: python3 -c 'import os, sys; value = os.environ["PYTHON_VERSION"]; parts = value.split("."); assert len(parts) in (2, 3) and all(part.isdigit() for part in parts), value; expected = tuple(int(part) for part in parts); assert sys.version_info[:len(expected)] == expected, sys.version'
 
       - name: Install rumdl 0.3.5
         uses: rvben/rumdl@237760b9734bb27a55594226f9a5aa91eeb33d90 # v0.4.2

@@ -12,6 +12,8 @@ jobs:
     permissions:
       contents: read
     uses: ./.github/workflows/shared.quality-markdown.yml
+    with:
+      python_version: '3.12'
 
   changes:
     name: Detect validation inputs
@@ -164,16 +166,11 @@ jobs:
     needs:
       - markdown-quality
       - changes
-    if: always()
     permissions:
       contents: read
     uses: ./.github/workflows/shared.quality-go.yml
     with:
-      prerequisites_ok: >-
-        ${{
-          needs.markdown-quality.result == 'success' &&
-          needs.changes.result == 'success'
-        }}
+      go_version: '1.27.4'
       selected: >-
         ${{
           needs.changes.result == 'success' &&
@@ -190,16 +187,10 @@ jobs:
     needs:
       - markdown-quality
       - changes
-    if: always()
     permissions:
       contents: read
     uses: ./.github/workflows/shared.quality-static.yml
     with:
-      prerequisites_ok: >-
-        ${{
-          needs.markdown-quality.result == 'success' &&
-          needs.changes.result == 'success'
-        }}
       shell: >-
         ${{
           needs.changes.result == 'success' &&
@@ -218,16 +209,11 @@ jobs:
     needs:
       - markdown-quality
       - changes
-    if: always()
     permissions:
       contents: read
     uses: ./.github/workflows/shared.quality-python.yml
     with:
-      prerequisites_ok: >-
-        ${{
-          needs.markdown-quality.result == 'success' &&
-          needs.changes.result == 'success'
-        }}
+      python_version: '3.12'
       selected: >-
         ${{
           needs.changes.result == 'success' &&
@@ -240,16 +226,12 @@ jobs:
     needs:
       - markdown-quality
       - changes
-    if: always()
     permissions:
       contents: read
     uses: ./.github/workflows/shared.integration-go-action.yml
     with:
-      prerequisites_ok: >-
-        ${{
-          needs.markdown-quality.result == 'success' &&
-          needs.changes.result == 'success'
-        }}
+      python_version: '3.12'
+      go_version: '1.27.4'
       selected: >-
         ${{
           needs.changes.result == 'success' &&
@@ -262,16 +244,13 @@ jobs:
     needs:
       - markdown-quality
       - changes
-    if: always()
     permissions:
       contents: read
     uses: ./.github/workflows/shared.integration-release-verifier.yml
     with:
-      prerequisites_ok: >-
-        ${{
-          needs.markdown-quality.result == 'success' &&
-          needs.changes.result == 'success'
-        }}
+      python_version: '3.12'
+      go_version: '1.27.4'
+      rust_version: '1.100.1'
       selected: >-
         ${{
           needs.changes.result == 'success' &&
@@ -284,16 +263,12 @@ jobs:
     needs:
       - markdown-quality
       - changes
-    if: always()
     permissions:
       contents: read
     uses: ./.github/workflows/shared.quality-rust.yml
     with:
-      prerequisites_ok: >-
-        ${{
-          needs.markdown-quality.result == 'success' &&
-          needs.changes.result == 'success'
-        }}
+      rust_version: '1.100.1'
+      clippy_version: '0.1.100'
       selected: >-
         ${{
           needs.changes.result == 'success' &&
@@ -306,16 +281,13 @@ jobs:
     needs:
       - markdown-quality
       - changes
-    if: always()
     permissions:
       contents: read
     uses: ./.github/workflows/shared.integration-typescript.yml
     with:
-      prerequisites_ok: >-
-        ${{
-          needs.markdown-quality.result == 'success' &&
-          needs.changes.result == 'success'
-        }}
+      python_version: '3.12'
+      go_version: '1.27.4'
+      rust_version: '1.100.1'
       selected: >-
         ${{
           needs.changes.result == 'success' &&

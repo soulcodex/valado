@@ -3,14 +3,18 @@ name: Go Action integration
 on:
   workflow_call:
     inputs:
-      prerequisites_ok:
-        description: Whether Markdown quality and change detection succeeded
-        required: true
-        type: boolean
       selected:
         description: Whether Go Action integration is selected for this pull request
         required: true
         type: boolean
+      python_version:
+        description: Python version supplied by the caller
+        required: true
+        type: string
+      go_version:
+        description: Go version supplied by the caller
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -22,47 +26,44 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Require validation prerequisites
-        if: ${{ !inputs.prerequisites_ok }}
-        run: |
-          echo "::error::Validation prerequisites failed. Refusing to run Go Action integration"
-          exit 1
-
       - name: Report unselected Go Action integration no-op
-        if: ${{ inputs.prerequisites_ok && !inputs.selected }}
+        if: ${{ !inputs.selected }}
         run: echo "Go Action integration not selected for this pull request"
 
       - name: Check out repository
-        if: ${{ inputs.prerequisites_ok && inputs.selected }}
+        if: ${{ inputs.selected }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Set up Python 3.12
-        if: ${{ inputs.prerequisites_ok && inputs.selected }}
+      - name: Set up Python ${{ inputs.python_version }}
+        if: ${{ inputs.selected }}
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.12'
+          python-version: ${{ inputs.python_version }}
 
-      - name: Set up Go 1.27.4
-        if: ${{ inputs.prerequisites_ok && inputs.selected }}
+      - name: Set up Go ${{ inputs.go_version }}
+        if: ${{ inputs.selected }}
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: '1.27.4'
+          go-version: ${{ inputs.go_version }}
           cache: true
 
       - name: Verify Go Action toolchains
-        if: ${{ inputs.prerequisites_ok && inputs.selected }}
+        if: ${{ inputs.selected }}
+        env:
+          PYTHON_VERSION: ${{ inputs.python_version }}
+          GO_VERSION: ${{ inputs.go_version }}
         run: |
-          python3 -c 'import sys; assert sys.version_info[:2] == (3, 12), sys.version'
-          test "$(go env GOVERSION)" = "go1.27.4"
+          python3 -c 'import os, sys; value = os.environ["PYTHON_VERSION"]; parts = value.split("."); assert len(parts) in (2, 3) and all(part.isdigit() for part in parts), value; expected = tuple(int(part) for part in parts); assert sys.version_info[:len(expected)] == expected, sys.version'
+          test "$(go env GOVERSION)" = "go$GO_VERSION"
 
       - name: Download Go modules for Action fixtures
-        if: ${{ inputs.prerequisites_ok && inputs.selected }}
+        if: ${{ inputs.selected }}
         run: go mod download
 
       - name: Test policy guard Action driver
-        if: ${{ inputs.prerequisites_ok && inputs.selected }}
+        if: ${{ inputs.selected }}
         env:
           GOFLAGS: -mod=readonly
           GOPROXY: 'off'
