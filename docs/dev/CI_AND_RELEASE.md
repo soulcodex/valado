@@ -82,9 +82,9 @@ native version assertion checks its downloaded executable. It sets up no Python,
 
 ### Python quality
 
-Caller-selected Python `3.12` and uv `0.13.9` synchronize `.github/support/uv.lock` into an owned
+Caller-selected Python `3.12` and uv `0.13.9` synchronize `ci/uv.lock` into an owned
 runner environment with `uv sync --locked --no-build --python` for the requested Python. Ruff,
-Pylint, pymaxlines and Pyrefly use `.github/support/pyproject.toml`; discovery covers
+Pylint, pymaxlines and Pyrefly use `ci/pyproject.toml`; discovery covers
 `policy-guard`, `release` and `markdown`, Pyrefly's SHA-256 is verified, with strict diagnostics and
 limits in configuration. No Go, Rust or GPG setup or Action/release fixture runs.
 

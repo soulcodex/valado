@@ -1,5 +1,5 @@
 /dist/
-/.github/**/__pycache__/
+/ci/**/__pycache__/
 /.venv-quality/
 **/.DS_Store
 /collectors/typescript/target/

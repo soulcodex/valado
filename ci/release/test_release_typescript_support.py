@@ -34,7 +34,7 @@ from test_release_fixtures import ROOT, SHA, TAG, TARGETS
 from test_release_support import file_digest
 
 VERSION = "0.1.0"
-TYPESCRIPT_RELEASE = ROOT / ".github/support/release/typescript_release.py"
+TYPESCRIPT_RELEASE = ROOT / "ci" / "release" / "typescript_release.py"
 DEP_TEXT = b"dep license text\n"
 RUST_TEXT = b"rust library copyright\n"
 DEP_TEXT_PATH = "third_party/licenses/rust/dep-1.0.0/LICENSE"

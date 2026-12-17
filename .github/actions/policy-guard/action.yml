@@ -82,7 +82,7 @@ runs:
         VALADO_CGO: ${{ inputs.cgo }}
         VALADO_CONFIG: ${{ inputs.config }}
         VALADO_CONTROLS: ${{ inputs.controls }}
-      run: python3 -I "$GITHUB_ACTION_PATH/../../support/policy-guard/guard.py" prepare
+      run: python3 -I "$GITHUB_ACTION_PATH/../../../ci/policy-guard/guard.py" prepare
 
     - name: Capture merge parents
       shell: bash
@@ -116,7 +116,7 @@ runs:
       shell: bash
       run: |
         work="${{ steps.prepare.outputs['work-path'] }}"
-        python3 -I "$GITHUB_ACTION_PATH/../../support/policy-guard/guard.py" parents \
+        python3 -I "$GITHUB_ACTION_PATH/../../../ci/policy-guard/guard.py" parents \
           --work "$work"
 
     - name: Acquire Valado CLI
@@ -181,5 +181,5 @@ runs:
       shell: bash
       run: |
         work="${{ steps.prepare.outputs['work-path'] }}"
-        python3 -I "$GITHUB_ACTION_PATH/../../support/policy-guard/guard.py" result \
+        python3 -I "$GITHUB_ACTION_PATH/../../../ci/policy-guard/guard.py" result \
           --work "$work"
