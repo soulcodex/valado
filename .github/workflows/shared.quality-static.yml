@@ -1,0 +1,56 @@
+name: Static quality
+
+on:
+  workflow_call:
+    inputs:
+      shell:
+        description: Whether shell and ShellCheck inputs are selected
+        required: true
+        type: boolean
+      workflow:
+        description: Whether workflow and actionlint inputs are selected
+        required: true
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  static-quality:
+    name: Static quality
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    steps:
+      - name: Report unselected static quality no-op
+        if: ${{ !inputs.shell && !inputs.workflow }}
+        run: echo "Static quality not selected for this pull request"
+
+      - name: Check out repository
+        if: ${{ inputs.shell || inputs.workflow }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Verify ShellCheck version
+        if: ${{ inputs.shell }}
+        run: |
+          shellcheck --version
+          test "$(shellcheck --version | awk '$1 == "version:" { print $2 }')" = "0.11.0"
+
+      - name: Run ShellCheck
+        if: ${{ inputs.shell }}
+        run: git ls-files -z -- '*.sh' | xargs -0 -r shellcheck --
+
+      - name: Install and run actionlint 1.7.12
+        if: ${{ inputs.workflow }}
+        uses: eifinger/actionlint-action@1fc89649be682d16ec5cf65ea16e269eb88d3982 # v1.10.2
+        with:
+          version: '1.7.12'
+          checksum: '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8'
+
+      - name: Verify actionlint version
+        if: ${{ inputs.workflow }}
+        run: |
+          ./actionlint --version
+          test "$(./actionlint --version | head -n1)" = "1.7.12"

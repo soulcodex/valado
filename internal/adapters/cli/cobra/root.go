@@ -4,20 +4,10 @@ import "github.com/spf13/cobra"
 
 func (c *Command) rootCommand() *cobra.Command {
 	root := &cobra.Command{
-		Use:     "valado",
-		Short:   "Advisory architectural fitness CLI",
-		Version: c.version.Display(),
-		Long: "Valado checks developer-declared architectural boundaries through declarative " +
-			"fitness functions. A Go-owned, language-independent policy core compiles the declared " +
-			"dependency policy into an analysis plan and checks components against their allowed " +
-			"direct dependencies. This release ships two analysis adapters. The default Go adapter " +
-			"performs native in-process analysis of direct imports in the selected local Go build " +
-			"context without network resolution. The TypeScript adapter reports static source facts " +
-			"from a separately prepared collector.\n\n" +
-			"Select an adapter with --adapter go or --adapter typescript on check, config check, " +
-			"explain, policy diff and guard. TypeScript projects are repeatable --project files " +
-			"relative to the repository root.\n\n" +
-			"Valado reports results. It does not enforce policy or modify source.",
+		Use:               "valado",
+		Short:             "Check Go and TypeScript dependencies against declared architectural boundaries",
+		Version:           c.version.Display(),
+		Long:              "Check Go and TypeScript dependencies against your declared architectural boundaries.",
 		SilenceErrors:     true,
 		SilenceUsage:      true,
 		CompletionOptions: cobra.CompletionOptions{DisableDefaultCmd: true},

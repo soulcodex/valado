@@ -11,6 +11,14 @@ on:
         description: Released version tag
         required: true
         type: string
+      python_version:
+        description: Python version supplied by the caller
+        required: true
+        type: string
+      rust_version:
+        description: Rust toolchain version supplied by the caller
+        required: true
+        type: string
     outputs:
       darwin_amd64_id:
         description: darwin_amd64 collector archive artifact ID
@@ -53,6 +61,8 @@ jobs:
     env:
       CARGO_INCREMENTAL: '0'
       RUSTUP_AUTO_INSTALL: '0'
+      PYTHON_VERSION: ${{ inputs.python_version }}
+      RUST_VERSION: ${{ inputs.rust_version }}
     outputs:
       darwin_amd64_id: ${{ steps.keyed.outputs.darwin_amd64_id }}
       darwin_arm64_id: ${{ steps.keyed.outputs.darwin_arm64_id }}
@@ -73,34 +83,50 @@ jobs:
           test "$(git rev-parse HEAD)" = "$RELEASE_SHA"
           test -z "$(git status --porcelain)"
 
-      - name: Set up Python 3.12
+      - name: Set up Python ${{ inputs.python_version }}
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.12'
+          python-version: ${{ inputs.python_version }}
 
-      - name: Set up Rust 1.100.1 with rust-docs
+      - name: Set up Rust ${{ inputs.rust_version }} with rust-docs
         uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master (2026-12-10)
         with:
-          toolchain: 1.100.1
+          toolchain: ${{ inputs.rust_version }}
           components: rust-docs
 
-      - name: Verify TypeScript collector toolchain and prepared docs
+      - name: Verify TypeScript collector toolchain and Rust docs
         env:
           TRIPLE: ${{ matrix.triple }}
         run: |
-          test "$(python3 -c 'import sys; print(f"{sys.version_info[0]}.{sys.version_info[1]}")')" = "3.12"
-          test "$(rustup run 1.100.1 rustc --version | cut -d' ' -f2)" = "1.100.1"
-          sysroot="$(rustup run 1.100.1 rustc --print sysroot)"
+          echo "CARGO_HOME=$RUNNER_TEMP/cargo-home" >> "$GITHUB_ENV"
+          python3 -c 'import os, sys; value = os.environ["PYTHON_VERSION"]; parts = value.split("."); assert len(parts) in (2, 3) and all(part.isdigit() for part in parts), value; expected = tuple(int(part) for part in parts); assert sys.version_info[:len(expected)] == expected, sys.version'
+          test "$(rustup run "$RUST_VERSION" rustc --version | cut -d' ' -f2)" = "$RUST_VERSION"
+          sysroot="$(rustup run "$RUST_VERSION" rustc --print sysroot)"
           test -f "$sysroot/share/doc/rust/COPYRIGHT-library.html"
           test -f "$sysroot/share/doc/rust/licenses/MIT.txt"
           test -f "$sysroot/lib/rustlib/multirust-channel-manifest.toml"
           grep -A4 "pkg.rust.target.$TRIPLE" "$sysroot/lib/rustlib/multirust-channel-manifest.toml" >/dev/null
 
+      - name: Cache collector Cargo dependencies and target
+        id: cache
+        if: >-
+          github.event_name == 'push' &&
+          github.ref == 'refs/heads/main' &&
+          inputs.sha == github.sha
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ env.CARGO_HOME }}/registry/index
+            ${{ env.CARGO_HOME }}/registry/cache
+            ${{ env.CARGO_HOME }}/git/db
+            collectors/typescript/target
+          key: collector-typescript-${{ runner.os }}-${{ runner.arch }}-${{ matrix.triple }}-release-rust-${{ inputs.rust_version }}-${{ hashFiles('.github/workflows/shared.collector-typescript.yml', 'collectors/typescript/rust-toolchain.toml') }}-${{ hashFiles('collectors/typescript/Cargo.toml', 'collectors/typescript/Cargo.lock') }}
+          restore-keys: |
+            collector-typescript-${{ runner.os }}-${{ runner.arch }}-${{ matrix.triple }}-release-rust-${{ inputs.rust_version }}-${{ hashFiles('.github/workflows/shared.collector-typescript.yml', 'collectors/typescript/rust-toolchain.toml') }}-
+
       - name: Prepare locked Cargo dependencies
         working-directory: collectors/typescript
-        env:
-          CARGO_HOME: ${{ runner.temp }}/cargo-home
-        run: rustup run 1.100.1 cargo fetch --locked
+        run: rustup run "$RUST_VERSION" cargo fetch --locked
 
       - name: Prepare pinned supplier texts
         run: |
@@ -115,29 +141,19 @@ jobs:
             --output "$RUNNER_TEMP/supplier/nodejs-built-in-modules-LICENSE" \
             "https://raw.githubusercontent.com/oxc-project/nodejs-built-in-modules/9117efa38fe088325e8a1036a8ddea7f3546c1ac/LICENSE"
 
-      - name: Prepare packaged Rust library texts
-        env:
-          TRIPLE: ${{ matrix.triple }}
-        run: |
-          sysroot="$(rustup run 1.100.1 rustc --print sysroot)"
-          cp -R "$sysroot/share/doc/rust" "$RUNNER_TEMP/rust-docs"
-          cp "$sysroot/lib/rustlib/multirust-channel-manifest.toml" "$RUNNER_TEMP/rust-manifest.toml"
-
       - name: Resolve collector Cargo metadata
         working-directory: collectors/typescript
         env:
-          CARGO_HOME: ${{ runner.temp }}/cargo-home
           TRIPLE: ${{ matrix.triple }}
         run: >-
-          rustup run 1.100.1 cargo metadata --locked --offline --format-version 1
+          rustup run "$RUST_VERSION" cargo metadata --locked --offline --format-version 1
           --filter-platform "$TRIPLE" > "$RUNNER_TEMP/metadata.json"
 
       - name: Build TypeScript collector
         working-directory: collectors/typescript
         env:
-          CARGO_HOME: ${{ runner.temp }}/cargo-home
           TRIPLE: ${{ matrix.triple }}
-        run: rustup run 1.100.1 cargo build --locked --offline --release --target "$TRIPLE"
+        run: rustup run "$RUST_VERSION" cargo build --locked --offline --release --target "$TRIPLE"
 
       - name: Package collector target archive
         env:
@@ -146,6 +162,7 @@ jobs:
           TARGET: ${{ matrix.target }}
           TRIPLE: ${{ matrix.triple }}
         run: |
+          sysroot="$(rustup run "$RUST_VERSION" rustc --print sysroot)"
           python3 .github/support/release/typescript_release.py package \
             --tag "$RELEASE_TAG" \
             --sha "$RELEASE_SHA" \
@@ -153,8 +170,8 @@ jobs:
             --source . \
             --binary "collectors/typescript/target/$TRIPLE/release/valado-typescript-collector" \
             --metadata "$RUNNER_TEMP/metadata.json" \
-            --rust-docs "$RUNNER_TEMP/rust-docs" \
-            --rust-manifest "$RUNNER_TEMP/rust-manifest.toml" \
+            --rust-docs "$sysroot/share/doc/rust" \
+            --rust-manifest "$sysroot/lib/rustlib/multirust-channel-manifest.toml" \
             --supplier-texts "$RUNNER_TEMP/supplier" \
             --output "$RUNNER_TEMP/typescript"
 
@@ -176,3 +193,12 @@ jobs:
         run: |
           test -n "$ARTIFACT_ID"
           echo "${TARGET}_id=$ARTIFACT_ID" >> "$GITHUB_OUTPUT"
+
+      - name: Clean root collector outputs before cache save
+        if: steps.cache.outcome == 'success'
+        working-directory: collectors/typescript
+        env:
+          TRIPLE: ${{ matrix.triple }}
+        run: >-
+          rustup run "$RUST_VERSION" cargo clean --package valado-typescript-collector
+          --release --target "$TRIPLE" --locked --offline

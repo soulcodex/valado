@@ -52,10 +52,10 @@ the Valado product. Neither mode accesses release credentials.
 | Pylint | `4.2.0` | Project-local virtual environment | Complementary Python import-cycle, resource, and encoding checks |
 | Pyrefly | `1.5.3` | Project-local native binary | Strict Python type checking |
 
-Version sources are `.github/workflows/validate.yml` for the CI pins,
-`.github/support/pyproject.toml` for Ruff, Pylint, pymaxlines, and strict
-Pyrefly configuration, and `.github/support/uv.lock` for the locked Python
-quality packages and transitives. ShellCheck archives and fixed SHA-256
+Version sources are the workflow callers and shared workflows under `.github/workflows/` for the CI
+pins, `.github/support/pyproject.toml` for Ruff, Pylint, pymaxlines, and strict Pyrefly
+configuration, and `.github/support/uv.lock` for the locked Python quality packages and transitives.
+ShellCheck archives and fixed SHA-256
 digests come from the official
 [v0.11.0 release](https://github.com/koalaman/shellcheck/releases/tag/v0.11.0)
 and the cross-checked
@@ -83,8 +83,10 @@ These are not checked or installed by `scripts/setup.sh`:
 - Website work needs its own Node and pnpm versions from
   `website/package.json`. Follow the [website operations guide](../../website/docs/OPERATIONS.md)
   and run pnpm from `website/`.
-- Workflow static validation uses actionlint `1.7.12` as a host binary. CI
-  downloads the pinned Linux amd64 asset. Do not run that binary on macOS.
+- Workflow static validation uses actionlint `1.7.12` as a host binary. CI uses
+  the SHA-pinned `eifinger/actionlint-action`, which validates the Linux amd64
+  archive checksum, checks every workflow and a native version assertion checks
+  the downloaded executable. Do not run that Linux binary directly on macOS.
 - Release-only validation uses GoReleaser `2.20.3`, go-licenses `2.0.1`, and
   `gh`. Release keys, tokens, and publication credentials are never read.
   Follow [CI and release](CI_AND_RELEASE.md) and
@@ -235,20 +237,18 @@ go vet -tags integration ./... ./internal/adapters/analysis/typescript/testdata/
 git ls-files -z '*.go' | xargs -0 -r gofmt -l
 golangci-lint config verify
 golangci-lint run --build-tags integration ./... ./internal/adapters/analysis/typescript/testdata/collector
-actionlint .github/workflows/validate.yml .github/workflows/release.yml \
-  .github/workflows/collector-typescript.yml .github/workflows/homebrew-tap.yml
+actionlint .github/workflows/*.yml
 rumdl check .
 rumdl fmt --check .
-.venv-quality/python/bin/python .github/support/markdown/check.py \
-  AGENTS.md CONTRIBUTING.md README.md collectors/typescript/AGENTS.md \
-  docs/dev/*.md docs/adapters/*.md
+git ls-files -z -- '*.md' '*.mdx' | \
+  xargs -0 -r .venv-quality/python/bin/python .github/support/markdown/check.py
 ```
 
-The Markdown physical-line checker enforces the 350-line guidance maximum through
-rumdl's pinned experimental export/report protocol. It is separate from normal
-`rumdl check` and `fmt`, which still own width, formatting, MD057 relative links
-and MD051 anchors. The checker exits `0` clean, `1` findings, and `2` for an
-input, tool or protocol failure.
+The Markdown physical-line checker enforces the 350-line maximum over every
+tracked `.md` and `.mdx` file through rumdl's pinned experimental export/report
+protocol. It is separate from normal `rumdl check` and `fmt`, which still own
+width, formatting, MD057 relative links and MD051 anchors. The checker exits
+`0` clean, `1` findings, and `2` for an input, tool or protocol failure.
 
 Python quality, using the prepared environment and
 `.github/support/pyproject.toml`:
@@ -299,9 +299,11 @@ GOTOOLCHAIN=local go mod download
 inputs. Collector build, test and integration preparation is in the
 [collector guide](COLLECTORS.md#build-and-execution). `--install` does not perform it.
 
-CI synchronizes `.github/support/uv.lock` into a runner-owned Python environment, downloads pinned
-Linux Pyrefly and actionlint archives, and uses `Static quality`'s preinstalled ShellCheck
-`0.11.0` plus its pinned Python `3.12` for the Markdown checker. `Python quality` covers the
-`policy-guard`, `release` and `markdown` scopes. The local setup uses the same pinned Ruff, Pylint,
-pymaxlines, Pyrefly, actionlint and ShellCheck versions with the same configuration files and
-discovery. The check command verifies availability and versions, not gate results.
+CI takes required string language-version inputs from workflow callers, synchronizes
+`.github/support/uv.lock` into a runner-owned Python environment, downloads pinned Linux Pyrefly and
+uses the maintained actionlint action. `Markdown quality` prepares the selected Python and rumdl
+`0.3.5` for the global physical cap, `Static quality` uses preinstalled ShellCheck `0.11.0` and
+actionlint, and `Python quality` covers the `policy-guard`, `release` and `markdown` scopes. The
+local setup uses the same pinned Ruff, Pylint, pymaxlines, Pyrefly, actionlint and ShellCheck
+versions with the same configuration files and discovery. The check command verifies availability
+and versions, not gate results.
