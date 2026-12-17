@@ -85,13 +85,22 @@ class StageGoTextsTests(unittest.TestCase):
         self.assertIn("go1.27.4", result.stderr)
         self.assertFalse(self.destination.exists())
 
-    def test_wrong_module_version_fails(self) -> None:
+    def test_alternate_module_version_stages_same_texts(self) -> None:
         module = dict(self.module)
         module["Version"] = "v0.42.0"
         self.go_module.write_text(json.dumps(module), encoding="utf-8")
         result = self.run_stager()
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("v0.43.0", result.stderr)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        source = Path(self.module["Dir"])
+        for name in ("LICENSE", "PATENTS"):
+            self.assertEqual(
+                digest(source / name),
+                digest(self.destination / name),
+            )
+        self.assertEqual(
+            sorted(path.name for path in self.destination.iterdir()),
+            ["LICENSE", "PATENTS"],
+        )
 
     def test_corrupt_text_fails_without_partial_destination(self) -> None:
         source = self.root / "module"

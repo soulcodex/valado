@@ -14,7 +14,6 @@ from verification_support import VerificationError, fail, load_json_object
 
 EXPECTED_TOOLCHAIN = "go1.27.4"
 EXPECTED_MODULE = "golang.org/x/mod"
-EXPECTED_MODULE_VERSION = "v0.43.0"
 TEXT_DIGESTS = {
     "LICENSE": GO_LICENSE_DIGEST,
     "PATENTS": GO_PATENTS_DIGEST,
@@ -72,8 +71,6 @@ def run(args: StageArguments) -> None:
     module = load_json_object(args.go_module, "captured Go module metadata")
     if module.get("Path") != EXPECTED_MODULE:
         fail(f"captured module must be {EXPECTED_MODULE}")
-    if module.get("Version") != EXPECTED_MODULE_VERSION:
-        fail(f"captured module version must be {EXPECTED_MODULE_VERSION}")
     directory = module.get("Dir")
     if not isinstance(directory, str):
         fail("captured module directory is missing")
