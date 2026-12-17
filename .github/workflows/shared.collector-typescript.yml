@@ -133,7 +133,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/supplier"
           curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
             --output "$RUNNER_TEMP/supplier/oxc-LICENSE" \
-            "https://raw.githubusercontent.com/oxc-project/oxc/574b02ecbd6084c438b4b07d73afa7cae43c514c/LICENSE"
+            "https://raw.githubusercontent.com/oxc-project/oxc/fb1f146b8c52beeda053eca28fc0cf0fb48b7c9d/LICENSE"
           curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
             --output "$RUNNER_TEMP/supplier/oxc-resolver-LICENSE" \
             "https://raw.githubusercontent.com/oxc-project/oxc-resolver/f8a70f4fa90140a65fc8bd2aa11cea3a31a406f9/LICENSE"

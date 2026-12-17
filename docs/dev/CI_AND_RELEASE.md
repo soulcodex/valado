@@ -8,13 +8,13 @@ targets only for `release.yml`; `dispatch.homebrew-tap.yml` is the manual tap up
 dispatch and maintainer retries. Branch protection, required checks, guard invocation and mandatory
 invocation are consumer-configured; this automation does not assert current provider enforcement.
 
-Grouped dependency updates in [`dependabot.yml`](../../.github/dependabot.yml) cover GitHub
-Actions, root Go, collector Cargo and Python quality uv. Weekly version updates group minor and
-patch changes. Majors remain individual PRs sharing each entry's ordinary limit of two open PRs,
-a backlog bound, not weekly throughput or a combined security cap. Security grouping is separate,
-advisory-driven, outside the weekly batch and ordinary limit, and does not enable security updates
-or change provider settings. Pins stay exact, native Pyrefly is independent, strict assertions and
-notice checks fail closed. YAML validation does not qualify hosted updater or uv runs.
+Grouped dependency updates ([`dependabot.yml`](../../.github/dependabot.yml)) cover GitHub Actions,
+root Go, collector Cargo and Python quality uv. Weekly version updates group minor/patch changes.
+Collector Cargo's first `oxc-family` group covers its seven direct Oxc crates across
+major/minor/patch, excluding `oxc_resolver`. Other majors stay individual under each two-PR backlog
+limit, not throughput or security cap. Security grouping is separate, outside that batch/limit,
+enabling no security updates or provider settings changes. Pins are exact, native Pyrefly is
+independent, assertions and notices fail closed. YAML checks cannot qualify hosted updater/uv runs.
 
 ## Validation workflow
 
