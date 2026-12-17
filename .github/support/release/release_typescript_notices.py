@@ -46,7 +46,7 @@ RUST_LIBRARY_DIGESTS = {
 SUPPLIER_TEXTS = {
     "oxc-LICENSE": (
         "https://raw.githubusercontent.com/oxc-project/oxc/"
-        "574b02ecbd6084c438b4b07d73afa7cae43c514c/LICENSE",
+        "fb1f146b8c52beeda053eca28fc0cf0fb48b7c9d/LICENSE",
         "95ced5ecf1133fbf41d409b5555c86c344f83f3b019926057ddbc07cfdcc27b3",
     ),
     "oxc-resolver-LICENSE": (
@@ -72,7 +72,7 @@ class SupplierText:
 
 
 MISSING_TEXT_PACKAGES = tuple(
-    SupplierText(name, "0.162.0", "MIT", "https://github.com/oxc-project/oxc", "oxc-LICENSE")
+    SupplierText(name, "0.163.0", "MIT", "https://github.com/oxc-project/oxc", "oxc-LICENSE")
     for name in (
         "oxc_allocator",
         "oxc_ast",
