@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.3](https://github.com/soulcodex/valado/compare/v0.2.2...v0.2.3) (2026-12-18)
+
+
+### Bug Fixes
+
+* **release:** simplify notices and release dependency updates ([#29](https://github.com/soulcodex/valado/issues/29)) ([2b25a66](https://github.com/soulcodex/valado/commit/2b25a6607cf330b81d381743eb2fd798666cb84f))
+
 ## [0.2.2](https://github.com/soulcodex/valado/compare/v0.2.1...v0.2.2) (2026-12-16)
 
 
