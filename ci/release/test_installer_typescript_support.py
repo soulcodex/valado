@@ -5,7 +5,6 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from release_typescript_notices import RUST_LIBRARY_PATHS
 from test_installer_support import (
     INSTALL,
     TARGETS,
@@ -17,9 +16,6 @@ from test_release_fixtures import PUBLIC_KEY
 from test_release_support import file_digest
 
 TYPESCRIPT_PROFILE_ID = "oxc-static-v1"
-TYPESCRIPT_STDLIB_DIR = "third_party/licenses/rust/rust-1.100.1"
-TYPESCRIPT_V2_RUST_MEMBERS = RUST_LIBRARY_PATHS
-TYPESCRIPT_LEGACY_EXTRA_MEMBER = "third_party/licenses/rust/test-package/LICENSE"
 
 FAKE_MV = """\
 #!/bin/sh
@@ -123,26 +119,10 @@ def typescript_profile(version: str, target: str) -> bytes:
     return f'{{"coreVersion":"{version}","target":"{target}"}}\n'.encode()
 
 
-def typescript_entries(version: str, target: str, *, legacy: bool = False) -> list[TarEntry]:
-    if legacy:
-        notice = TarEntry("third_party/notices.json", data=b'{"packages":[]}\n')
-        extras = [TarEntry(TYPESCRIPT_LEGACY_EXTRA_MEMBER, data=b"supplier license text\n")]
-        build = b'{"schema":"valado-typescript-build/v1"}\n'
-    else:
-        notice = TarEntry("third_party/notices.md", data=b"# generated notices\n")
-        extras = [
-            TarEntry(path, data=b"rust library copyright\n") for path in TYPESCRIPT_V2_RUST_MEMBERS
-        ]
-        build = b'{"schema":"valado-typescript-build/v2"}\n'
+def typescript_entries(version: str, target: str) -> list[TarEntry]:
     return [
         TarEntry("bin/valado-typescript-collector", data=typescript_binary(version, target)),
         TarEntry("profile.json", data=typescript_profile(version, target)),
-        TarEntry("build.json", data=build),
-        TarEntry("LICENSE", data=b"license\n"),
-        TarEntry("NOTICE", data=b"notice\n"),
-        TarEntry("THIRD_PARTY_NOTICES.md", data=b"third party notices\n"),
-        notice,
-        *extras,
     ]
 
 
@@ -180,12 +160,12 @@ class TypeScriptInstallerSupport(InstallerTestSupport):
         environment.setdefault("FAKE_GPG_LOG", str(self.gpg_log))
         return environment
 
-    def make_typescript_release(self, version: str, *, legacy: bool = False) -> None:
+    def make_typescript_release(self, version: str) -> None:
         self.make_release(version)
         for target in TARGETS:
             self.write_fixture(
                 typescript_archive_name(version, target),
-                make_archive(typescript_entries(version, target, legacy=legacy)),
+                make_archive(typescript_entries(version, target)),
             )
         self.write_typescript_manifest_lines(self.typescript_manifest_lines(version))
         self.write_fixture("SHA256SUMS.sig", b"core signature")

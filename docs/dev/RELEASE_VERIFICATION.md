@@ -51,6 +51,13 @@ and the supplied `licenses/` files. Published build-v1 archives with `third_part
 and per-package copies remain readable in read-only verification; new packaging emits only
 build-v2.
 
+[`install.sh`](../../install.sh) owns runtime installation rather than notice or build-provenance
+policy. It installs the selected `valado` binary and, for `--adapter typescript`, only
+`bin/valado-typescript-collector` and `profile.json` into the existing family path. It authenticates
+the archive and rejects unsafe or non-regular members before extracting only those runtime members.
+Other safe regular archive members, including notice and build records, remain uninstalled and
+uninterpreted by the installer; release packaging and verification retain the complete closure.
+
 `profile.json` has eight fields: `valado-typescript-profile/v1`,
 `valado-typescript-facts/v1`, `oxc-static-v1`, the released `coreVersion`, the collector
 package/version `buildID`, the lock SHA-256, the target object and the executable SHA-256.

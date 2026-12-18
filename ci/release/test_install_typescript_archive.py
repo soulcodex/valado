@@ -7,7 +7,6 @@ from pathlib import Path
 from test_install_key_support import require_real_gpg
 from test_installer_support import TarEntry
 from test_installer_typescript_support import (
-    TYPESCRIPT_STDLIB_DIR,
     TypeScriptInstallerSupport,
     replace_entry,
     typescript_entries,
@@ -18,54 +17,47 @@ class TypeScriptArchiveInstallTests(TypeScriptInstallerSupport):
     def invalid_archive_cases(
         self, base: list[TarEntry], escape: Path
     ) -> dict[str, list[TarEntry]]:
-        license_text = f"{TYPESCRIPT_STDLIB_DIR}/licenses/MIT.txt"
-        isc_text = f"{TYPESCRIPT_STDLIB_DIR}/licenses/ISC.txt"
-        ncsa_text = f"{TYPESCRIPT_STDLIB_DIR}/licenses/NCSA.txt"
+        collector = "bin/valado-typescript-collector"
+        profile = "profile.json"
+        extra = TarEntry("third_party/archive-notes.txt", data=b"safe archive data\n")
         return {
-            "missing-notices": [entry for entry in base if entry.name != "third_party/notices.md"],
-            "missing-v2-stdlib": [entry for entry in base if entry.name != license_text],
-            "unexpected-v2-stdlib-text": [
-                *base,
-                TarEntry(f"{TYPESCRIPT_STDLIB_DIR}/licenses/Extra.txt", data=b"extra\n"),
-            ],
-            "wrong-rust-version": [
-                *base,
-                TarEntry(
-                    "third_party/licenses/rust/rust-1.100.0/COPYRIGHT-library.html",
-                    data=b"wrong\n",
-                ),
-            ],
-            "mixed-notices": [
-                *base,
-                TarEntry("third_party/notices.json", data=b'{"packages":[]}\n'),
-            ],
-            "legacy-crate-in-v2": [
-                *base,
-                TarEntry("third_party/licenses/rust/test-package/LICENSE", data=b"crate\n"),
-            ],
-            "unexpected-path": [
-                *base,
-                TarEntry("third_party/licenses/other/LICENSE", data=b"other"),
-            ],
+            "missing-collector": replace_entry(base, collector, None),
+            "missing-profile": replace_entry(base, profile, None),
             "traversal": [*base, TarEntry("../escaped-typescript", data=b"evil")],
             "absolute": [*base, TarEntry(str(escape), data=b"evil")],
-            "duplicate": [*base, TarEntry("profile.json", data=b"duplicate")],
-            "symlink": replace_entry(
+            "duplicate-profile": [*base, TarEntry(profile, data=b"duplicate")],
+            "duplicate-extra": [*base, extra, TarEntry(extra.name, data=b"duplicate")],
+            "symlink-profile": replace_entry(
+                base, profile, TarEntry(profile, kind="symlink", linkname="/etc/passwd")
+            ),
+            "symlink-collector": replace_entry(
                 base,
-                license_text,
-                TarEntry(license_text, kind="symlink", linkname="/etc/passwd"),
+                collector,
+                TarEntry(collector, kind="symlink", linkname="/etc/passwd"),
             ),
-            "hardlink": replace_entry(
-                base, isc_text, TarEntry(isc_text, kind="hardlink", linkname="LICENSE")
+            "hardlink-profile": replace_entry(
+                base, profile, TarEntry(profile, kind="hardlink", linkname=collector)
             ),
-            "directory": replace_entry(base, ncsa_text, TarEntry(ncsa_text, kind="directory")),
+            "directory-profile": replace_entry(base, profile, TarEntry(profile, kind="directory")),
             "hardlink-suffix": [
                 *base,
-                TarEntry(f"{TYPESCRIPT_STDLIB_DIR}/LICENSE link to LICENSE", data=b"evil"),
+                TarEntry("extras/member link to profile.json", data=b"evil"),
             ],
             "symlink-suffix": [
                 *base,
-                TarEntry(f"{TYPESCRIPT_STDLIB_DIR}/LICENSE -> LICENSE", data=b"evil"),
+                TarEntry("extras/member -> profile.json", data=b"evil"),
+            ],
+            "ancillary-symlink": [
+                *base,
+                TarEntry("extras/link", kind="symlink", linkname="/etc/passwd"),
+            ],
+            "ancillary-hardlink": [
+                *base,
+                TarEntry("extras/link", kind="hardlink", linkname=profile),
+            ],
+            "ancillary-directory": [
+                *base,
+                TarEntry("extras/directory", kind="directory"),
             ],
         }
 
@@ -106,5 +98,5 @@ class TypeScriptArchiveInstallTests(TypeScriptInstallerSupport):
         )
         self.assertFalse(escape.exists())
         self.assertEqual(sentinel.read_text(encoding="utf-8"), "previous family\n")
-        self.assertFalse((family / "bin" / "valado-typescript-collector").exists())
+        self.assertEqual(sorted(path.name for path in family.iterdir()), ["previous-sentinel"])
         self.assertEqual(list(family.parent.glob(".valado-typescript.*")), [])
