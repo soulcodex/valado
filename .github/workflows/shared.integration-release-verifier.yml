@@ -29,6 +29,12 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    env:
+      CARGO_INCREMENTAL: '0'
+      RUSTUP_AUTO_INSTALL: '0'
+      PYTHON_VERSION: ${{ inputs.python_version }}
+      GO_VERSION: ${{ inputs.go_version }}
+      RUST_VERSION: ${{ inputs.rust_version }}
     steps:
       - name: Report unselected Release verifier integration no-op
         if: ${{ !inputs.selected }}
@@ -62,10 +68,6 @@ jobs:
 
       - name: Verify release fixture prerequisites
         if: ${{ inputs.selected }}
-        env:
-          PYTHON_VERSION: ${{ inputs.python_version }}
-          GO_VERSION: ${{ inputs.go_version }}
-          RUST_VERSION: ${{ inputs.rust_version }}
         run: |
           python3 -c 'import os, sys; value = os.environ["PYTHON_VERSION"]; parts = value.split("."); assert len(parts) in (2, 3) and all(part.isdigit() for part in parts), value; expected = tuple(int(part) for part in parts); assert sys.version_info[:len(expected)] == expected, sys.version'
           test "$(go env GOVERSION)" = "go$GO_VERSION"
@@ -73,11 +75,48 @@ jobs:
           gpg --version >/dev/null
           rustup component list --installed --toolchain "$RUST_VERSION" | grep -q '^rust-docs'
 
+      - name: Install cargo-about 0.9.3
+        if: ${{ inputs.selected }}
+        env:
+          CARGO_ABOUT_ROOT: ${{ runner.temp }}/cargo-about
+          CARGO_HOME: ${{ runner.temp }}/cargo-about-home
+          CARGO_TARGET_DIR: ${{ runner.temp }}/cargo-about-target
+        run: |
+          rustup run "$RUST_VERSION" cargo install cargo-about \
+            --version 0.9.3 --locked --features cli --root "$CARGO_ABOUT_ROOT"
+          echo "$CARGO_ABOUT_ROOT/bin" >> "$GITHUB_PATH"
+
       - name: Download Go modules for release fixtures
         if: ${{ inputs.selected }}
         run: |
           go mod download
           test -n "$(go list -m -f '{{.Dir}}' golang.org/x/mod)"
+
+      - name: Prepare locked collector Cargo dependencies
+        if: ${{ inputs.selected }}
+        working-directory: collectors/typescript
+        env:
+          CARGO_HOME: ${{ runner.temp }}/collector-cargo-home
+        run: rustup run "$RUST_VERSION" cargo fetch --locked
+
+      - name: Generate locked collector notices
+        if: ${{ inputs.selected }}
+        working-directory: collectors/typescript
+        env:
+          CARGO_HOME: ${{ runner.temp }}/collector-cargo-home
+        run: |
+          for triple in x86_64-apple-darwin aarch64-apple-darwin x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu; do
+            stderr="$RUNNER_TEMP/cargo-about-$triple.stderr"
+            rustup run "$RUST_VERSION" "$RUNNER_TEMP/cargo-about/bin/cargo-about" -L warn generate \
+              --locked --fail \
+              --config about.toml \
+              --target "$triple" \
+              --manifest-path Cargo.toml \
+              --output-file "$RUNNER_TEMP/notices-$triple.md" \
+              about.hbs 2>"$stderr"
+            cat "$stderr" >&2
+            test ! -s "$stderr"
+          done
 
       - name: Test release verifier
         if: ${{ inputs.selected }}

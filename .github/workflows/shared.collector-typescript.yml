@@ -107,6 +107,16 @@ jobs:
           test -f "$sysroot/lib/rustlib/multirust-channel-manifest.toml"
           grep -A4 "pkg.rust.target.$TRIPLE" "$sysroot/lib/rustlib/multirust-channel-manifest.toml" >/dev/null
 
+      - name: Install cargo-about 0.9.3
+        env:
+          CARGO_ABOUT_ROOT: ${{ runner.temp }}/cargo-about
+          CARGO_HOME: ${{ runner.temp }}/cargo-about-home
+          CARGO_TARGET_DIR: ${{ runner.temp }}/cargo-about-target
+        run: |
+          rustup run "$RUST_VERSION" cargo install cargo-about \
+            --version 0.9.3 --locked --features cli --root "$CARGO_ABOUT_ROOT"
+          echo "$CARGO_ABOUT_ROOT/bin" >> "$GITHUB_PATH"
+
       - name: Cache collector Cargo dependencies and target
         id: cache
         if: >-
@@ -128,26 +138,21 @@ jobs:
         working-directory: collectors/typescript
         run: rustup run "$RUST_VERSION" cargo fetch --locked
 
-      - name: Prepare pinned supplier texts
-        run: |
-          mkdir -p "$RUNNER_TEMP/supplier"
-          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
-            --output "$RUNNER_TEMP/supplier/oxc-LICENSE" \
-            "https://raw.githubusercontent.com/oxc-project/oxc/fb1f146b8c52beeda053eca28fc0cf0fb48b7c9d/LICENSE"
-          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
-            --output "$RUNNER_TEMP/supplier/oxc-resolver-LICENSE" \
-            "https://raw.githubusercontent.com/oxc-project/oxc-resolver/f8a70f4fa90140a65fc8bd2aa11cea3a31a406f9/LICENSE"
-          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
-            --output "$RUNNER_TEMP/supplier/nodejs-built-in-modules-LICENSE" \
-            "https://raw.githubusercontent.com/oxc-project/nodejs-built-in-modules/9117efa38fe088325e8a1036a8ddea7f3546c1ac/LICENSE"
-
-      - name: Resolve collector Cargo metadata
+      - name: Generate Rust third-party notices
         working-directory: collectors/typescript
         env:
           TRIPLE: ${{ matrix.triple }}
-        run: >-
-          rustup run "$RUST_VERSION" cargo metadata --locked --offline --format-version 1
-          --filter-platform "$TRIPLE" > "$RUNNER_TEMP/metadata.json"
+        run: |
+          stderr="$RUNNER_TEMP/cargo-about.stderr"
+          rustup run "$RUST_VERSION" "$RUNNER_TEMP/cargo-about/bin/cargo-about" -L warn generate \
+            --locked --fail \
+            --config about.toml \
+            --target "$TRIPLE" \
+            --manifest-path Cargo.toml \
+            --output-file "$RUNNER_TEMP/notices.md" \
+            about.hbs 2>"$stderr"
+          cat "$stderr" >&2
+          test ! -s "$stderr"
 
       - name: Build TypeScript collector
         working-directory: collectors/typescript
@@ -169,10 +174,9 @@ jobs:
             --target "$TARGET" \
             --source . \
             --binary "collectors/typescript/target/$TRIPLE/release/valado-typescript-collector" \
-            --metadata "$RUNNER_TEMP/metadata.json" \
             --rust-docs "$sysroot/share/doc/rust" \
             --rust-manifest "$sysroot/lib/rustlib/multirust-channel-manifest.toml" \
-            --supplier-texts "$RUNNER_TEMP/supplier" \
+            --notices "$RUNNER_TEMP/notices.md" \
             --output "$RUNNER_TEMP/typescript"
 
       - name: Retain unsigned collector target archive

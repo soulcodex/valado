@@ -1,0 +1,26 @@
+# Third-party Rust notices
+
+This file lists the third-party Rust crates used by the Valado TypeScript collector and their license texts.
+
+## License overview
+
+{{#each overview}}
+- {{name}} (`{{id}}`): {{count}}
+{{/each}}
+
+## License texts
+
+{{#each licenses}}
+### {{name}}
+
+Used by:
+
+{{#each used_by}}
+- {{crate.name}} {{crate.version}}{{#if crate.repository}} ({{crate.repository}}){{/if}}
+{{/each}}
+
+```
+{{{text}}}
+```
+
+{{/each}}

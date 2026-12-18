@@ -65,9 +65,14 @@ def load_go_texts() -> dict[str, bytes]:
     return {name: (directory / Path(name).name).read_bytes() for name in GO_TEXT_PATHS}
 
 
-def make_tar_gz(entries: list[tuple[str, bytes]]) -> bytes:
+def make_tar_gz(entries: list[tuple[str, bytes]], *, directories: tuple[str, ...] = ()) -> bytes:
     buffer = io.BytesIO()
     with tarfile.open(fileobj=buffer, mode="w:gz") as archive:
+        for name in directories:
+            info = tarfile.TarInfo(name)
+            info.type = tarfile.DIRTYPE
+            info.mode = 0o755
+            archive.addfile(info)
         for name, content in entries:
             info = tarfile.TarInfo(name)
             info.size = len(content)
@@ -225,9 +230,16 @@ class ReleaseVerificationTest(unittest.TestCase):
             *((name, content) for name, content in self.go_texts().items() if name != omit),
         ]
 
-    def set_archive(self, bundle: Path, name: str, entries: list[tuple[str, bytes]]) -> None:
+    def set_archive(
+        self,
+        bundle: Path,
+        name: str,
+        entries: list[tuple[str, bytes]],
+        *,
+        directories: tuple[str, ...] = (),
+    ) -> None:
         archive = bundle / name
-        archive.write_bytes(make_tar_gz(entries))
+        archive.write_bytes(make_tar_gz(entries, directories=directories))
         manifest = bundle / "SHA256SUMS"
         lines = manifest.read_text(encoding="utf-8").splitlines()
         manifest.write_text(

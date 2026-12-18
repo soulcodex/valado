@@ -22,7 +22,8 @@ prove compliance.
 | Go 1.27.4 | Module toolchain. The local toolchain must report exactly this version. |
 | GoReleaser OSS 2.20.3 | Packaging and signing implementation. |
 | go-licenses v2.0.1 | Notice hook implementation. |
-| Rust 1.100.1 with `rust-docs` | Collector packager verifies the pinned standard-library copyright and license bundle. Release CI installs it. |
+| cargo-about 0.9.3 | Collector Rust notice generation. |
+| Rust 1.100.1 with `rust-docs` | Collector packager verifies the selected standard-library copyright and license bundle. Release CI installs it. |
 | Prepared Cargo and module caches | Packaging is offline. Every locked dependency and module must already be available. |
 | GnuPG | Release signing and recipient verification use the host `gpg`. |
 | Owned disposable output | Output goes under `dist` or a new owned packager directory. A nonempty output makes a rerun refuse unless cleaned. |
@@ -44,23 +45,29 @@ The TypeScript family is also exactly six files: four
 `TYPESCRIPT_SHA256SUMS.sig`. The retained release has `core/` and `typescript/` with exactly
 twelve asset names. Each TypeScript archive has no wrapping directory and exactly contains
 `bin/valado-typescript-collector`, `profile.json`, `build.json`, root `LICENSE`, `NOTICE`,
-`THIRD_PARTY_NOTICES.md`, `third_party/notices.json`, and only the supplier texts named by that
-inventory under `third_party/licenses/rust/`.
+`THIRD_PARTY_NOTICES.md`, `third_party/notices.md`, and the selected Rust `1.100.1`
+standard-library texts under `third_party/licenses/rust/rust-1.100.1/`: `COPYRIGHT-library.html`
+and the supplied `licenses/` files. Published build-v1 archives with `third_party/notices.json`
+and per-package copies remain readable in read-only verification; new packaging emits only
+build-v2.
 
 `profile.json` has eight fields: `valado-typescript-profile/v1`,
 `valado-typescript-facts/v1`, `oxc-static-v1`, the released `coreVersion`, the collector
 package/version `buildID`, the lock SHA-256, the target object and the executable SHA-256.
 `build.json` is private provenance: versioned schema, full source SHA, Cargo manifest SHA-256,
-exact Rust toolchain, target triple, default-feature setting, selected features and notice-inventory
-digest. It does not duplicate the public profile.
+exact Rust toolchain, target triple, default-feature setting, selected features and notice digest.
+For new build-v2 archives `noticeSHA256` binds `third_party/notices.md`. Published build-v1
+archives remain readable with `noticeInventorySHA256` binding their `third_party/notices.json`
+inventory. It does not duplicate the public profile.
 
-The packager consumes an already-built binary plus trusted metadata, source, prepared supplier
-texts and installed `rust-docs` texts and channel manifest read directly from the pinned sysroot.
-It verifies the channel manifest, `rust-docs` declaration, 13 fixed text digests and exact notice
-inventory, writes a new owned directory, and does not fetch, execute, sign, publish, install or
-repair. The manifest operation consumes exactly four built archives and the released checkout,
-verifies each archive and their shared source, lock, manifest, toolchain and feature identity,
-copies the bytes unchanged, and writes `TYPESCRIPT_SHA256SUMS`. It does not rebuild or re-sign.
+The packager consumes an already-built binary plus the released source, prepared cargo-about
+Markdown notices and installed `rust-docs` standard-library texts and channel manifest read
+directly from the pinned sysroot. It verifies the source cohort, channel manifest, `rust-docs`
+declaration and regular nonempty standard-library files, writes a new owned directory, and does
+not fetch, execute, sign, publish, install or repair. The manifest operation consumes exactly four
+built archives and the released checkout, verifies each archive and their shared source, lock,
+manifest, toolchain and feature identity, copies the bytes unchanged, and writes
+`TYPESCRIPT_SHA256SUMS`. It does not rebuild or re-sign.
 
 On trusted `push` builds of `refs/heads/main` with `inputs.sha == github.sha`, the collector
 workflow restores and saves one bounded `actions/cache` entry per runner and target. Cached paths
@@ -74,14 +81,15 @@ and signer jobs use no collector cache. After packaging, a successful cache step
 through `rustup run 1.100.1`, removing root-package outputs from the cached target while keeping
 dependency outputs and the retained archive. The action keeps its default success-only post save.
 Cached paths exclude source trees, registry sources, Cargo binaries, Rust docs and manifests,
-supplier texts, metadata, archives, credentials and GPG homes.
+prepared notices, archives, credentials and GPG homes.
 
 The core gate checks the exact file set, regular-file and path shape, manifest entries, archive
-digests, the shared Go texts inside every archive, public key identity and detached signature. The
-TypeScript gate checks the exact four names, manifest entries, archive digests, executable and
-profile identity, target, source SHA, build provenance, member closure, notice inventory and every
-supplier text digest, plus the detached signature against the repository certificate. A missing,
-duplicated, extra, swapped or tampered member or archive fails closed.
+digests, the required shared Go text pair inside every archive, public key identity and detached
+signature. The TypeScript gate checks the exact four names, manifest entries, archive digests,
+executable and profile identity, target, source SHA, build provenance, member closure, generated
+notice digest and required standard-library texts for build-v2, or legacy inventory and per-file
+hashes for published build-v1, plus the detached signature against the repository certificate. A
+missing, duplicated, extra, swapped or tampered member or archive fails closed.
 
 ## Signing and trust chain
 
@@ -151,9 +159,9 @@ python3 ci/release/stage_go_texts.py \
 ```
 
 The stager rejects a different toolchain or module identity, requires the captured module's
-absolute `Dir`, and writes only `LICENSE` and `PATENTS` after checking their pinned SHA-256
-digests. `go.mod` owns the selected module version, and the pinned content digests admit the
-text bytes.
+absolute `Dir`, requires regular non-symlink nonempty `LICENSE` and `PATENTS`, and writes only
+those files after validation. `go.mod` owns the selected module version; no fixed notice-content
+digest is pinned. The archive checksum and signature authenticate the distributed bytes.
 
 A local snapshot must skip signing because the repository contains a signing configuration. Set
 `VALADO_GO_TEXTS_DIR` to that verified stage in the same command:
@@ -167,10 +175,10 @@ The snapshot is not complete until that variable names the verified `LICENSE`/`P
 
 Snapshot mode does not upload, publish, create a tag or create a GitHub release. It produces the
 four archives and `SHA256SUMS` but no `SHA256SUMS.sig`. It is not a publishable bundle and does not
-satisfy the signed gate. The snapshot verifier checks the same archive layout and notice digests
-without requiring or fabricating a signature. Do not add a default skip or a second packaging
-configuration to make snapshots appear signed. Stage the four archives and `SHA256SUMS` into a
-clean directory and verify:
+satisfy the signed gate. The snapshot verifier checks the same archive layout and required shared
+Go texts without requiring or fabricating a signature. Do not add a default skip or a second
+packaging configuration to make snapshots appear signed. Stage the four archives and `SHA256SUMS`
+into a clean directory and verify:
 
 ```sh
 python3 ci/release/verify.py snapshot --bundle ./snapshot-bundle
@@ -250,39 +258,44 @@ the project module ignored. Per-target output goes under `dist/notices/<os>_<arc
 the target's `GOOS` and `GOARCH` and the same offline settings as the build. A nonzero hook stops
 the build. The workflow captures `go env -json GOVERSION` and `go list -m -json golang.org/x/mod`
 after module preparation. `ci/release/stage_go_texts.py` requires exactly Go 1.27.4
-and the `golang.org/x/mod` module identity, checks the source `LICENSE` and `PATENTS` against
-pinned SHA-256 digests, and writes exactly those files to one job-owned directory that GoReleaser
-maps to `third_party/licenses/go/` for every target. `go.mod` owns module version selection, and
-the pinned content digests own text admission.
+and the `golang.org/x/mod` module identity, preserves the captured absolute module directory,
+requires regular non-symlink nonempty `LICENSE` and `PATENTS`, and writes exactly those files to
+one job-owned directory that GoReleaser maps to `third_party/licenses/go/` for every target.
+`go.mod` owns module version selection; no fixed notice-content digest is pinned. The archive
+checksum and signature authenticate the distributed bytes, and the verifier requires one regular
+nonempty pair in each archive.
 
 The go-licenses hook is generation, not a compliance gate. It does not run go-licenses' license
-check or enforce the tool version. The stager is a fail-closed integrity gate and stops on a
-missing module, different toolchain or changed bytes. The generator can miss the Go standard
-library, patent grants, copyright notices that appear only in compiled source headers, embedded
-third-party material and other data. Check the output for known major omissions and the current
-target set: the Go `LICENSE`/`PATENTS` pair, the YAML `NOTICE`, and source-header attribution called
-out in the supplement. That is a proportionate review of known risks, not per-file maintenance or
-a claim of complete legal coverage. Do not ignore an error, accept partial output, invent a missing
-text or claim the tree is exhaustive.
+check or enforce the tool version. The stager is a fail-closed integrity gate and stops on a missing
+module, different toolchain or missing, empty or symlinked text. The generator can miss the Go
+standard library, patent grants, copyright notices that appear only in compiled source headers,
+embedded third-party material and other data. Check the output for known major omissions and the
+current target set: the Go `LICENSE`/`PATENTS` pair, the YAML `NOTICE`, and source-header
+attribution called out in the supplement. That is a proportionate review of known risks, not
+per-file maintenance or a claim of complete legal coverage. Do not ignore an error, accept partial
+output, invent a missing text or claim the tree is exhaustive.
 
 The source tree tracks no shared third-party text copy. Per-dependency copies and the Go pair are
 produced at release time. Do not reintroduce a manually maintained per-file tree. The supplement
 records the YAML file-scoped license and NOTICE, known source-header attribution and known gaps.
 
-Collector notices use the existing release-notices owner, not a content scanner. It traverses the
-frozen offline Cargo resolve graph from the private root, includes normal and build/proc-macro
-inputs, and excludes dev-only edges. It stages every supplied top-level license, COPYING, NOTICE,
-COPYRIGHT, PATENTS and UNLICENSE text from each reached trusted cache package. A reached package
-with no real text fails unless an explicit reviewed omission mapping names its exact package
-version, license, repository, supplied bytes and digest. The pinned `oxc-LICENSE`,
-`oxc-resolver-LICENSE` and `nodejs-built-in-modules-LICENSE` files are fetched only during trusted
-release preparation. The packager never fetches them. The archive also includes the pinned Rust
-`1.100.1` standard-library `COPYRIGHT-library.html` and supplied license bundle read directly from
-installed `rust-docs` and the sysroot channel manifest. The packager verifies the channel manifest
-version, the `rust-docs` declaration and 13 fixed text digests. `third_party/notices.json` records
-safe package identity, declared license expression, reached roles and features, archive text paths
-and digests. It records no cache paths and claims no legal sufficiency, SPDX branch selection or
-that every build-only package is linked.
+Collector Rust notices are generated by cargo-about `0.9.3` from the committed
+`collectors/typescript/about.toml` and `about.hbs`. During trusted release preparation,
+cargo-about runs target-scoped with `-L warn generate --locked --fail --target <triple>` against
+the locked collector graph, includes normal and build dependencies, excludes dev-only edges and
+ignores the private root. Version-independent git clarifications supply the missing Oxc-family,
+resolver and Node built-in module license texts at their packaged VCS commits with reviewed
+content checksums; other accepted licenses use cargo-about's standard texts. The workflow captures
+warning stderr, prints it and requires it empty. The generated Markdown is passed to the packager
+as `--notices` and becomes `third_party/notices.md`; the archive also includes the selected Rust
+`1.100.1` standard-library `COPYRIGHT-library.html` and supplied `licenses/` files read from
+installed `rust-docs`, plus root `LICENSE`, `NOTICE` and the curated `THIRD_PARTY_NOTICES.md`
+supplement. The packager verifies the source cohort, channel manifest version, `rust-docs`
+declaration and required standard-library files without fetching. New build-v2 archives bind
+`third_party/notices.md` with `noticeSHA256`; read-only verification retains build-v1
+`third_party/notices.json` support for published archives. The generator selects accepted license
+alternatives according to the configured preference order. It does not claim complete legal
+coverage or exhaustiveness.
 
 ## Qualification and operating limits
 

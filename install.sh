@@ -18,8 +18,21 @@ TYPESCRIPT_SIGNATURE_NAME="TYPESCRIPT_SHA256SUMS.sig"
 TYPESCRIPT_PROFILE_ID="oxc-static-v1"
 TYPESCRIPT_BINARY_MEMBER="bin/valado-typescript-collector"
 TYPESCRIPT_REQUIRED_MEMBERS="bin/valado-typescript-collector|profile.json|build.json|"
-TYPESCRIPT_REQUIRED_MEMBERS="${TYPESCRIPT_REQUIRED_MEMBERS}LICENSE|NOTICE|THIRD_PARTY_NOTICES.md|"
-TYPESCRIPT_REQUIRED_MEMBERS="${TYPESCRIPT_REQUIRED_MEMBERS}third_party/notices.json"
+TYPESCRIPT_REQUIRED_MEMBERS="${TYPESCRIPT_REQUIRED_MEMBERS}LICENSE|NOTICE|THIRD_PARTY_NOTICES.md"
+TYPESCRIPT_V2_RUST_DIR="third_party/licenses/rust/rust-1.100.1"
+TYPESCRIPT_V2_RUST_MEMBERS="${TYPESCRIPT_V2_RUST_DIR}/COPYRIGHT-library.html"
+TYPESCRIPT_V2_RUST_MEMBERS="${TYPESCRIPT_V2_RUST_MEMBERS}|${TYPESCRIPT_V2_RUST_DIR}/licenses/Apache-2.0.txt"
+TYPESCRIPT_V2_RUST_MEMBERS="${TYPESCRIPT_V2_RUST_MEMBERS}|${TYPESCRIPT_V2_RUST_DIR}/licenses/BSD-2-Clause.txt"
+TYPESCRIPT_V2_RUST_MEMBERS="${TYPESCRIPT_V2_RUST_MEMBERS}|${TYPESCRIPT_V2_RUST_DIR}/licenses/CC-BY-SA-4.0.txt"
+TYPESCRIPT_V2_RUST_MEMBERS="${TYPESCRIPT_V2_RUST_MEMBERS}|${TYPESCRIPT_V2_RUST_DIR}/licenses/GCC-exception-3.1.txt"
+TYPESCRIPT_V2_RUST_MEMBERS="${TYPESCRIPT_V2_RUST_MEMBERS}|${TYPESCRIPT_V2_RUST_DIR}/licenses/GPL-2.0-only.txt"
+TYPESCRIPT_V2_RUST_MEMBERS="${TYPESCRIPT_V2_RUST_MEMBERS}|${TYPESCRIPT_V2_RUST_DIR}/licenses/GPL-3.0-or-later.txt"
+TYPESCRIPT_V2_RUST_MEMBERS="${TYPESCRIPT_V2_RUST_MEMBERS}|${TYPESCRIPT_V2_RUST_DIR}/licenses/ISC.txt"
+TYPESCRIPT_V2_RUST_MEMBERS="${TYPESCRIPT_V2_RUST_MEMBERS}|${TYPESCRIPT_V2_RUST_DIR}/licenses/LLVM-exception.txt"
+TYPESCRIPT_V2_RUST_MEMBERS="${TYPESCRIPT_V2_RUST_MEMBERS}|${TYPESCRIPT_V2_RUST_DIR}/licenses/MIT.txt"
+TYPESCRIPT_V2_RUST_MEMBERS="${TYPESCRIPT_V2_RUST_MEMBERS}|${TYPESCRIPT_V2_RUST_DIR}/licenses/NCSA.txt"
+TYPESCRIPT_V2_RUST_MEMBERS="${TYPESCRIPT_V2_RUST_MEMBERS}|${TYPESCRIPT_V2_RUST_DIR}/licenses/OFL-1.1.txt"
+TYPESCRIPT_V2_RUST_MEMBERS="${TYPESCRIPT_V2_RUST_MEMBERS}|${TYPESCRIPT_V2_RUST_DIR}/licenses/Unicode-3.0.txt"
 
 # ---------------------------------------------------------------------------
 # Diagnostics
@@ -748,9 +761,14 @@ validate_typescript_archive() {
   fi
   [ -s "$typescript_listing_path" ] || die "TypeScript collector archive is empty"
 
-  if ! LC_ALL=C awk -v required="$TYPESCRIPT_REQUIRED_MEMBERS" '
+  if ! LC_ALL=C awk -v required="$TYPESCRIPT_REQUIRED_MEMBERS" \
+    -v v2_required="$TYPESCRIPT_V2_RUST_MEMBERS" '
     BEGIN {
       required_count = split(required, required_names, "|")
+      v2_required_count = split(v2_required, v2_required_names, "|")
+      for (i = 1; i <= v2_required_count; i++) {
+        v2_index[v2_required_names[i]] = i
+      }
     }
     {
       name = $0
@@ -771,7 +789,20 @@ validate_typescript_archive() {
           next
         }
       }
+      if (name == "third_party/notices.json") {
+        legacy_notice_count++
+        next
+      }
+      if (name == "third_party/notices.md") {
+        current_notice_count++
+        next
+      }
+      if (name in v2_index) {
+        v2_counts[v2_index[name]]++
+        next
+      }
       if (name ~ /^third_party\/licenses\/rust\/[A-Za-z0-9_.+-]+(\/[A-Za-z0-9_.+-]+)+$/) {
+        non_v2_rust = 1
         next
       }
       unexpected = 1
@@ -785,6 +816,18 @@ validate_typescript_archive() {
           exit 1
         }
       }
+      if (legacy_notice_count == 1 && current_notice_count == 0) {
+        exit 0
+      }
+      if (current_notice_count == 1 && legacy_notice_count == 0 && !non_v2_rust) {
+        for (i = 1; i <= v2_required_count; i++) {
+          if (v2_counts[i] != 1) {
+            exit 1
+          }
+        }
+        exit 0
+      }
+      exit 1
     }
   ' "$typescript_listing_path"; then
     die "TypeScript collector archive members are unsafe or unexpected"
@@ -860,11 +903,20 @@ stage_typescript_collector() {
   fi
   for typescript_member in \
     bin/valado-typescript-collector profile.json build.json LICENSE NOTICE \
-    THIRD_PARTY_NOTICES.md third_party/notices.json; do
+    THIRD_PARTY_NOTICES.md; do
     if [ ! -f "$typescript_candidate/$typescript_member" ] || [ -L "$typescript_candidate/$typescript_member" ]; then
       die "TypeScript collector archive is missing a regular $typescript_member"
     fi
   done
+  typescript_notice_member=third_party/notices.md
+  if [ ! -f "$typescript_candidate/$typescript_notice_member" ] \
+    || [ -L "$typescript_candidate/$typescript_notice_member" ]; then
+    typescript_notice_member=third_party/notices.json
+    if [ ! -f "$typescript_candidate/$typescript_notice_member" ] \
+      || [ -L "$typescript_candidate/$typescript_notice_member" ]; then
+      die "TypeScript collector archive is missing a regular notice file"
+    fi
+  fi
   chmod 0755 "$typescript_candidate/$TYPESCRIPT_BINARY_MEMBER" \
     || die "cannot set the executable mode on the staged TypeScript collector"
 

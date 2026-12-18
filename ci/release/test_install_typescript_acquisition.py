@@ -9,6 +9,8 @@ from pathlib import Path
 from test_install_key_support import require_real_gpg
 from test_installer_support import BASE_TOOLS, TarEntry
 from test_installer_typescript_support import (
+    TYPESCRIPT_LEGACY_EXTRA_MEMBER,
+    TYPESCRIPT_V2_RUST_MEMBERS,
     TypeScriptInstallerSupport,
     replace_entry,
     typescript_archive_name,
@@ -47,8 +49,8 @@ class TypeScriptAcquisitionInstallTests(TypeScriptInstallerSupport):
             "LICENSE",
             "NOTICE",
             "THIRD_PARTY_NOTICES.md",
-            "third_party/notices.json",
-            "third_party/licenses/rust/test-package/LICENSE",
+            "third_party/notices.md",
+            *TYPESCRIPT_V2_RUST_MEMBERS,
         ):
             self.assertTrue((family / name).is_file(), name)
         self.assertEqual(list(self.family_parent().glob(".valado-typescript.*")), [])
@@ -74,6 +76,22 @@ class TypeScriptAcquisitionInstallTests(TypeScriptInstallerSupport):
         )
         self.assertIn("Prepared the TypeScript collector at", result.stdout)
         self.assertIn("both families", result.stdout)
+        self.assert_clean()
+
+    def test_typescript_prepares_legacy_v1_notice_layout(self) -> None:
+        require_real_gpg()
+        version = self.default_version
+        self.make_typescript_release(version, legacy=True)
+        result = self.run_install("--adapter", "typescript")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        family = self.family_dir()
+        self.assertTrue((family / "third_party/notices.json").is_file())
+        self.assertTrue((family / TYPESCRIPT_LEGACY_EXTRA_MEMBER).is_file())
+        self.assertFalse((family / "third_party/notices.md").exists())
+        self.assertEqual(
+            self.destination().read_bytes(),
+            f"binary:{version}:darwin_arm64\n".encode(),
+        )
         self.assert_clean()
 
     def test_long_owned_tmpdir_still_prepares_with_short_private_gpg_home(self) -> None:

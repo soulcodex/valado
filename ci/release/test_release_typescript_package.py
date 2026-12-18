@@ -11,20 +11,28 @@ import unittest
 from dataclasses import dataclass
 from pathlib import Path
 
-from release_typescript_archive import ROOT_MEMBERS, TYPESCRIPT_NOTICE_PATH, typescript_archive_name
-from release_typescript_notices import RUST_LIBRARY_DIGESTS
+from release_typescript_archive import (
+    BUILD_MEMBER,
+    ROOT_MEMBERS,
+    TYPESCRIPT_BUILD_SCHEMA_V2,
+    TYPESCRIPT_LEGACY_NOTICE_PATH,
+    typescript_archive_name,
+)
+from release_typescript_notices import (
+    RUST_LIBRARY_PATHS,
+    RUST_LIBRARY_TEXTS,
+    TYPESCRIPT_NOTICE_PATH,
+)
 from test_release_fixtures import SHA, TAG, TARGETS
-from test_release_support import file_digest, temporary_root
-from test_release_typescript_support import DEP_TEXT, VERSION, run_manifest, run_packager
+from test_release_support import temporary_root
+from test_release_typescript_support import NOTICES_MD, VERSION, run_manifest, run_packager
 
 
 @dataclass(frozen=True, slots=True)
 class PackageFixture:
     source: Path
     binary: Path
-    metadata: Path
-    supplier: Path
-    dependency: Path
+    notices: Path
 
 
 class TypeScriptPackageTests(unittest.TestCase):
@@ -43,14 +51,17 @@ class TypeScriptPackageTests(unittest.TestCase):
         sysroot = Path(result.stdout.strip())
         docs = sysroot / "share" / "doc" / "rust"
         manifest = sysroot / "lib" / "rustlib" / "multirust-channel-manifest.toml"
-        for relative, digest in RUST_LIBRARY_DIGESTS.items():
+        if not docs.is_dir() or not manifest.is_file():
+            raise unittest.SkipTest("pinned rust-docs component is not installed")
+        for relative in RUST_LIBRARY_TEXTS:
             path = docs / relative
-            if not path.is_file() or file_digest(path) != digest:
+            if path.is_symlink() or not path.is_file():
                 raise unittest.SkipTest("pinned rust-docs component is not installed")
         return docs, manifest
 
-    def fixture(self) -> PackageFixture:
-        source = self.root / "source"
+    def fixture(self, name: str = "fixture") -> PackageFixture:
+        base = self.root / name
+        source = base / "source"
         collector = source / "collectors" / "typescript"
         collector.mkdir(parents=True)
         (collector / "Cargo.toml").write_text(
@@ -59,64 +70,16 @@ class TypeScriptPackageTests(unittest.TestCase):
             encoding="utf-8",
         )
         (collector / "Cargo.lock").write_text(
-            'version = 4\n\n[[package]]\nname = "valado-typescript-collector"\n'
-            'version = "0.1.0"\n\n[[package]]\nname = "dep"\nversion = "1.0.0"\n',
+            'version = 4\n\n[[package]]\nname = "valado-typescript-collector"\nversion = "0.1.0"\n',
             encoding="utf-8",
         )
-        for name in ROOT_MEMBERS:
-            (source / name).write_text(f"{name} text\n", encoding="utf-8")
-        dependency = self.root / "dep"
-        dependency.mkdir()
-        (dependency / "Cargo.toml").write_text('[package]\nname = "dep"\n', encoding="utf-8")
-        (dependency / "LICENSE").write_bytes(DEP_TEXT)
-        packages = [
-            {
-                "id": "root",
-                "name": "valado-typescript-collector",
-                "version": "0.1.0",
-                "manifest_path": str(collector / "Cargo.toml"),
-                "targets": [{"kind": ["lib"]}],
-            },
-            {
-                "id": "dep",
-                "name": "dep",
-                "version": "1.0.0",
-                "manifest_path": str(dependency / "Cargo.toml"),
-                "license": "MIT",
-                "repository": "https://example.test/dep",
-                "targets": [{"kind": ["lib"]}],
-            },
-        ]
-        dep_kinds: list[dict[str, str | None]] = [{"kind": None}]
-        root_features: list[str] = []
-        dep_dependencies: list[dict[str, object]] = []
-        metadata = {
-            "packages": packages,
-            "resolve": {
-                "root": "root",
-                "nodes": [
-                    {
-                        "id": "root",
-                        "deps": [{"pkg": "dep", "dep_kinds": dep_kinds}],
-                        "features": root_features,
-                    },
-                    {"id": "dep", "deps": dep_dependencies, "features": ["default"]},
-                ],
-            },
-        }
-        metadata_path = self.root / "metadata.json"
-        metadata_path.write_text(json.dumps(metadata), encoding="utf-8")
-        binary = self.root / "collector"
+        for root_member in ROOT_MEMBERS:
+            (source / root_member).write_text(f"{root_member} text\n", encoding="utf-8")
+        binary = base / "collector"
         binary.write_bytes(b"built collector")
-        supplier = self.root / "supplier"
-        supplier.mkdir()
-        return PackageFixture(
-            source=source,
-            binary=binary,
-            metadata=metadata_path,
-            supplier=supplier,
-            dependency=dependency,
-        )
+        notices = base / "notices.md"
+        notices.write_bytes(NOTICES_MD)
+        return PackageFixture(source=source, binary=binary, notices=notices)
 
     def package(
         self, fixture: PackageFixture, target: str, output: Path
@@ -135,14 +98,12 @@ class TypeScriptPackageTests(unittest.TestCase):
                 str(fixture.source),
                 "--binary",
                 str(fixture.binary),
-                "--metadata",
-                str(fixture.metadata),
                 "--rust-docs",
                 str(docs),
                 "--rust-manifest",
                 str(manifest),
-                "--supplier-texts",
-                str(fixture.supplier),
+                "--notices",
+                str(fixture.notices),
                 "--output",
                 str(output),
             ]
@@ -161,51 +122,50 @@ class TypeScriptPackageTests(unittest.TestCase):
         result = run_manifest(archives, fixture.source, self.root / "family")
         self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_package_includes_all_supplied_license_variants(self) -> None:
+    def test_package_bundles_generated_notices_and_rust_library(self) -> None:
         fixture = self.fixture()
-        dependency = fixture.dependency
-        variants = {
-            "LICENSE": b"license\n",
-            "LICENSE-APACHE": b"apache\n",
-            "LICENSE-MIT": b"mit\n",
-            "COPYING": b"copying\n",
-            "COPYING.LESSER": b"lesser\n",
-            "UNLICENSE": b"unlicense\n",
-            "NOTICE": b"notice\n",
-            "COPYRIGHT": b"copyright\n",
-            "PATENTS": b"patents\n",
-        }
-        for name, data in variants.items():
-            (dependency / name).write_bytes(data)
         output = self.root / "out"
         result = self.package(fixture, TARGETS[0], output)
         self.assertEqual(result.returncode, 0, result.stderr)
         archive = output / typescript_archive_name(VERSION, TARGETS[0])
         with tarfile.open(archive) as source:
-            for name, data in variants.items():
-                member = f"third_party/licenses/rust/dep-1.0.0/{name}"
-                extracted = source.extractfile(member)
-                if extracted is None:
-                    self.fail(member)
-                with extracted:
-                    self.assertEqual(extracted.read(), data, member)
-            inventory_source = source.extractfile(TYPESCRIPT_NOTICE_PATH)
-            if inventory_source is None:
+            names = set(source.getnames())
+            self.assertIn(TYPESCRIPT_NOTICE_PATH, names)
+            self.assertNotIn(TYPESCRIPT_LEGACY_NOTICE_PATH, names)
+            self.assertTrue(set(RUST_LIBRARY_PATHS) <= names)
+            extracted = source.extractfile(TYPESCRIPT_NOTICE_PATH)
+            if extracted is None:
                 self.fail(TYPESCRIPT_NOTICE_PATH)
-            with inventory_source:
-                inventory = json.loads(inventory_source.read())
-        package = next(item for item in inventory["packages"] if item["name"] == "dep")
-        listed = {text["path"]: text["sha256"] for text in package["texts"]}
-        for name, data in variants.items():
-            path = f"third_party/licenses/rust/dep-1.0.0/{name}"
-            self.assertEqual(listed[path], hashlib.sha256(data).hexdigest(), path)
+            with extracted:
+                self.assertEqual(extracted.read(), fixture.notices.read_bytes())
+            build_source = source.extractfile(BUILD_MEMBER)
+            if build_source is None:
+                self.fail(BUILD_MEMBER)
+            with build_source:
+                build = json.loads(build_source.read())
+        self.assertEqual(build["schema"], TYPESCRIPT_BUILD_SCHEMA_V2)
+        self.assertEqual(
+            build["noticeSHA256"], hashlib.sha256(fixture.notices.read_bytes()).hexdigest()
+        )
 
-    def test_package_rejects_missing_supplied_text(self) -> None:
-        fixture = self.fixture()
-        (fixture.dependency / "LICENSE").unlink()
-        result = self.package(fixture, TARGETS[0], self.root / "out")
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("no supplied license text", result.stderr)
+    def test_package_rejects_invalid_prepared_notices(self) -> None:
+        for case in ("missing", "empty", "symlink"):
+            with self.subTest(case=case):
+                fixture = self.fixture(case)
+                if case == "missing":
+                    fixture.notices.unlink()
+                elif case == "empty":
+                    fixture.notices.write_bytes(b"")
+                else:
+                    target = fixture.notices.parent / "selected-notices"
+                    target.write_bytes(NOTICES_MD)
+                    fixture.notices.unlink()
+                    fixture.notices.symlink_to(target)
+                output = self.root / f"invalid-out-{case}"
+                result = self.package(fixture, TARGETS[0], output)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("notices", result.stderr)
+                self.assertFalse(output.exists())
 
     def test_package_refuses_existing_output(self) -> None:
         fixture = self.fixture()

@@ -1,0 +1,122 @@
+accepted = [
+    "Apache-2.0",
+    "MIT",
+    "Unicode-3.0",
+    "Zlib",
+]
+private = { ignore = true }
+ignore-build-dependencies = false
+ignore-dev-dependencies = true
+ignore-transitive-dependencies = false
+
+[oxc_allocator.clarify]
+license = "MIT"
+
+[[oxc_allocator.clarify.git]]
+path = "LICENSE"
+checksum = "95ced5ecf1133fbf41d409b5555c86c344f83f3b019926057ddbc07cfdcc27b3"
+
+[oxc_ast.clarify]
+license = "MIT"
+
+[[oxc_ast.clarify.git]]
+path = "LICENSE"
+checksum = "95ced5ecf1133fbf41d409b5555c86c344f83f3b019926057ddbc07cfdcc27b3"
+
+[oxc_ast_macros.clarify]
+license = "MIT"
+
+[[oxc_ast_macros.clarify.git]]
+path = "LICENSE"
+checksum = "95ced5ecf1133fbf41d409b5555c86c344f83f3b019926057ddbc07cfdcc27b3"
+
+[oxc_ast_visit.clarify]
+license = "MIT"
+
+[[oxc_ast_visit.clarify.git]]
+path = "LICENSE"
+checksum = "95ced5ecf1133fbf41d409b5555c86c344f83f3b019926057ddbc07cfdcc27b3"
+
+[oxc_data_structures.clarify]
+license = "MIT"
+
+[[oxc_data_structures.clarify.git]]
+path = "LICENSE"
+checksum = "95ced5ecf1133fbf41d409b5555c86c344f83f3b019926057ddbc07cfdcc27b3"
+
+[oxc_diagnostics.clarify]
+license = "MIT"
+
+[[oxc_diagnostics.clarify.git]]
+path = "LICENSE"
+checksum = "95ced5ecf1133fbf41d409b5555c86c344f83f3b019926057ddbc07cfdcc27b3"
+
+[oxc_ecmascript.clarify]
+license = "MIT"
+
+[[oxc_ecmascript.clarify.git]]
+path = "LICENSE"
+checksum = "95ced5ecf1133fbf41d409b5555c86c344f83f3b019926057ddbc07cfdcc27b3"
+
+[oxc_estree.clarify]
+license = "MIT"
+
+[[oxc_estree.clarify.git]]
+path = "LICENSE"
+checksum = "95ced5ecf1133fbf41d409b5555c86c344f83f3b019926057ddbc07cfdcc27b3"
+
+[oxc_parser.clarify]
+license = "MIT"
+
+[[oxc_parser.clarify.git]]
+path = "LICENSE"
+checksum = "95ced5ecf1133fbf41d409b5555c86c344f83f3b019926057ddbc07cfdcc27b3"
+
+[oxc_regular_expression.clarify]
+license = "MIT"
+
+[[oxc_regular_expression.clarify.git]]
+path = "LICENSE"
+checksum = "95ced5ecf1133fbf41d409b5555c86c344f83f3b019926057ddbc07cfdcc27b3"
+
+[oxc_resolver.clarify]
+license = "MIT"
+
+[[oxc_resolver.clarify.git]]
+path = "LICENSE"
+checksum = "95ced5ecf1133fbf41d409b5555c86c344f83f3b019926057ddbc07cfdcc27b3"
+
+[oxc_semantic.clarify]
+license = "MIT"
+
+[[oxc_semantic.clarify.git]]
+path = "LICENSE"
+checksum = "95ced5ecf1133fbf41d409b5555c86c344f83f3b019926057ddbc07cfdcc27b3"
+
+[oxc_span.clarify]
+license = "MIT"
+
+[[oxc_span.clarify.git]]
+path = "LICENSE"
+checksum = "95ced5ecf1133fbf41d409b5555c86c344f83f3b019926057ddbc07cfdcc27b3"
+
+[oxc_str.clarify]
+license = "MIT"
+
+[[oxc_str.clarify.git]]
+path = "LICENSE"
+checksum = "95ced5ecf1133fbf41d409b5555c86c344f83f3b019926057ddbc07cfdcc27b3"
+
+[oxc_syntax.clarify]
+license = "MIT"
+
+[[oxc_syntax.clarify.git]]
+path = "LICENSE"
+checksum = "95ced5ecf1133fbf41d409b5555c86c344f83f3b019926057ddbc07cfdcc27b3"
+
+[nodejs-built-in-modules.clarify]
+license = "MIT"
+
+[[nodejs-built-in-modules.clarify.git]]
+path = "LICENSE"
+checksum = "20538257cfb1812d48164a7d11c0008a66b33c01b4debdfa0ec2a104fe00f028"

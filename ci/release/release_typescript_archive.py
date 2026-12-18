@@ -14,13 +14,14 @@ from pathlib import Path
 from typing import cast
 
 from release_typescript_notice_parse import parse_typescript_inventory
-from release_typescript_notices import RUST_TOOLCHAIN, TYPESCRIPT_NOTICE_PATH
+from release_typescript_notices import RUST_LIBRARY_PATHS, RUST_TOOLCHAIN, TYPESCRIPT_NOTICE_PATH
 from verification_support import fail, parse_json_object, require_exact_keys
 
 TYPESCRIPT_PROFILE_SCHEMA = "valado-typescript-profile/v1"
 TYPESCRIPT_PROTOCOL = "valado-typescript-facts/v1"
 TYPESCRIPT_PROFILE = "oxc-static-v1"
-TYPESCRIPT_BUILD_SCHEMA = "valado-typescript-build/v1"
+TYPESCRIPT_BUILD_SCHEMA_V1 = "valado-typescript-build/v1"
+TYPESCRIPT_BUILD_SCHEMA_V2 = "valado-typescript-build/v2"
 TYPESCRIPT_COLLECTOR = "valado-typescript-collector"
 TYPESCRIPT_TARGETS = {
     "darwin_amd64": ("darwin", "amd64", "x86_64-apple-darwin"),
@@ -35,35 +36,20 @@ TYPESCRIPT_ARCHIVE_PATTERN = re.compile(
 BINARY_MEMBER = "bin/valado-typescript-collector"
 PROFILE_MEMBER = "profile.json"
 BUILD_MEMBER = "build.json"
+TYPESCRIPT_LEGACY_NOTICE_PATH = "third_party/notices.json"
 ROOT_MEMBERS = ("LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md")
-BASE_MEMBERS = frozenset(
-    {BINARY_MEMBER, PROFILE_MEMBER, BUILD_MEMBER, TYPESCRIPT_NOTICE_PATH, *ROOT_MEMBERS}
-)
+ARCHIVE_MEMBERS = frozenset({BINARY_MEMBER, PROFILE_MEMBER, BUILD_MEMBER, *ROOT_MEMBERS})
+V1_BASE_MEMBERS = ARCHIVE_MEMBERS | frozenset({TYPESCRIPT_LEGACY_NOTICE_PATH})
+V2_BASE_MEMBERS = ARCHIVE_MEMBERS | frozenset({TYPESCRIPT_NOTICE_PATH})
 PROFILE_KEYS = frozenset(
-    {
-        "schema",
-        "protocol",
-        "profile",
-        "coreVersion",
-        "buildID",
-        "lockSHA256",
-        "target",
-        "executableSHA256",
-    }
+    ("schema protocol profile coreVersion buildID lockSHA256 target executableSHA256").split()
 )
-TARGET_KEYS = frozenset({"os", "arch"})
-BUILD_KEYS = frozenset(
-    {
-        "schema",
-        "sourceSHA",
-        "manifestSHA256",
-        "rustToolchain",
-        "targetTriple",
-        "defaultFeatures",
-        "selectedFeatures",
-        "noticeInventorySHA256",
-    }
+COMMON_BUILD_KEYS = frozenset(
+    {"schema", "sourceSHA", "manifestSHA256", "rustToolchain", "targetTriple"}
+    | {"defaultFeatures", "selectedFeatures"}
 )
+BUILD_KEYS_V1 = COMMON_BUILD_KEYS | frozenset({"noticeInventorySHA256"})
+BUILD_KEYS_V2 = COMMON_BUILD_KEYS | frozenset({"noticeSHA256"})
 MEMBER_NAME_PATTERN = re.compile(r"^[A-Za-z0-9_.+-]+(?:/[A-Za-z0-9_.+-]+)*$")
 SHA_PATTERN = re.compile(r"^[0-9a-f]{40,64}$")
 HEX64_PATTERN = re.compile(r"^[0-9a-f]{64}$")
@@ -145,22 +131,16 @@ def verify_typescript_archive(
     members = read_members(archive)
     profile = parse_json_object(member(members, PROFILE_MEMBER), "typescript profile")
     lock_sha = verify_profile(profile, archive_version, target, member(members, BINARY_MEMBER))
-    inventory_bytes = member(members, TYPESCRIPT_NOTICE_PATH)
     build = parse_json_object(member(members, BUILD_MEMBER), "typescript build provenance")
-    source_sha, manifest_sha, default_features, selected_features = verify_build(
-        build, target, hashlib.sha256(inventory_bytes).hexdigest()
+    schema = build.get("schema")
+    known_schemas = (TYPESCRIPT_BUILD_SCHEMA_V1, TYPESCRIPT_BUILD_SCHEMA_V2)
+    if not isinstance(schema, str) or schema not in known_schemas:
+        fail("typescript build provenance schema is incompatible")
+    source_sha, manifest_sha, default_features, selected_features = verify_notice(
+        members, build, target, schema
     )
     if expected_source_sha is not None and source_sha != expected_source_sha:
         fail("typescript build provenance source SHA does not match the release source")
-    text_digests = parse_typescript_inventory(inventory_bytes)
-    expected = set(BASE_MEMBERS) | set(text_digests)
-    if set(members) != expected:
-        missing = sorted(expected - set(members))
-        extra = sorted(set(members) - expected)
-        fail(f"typescript archive member set is not closed: missing={missing} extra={extra}")
-    for name, digest in text_digests.items():
-        if hashlib.sha256(members[name]).hexdigest() != digest:
-            fail(f"typescript archive supplier text digest does not match: {name}")
     return TypeScriptArchiveFacts(
         target=target,
         source_sha=source_sha,
@@ -170,6 +150,44 @@ def verify_typescript_archive(
         default_features=default_features,
         selected_features=selected_features,
     )
+
+
+def verify_notice(
+    members: dict[str, bytes],
+    build: dict[str, object],
+    target: str,
+    schema: str,
+) -> tuple[str, str, bool, tuple[str, ...]]:
+    legacy = schema == TYPESCRIPT_BUILD_SCHEMA_V1
+    notice_path = TYPESCRIPT_LEGACY_NOTICE_PATH if legacy else TYPESCRIPT_NOTICE_PATH
+    keys = BUILD_KEYS_V1 if legacy else BUILD_KEYS_V2
+    digest_key = "noticeInventorySHA256" if legacy else "noticeSHA256"
+    digest_label = "notice-inventory" if legacy else "notice"
+    notice_bytes = member(members, notice_path)
+    if not notice_bytes:
+        fail(f"typescript archive {digest_label} is empty")
+    facts = verify_build(build, schema, keys, target)
+    if build.get(digest_key) != hashlib.sha256(notice_bytes).hexdigest():
+        fail(f"typescript build provenance {digest_label} digest does not match")
+    if legacy:
+        text_digests = parse_typescript_inventory(notice_bytes)
+        verify_member_closure(members, set(V1_BASE_MEMBERS) | set(text_digests))
+        for name, digest in text_digests.items():
+            if hashlib.sha256(members[name]).hexdigest() != digest:
+                fail(f"typescript archive supplier text digest does not match: {name}")
+        return facts
+    verify_member_closure(members, set(V2_BASE_MEMBERS) | set(RUST_LIBRARY_PATHS))
+    for name in RUST_LIBRARY_PATHS:
+        if not members[name]:
+            fail(f"typescript archive Rust library text is empty: {name}")
+    return facts
+
+
+def verify_member_closure(members: dict[str, bytes], expected: set[str]) -> None:
+    if set(members) != expected:
+        missing = sorted(expected - set(members))
+        extra = sorted(set(members) - expected)
+        fail(f"typescript archive member set is not closed: missing={missing} extra={extra}")
 
 
 def verify_profile(profile: dict[str, object], version: str, target: str, binary: bytes) -> str:
@@ -194,7 +212,7 @@ def verify_profile(profile: dict[str, object], version: str, target: str, binary
     if executable_sha != hashlib.sha256(binary).hexdigest():
         fail("typescript collector binary does not match the profile executable identity")
     target_object = require_object(profile.get("target"), "typescript profile target")
-    require_exact_keys(target_object, TARGET_KEYS, "typescript profile target")
+    require_exact_keys(target_object, frozenset({"os", "arch"}), "typescript profile target")
     if target_object != {"os": os_name, "arch": arch}:
         fail("typescript profile target does not match the archive name")
     return lock_sha
@@ -202,11 +220,12 @@ def verify_profile(profile: dict[str, object], version: str, target: str, binary
 
 def verify_build(
     build: dict[str, object],
+    schema: str,
+    keys: frozenset[str],
     target: str,
-    inventory_sha: str,
 ) -> tuple[str, str, bool, tuple[str, ...]]:
-    require_exact_keys(build, BUILD_KEYS, "typescript build provenance")
-    if build.get("schema") != TYPESCRIPT_BUILD_SCHEMA:
+    require_exact_keys(build, keys, "typescript build provenance")
+    if build.get("schema") != schema:
         fail("typescript build provenance schema is incompatible")
     source_sha = build.get("sourceSHA")
     if not isinstance(source_sha, str) or not SHA_PATTERN.fullmatch(source_sha):
@@ -221,21 +240,12 @@ def verify_build(
     default_features = build.get("defaultFeatures")
     if default_features is not True:
         fail("typescript build provenance default-feature setting is incompatible")
-    selected = string_list(build.get("selectedFeatures"), "typescript selected features")
-    if build.get("noticeInventorySHA256") != inventory_sha:
-        fail("typescript build provenance notice-inventory digest does not match")
-    return source_sha, manifest_sha, default_features, tuple(sorted(selected))
-
-
-def string_list(value: object, description: str) -> list[str]:
-    if not isinstance(value, list):
-        fail(f"{description} must be a JSON array")
-    result: list[str] = []
-    for item in cast(list[object], value):
-        if not isinstance(item, str):
-            fail(f"{description} entries must be strings")
-        result.append(item)
-    return result
+    selected = build.get("selectedFeatures")
+    if not isinstance(selected, list) or not all(
+        isinstance(item, str) for item in cast(list[object], selected)
+    ):
+        fail("typescript selected features must be a JSON array of strings")
+    return source_sha, manifest_sha, default_features, tuple(sorted(cast(list[str], selected)))
 
 
 def verify_typescript_family(

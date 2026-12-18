@@ -39,7 +39,7 @@ because the PR files API cannot report truncation.
 | Go quality | `shared.quality-go.yml` | Go/core/schema/module/workspace files, tests, Go examples, GolangCI config |
 | Python quality | `shared.quality-python.yml` | Python source/stubs, support pyproject and uv lock |
 | Go Action integration | `shared.integration-go-action.yml` | Core/module/schema inputs and policy-guard Action/support |
-| Release verifier integration | `shared.integration-release-verifier.yml` | Core, collector, release support/config/cohort, installer, certificate and notices |
+| Release verifier integration | `shared.integration-release-verifier.yml` | Core, collector, release support/config/cohort, installer, certificate, notices and generator config/template |
 | Rust quality | `shared.quality-rust.yml` | Collector source/tests, Cargo/config/toolchain and formatting/lint inputs |
 | TypeScript integration | `shared.integration-typescript.yml` | Core, collector, TS fixtures/examples and policy-guard Action/support |
 
@@ -90,11 +90,11 @@ limits in configuration. No Go, Rust or GPG setup or Action/release fixture runs
 
 ### Integration jobs
 
-`Go Action integration` prepares caller-selected Python `3.12`, Go `1.27.4` and modules, then runs
-`test_policy_guard.py` with a test-owned installer, without Rust or GPG. `Release verifier
-integration` prepares caller-selected Rust `1.100.1` with `rust-docs` and runner GPG, then runs
-`test_verify.py` including cross-language installation, signing and Git fixtures. Local/CI fixture
-success is not proof of a real release event, acquisition or provider behavior.
+`Go Action integration` prepares Python `3.12`, Go `1.27.4` and modules, runs `test_policy_guard.py`
+with a test-owned installer, without Rust or GPG. `Release verifier integration` prepares Rust
+`1.100.1` with `rust-docs`, installs cargo-about `0.9.3` in owned paths, generates real notices for
+declared collector targets with empty warning stderr, then runs `test_verify.py` with cross-language
+install, signing and Git fixtures. Local fixtures do not prove release or provider behavior.
 
 ### TypeScript collector gates
 
@@ -174,24 +174,24 @@ token. Its fixed matrix is:
 | `linux_amd64` | `ubuntu-24.04` | `x86_64-unknown-linux-gnu` |
 | `linux_arm64` | `ubuntu-24.04-arm` | `aarch64-unknown-linux-gnu` |
 
-Each leg installs Python `3.12` and Rust `1.100.1` with `rust-docs`, fetches locked dependencies,
-prepares pinned Oxc/Node supplier files and offline metadata, builds via `rustup run` with selected
-Rust: `cargo build --locked --offline --release --target <triple>`, and packages an unsigned archive
-via `typescript_release.py package` from trusted binary, metadata, source, supplier texts and
-rust-docs sysroot paths, without fetching, executing, signing or repairing. Trusted `push` `main`
-runs matching `inputs.sha == github.sha` use the selected-Rust cache key/prefix; successful cache
-steps clean root-package outputs afterward. Signer/other runs use no collector cache. Each emits its
-target-keyed numeric artifact ID as four workflow outputs, not one shared upload expression.
+Each leg installs Python `3.12`, Rust `1.100.1` with `rust-docs`, and cargo-about `0.9.3` via
+`cargo install --locked --features cli --root <owned>`, fetches locked dependencies, generates
+target-scoped notices with `cargo-about -L warn generate --locked --fail --target <triple>` using
+committed `about.toml`/`about.hbs`, requires empty warning stderr, and builds with `cargo build
+--locked --offline --release --target <triple>`. It packages an unsigned archive via
+`typescript_release.py package` from trusted binary, prepared notices, source and rust-docs paths
+without fetching, executing, signing or repairing. Trusted `push` `main` matches `inputs.sha` use
+the selected-Rust cache; signer/other use none, cache steps clean root outputs, and each emits four
+target-keyed numeric outputs, not one shared upload expression.
 
 The central job requires four nonempty IDs and downloads those explicit IDs. `typescript_release.py
-manifest` verifies each archive's closure, profile, provenance, supplier inventory, target, source
-SHA and Cargo digests, requires one shared source/lock/toolchain/feature identity, copies the bytes
-unchanged, and writes `TYPESCRIPT_SHA256SUMS`. Missing inputs fail closed, and a rerun must
-re-establish the complete set. `VALADO_GPG_SIGNING_KEY` is imported into an isolated `GNUPGHOME`
-with the pinned action. The gate verifies the primary and signing-subkey variables, public
-certificate digest and fingerprint, subkey binding and imported secret subkey, so a matching
-secret alone is not accepted. Only release-time Go `1.27.4`, GoReleaser `2.20.3` and go-licenses
-`2.0.1` are provisioned, and none enters the module, images or archives.
+manifest` verifies each archive's closure, profile, build provenance, notice content, target, source
+SHA and Cargo digests, requires shared source/lock/toolchain/feature identity, copies bytes as-is,
+and writes `TYPESCRIPT_SHA256SUMS`. Missing inputs fail closed, and a rerun must re-establish the
+complete set. `VALADO_GPG_SIGNING_KEY` is imported into an isolated `GNUPGHOME` with the pinned
+action. The gate verifies primary/signing-subkey variables, public key digest, fingerprint, subkey
+binding and imported secret subkey; a matching secret alone is not accepted. Only release-time Go
+`1.27.4`, GoReleaser `2.20.3`, go-licenses `2.0.1`, cargo-about `0.9.3` are provisioned, none ship.
 
 GoReleaser runs `release --skip=publish` with the checked-out tag and SHA; the workflow uploads.
 Signing uses the full intended subkey fingerprint with `!`. The passphrase is not an argument or

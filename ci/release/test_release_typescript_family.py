@@ -7,10 +7,12 @@ from pathlib import Path
 
 from release_typescript_archive import (
     BINARY_MEMBER,
+    BUILD_MEMBER,
     PROFILE_MEMBER,
     serialize_json,
     typescript_archive_name,
 )
+from release_typescript_notices import RUST_LIBRARY_PATHS, TYPESCRIPT_NOTICE_PATH
 from test_release_fixtures import RELEASE_ID, REPO, SHA, TAG, TARGETS
 from test_release_support import ReleaseVerificationTest, asset, release
 from test_release_typescript_support import (
@@ -23,6 +25,7 @@ from test_release_typescript_support import (
     rewrite_members,
     typescript_members,
     write_family,
+    write_legacy_family,
     write_raw_archive,
 )
 
@@ -68,11 +71,54 @@ class TypeScriptFamilyTests(ReleaseVerificationTest):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("does not match the profile", result.stderr)
 
-    def test_typescript_snapshot_rejects_text_tamper(self) -> None:
+    def test_typescript_snapshot_rejects_generated_notice_tamper(self) -> None:
         typescript = self.make_typescript()
         archive = typescript / typescript_archive_name(VERSION, TARGETS[0])
         rewrite_members(
-            archive, replace_member(typescript_members(TARGETS[0]), DEP_TEXT_PATH, b"x")
+            archive,
+            replace_member(typescript_members(TARGETS[0]), TYPESCRIPT_NOTICE_PATH, b"changed\n"),
+        )
+        refresh_manifest(typescript)
+        result = self.run_verify("typescript-snapshot", "--bundle", str(typescript))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("notice digest does not match", result.stderr)
+
+    def test_typescript_snapshot_rejects_empty_rust_library_text(self) -> None:
+        typescript = self.make_typescript()
+        archive = typescript / typescript_archive_name(VERSION, TARGETS[0])
+        rewrite_members(
+            archive,
+            replace_member(typescript_members(TARGETS[0]), RUST_LIBRARY_PATHS[0], b""),
+        )
+        refresh_manifest(typescript)
+        result = self.run_verify("typescript-snapshot", "--bundle", str(typescript))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Rust library text is empty", result.stderr)
+
+    def test_typescript_snapshot_rejects_unknown_build_schema(self) -> None:
+        typescript = self.make_typescript()
+        archive = typescript / typescript_archive_name(VERSION, TARGETS[0])
+        members = typescript_members(TARGETS[0])
+        build = json.loads(dict((name, data) for name, data, _ in members)[BUILD_MEMBER])
+        build["schema"] = "valado-typescript-build/v3"
+        rewrite_members(archive, replace_member(members, BUILD_MEMBER, serialize_json(build)))
+        refresh_manifest(typescript)
+        result = self.run_verify("typescript-snapshot", "--bundle", str(typescript))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("schema is incompatible", result.stderr)
+
+    def test_typescript_snapshot_accepts_legacy_v1_family(self) -> None:
+        typescript = write_legacy_family(self.root / "legacy")
+        result = self.run_verify("typescript-snapshot", "--bundle", str(typescript))
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_typescript_snapshot_rejects_legacy_supplier_text_tamper(self) -> None:
+        typescript = write_legacy_family(self.root / "legacy-tamper")
+        archive = typescript / typescript_archive_name(VERSION, TARGETS[0])
+        legacy = TypeScriptMemberOptions(legacy=True)
+        rewrite_members(
+            archive,
+            replace_member(typescript_members(TARGETS[0], options=legacy), DEP_TEXT_PATH, b"x"),
         )
         refresh_manifest(typescript)
         result = self.run_verify("typescript-snapshot", "--bundle", str(typescript))
