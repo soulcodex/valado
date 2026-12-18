@@ -6,18 +6,13 @@ release boundaries belong in the application development guides and
 
 ## Product contract
 
-The approved public website is the fidelity baseline. Preserve its English copy, continuous
-storytelling structure, canonical artwork, four videos, and working interactions. Preserve the
-language-independent policy-core and whole-architecture positioning. Document actual adapter
-support separately. Valado checks declared policy and reports findings. The developer owns
-architectural decisions, the agent changes code, and repository settings own merge enforcement.
-
-Installation is an explicit exception to copy preservation. Both applications present cURL + Bash
-and Homebrew using the shared installation contract. Both sites offer Go first and optional
-TypeScript support through the same language/method selection and command recipes. Public
-onboarding requires anonymous installer and package smoke checks.
-Public task guides assume `valado` is installed on `PATH`, rather than building the CLI from source.
-Do not add Windows instructions until a Windows installation path is supported.
+Follow the [product contract](PRODUCT.md) for positioning, reader intent, capability claims and
+installation. Preserve the approved English copy, continuous storytelling structure, canonical
+artwork, four videos and working interactions. Installation is the explicit copy-preservation
+exception: both applications present the shared cURL + Bash and Homebrew onboarding, Go first and
+optional TypeScript, through the same language and method selection. Public onboarding requires
+anonymous installer and package smoke checks, and guides assume `valado` is on `PATH`. Do not add
+Windows instructions until a Windows installation path is supported.
 
 ## Applications and ownership
 
@@ -109,21 +104,17 @@ Ship English (`en`, default), Spanish (`es`) and Galician (`gl`) on both applica
 | Media | Preserve the approved English videos. Identify their language and supply reviewed summaries/transcripts in each translated locale. Do not claim their baked-in English text is translated. |
 
 Starlight's configuration key `root` is a framework detail. The application-level locale remains
-`en`. Keep localized prose separate from behavior and markup while preserving whole sentences
-and meaningful rich-text structure. Commands, paths, flags, schema keys, rule IDs, and code remain
+`en`. Keep localized prose separate from behavior and markup while preserving whole sentences and
+meaningful rich-text structure. Commands, paths, flags, schema keys, rule IDs and code remain
 literal. Website engineering guidance is internal English documentation and is not part of the
 public translation inventory.
 
-Every translation must pass both a technical-meaning review against the unchanged English source and
-a separate review for natural language. Record those passes per translation unit, then inspect the
-rendered text for truncation and layout defects. [Copy and localization](COPY_AND_LOCALIZATION.md)
-owns terminology and tone.
-
-The English composition is the layout contract for every language. Adapt translated wording to
-fit its slots while preserving intent, conditions, and actor roles. Do not introduce locale-specific
-CSS, smaller fonts, or alternative layouts. Marketing locale types, routes, language choices, and
-metadata derive from one locale registry. Adding a language requires a registry entry and a complete
-typed catalog, without component or route branches.
+[Copy and localization](COPY_AND_LOCALIZATION.md) owns terminology, review and layout parity. The
+English composition is the layout contract for every language. Adapt wording while preserving
+intent, conditions and actor roles, without locale-specific CSS, smaller fonts or alternative
+layouts. Marketing locale types, routes, language choices and metadata derive from one locale
+registry. Adding a language requires one registry entry and a complete typed catalog, without
+component or route branches.
 
 ## Rendering and SEO
 
@@ -149,53 +140,49 @@ different concerns: `noindex` is not privacy.
 ## Deployment and recovery
 
 The published Sites build is a design reference. The final marketing and documentation
-applications deploy directly to Cloudflare. Do not use Sites as their production hosting path.
+applications deploy directly to Cloudflare, not through Sites.
 
 Host the two static builds independently on Workers Static Assets. Use one project-local pinned
 stable Wrangler toolchain and an owned `wrangler.jsonc` per application. Run the application's
-complete validation/build workflow before Wrangler packaging/deployment. Documentation is
-assets-only. Marketing adds a narrow video adapter because Static Assets does not serve byte ranges.
-Its `ASSETS` binding supplies the original files for `/videos/*`. Full responses stream through.
-Single byte-range requests receive explicit partial responses from a Blob of the short bundled
-clip. Keep the adapter in `public/cloudflare/`, separate from Astro content and browser code.
-Neither application needs SSR, a database or an Astro server adapter.
+complete validation/build workflow before packaging or deployment. Documentation is assets-only.
+Marketing adds a narrow [video adapter](OPERATIONS.md#video-delivery) so `ASSETS` serves `/videos/*`
+byte ranges and streams full responses. Neither application needs SSR, a database or an Astro
+server adapter. Keep that adapter in `public/cloudflare/` under its isolated TypeScript project
+with generated Worker types. Browser types must not leak into the Worker environment or Worker
+globals into Astro components. Worker response caching is disabled so range requests reach the
+adapter, while the static asset binding keeps native caching. Check byte ranges and Safari playback
+in the local Worker runtime before launch, then repeat against production after approved
+publication.
 
-Use generated Worker types and an isolated TypeScript project for that adapter. Browser types must
-not leak into the Worker environment or Worker globals into Astro components. Worker response
-caching is disabled so range requests reach the adapter. The static asset binding retains its
-native caching. Check byte ranges and Safari playback in the local Worker runtime before launch,
-then repeat against production after the approved publication. Reassess the buffering strategy if
-the four short clips grow beyond their current size, under 3.5 MB each.
-
-`shared/site.ts` selects local development, local built preview or production origins at build time.
-Both applications consume the same target for canonical URLs and cross-site links. The build
-integration in `shared/hosting.ts` emits Cloudflare headers. Local builds add `noindex, nofollow`
-and block robots. Production builds must not inherit those indexing restrictions. Build for the same
-explicit target used at deployment.
+`shared/site.ts` selects the build-time environment for canonical URLs and cross-site links.
+`shared/hosting.ts` emits Cloudflare headers. Local builds add `noindex, nofollow` and block robots.
+Production builds must not inherit those restrictions. Build for the explicit target used at
+deployment.
 
 `main` is the source of truth for both websites. Cloudflare Workers Builds connects each production
 Worker to that branch and owns automatic builds and deployment. Both build roots are `website/`,
 where the pinned Node version, pnpm version and workspace lockfile live. Each Worker invokes its
-own build-and-HTML-validation command, then the pinned Wrangler production deploy command.
-There is no staging environment or GitHub Actions deployment workflow. Website
-deployment is independent of library release tags and version alignment.
+own build-and-HTML-validation command, then the pinned Wrangler production deploy command. There is
+no staging environment or GitHub Actions deployment workflow, and website deployment is independent
+of library release tags and version alignment.
 
-Merging to `main` is the release decision. Record the exact commit shown
-in each Cloudflare build and its resulting deployment ID. Every push to `main` builds
-both Workers without watch-path filters. This includes shared files and documentation inputs
-outside `website/`. Review changes in local previews. Staging Workers and remote branch previews
-are not part of this workflow. Adding another remote environment requires an explicit decision.
+Merging to `main` is the release decision. Record the exact commit shown in each Cloudflare build
+and its deployment ID. Every push to `main` builds both Workers without watch-path filters,
+including shared files and documentation inputs outside `website/`. Review changes in local
+previews. Staging Workers and remote branch previews are not part of this workflow, and adding
+another remote environment requires an explicit decision.
 
-Local validation stays proportionate to the change. Shared changes validate both consumers.
-Store credentials in Cloudflare's integration settings, outside source. The exact dashboard
-settings and activation sequence are in [operations](OPERATIONS.md#workers-builds-setup).
+Local validation stays proportionate to the change, and shared changes validate both consumers.
+Store credentials in Cloudflare integration settings outside source. The exact dashboard settings
+and activation sequence are in [operations](OPERATIONS.md#workers-builds-setup).
 
-A packaging dry run proves neither DNS nor remote serving. Use local previews before launch,
-then verify HTTP/media behavior and certificates for both production hostnames after
-the first approved publication. Keep a documented recovery path and retain the current live site
-until the replacement is verified. Releasing a known-good build restores site files/configuration.
-Any future external data needs its own recovery contract. CLI changes require their own reviewed
-decision and validation.
+A packaging dry run proves neither DNS nor remote serving. Use local previews before launch, then
+verify HTTP/media behavior and certificates for both production hostnames after the first approved
+publication. Keep a documented recovery path and retain the current live site until the replacement
+is verified. Releasing a known-good build restores site files/configuration. Operations owns
+bootstrap and [recovery steps](OPERATIONS.md#production-bootstrap-and-recovery). Any future external
+data needs its own recovery contract. CLI changes require their own reviewed decision and
+validation.
 
 ## Framework references
 

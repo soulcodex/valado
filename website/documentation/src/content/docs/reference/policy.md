@@ -323,25 +323,6 @@ finding limit do change it.
 
 ## Go adapter scope {#go-adapter-scope}
 
-Language adapters supply evidence to the language-independent policy core. The
-Go adapter uses this analysis contract:
-
-- it analyzes direct imports in packages selected from the root `go.mod` or
-  `go.work` build context, including test variants
-- a Go package at the selected repository root is the logical unit and project
-  target `.`, while its files keep ordinary locations such as `root.go`
-- it resolves local replacements and workspaces only when they remain inside
-  the repository root
-- it runs with `GOPROXY=off`, `GOSUMDB=off`, `GOENV=off`, empty `GOFLAGS`, and
-  `GOTOOLCHAIN=local`. A local Go toolchain must be available
-- it does not analyze transitive dependencies
-- cgo imports are reported as incomplete
-- a nonempty repository with no root `go.mod` or `go.work` returns
-  `root-module-missing` as incomplete, including repositories whose source is
-  not Go
-- the one empty-repository exception accepts only empty directories, the
-  selected policy file, and root Git metadata (`.git` directory or gitfile)
-  symlinks or any other entry fail closed.
-
-A pass means the selected Go build context conforms to the declared policy. It
-does not claim that unsupported-language source was analyzed.
+Adapters supply evidence to the language-independent policy core. See the
+[Go analysis contract](/adapters/go/) for its units, build context and limits. A `pass` applies to
+the analyzed evidence, not to code outside that scope.

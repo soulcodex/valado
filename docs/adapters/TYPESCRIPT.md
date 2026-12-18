@@ -13,28 +13,19 @@ not by itself prove that a release ships a compatible TypeScript collector.
 - The adapter reports direct module dependencies as `project`, `external` or `standard-library`
   edges. A path alias that resolves into the repository remains a project edge and needs the same
   permission as a relative import.
-- The private collector uses public Oxc parser, semantic and resolver APIs. It does not
-  evaluate policy. Go admits its protocol and profile identity, validates the complete bounded
-  evidence, and rechecks observed inputs before completing canonical records.
 - Capability evidence is unavailable for this adapter. A policy that declares capabilities is
   invalid for TypeScript checking. Do not add capability blocks to a TypeScript policy.
 
+Collector protocol, admission and input recheck boundaries are owned by
+[adapter ownership](ARCHITECTURE.md#private-typescript-component).
+
 ## Selection
 
-`--adapter typescript` selects the adapter for `check`, `config check`, `explain`, `policy diff`,
-`guard` and `hooks setup`. Repeatable `--project <file>` selects configuration files relative to the
-selected root.
-
-- Omitted projects use the root `tsconfig.json` and its supported project references. If the root
-  has no `tsconfig.json`, select a project explicitly.
-- Explicit projects replace that default and form one normalized union. They are not checked as
-  separate per-project passes.
-- `policy diff` and `guard` apply the same union independently to the base and candidate roots.
-- Projects must stay repository-relative and contained. Guard's Go-only context flags are rejected
-  in this mode.
-
-Selection is a command input. The policy manifest has no adapter or project field. Do not add fields
-that the schema does not define.
+`--adapter typescript` selects TypeScript for `check`, `config check`, `explain`, `policy diff`,
+`guard` and `hooks setup`. See [adapter selection](README.md#select-an-adapter) for shared selection
+rules. If the root has no `tsconfig.json`, select a project explicitly. Explicit projects must stay
+repository-relative and contained, and Guard's Go-only context flags are rejected in this mode. The
+policy manifest has no adapter or project field.
 
 ## Supported source profile
 
@@ -158,11 +149,9 @@ install Rust, Cargo, Node, npm or Oxc, or compile anything during installation o
 Availability is defined by the release's installation instructions. Do not infer it from this page
 or from the presence of `--adapter typescript`.
 
-Contributor verification passes explicit prepared core, collector, lock and source paths to the
-opt-in integration suite, which builds nothing, and must rebuild those inputs before use. An
-ordinary development-identity core uses the same family profile admission and hook receipt binding
-as an installed core. See the [collector build and integration
-contract](../dev/COLLECTORS.md) and [local quality setup](../dev/LOCAL_QUALITY_SETUP.md).
+Contributor preparation and prepared-suite checks are in the
+[collector build and integration contract](../dev/COLLECTORS.md) and
+[local quality setup](../dev/LOCAL_QUALITY_SETUP.md).
 
 Treat every result as advisory evidence. Valado does not modify source, enforce policy or configure
 repository protection.

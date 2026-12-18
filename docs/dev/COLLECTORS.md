@@ -61,22 +61,16 @@ release-target or installation qualification. Host tool setup is in
 
 ## Shared mechanics
 
-Concrete external-collector mechanics are shared from
-[`internal/adapters/analysis/collector`](../../internal/adapters/analysis/collector/): child process
-lifecycle and bounds, held contained-root access and neutral directory entries, subject-root
-overlap, trusted-directory and actual-file digest checks, and strict exact-object JSON admission.
-The [adapter ownership guide](../adapters/ARCHITECTURE.md#shared-collector-mechanics) maps each API
-to what the TypeScript adapter still owns. TypeScript retains its profile/family admission,
-collector request, frame order, field and record semantics, source freshness rechecks, observation
-policy and canonical mapping. It translates neutral `DirectoryEntry` values to its private
-`collectorEntry`.
+Concrete external-collector mechanics and their API map are owned by
+[adapter ownership](../adapters/ARCHITECTURE.md#shared-collector-mechanics). TypeScript retains its
+profile/family admission, collector request, frame order, field and record semantics, source
+freshness rechecks, observation policy and canonical mapping, translating neutral `DirectoryEntry`
+values to its private `collectorEntry`.
 
-A future external adapter implements the existing `port.Adapter`, composes only the concrete
-mechanics it needs with explicit process inputs and caller contexts, and keeps language policy and
-mapping local. Do not add a registry, base adapter, plugin interface, universal protocol or language
-switch. `NewInstalled` preserves constructor timing with an explicit background context only at its
-own synchronous admission boundary. Add evidence in the shared package for shared contracts and in
-the language adapter for language policy.
+A future external adapter implements the existing `port.Adapter`, composes only the mechanics it
+needs with explicit process inputs and caller contexts, and keeps language policy and mapping local.
+Do not add a registry, base adapter, plugin interface, universal protocol or language switch. Add
+evidence in the shared package for shared contracts and in the language adapter for language policy.
 
 ## Quality
 

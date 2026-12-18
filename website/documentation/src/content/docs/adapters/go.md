@@ -21,7 +21,8 @@ root is `.`.
 A local Go toolchain must be available. Local replacements and workspaces are accepted only inside
 the selected repository root. Dependencies needed for analysis must be present locally.
 
-Valado does not download modules or Go toolchains during analysis.
+Valado does not download modules or Go toolchains during analysis. It ignores user Go settings and
+flags, including `GOFLAGS`, and uses its own controlled offline environment.
 
 ## Supported capability checks {#supported-capability-checks}
 

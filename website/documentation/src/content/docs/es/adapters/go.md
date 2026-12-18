@@ -22,7 +22,9 @@ seleccionada es `.`.
 Necesitas Go instalado en tu equipo. Las sustituciones locales y los workspaces solo se aceptan
 dentro de la raíz seleccionada. Las dependencias necesarias deben estar disponibles localmente.
 
-Valado no descarga módulos ni herramientas de Go durante el análisis.
+Valado no descarga módulos ni herramientas de Go durante el análisis. El análisis ignora la
+configuración y las opciones de Go del usuario, incluidas `GOFLAGS`, y usa su propio entorno
+controlado sin conexión.
 
 ## Comprobaciones de capacidades {#supported-capability-checks}
 

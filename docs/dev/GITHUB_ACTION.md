@@ -173,10 +173,11 @@ authorized bypass. Consumers must verify their actual platform guarantees and se
 
 Do not use privileged `pull_request_target` plus candidate execution, grant write tokens or expose
 secrets to make a check run. The Action does not query approval APIs or install an approval service.
-Local tests and static workflow validation do not prove real event invocation, human approval or
-merge blocking. Those claims require separately authorized current-revision PR/review/merge tests
-in the consumer repository, including unapproved policy, changed work, workflow/ownership tampering
-and approved adoption.
+Local tests, static workflow validation, docs, local mocks, templates and website builds do not
+prove real event invocation, human approval, merge blocking, fail/block behavior, changed-work
+freshness, workflow tampering or bypass behavior. Those claims require separately authorized
+current-revision consumer PR/review/build/merge tests, including unapproved policy, changed work,
+workflow/ownership tampering and approved adoption.
 
 ## Provider reference cards
 
@@ -217,15 +218,10 @@ policies over policy, pipeline and controlling paths. None of these declarations
   approval-rule editing and author/committer restrictions. A diff-base variable is not proof of an
   independently approved current base. Read actual immutable identities before invoking the guard.
 - Bitbucket: inspect branch restrictions, plan and enforced merge checks. Confirm that unresolved
-  checks truly block and approvals reset. Do not claim required path ownership from suggested
-  owners.
+  checks truly block and approvals reset.
 - Azure: read the effective build/reviewer policies, required/automatic/path/expiration settings
   and both bypass permissions. Verify how target updates and source iterations invalidate evidence
   and approvals in that organization. Do not assume a branch-name variable is a full target OID.
-
-Actual fail/block, policy approval, changed-work freshness, workflow tampering and bypass behavior
-require separately authorized consumer PR/review/build/merge events. Docs, local mocks, templates
-and website builds do not prove them.
 
 ### Official provider references
 

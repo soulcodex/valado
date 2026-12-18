@@ -57,11 +57,9 @@ These rules are specific to Valado. Use ordinary Go style for everything they do
 ## File size
 
 Go source and test files MUST stay at or below 300 physical lines, including comments and blank
-lines. `revive`'s `file-length-limit` rule enforces this through `golangci-lint`. The gate is
-provisional while existing oversized files are split: `.golangci.yml` lists exact temporary
-exceptions for files that were already over the limit, and each exception suppresses only
-`file-length-limit`. Remove an exception when its file is split. Do not add one for new or growing
-files.
+lines. `.golangci.yml` enforces this through `revive`'s `file-length-limit` rule with no exceptions.
+Split by responsibility. Do not compress code, disable the rule or add exceptions for new or
+growing files.
 
 ## Required checks
 
@@ -69,18 +67,15 @@ Once Go code exists, a functional slice MUST pass its focused package tests, a z
 `gofmt -l` over tracked Go files, `go vet ./...`, `golangci-lint config verify`,
 `golangci-lint run`, and `go test ./...`. Concurrency, cancellation, and bounded-queue changes MUST
 also pass `go test -race ./...`. These checks complement behavioral evidence. They do not replace
-it.
+it. Use the direct commands and pinned tool versions in
+[local quality setup](LOCAL_QUALITY_SETUP.md).
 
-GolangCI-Lint `v2.15.0` is an externally installed development and CI binary under the approved
-GPL-3.0 boundary. It MUST remain outside `go.mod`, `go.sum`, Go tool directives, `vendor/`, the
-repository, containers, and release artifacts.
+GolangCI-Lint is an externally installed development and CI binary under the approved GPL-3.0
+boundary. It MUST remain outside `go.mod`, `go.sum`, Go tool directives, `vendor/`, the repository,
+containers, and release artifacts.
 
-The Markdown linter and formatter is externally installed rumdl `0.3.5`, a required local/CI
-prerequisite. `rumdl --version` MUST report `rumdl 0.3.5`. Format authored Markdown locally, then
-verify the committed result with the direct commands:
-
-```sh
-rumdl fmt .
-rumdl check .
-rumdl fmt --check .
-```
+The Markdown linter and formatter is externally installed rumdl, a required local/CI prerequisite.
+Its required version, formatting flow and direct check commands are in
+[local quality setup](LOCAL_QUALITY_SETUP.md#required-tools) and
+[direct commands](LOCAL_QUALITY_SETUP.md#direct-commands). Format authored Markdown locally, then
+verify the committed result with those direct commands.

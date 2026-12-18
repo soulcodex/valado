@@ -7,36 +7,25 @@ Public documentation belongs to the separate `website/documentation/` applicatio
 
 ## Local commands
 
-Use Node `26.13.1`, recorded in `website/.node-version`. Run these commands from `website/`:
+Use Node `26.13.1`, recorded in `website/.node-version`. From `website/`:
 
 ```sh
-pnpm install --frozen-lockfile
 pnpm dev --port 4321
-pnpm lint
-pnpm check
-pnpm build
 pnpm --filter @valado/public validate:html
-pnpm format:check
 pnpm --filter @valado/public preview --port 4322
 ```
 
-`pnpm build` prepares local links for the built previews. Use `pnpm build:production` for
-production origins. Website origins are owned by `shared/site.ts`.
-See [environment selection](OPERATIONS.md#deployment-contract) before packaging a deployment.
-Cloudflare Workers Builds uses `pnpm cloudflare:build:marketing` from the website workspace and
-deploys the production Worker on pushes to `main` after initial activation. The build command
-does not publish. Follow the [Workers Builds settings](OPERATIONS.md#workers-builds-setup).
+Install workspace dependencies and run lint, check, build or format checks through
+`website/package.json`. [Website operations](OPERATIONS.md#deployment-contract) owns environment
+selection, packaging and deployment, and
+[local Cloudflare validation](OPERATIONS.md#local-cloudflare-validation) covers local packaging and
+delivery checks. The standard build applies the shared 300-line source limit and keeps the
+Cloudflare video adapter in its isolated project with generated Worker types.
 
-The standard build runs ESLint with zero warnings, checks shared modules and Astro, then checks the
-Cloudflare video adapter. ESLint enforces the 300-line authored source limit. It generates Worker
-types from the production configuration into ignored `worker-configuration.d.ts`. The adapter's
-isolated TypeScript project keeps runtime types out of browser code. Local packaging and delivery
-checks are described in [website operations](OPERATIONS.md#local-cloudflare-validation).
-
-Astro's development command may detach its server. Use
-the CLI's reported `pnpm exec astro dev status`, `pnpm exec astro dev logs`, and
-`pnpm exec astro dev stop` operations from the application directory when managing that server. The
-preview command serves the built files.
+Astro's development command may detach its server. Use the CLI's reported
+`pnpm exec astro dev status`, `pnpm exec astro dev logs` and `pnpm exec astro dev stop` operations
+from the application directory when managing that server. The preview command serves the built
+files.
 
 ## Components and state
 
@@ -53,12 +42,12 @@ clipboard feature's typed capability and returns explicit outcomes.
 Go-first language tabs and installation-method tabs are shared with documentation.
 `QuickStart.astro` uses the same adapter identities and recipes. A page-scoped adapter-selection
 event keeps the two controls aligned without global state, storage or cross-origin communication.
-Copy feedback and tab keyboard behavior have small shared browser owners. Icons are local assets
-with provenance. Both applications use `shared/components/InstallationTabs.astro`, its
-`installationElement.ts` browser enhancement, `shared/installation.ts` and
-`shared/browser/clipboard.ts`. Tabs support arrow keys, Home and End. Without JavaScript, both
-methods remain readable and the copy controls stay hidden. Commands wrap visually without changing
-their copied shell syntax. Do not replace installed-CLI onboarding with source-build instructions.
+Copy feedback and tab keyboard behavior have small shared browser owners, and icons are local
+assets with provenance. Both applications reuse `shared/components/InstallationTabs.astro`, its
+`installationElement.ts` enhancement, `shared/installation.ts` and `shared/browser/clipboard.ts`.
+Component contracts live in [components](COMPONENTS.md), including keyboard navigation and no-JS
+labels. Commands wrap visually without changing their copied shell syntax. Do not replace
+installed-CLI onboarding with source-build instructions.
 
 `AgentSkillSetup.astro` adds optional agent setup after CLI installation. The supplied command
 contract lives in `shared/agentSkill.ts`. Both applications render it through
@@ -83,50 +72,45 @@ character and disables nonessential movement. The facial animation reuses the re
 geometry, clipping paths, and timing equations without changing the original image assets.
 
 Canonical website artwork lives in `website/shared/assets/`. `provenance.json` records the
-approved reference revision and SHA-256 hashes of its images, posters, and four videos. Delivery
-WebPs preserve the reference's decoded pixels. Repository README artwork is a separate existing
-consumer and has not been overwritten during the marketing migration.
+approved reference revision and SHA-256 hashes of its images, posters and four videos. Delivery
+WebPs preserve the reference's decoded pixels.
 
 ## Add a language
 
-No component, route, sitemap, or metadata branch needs to be added:
+No component, route, sitemap or metadata branch needs to be added:
 
-1. Register the language code, native name, and short control label in
+1. Register the language code, native name and short control label in
    `website/shared/i18n/locales.ts`.
-2. Add `website/public/src/content/locales/<code>.ts`. Export `messages` satisfying
+2. Add `website/public/src/content/locales/<code>.ts` exporting `messages` satisfying
    `MarketingCopy`. Start from the catalog shape, then translate every message and metadata field.
-3. Add `website/public/src/content/privacy/locales/<code>.ts`, satisfying `PrivacyCopy`. Review its
+3. Add `website/public/src/content/privacy/locales/<code>.ts` satisfying `PrivacyCopy`. Review its
    legal meaning and natural language against the notice's verified processing details.
 
-The registry drives Astro i18n configuration, static routes, language choices, and alternate URLs.
-English remains unprefixed. Other registered languages use their code as the path prefix. Catalogs
-are discovered at build time. A missing catalog fails with its expected path. Missing typed fields
-fail the standard build's type check. There is no silent English fallback at another language URL.
+The registry drives Astro i18n configuration, static routes, language choices and alternate URLs.
+English remains unprefixed, other registered languages use their code as the path prefix, and
+catalogs are discovered at build time. A missing catalog fails with its expected path, and missing
+typed fields fail the standard build's type check. There is no silent English fallback at another
+language URL.
 
-Review the translation for technical meaning and natural language separately, then inspect its
-rendered desktop/mobile layout and font coverage. Every locale must fit the approved English
-composition. Adapt wording while preserving the same intent, conditions, and actor roles. Do not add
-language-specific CSS, smaller fonts, or alternate layouts. Use an action for `Get started`, not a
-section label. Follow the reviewed terminology in
-[copy and localization](COPY_AND_LOCALIZATION.md#translation-language-and-review).
-
-Keep commands, flags, rule IDs, and media filenames literal. Existing footage is English. Each
-story has localized controls, an accurate language label, and a localized summary. Do not claim a
-new language is reviewed because its catalog shape passes the build.
+Keep commands, flags, rule IDs and media filenames literal. Follow
+[copy and localization](COPY_AND_LOCALIZATION.md#translation-language-and-review) for terminology,
+review and layout parity. Use an action for `Get started`, not a section label, and adapt wording
+without language-specific CSS, smaller fonts or alternate layouts. Existing footage is English,
+with localized controls, file names and summaries. A passing build does not establish translation
+review.
 
 ## SEO and destinations
 
 `layouts/Page.astro` owns the marketing document head. The configured site URL owns production
-canonicals. Language alternatives and the sitemap derive from registered routes. Error pages have
-`noindex` and no misleading homepage canonical. Development and local-preview output are also
-`noindex`. The local review and production workflow is documented in
+canonicals, and language alternatives and the sitemap derive from registered routes. Error pages
+and development or local-preview output are `noindex` without a misleading homepage canonical. The
+local review and production workflow is documented in
 [operations](OPERATIONS.md#deployment-contract).
 
-`content/site.ts` owns documentation destinations by page identity. These paths correspond to the
-documentation application. Verify the deployed destinations, source visibility and installer
-availability before public onboarding. The same final-state cURL + Bash and Homebrew recipes serve
-local and deployed content. Keep product rollout and verification records outside these guides.
+`content/site.ts` owns documentation destinations by page identity. Verify deployed destinations,
+source visibility and installer availability before public onboarding. Keep product rollout and
+verification records outside these guides.
 
-The [mandatory design gate](DESIGN.md#mandatory-change-gate) applies to every public change.
-Validate emitted HTML and inspect real browser behavior. Static validators do not prove remote
-HTTP status, keyboard usability, natural translations, or real-user Core Web Vitals.
+The [mandatory design gate](DESIGN.md#mandatory-change-gate) applies to every public
+change. Validate emitted HTML and inspect real browser behavior. Static validators do not prove
+remote HTTP status, keyboard usability, natural translations or real-user Core Web Vitals.

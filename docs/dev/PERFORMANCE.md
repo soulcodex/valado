@@ -8,40 +8,18 @@ fetch this corpus.
 ## Recorded result
 
 The corpus is MIT-licensed `github.com/yuin/goldmark/v2` at commit
-`c3f939122ba4dd6f80e05043ad195b82e77fcb41` (`v2.1.16`). The archive SHA-256 is
-`021d27d2c9e80866b38f7de829e2ddd5ad84de84211bb6443aec72813c373da7`. The selected module has no
-external requirements. Its root `./...` selects 11 packages. `_benchmark/go` is excluded as an
-underscore-prefixed nested module and is not loaded.
+`c3f939122ba4dd6f80e05043ad195b82e77fcb41` (`v2.1.16`), selected as 11 packages with 125 direct
+edges. The benchmark analyzed the extracted corpus root directly without a workspace wrapper. Both
+correctness commands passed twice with byte-identical JSON and 0 incomplete results.
 
-The benchmark analyzed the corpus directly at its extracted root, without a workspace wrapper.
-Both correctness commands passed twice with identical JSON:
+Three cold/warm pairs recorded cold Go-cache runs from 0.21 to 0.46 seconds and warm runs at 0.09
+seconds. "Cold" means only a fresh Go build/list cache. Operating-system page-cache state was not
+controlled or measured.
 
-- `config check`: `pass`, 11 source units, 9 target units, 125 edges, 0 incomplete.
-- `check`: `pass`, 11 units, 125 edges, 0 violations, 0 incomplete, 0 invalid policy.
-- Stable `check` JSON SHA-256:
-  `8f832ea7a80695b6900c3bfe0c5f3f102605234e1e957ec9019899f307e44547`.
-- Policy hash: `4241cd72a88d040051f76d3d9250d57f15e6e70b9d7a852c0a6cd27ebaed904f`.
-
-Measurements were taken with `/usr/bin/time -l` on the exact CLI binary built from Valado commit
-`7171d8f5c54f9e096dfa84fbe3d0e6e1f24c4824` with Go 1.27.4 on an Apple M5 running Darwin 25.5.0
-arm64. Three cold/warm pairs were recorded. Every run returned the same `check` JSON.
-
-| Cache | Repeat | Wall seconds | Max RSS bytes | Units/s | Edges/s |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| cold | 1 | 0.46 | 35454976 | 23.91 | 271.74 |
-| warm | 1 | 0.09 | 36503552 | 122.22 | 1388.89 |
-| cold | 2 | 0.22 | 36880384 | 50.00 | 568.18 |
-| warm | 2 | 0.09 | 35897344 | 122.22 | 1388.89 |
-| cold | 3 | 0.21 | 36274176 | 52.38 | 595.24 |
-| warm | 3 | 0.09 | 36372480 | 122.22 | 1388.89 |
-
-Cold runs varied from 0.21 to 0.46 seconds. "Cold" here means only a fresh Go build/list cache. The
-operating-system page-cache state was not controlled or measured and may already have been warmed
-by the correctness runs. Warm Go-cache runs were stable at 0.09 seconds.
-
-Throughput uses `summary.units` (11) divided by measured `real` seconds and `summary.edges` (125)
-divided by the same wall time. The timer resolution is 0.01 seconds, so these values are coarse and
-should not be compared as precise throughput across machines.
+The machine-readable corpus identity, policy, environment, correctness assertions, raw measurement
+rows, throughput formula and limitations live in
+[`benchmarks/corpus.yaml`](../../benchmarks/corpus.yaml). Its recorded binary and environment
+details are the reference for interpreting this single-host evidence.
 
 ## Reproduce
 
@@ -252,23 +230,18 @@ block as data. Verify the policy file hash before timing.
 
 ## Measurement limits
 
-`/usr/bin/time -l` reports the `wait(2)` rusage summary for the timed process and all its
-waited-for children. Its maximum resident set size is the maximum process RSS in that tree, not the
-sum of resident memory across processes. Control runs reflected a 200 MiB descendant allocation and
-reported about one 120 MiB allocation when two ran concurrently. The metric excludes unrelated host
-processes and is not a system-wide or total-application memory measurement.
+`/usr/bin/time -l` reports the `wait(2)` rusage summary for the timed process and all waited-for
+children. Its maximum resident set size is the maximum process RSS in that tree, not the sum of
+resident memory across processes. It excludes unrelated host processes and is not a total
+application memory measurement.
 
-The source-controlled queue capacity is 4096 records, configured in
-`internal/application/check/check.go` and `internal/application/configcheck/check.go`, and allocated
-as a bounded channel in `internal/application/analysis/verifier.go`. It is a static capacity, not
-measured occupancy. The existing `TestQueueBackPressureIsBounded` and
-`TestSlowConsumerProducesIncompleteBackPressure` tests prove back-pressure behavior, not corpus
-occupancy. This benchmark does not instrument queue occupancy, does not claim the corpus saturates
-the queue, and does not claim total application memory is bounded.
+The source-controlled queue capacity is a static configured value of 4096 records, not measured
+occupancy. Back-pressure tests prove their behavior, not corpus occupancy, and this benchmark does
+not claim total application memory is bounded.
 
-The result is single-host evidence for a small corpus with 0.01-second timer resolution. Cold
-Go-cache runs varied from 0.21 to 0.46 seconds, while warm runs were 0.09 seconds. It is not a
-cross-platform performance target or a memory-bound proof.
+This is single-host evidence for a small corpus with 0.01-second timer resolution, not a
+cross-platform performance target or memory-bound proof. Full measurement fields and limitations
+live in [`benchmarks/corpus.yaml`](../../benchmarks/corpus.yaml).
 
 ## License attribution
 

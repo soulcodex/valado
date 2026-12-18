@@ -112,19 +112,18 @@ policy-only proposal may be reviewable with exit1, but is not activation-ready. 
 unrecoverable execution failures retain the safe exit2 contract. There is no approval-specific
 exit3. Existing commands retain their outcomes, including unequal completed policy diff exit0.
 
-A local submission consumer may recognize the exact complete reviewable policy-only result to let
-its branch commit be submitted for discussion. It must not swallow arbitrary nonzero exits or
-admit mixed/incomplete/malformed results. Protected-target CI still rejects a non-ready final pair.
-Pending human review alone must not keep an otherwise ready proposal's technical check red.
+A local submission consumer may recognize the exact complete reviewable policy-only result to
+submit it for discussion, without swallowing arbitrary nonzero exits or admitting mixed, incomplete
+or malformed results. Protected-target CI still rejects a non-ready final pair, and pending human
+review alone must not keep an otherwise ready proposal's technical check red.
 
-Go retains its existing context JSON fields. TypeScript uses a tagged expected/observed context
-with normalized projects and stable protocol/profile/build/lock/host/executable compatibility.
-Observed context includes separate baseline and candidate configuration, required-source and
-resolution-input digests. Source edits and roster additions may change those digests without
-requiring control approval. Stable context verification does not demand snapshot-digest equality.
-Unavailable collector preparation leaves context unverified and the result non-pass, with no
-fabricated observation. Context and reached-control summaries come from the same selected
-analyses, not a second collector invocation.
+Go retains its existing context JSON fields. TypeScript uses a tagged expected/observed context with
+normalized projects, stable [adapter compatibility](../adapters/ARCHITECTURE.md), and separate
+baseline and candidate configuration, required-source and resolution-input digests. Source edits
+and roster additions may change those digests without requiring control approval. Stable context
+verification does not demand snapshot-digest equality. Unavailable collector preparation leaves
+context unverified and the result non-pass, with no fabricated observation. Context and
+reached-control summaries come from the same selected analyses, not a second collector invocation.
 
 ## Finite policy evolution
 
@@ -184,13 +183,11 @@ manifest cannot disappear from review. Ordinary source targets, source-directory
 changed source roster are not blanket control paths. Unknown required influence stays incomplete.
 Existing Git snapshot mode support is unchanged, including safe refusal of unsupported modes.
 
-The repository owner supplies trusted mandatory checking, protected target branches, sufficient
-policy/control/workflow/ownership coverage, independent owner review, approval freshness and agent/
-bypass credential separation. An agent must not gain policy approval merely by submitting two PRs.
-Native path-based review may over-review formatting without changing Valado's semantic
-classification. Provider limitations and authorized bypass actors remain explicit. The CLI does not
-query approval, configure protections or claim that an approved architecture is necessarily good
-design.
+Consumer-owned mandatory checking, protected targets, review and freshness, provider limitations,
+and agent and bypass credential separation are owned by
+[consumer-owned enforcement](GITHUB_ACTION.md#consumer-owned-enforcement). An agent must not gain
+policy approval merely by submitting two PRs. The CLI does not query approval, configure
+protections or claim that an approved architecture is necessarily good design.
 
 `internal/domain/changeguard` owns pure classification and readiness/reviewability invariants.
 It evaluates complete facts and derives one decision without Git, Go execution, transport types or

@@ -118,48 +118,27 @@ files or the `PATH`.
 
 ## Install mode
 
-`scripts/setup.sh --install` first rechecks every external prerequisite. If one
-is missing or incompatible, it stops before creating any project state.
-ShellCheck is handled separately so a missing or wrong system copy can be
-replaced by the pinned project-local binary.
+`scripts/setup.sh --install` first rechecks every external prerequisite and stops before creating
+project state if one is missing or incompatible. ShellCheck is handled separately so a missing or
+wrong system copy can be replaced by the pinned project-local binary.
 
-It then prepares only these ignored areas:
+It then prepares only the ignored areas under `.venv-quality/`:
 
-1. ShellCheck `0.11.0` when no compatible system binary exists. It downloads
-   the official archive for the host and version, verifies the fixed SHA-256
-   digest, extracts only `shellcheck-v0.11.0/shellcheck`, verifies the binary's
-   version, and moves it to `.venv-quality/shellcheck/0.11.0/shellcheck`.
-   `curl`, `tar` with xz support, and `sha256sum` or `shasum` are required. A
-   private temporary directory is removed on success or failure. The upstream
-   release is mutable. The fixed digest pins archive bytes but is not an
-   independent signature.
-2. Pyrefly `1.5.3` as one native executable (not a Python launcher
-   dependency). It downloads the official archive
-   for the host and version, verifies the fixed SHA-256 digest, extracts only
-   the `pyrefly` member, verifies the binary's version, and moves it to
-   `.venv-quality/pyrefly/1.5.3/pyrefly`. `curl`, `tar` with gzip support, and
-   `sha256sum` or `shasum` are required. A private temporary directory is
-   removed on success or failure. The upstream release tag is mutable. The
-   fixed digest pins archive bytes but is not an independent signature. The
-   native binary needs neither Node nor a Python launcher.
-3. The locked Python quality environment in `.venv-quality/python`. `uv sync
-   --locked` uses `ci/uv.lock`, uv `0.13.9`, and a Python 3.12
-   interpreter. A host `python3.12` is used when available. Otherwise uv
-   installs a managed Python 3.12 under `.venv-quality/uv-python` with
-   `--no-bin`, so no user or system executable is linked. The lock covers
-   Pylint `4.2.0`, Ruff `0.17.7`, pymaxlines `0.7.0`, and their transitives.
-   The environment never installs the Valado product.
+- ShellCheck when no compatible system copy exists.
+- The pinned native Pyrefly executable, not a Python launcher dependency.
+- The locked Python quality environment from `ci/uv.lock` with uv and Python 3.12. It uses a managed
+  interpreter under `.venv-quality/uv-python` with `--no-bin` when no host `python3.12` exists.
 
-The install never uses `sudo`, global package installs, remote shell scripts,
-shell startup changes, or `PATH` changes. It does not touch an existing
-unmanaged installation outside `.venv-quality`.
+Downloads verify fixed SHA-256 archive digests, extract only the named binary, verify its version,
+use private temporary directories removed on success or failure, and leave unmanaged installations
+untouched. The upstream release archives are mutable. Fixed digests pin bytes but are not
+independent signatures. ShellCheck installation needs `curl`, xz-capable `tar` and `sha256sum` or
+`shasum`. Pyrefly needs gzip-capable `tar` and a SHA-256 tool.
 
-The command is idempotent. Compatible state is verified and left untouched, so
-a repeated install does not redownload Pyrefly, recreate the virtual
-environment, or redownload tools. Because venv creation replaces its directory,
-and provisioning replaces no existing binary, install runs each step only when
-the corresponding state path is absent or a matching system tool can be reused.
-An existing incompatible path is reported instead of overwritten.
+The install never uses `sudo`, global package installs, remote shell scripts, shell startup changes
+or `PATH` changes. It is idempotent. Compatible state is verified and left untouched, provisioning
+replaces no existing binary, and an existing incompatible path is reported instead of overwritten.
+The Python environment never installs the Valado product.
 
 ## State, cleanup, and recovery
 
@@ -185,36 +164,25 @@ rm -rf .venv-quality
 
 Recovery rules:
 
-- A wrong external tool version is not changed automatically. Install the
-  pinned version with its official package manager, then rerun the check.
-  ShellCheck and Pyrefly are exceptions: `--install` provisions the pinned
-  binaries.
-- If install reports incompatible project-local ShellCheck or Pyrefly, remove
-  only the reported version directory and rerun `--install`, for example
-  `.venv-quality/shellcheck/0.11.0` or `.venv-quality/pyrefly/1.5.3`. Do not
-  remove a user-level tool binary.
-- If a ShellCheck or Pyrefly download, checksum, extraction, or version check
-  fails, the private temporary files are removed and nothing is moved into
-  state. Check network access and the `curl`, `tar`, and SHA-256 prerequisites.
-- If install reports incompatible project state, remove only the reported
-  directory and rerun `--install`. Do not remove a user-level tool installation.
-  Preserve the old `.venv-quality/python` directory if it may still be needed.
-- If the lock is missing, corrupt, or no longer matches
-  `ci/pyproject.toml`, restore the locked file before installing.
-  `--check` and `--install` refuse a stale or absent lock.
-- If `uv sync --locked` fails because the offline cache is missing or
-  incompatible, reconnect and rerun `--install`, then repeat the offline
-  `--check`. No global fallback is attempted.
-- If uv fails after creating a partial directory, remove that directory,
-  confirm PyPI or Python download access, and retry. No global fallback is
-  attempted.
-- If uv is missing or not `0.13.9`, install that version separately. The script
-  does not upgrade or downgrade uv.
-- If host Python 3.12 is missing, install mode uses the bounded uv-managed
-  interpreter under the ignored state directory. Install mode needs network
-  access for that download.
-- An unsupported host or architecture stops with an actionable error. Native
-  Windows is unsupported. Use macOS, Linux, or a Linux environment.
+- A wrong external tool version is not changed automatically. Install the pinned version with its
+  official package manager, then rerun the check. `--install` provisions ShellCheck and Pyrefly.
+- If install reports incompatible project-local ShellCheck, Pyrefly or other project state, remove
+  only the reported version directory or generated environment and rerun `--install`, for example
+  `.venv-quality/shellcheck/0.11.0` or `.venv-quality/pyrefly/1.5.3`. Preserve
+  `.venv-quality/python` if it may still be needed. Never remove a user-level tool binary.
+- If a ShellCheck or Pyrefly download, checksum, extraction or version check fails, private
+  temporary files are removed and nothing moves into state. Check network access and the `curl`,
+  `tar` and SHA-256 prerequisites.
+- A missing, corrupt or stale lock must be restored to match `ci/pyproject.toml`. `--check` and
+  `--install` refuse it before installing.
+- If `uv sync --locked` fails for a missing or incompatible offline cache, or uv leaves a partial
+  directory, remove only that partial directory, confirm PyPI or Python download access, and retry
+  `--install`. Repeat the offline `--check` afterwards. No global fallback is attempted.
+- If uv is missing or not `0.13.9`, install that version separately. The script does not upgrade or
+  downgrade it. If host Python 3.12 is missing, install mode uses the bounded uv-managed interpreter
+  under the ignored state directory, which needs network access.
+- An unsupported host or architecture stops with an actionable error. Native Windows is
+  unsupported. Use macOS, Linux or a Linux environment.
 
 ## Direct commands
 
@@ -302,12 +270,3 @@ GOTOOLCHAIN=local go mod download
 `scripts/setup.sh` neither installs nor checks Rust, and ordinary Go commands do not build collector
 inputs. Collector build, test and integration preparation is in the
 [collector guide](COLLECTORS.md#build-and-execution). `--install` does not perform it.
-
-CI takes required string language-version inputs from workflow callers, synchronizes
-`ci/uv.lock` into a runner-owned Python environment, downloads pinned Linux Pyrefly and
-uses the maintained actionlint action. `Markdown quality` prepares the selected Python and rumdl
-`0.3.5` for the global physical cap, `Static quality` uses preinstalled ShellCheck `0.11.0` and
-actionlint, and `Python quality` covers the `policy-guard`, `release` and `markdown` scopes. The
-local setup uses the same pinned Ruff, Pylint, pymaxlines, Pyrefly, actionlint and ShellCheck
-versions with the same configuration files and discovery. The check command verifies availability
-and versions, not gate results.
