@@ -37,7 +37,6 @@ class ValadoTypescript < Formula
     valado = dep("valado").opt_bin/"valado"
     repository = testpath/"repository"
     repository.mkpath
-    system valado, "init", repository
     (repository/"package.json").write "{\"type\":\"module\"}\n"
     (repository/"tsconfig.json").write <<~JSON
       {"compilerOptions":{"module":"node16","moduleResolution":"node16"},"include":["src/**/*.ts"]}
