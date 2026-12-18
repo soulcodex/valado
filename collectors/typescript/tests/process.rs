@@ -100,6 +100,8 @@ fn malformed_requests_emit_no_protocol_success() {
     let duplicate = br#"{"schema":"valado-typescript-facts/v1","schema":"valado-typescript-facts/v1","profile":"oxc-static-v1","root":"/tmp","projects":["tsconfig.json"]}"#;
     let wrong_schema = br#"{"schema":"wrong","profile":"oxc-static-v1","root":"/tmp","projects":["tsconfig.json"]}"#;
     for input in [
+        &b""[..],
+        &b"{"[..],
         unknown.as_slice(),
         duplicate.as_slice(),
         wrong_schema.as_slice(),
