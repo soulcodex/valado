@@ -2,26 +2,13 @@
 
 from __future__ import annotations
 
-import hashlib
 import tarfile
 from pathlib import Path
-from typing import IO
 
 from verification_support import fail
 
-GO_LICENSE_DIGEST = "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
-GO_PATENTS_DIGEST = "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc"
-GO_TEXT_DIGESTS = {
-    "third_party/licenses/go/LICENSE": GO_LICENSE_DIGEST,
-    "third_party/licenses/go/PATENTS": GO_PATENTS_DIGEST,
-}
-
-
-def hash_stream(source: IO[bytes]) -> str:
-    digest = hashlib.sha256()
-    for chunk in iter(lambda: source.read(1024 * 1024), b""):
-        digest.update(chunk)
-    return digest.hexdigest()
+GO_TEXT_NAMES = ("LICENSE", "PATENTS")
+GO_TEXT_PATHS = tuple(f"third_party/licenses/go/{name}" for name in GO_TEXT_NAMES)
 
 
 def require_regular_file(path: Path, label: str) -> None:
@@ -34,12 +21,12 @@ def verify_archive_go_texts(archive: Path) -> None:
         with tarfile.open(archive, mode="r:gz") as source:
             members: dict[str, tarfile.TarInfo] = {}
             for member in source.getmembers():
-                if member.name not in GO_TEXT_DIGESTS:
+                if member.name not in GO_TEXT_PATHS:
                     continue
                 if member.name in members:
                     fail(f"archive contains a duplicate Go text: {archive.name}: {member.name}")
                 members[member.name] = member
-            for name, expected_digest in GO_TEXT_DIGESTS.items():
+            for name in GO_TEXT_PATHS:
                 member = members.get(name)
                 if member is None:
                     fail(f"archive is missing a Go text: {archive.name}: {name}")
@@ -49,8 +36,7 @@ def verify_archive_go_texts(archive: Path) -> None:
                 if extracted is None:
                     fail(f"archive Go text cannot be read: {archive.name}: {name}")
                 with extracted:
-                    actual_digest = hash_stream(extracted)
-                if actual_digest != expected_digest:
-                    fail(f"archive Go text digest does not match: {archive.name}: {name}")
+                    if not extracted.read(1):
+                        fail(f"archive Go text is empty: {archive.name}: {name}")
     except (EOFError, OSError, tarfile.TarError) as error:
         fail(f"archive cannot be read as tar.gz: {archive.name}: {error}")

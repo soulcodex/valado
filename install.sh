@@ -17,9 +17,8 @@ TYPESCRIPT_MANIFEST_NAME="TYPESCRIPT_SHA256SUMS"
 TYPESCRIPT_SIGNATURE_NAME="TYPESCRIPT_SHA256SUMS.sig"
 TYPESCRIPT_PROFILE_ID="oxc-static-v1"
 TYPESCRIPT_BINARY_MEMBER="bin/valado-typescript-collector"
-TYPESCRIPT_REQUIRED_MEMBERS="bin/valado-typescript-collector|profile.json|build.json|"
-TYPESCRIPT_REQUIRED_MEMBERS="${TYPESCRIPT_REQUIRED_MEMBERS}LICENSE|NOTICE|THIRD_PARTY_NOTICES.md|"
-TYPESCRIPT_REQUIRED_MEMBERS="${TYPESCRIPT_REQUIRED_MEMBERS}third_party/notices.json"
+TYPESCRIPT_PROFILE_MEMBER="profile.json"
+TYPESCRIPT_REQUIRED_MEMBERS="${TYPESCRIPT_BINARY_MEMBER}|${TYPESCRIPT_PROFILE_MEMBER}"
 
 # ---------------------------------------------------------------------------
 # Diagnostics
@@ -771,13 +770,9 @@ validate_typescript_archive() {
           next
         }
       }
-      if (name ~ /^third_party\/licenses\/rust\/[A-Za-z0-9_.+-]+(\/[A-Za-z0-9_.+-]+)+$/) {
-        next
-      }
-      unexpected = 1
     }
     END {
-      if (bad || duplicate || unexpected) {
+      if (bad || duplicate) {
         exit 1
       }
       for (i = 1; i <= required_count; i++) {
@@ -787,7 +782,7 @@ validate_typescript_archive() {
       }
     }
   ' "$typescript_listing_path"; then
-    die "TypeScript collector archive members are unsafe or unexpected"
+    die "TypeScript collector archive members are unsafe or incomplete"
   fi
 
   typescript_details_path=$work_dir/typescript-details.txt
@@ -855,12 +850,11 @@ stage_typescript_collector() {
   mkdir "$typescript_candidate" || die "cannot create the staged TypeScript collector family"
 
   if ! LC_ALL=C tar -xzf "$typescript_archive_path" -C "$typescript_candidate" \
+    "$TYPESCRIPT_BINARY_MEMBER" "$TYPESCRIPT_PROFILE_MEMBER" \
     >/dev/null 2>"$work_dir/typescript-tar-extract.err"; then
-    die "cannot extract the TypeScript collector archive"
+    die "cannot extract the TypeScript collector from the archive"
   fi
-  for typescript_member in \
-    bin/valado-typescript-collector profile.json build.json LICENSE NOTICE \
-    THIRD_PARTY_NOTICES.md third_party/notices.json; do
+  for typescript_member in "$TYPESCRIPT_BINARY_MEMBER" "$TYPESCRIPT_PROFILE_MEMBER"; do
     if [ ! -f "$typescript_candidate/$typescript_member" ] || [ -L "$typescript_candidate/$typescript_member" ]; then
       die "TypeScript collector archive is missing a regular $typescript_member"
     fi

@@ -42,15 +42,10 @@ class TypeScriptAcquisitionInstallTests(TypeScriptInstallerSupport):
             (family / "profile.json").read_bytes(),
             typescript_profile(version, "darwin_arm64"),
         )
-        for name in (
-            "build.json",
-            "LICENSE",
-            "NOTICE",
-            "THIRD_PARTY_NOTICES.md",
-            "third_party/notices.json",
-            "third_party/licenses/rust/test-package/LICENSE",
-        ):
-            self.assertTrue((family / name).is_file(), name)
+        self.assertEqual(
+            sorted(str(path.relative_to(family)) for path in family.rglob("*")),
+            ["bin", "bin/valado-typescript-collector", "profile.json"],
+        )
         self.assertEqual(list(self.family_parent().glob(".valado-typescript.*")), [])
         self.assertEqual(
             self.verified_signatures(),
@@ -74,6 +69,42 @@ class TypeScriptAcquisitionInstallTests(TypeScriptInstallerSupport):
         )
         self.assertIn("Prepared the TypeScript collector at", result.stdout)
         self.assertIn("both families", result.stdout)
+        self.assert_clean()
+
+    def test_typescript_installs_only_runtime_members_with_safe_archive_extras(self) -> None:
+        require_real_gpg()
+        version = self.default_version
+        self.make_typescript_release(version)
+        base = typescript_entries(version, "darwin_arm64")
+        extras = [
+            TarEntry("archive-notes.txt", data=b"safe archive data\n"),
+            TarEntry("build.json", data=b'{"schema":"unrelated"}\n'),
+            TarEntry("LICENSE", data=b"archive license text\n"),
+            TarEntry("NOTICE", data=b"archive notice text\n"),
+            TarEntry("THIRD_PARTY_NOTICES.md", data=b"archive supplementary text\n"),
+            TarEntry("third_party/notices.md", data=b"# archive notice content\n"),
+            TarEntry("third_party/notices.json", data=b'{"packages":[]}\n'),
+            TarEntry("third_party/archive-data/notes.txt", data=b"nested archive data\n"),
+            TarEntry("profile.json.backup", data=b"prefix collision\n"),
+            TarEntry("bin/valado-typescript-collector.backup", data=b"prefix collision\n"),
+        ]
+        self.set_typescript_archive(version, "darwin_arm64", [*base, *extras])
+        result = self.run_install("--adapter", "typescript")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        family = self.family_dir()
+        self.assertEqual(
+            sorted(str(path.relative_to(family)) for path in family.rglob("*")),
+            ["bin", "bin/valado-typescript-collector", "profile.json"],
+        )
+        self.assertEqual(
+            (family / "bin" / "valado-typescript-collector").read_bytes(),
+            typescript_binary(version, "darwin_arm64"),
+        )
+        self.assertEqual(
+            (family / "profile.json").read_bytes(),
+            typescript_profile(version, "darwin_arm64"),
+        )
+        self.assertEqual(list(self.family_parent().glob(".valado-typescript.*")), [])
         self.assert_clean()
 
     def test_long_owned_tmpdir_still_prepares_with_short_private_gpg_home(self) -> None:

@@ -1,13 +1,14 @@
-"""Validate the closed TypeScript collector supplier notice inventory."""
+"""Validate the published build-v1 TypeScript collector supplier notice inventory."""
 
 from __future__ import annotations
 
 import re
 
 from release_contract import require_table, require_table_list
-from release_typescript_notices import RUST_TOOLCHAIN, TYPESCRIPT_NOTICE_SCHEMA
+from release_typescript_notices import RUST_TOOLCHAIN
 from verification_support import fail, parse_json_object, require_exact_keys
 
+TYPESCRIPT_NOTICE_SCHEMA = "valado-typescript-notices/v1"
 SAFE_PATH_PATTERN = re.compile(r"^[A-Za-z0-9_.+-]+(?:/[A-Za-z0-9_.+-]+)*$")
 SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 

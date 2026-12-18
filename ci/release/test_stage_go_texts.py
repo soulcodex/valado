@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import shutil
 import subprocess
@@ -13,10 +12,6 @@ from pathlib import Path
 from test_release_support import temporary_root
 
 STAGER = Path(__file__).with_name("stage_go_texts.py")
-
-
-def digest(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 class StageGoTextsTests(unittest.TestCase):
@@ -70,8 +65,8 @@ class StageGoTextsTests(unittest.TestCase):
         source = Path(self.module["Dir"])
         for name in ("LICENSE", "PATENTS"):
             self.assertEqual(
-                digest(source / name),
-                digest(self.destination / name),
+                (source / name).read_bytes(),
+                (self.destination / name).read_bytes(),
             )
         self.assertEqual(
             sorted(path.name for path in self.destination.iterdir()),
@@ -94,26 +89,64 @@ class StageGoTextsTests(unittest.TestCase):
         source = Path(self.module["Dir"])
         for name in ("LICENSE", "PATENTS"):
             self.assertEqual(
-                digest(source / name),
-                digest(self.destination / name),
+                (source / name).read_bytes(),
+                (self.destination / name).read_bytes(),
             )
         self.assertEqual(
             sorted(path.name for path in self.destination.iterdir()),
             ["LICENSE", "PATENTS"],
         )
 
-    def test_corrupt_text_fails_without_partial_destination(self) -> None:
+    def test_arbitrary_nonempty_texts_are_staged(self) -> None:
         source = self.root / "module"
         source.mkdir()
-        (source / "LICENSE").write_text("wrong license\n", encoding="utf-8")
-        (source / "PATENTS").write_text("wrong patents\n", encoding="utf-8")
+        texts = {
+            "LICENSE": b"selected license text\n",
+            "PATENTS": b"selected patents text\n",
+        }
+        for name, content in texts.items():
+            (source / name).write_bytes(content)
+        module = dict(self.module)
+        module["Dir"] = str(source)
+        self.go_module.write_text(json.dumps(module), encoding="utf-8")
+        result = self.run_stager()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for name, content in texts.items():
+            self.assertEqual((self.destination / name).read_bytes(), content)
+        self.assertEqual(
+            sorted(path.name for path in self.destination.iterdir()),
+            ["LICENSE", "PATENTS"],
+        )
+
+    def test_empty_text_fails_without_partial_destination(self) -> None:
+        source = self.root / "module"
+        source.mkdir()
+        (source / "LICENSE").write_text("selected license\n", encoding="utf-8")
+        (source / "PATENTS").write_bytes(b"")
         module = dict(self.module)
         module["Dir"] = str(source)
         self.go_module.write_text(json.dumps(module), encoding="utf-8")
         result = self.run_stager()
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("digest", result.stderr)
-        self.assertFalse((self.destination / "PATENTS").exists())
+        self.assertIn("PATENTS", result.stderr)
+        self.assertIn("empty", result.stderr)
+        self.assertFalse(self.destination.exists())
+
+    def test_symlink_text_fails_without_partial_destination(self) -> None:
+        source = self.root / "module"
+        source.mkdir()
+        linked = self.root / "selected-license"
+        linked.write_text("selected license\n", encoding="utf-8")
+        (source / "LICENSE").symlink_to(linked)
+        (source / "PATENTS").write_text("selected patents\n", encoding="utf-8")
+        module = dict(self.module)
+        module["Dir"] = str(source)
+        self.go_module.write_text(json.dumps(module), encoding="utf-8")
+        result = self.run_stager()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("LICENSE", result.stderr)
+        self.assertIn("symlink", result.stderr)
+        self.assertFalse(self.destination.exists())
 
     def test_missing_text_fails(self) -> None:
         source = self.root / "module"
@@ -125,7 +158,7 @@ class StageGoTextsTests(unittest.TestCase):
         result = self.run_stager()
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("PATENTS", result.stderr)
-        self.assertFalse((self.destination / "LICENSE").exists())
+        self.assertFalse(self.destination.exists())
 
 
 if __name__ == "__main__":

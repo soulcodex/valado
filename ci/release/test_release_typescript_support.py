@@ -1,4 +1,4 @@
-"""Shared TypeScript collector archive, notice inventory and packager fixtures."""
+"""Shared TypeScript collector archive, notice and packager fixtures."""
 
 from __future__ import annotations
 
@@ -15,8 +15,10 @@ from release_typescript_archive import (
     BUILD_MEMBER,
     PROFILE_MEMBER,
     ROOT_MEMBERS,
-    TYPESCRIPT_BUILD_SCHEMA,
+    TYPESCRIPT_BUILD_SCHEMA_V1,
+    TYPESCRIPT_BUILD_SCHEMA_V2,
     TYPESCRIPT_COLLECTOR,
+    TYPESCRIPT_LEGACY_NOTICE_PATH,
     TYPESCRIPT_PROFILE,
     TYPESCRIPT_PROFILE_SCHEMA,
     TYPESCRIPT_PROTOCOL,
@@ -25,10 +27,11 @@ from release_typescript_archive import (
     typescript_archive_name,
     write_typescript_archive,
 )
+from release_typescript_notice_parse import TYPESCRIPT_NOTICE_SCHEMA
 from release_typescript_notices import (
+    RUST_LIBRARY_PATHS,
     RUST_TOOLCHAIN,
     TYPESCRIPT_NOTICE_PATH,
-    TYPESCRIPT_NOTICE_SCHEMA,
 )
 from test_release_fixtures import ROOT, SHA, TAG, TARGETS
 from test_release_support import file_digest
@@ -39,6 +42,7 @@ DEP_TEXT = b"dep license text\n"
 RUST_TEXT = b"rust library copyright\n"
 DEP_TEXT_PATH = "third_party/licenses/rust/dep-1.0.0/LICENSE"
 RUST_TEXT_PATH = f"third_party/licenses/rust/rust-{RUST_TOOLCHAIN}/COPYRIGHT-library.html"
+NOTICES_MD = b"# Third-party Rust notices\n\nGenerated notices fixture.\n"
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,12 +54,13 @@ class RecipeHashes:
 @dataclass(frozen=True, slots=True)
 class TypeScriptMemberOptions:
     version: str = VERSION
-    inventory: bytes | None = None
+    legacy: bool = False
+    notices: bytes | None = None
     binary: bytes | None = None
     hashes: RecipeHashes = RecipeHashes()
 
 
-def inventory_bytes() -> bytes:
+def legacy_inventory_bytes() -> bytes:
     inventory: dict[str, object] = {
         "schema": TYPESCRIPT_NOTICE_SCHEMA,
         "rustLibrary": {
@@ -86,7 +91,6 @@ def typescript_members(
 ) -> list[tuple[str, bytes, int]]:
     os_name, arch, triple = TYPESCRIPT_TARGETS[target]
     version = options.version
-    data = options.inventory if options.inventory is not None else inventory_bytes()
     executable = options.binary if options.binary is not None else f"binary-{target}".encode()
     hashes = options.hashes
     profile: dict[str, object] = {
@@ -99,29 +103,46 @@ def typescript_members(
         "target": {"os": os_name, "arch": arch},
         "executableSHA256": hashlib.sha256(executable).hexdigest(),
     }
-    build: dict[str, object] = {
-        "schema": TYPESCRIPT_BUILD_SCHEMA,
+    if options.legacy:
+        inventory = legacy_inventory_bytes()
+        build: dict[str, object] = {
+            "schema": TYPESCRIPT_BUILD_SCHEMA_V1,
+            "sourceSHA": source_sha,
+            "manifestSHA256": hashes.manifest,
+            "rustToolchain": RUST_TOOLCHAIN,
+            "targetTriple": triple,
+            "defaultFeatures": True,
+            "selectedFeatures": [],
+            "noticeInventorySHA256": hashlib.sha256(inventory).hexdigest(),
+        }
+        members = [
+            (BINARY_MEMBER, executable, 0o755),
+            (PROFILE_MEMBER, serialize_json(profile), 0o644),
+            (BUILD_MEMBER, serialize_json(build), 0o644),
+            (TYPESCRIPT_LEGACY_NOTICE_PATH, inventory, 0o644),
+        ]
+        members.extend((name, f"{name} text\n".encode(), 0o644) for name in ROOT_MEMBERS)
+        members.extend([(DEP_TEXT_PATH, DEP_TEXT, 0o644), (RUST_TEXT_PATH, RUST_TEXT, 0o644)])
+        return members
+    notices = options.notices if options.notices is not None else NOTICES_MD
+    build = {
+        "schema": TYPESCRIPT_BUILD_SCHEMA_V2,
         "sourceSHA": source_sha,
         "manifestSHA256": hashes.manifest,
         "rustToolchain": RUST_TOOLCHAIN,
         "targetTriple": triple,
         "defaultFeatures": True,
         "selectedFeatures": [],
-        "noticeInventorySHA256": hashlib.sha256(data).hexdigest(),
+        "noticeSHA256": hashlib.sha256(notices).hexdigest(),
     }
     members = [
         (BINARY_MEMBER, executable, 0o755),
         (PROFILE_MEMBER, serialize_json(profile), 0o644),
         (BUILD_MEMBER, serialize_json(build), 0o644),
-        (TYPESCRIPT_NOTICE_PATH, data, 0o644),
+        (TYPESCRIPT_NOTICE_PATH, notices, 0o644),
     ]
     members.extend((name, f"{name} text\n".encode(), 0o644) for name in ROOT_MEMBERS)
-    members.extend(
-        [
-            (DEP_TEXT_PATH, DEP_TEXT, 0o644),
-            (RUST_TEXT_PATH, RUST_TEXT, 0o644),
-        ]
-    )
+    members.extend((path, RUST_TEXT, 0o644) for path in RUST_LIBRARY_PATHS)
     return members
 
 
@@ -133,19 +154,37 @@ def write_family(
     with_manifest: bool = True,
     hashes: RecipeHashes = RecipeHashes(),
 ) -> Path:
+    options = TypeScriptMemberOptions(version=version, hashes=hashes)
+    return write_family_options(directory, source_sha, options, with_manifest=with_manifest)
+
+
+def write_legacy_family(
+    directory: Path,
+    source_sha: str = SHA,
+    *,
+    version: str = VERSION,
+    with_manifest: bool = True,
+) -> Path:
+    options = TypeScriptMemberOptions(version=version, legacy=True)
+    return write_family_options(directory, source_sha, options, with_manifest=with_manifest)
+
+
+def write_family_options(
+    directory: Path,
+    source_sha: str,
+    options: TypeScriptMemberOptions,
+    *,
+    with_manifest: bool,
+) -> Path:
     directory.mkdir(parents=True, exist_ok=False)
     for target in TYPESCRIPT_TARGETS:
-        name = typescript_archive_name(version, target)
+        name = typescript_archive_name(options.version, target)
         write_typescript_archive(
             directory / name,
-            typescript_members(
-                target,
-                source_sha,
-                options=TypeScriptMemberOptions(version=version, hashes=hashes),
-            ),
+            typescript_members(target, source_sha, options=options),
         )
     if with_manifest:
-        refresh_manifest(directory, version)
+        refresh_manifest(directory, options.version)
     return directory
 
 

@@ -1,23 +1,18 @@
 #!/usr/bin/env python3
-"""Stage the pinned Go license and patent texts from captured module metadata."""
+"""Stage the selected Go license and patent texts from captured module metadata."""
 
 from __future__ import annotations
 
 import argparse
-import hashlib
 import sys
 import tempfile
 from pathlib import Path
 
-from release_notices import GO_LICENSE_DIGEST, GO_PATENTS_DIGEST
+from release_notices import GO_TEXT_NAMES
 from verification_support import VerificationError, fail, load_json_object
 
 EXPECTED_TOOLCHAIN = "go1.27.4"
 EXPECTED_MODULE = "golang.org/x/mod"
-TEXT_DIGESTS = {
-    "LICENSE": GO_LICENSE_DIGEST,
-    "PATENTS": GO_PATENTS_DIGEST,
-}
 
 
 class StageArguments:
@@ -26,31 +21,26 @@ class StageArguments:
     destination: Path
 
 
-def digest(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
 def require_regular_file(path: Path, label: str) -> None:
     if path.is_symlink() or not path.is_file():
         fail(f"{label} is missing, not a regular file, or a symlink: {path}")
 
 
-def read_text(source: Path, name: str, expected: str) -> bytes:
+def read_text(source: Path, name: str) -> bytes:
     require_regular_file(source, f"Go {name}")
     content = source.read_bytes()
-    actual = hashlib.sha256(content).hexdigest()
-    if actual != expected:
-        fail(f"Go {name} digest {actual} does not match {expected}")
+    if not content:
+        fail(f"Go {name} is empty: {source}")
     return content
 
 
-def write_text(destination: Path, name: str, content: bytes, expected: str) -> None:
+def write_text(destination: Path, name: str, content: bytes) -> None:
     with tempfile.NamedTemporaryFile(dir=destination, prefix=f".{name}.", delete=False) as handle:
         temporary = Path(handle.name)
         handle.write(content)
     try:
-        if digest(temporary) != expected:
-            fail(f"staged Go {name} digest does not match {expected}")
+        if temporary.read_bytes() != content:
+            fail(f"staged Go {name} does not match the selected source text")
         temporary.replace(destination / name)
     finally:
         temporary.unlink(missing_ok=True)
@@ -77,13 +67,10 @@ def run(args: StageArguments) -> None:
     module_directory = Path(directory)
     if not module_directory.is_absolute() or not module_directory.is_dir():
         fail("captured module directory is not an absolute directory")
-    contents = {
-        name: read_text(module_directory / name, name, expected)
-        for name, expected in TEXT_DIGESTS.items()
-    }
+    contents = {name: read_text(module_directory / name, name) for name in GO_TEXT_NAMES}
     args.destination.mkdir(parents=True, exist_ok=True)
-    for name, expected in TEXT_DIGESTS.items():
-        write_text(args.destination, name, contents[name], expected)
+    for name in GO_TEXT_NAMES:
+        write_text(args.destination, name, contents[name])
 
 
 def main(arguments: list[str]) -> int:

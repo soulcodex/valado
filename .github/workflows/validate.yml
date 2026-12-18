@@ -105,6 +105,8 @@ jobs:
               - 'collectors/typescript/Cargo.lock'
               - 'collectors/typescript/rust-toolchain.toml'
               - 'collectors/typescript/clippy.toml'
+              - 'collectors/typescript/about.toml'
+              - 'collectors/typescript/about.hbs'
               - 'collectors/typescript/.cargo/**'
               - '.cargo/**'
               - 'Cargo.toml'

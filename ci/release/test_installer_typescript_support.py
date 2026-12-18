@@ -16,7 +16,6 @@ from test_release_fixtures import PUBLIC_KEY
 from test_release_support import file_digest
 
 TYPESCRIPT_PROFILE_ID = "oxc-static-v1"
-TYPESCRIPT_EXTRA_MEMBER = "third_party/licenses/rust/test-package/LICENSE"
 
 FAKE_MV = """\
 #!/bin/sh
@@ -124,12 +123,6 @@ def typescript_entries(version: str, target: str) -> list[TarEntry]:
     return [
         TarEntry("bin/valado-typescript-collector", data=typescript_binary(version, target)),
         TarEntry("profile.json", data=typescript_profile(version, target)),
-        TarEntry("build.json", data=b'{"schema":"valado-typescript-build/v1"}\n'),
-        TarEntry("LICENSE", data=b"license\n"),
-        TarEntry("NOTICE", data=b"notice\n"),
-        TarEntry("THIRD_PARTY_NOTICES.md", data=b"third party notices\n"),
-        TarEntry("third_party/notices.json", data=b'{"packages":[]}\n'),
-        TarEntry(TYPESCRIPT_EXTRA_MEMBER, data=b"supplier license text\n"),
     ]
 
 

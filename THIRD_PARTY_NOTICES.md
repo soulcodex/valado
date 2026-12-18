@@ -35,11 +35,13 @@ this configuration.
 
 Before GoReleaser runs, the release workflow captures the `golang.org/x/mod`
 module metadata selected through `go.mod` and the Go 1.27.4 identity. The
-data-only `ci/release/stage_go_texts.py` copies `LICENSE` and
-`PATENTS` only after checking their exact SHA-256 digests. The release verifier
-checks the same digests inside every archive. `go.mod` owns module version
-selection, and the pinned content digests own text admission. A missing module,
-a different toolchain, or changed bytes stops the build.
+data-only `ci/release/stage_go_texts.py` requires that exact toolchain and module
+identity, preserves the captured absolute module directory, and copies regular
+non-symlink, nonempty `LICENSE` and `PATENTS` files before writing destination
+output. It does not pin their content digests. The release verifier requires one
+regular, nonempty copy of the pair inside every archive, and the normal release
+checksum and signature authenticate the distributed bytes. A missing module,
+different toolchain, or missing, empty or symlinked text stops the build.
 
 For source attribution, `NOTICE` points to this file. Binary release archives
 add the generated dependency texts under `third_party/licenses/` and the staged
@@ -50,28 +52,30 @@ per-dependency copies.
 ## TypeScript family
 
 The TypeScript collector archive is packaged separately from the core Go archives.
-The source tree does not track its supplier texts either. Release packaging
-traverses the frozen offline Cargo resolve graph from the private collector
-root, includes normal and build/proc-macro inputs, excludes dev-only edges, and
-stages every supplied top-level license, COPYING, NOTICE, COPYRIGHT, PATENTS,
-and UNLICENSE text from each reached trusted cache package.
+The source tree does not track its generated Rust notice text either. Release
+preparation runs target-scoped `cargo-about` 0.9.3 with
+`collectors/typescript/about.toml` and `about.hbs` against the locked collector
+graph. The configuration includes normal and build dependencies, excludes
+dev-only edges, ignores the private root, and uses version-independent git
+clarifications for missing Oxc-family, resolver and Node built-in module license
+texts. Ordinary accepted licenses produce cargo-about's standard license texts.
+The generated Markdown is captured as `third_party/notices.md`; generator
+warnings at `-L warn` stop preparation.
 
-A reached package with no real text fails closed unless an explicit reviewed
-omission mapping names its exact package version, declared license, repository,
-supplied bytes, and digest. The current pinned Oxc VCS texts
-`oxc-LICENSE`, `oxc-resolver-LICENSE`, and
-`nodejs-built-in-modules-LICENSE` are prepared as external release data, not
-tracked files. The archive also includes the pinned
-Rust `1.100.1` standard-library `COPYRIGHT-library.html` and supplied license
-bundle from the `rust-docs` component, plus the root `LICENSE`, `NOTICE`, and
-this file. `third_party/notices.json` records package identity, declared license
-expression, reached roles and features, archive text paths, and digests.
+The packager consumes that prepared Markdown and the selected Rust `1.100.1`
+standard-library `COPYRIGHT-library.html` plus supplied license bundle from the
+`rust-docs` component, together with the root `LICENSE`, `NOTICE`, and this file.
+It verifies the selected channel manifest, `rust-docs` declaration and source
+cohort without fetching or executing inputs. New archives carry the
+`valado-typescript-build/v2` record whose `noticeSHA256` binds the generated
+Markdown. The verifier requires the exact generated-notice and standard-library
+member layout, while read-only validation also accepts published build-v1
+archives with `third_party/notices.json` and their original per-file hashes.
 
-This is a closed attribution inventory of supplied texts. It does not choose an
-SPDX OR branch, synthesize missing copyright text, scan source code for
-licensing, claim that every build-only package is linked, or claim complete
-legal coverage. A changed supplier, commit, or text requires a new reviewed
-release input.
+This is a generated attribution record, not legal sufficiency or exhaustiveness
+evidence. The generator selects accepted license alternatives according to the
+configured preference order. It does not synthesize missing copyright text, scan
+source code for licensing, or claim that every build-only package is linked.
 
 ## Components in the release build
 
@@ -119,6 +123,28 @@ attribution:
   The Go Authors`. Compiled source headers carry later years.
 - jsonschema/v6: no separate copyright line appears in the pinned module's
   LICENSE or compiled Go sources.
+
+### TypeScript collector Rust attribution
+
+The generated `third_party/notices.md` contains cargo-about's selected license
+texts. These copyright and authorship attributions come from separate
+`COPYING`/`COPYRIGHT` files in the locked collector cache and are preserved here
+because they are not part of those selected license texts:
+
+- `siphasher`: `Copyright 2012-2016 The Rust Project Developers.` and
+  `Copyright 2016-2026 Frank Denis.`
+- `utf8_iter` and `utf_types`: `Copyright Mozilla Foundation`.
+- `rustix`:
+  ``Copyrights in the `rustix` project are retained by their contributors.``
+  Some files include code derived from Rust's `libstd`; see source comments for
+  details.
+- `linux-raw-sys`:
+  ``Copyrights in the `linux-raw-sys` project are retained by their contributors.``
+  Some files include code derived from Rust's `libstd`; see source comments for
+  details.
+- `utf8_iter`'s `Utf8CharIndices` is adapted from the Rust standard library
+  `CharIndices` at revision `ab32548539ec38a939c1b58599249f3b54130026`; see
+  <https://thanks.rust-lang.org> for Rust authorship information.
 
 ### go.yaml.in/yaml/v3 file scope
 

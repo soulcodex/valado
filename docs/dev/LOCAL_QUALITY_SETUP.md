@@ -87,9 +87,13 @@ These are not checked or installed by `scripts/setup.sh`:
   the SHA-pinned `eifinger/actionlint-action`, which validates the Linux amd64
   archive checksum, checks every workflow and a native version assertion checks
   the downloaded executable. Do not run that Linux binary directly on macOS.
-- Release-only validation uses GoReleaser `2.20.3`, go-licenses `2.0.1`, and
-  `gh`. Release keys, tokens, and publication credentials are never read.
-  Follow [CI and release](CI_AND_RELEASE.md) and
+- Release-only validation uses GoReleaser `2.20.3`, go-licenses `2.0.1`,
+  cargo-about `0.9.3`, and `gh`. Release workflows install cargo-about into an
+  owned runner path with `cargo install cargo-about --version 0.9.3 --locked
+  --features cli --root`; the upstream tool lock currently reports yanked
+  `serde 1.0.229` dependency warnings during install, which are recorded and
+  not suppressed. Release keys, tokens, and publication credentials are never
+  read. Follow [CI and release](CI_AND_RELEASE.md) and
   [release verification](RELEASE_VERIFICATION.md).
 
 GnuPG is an ordinary local prerequisite because the release-verifier tests

@@ -72,17 +72,54 @@ class BundleTests(ReleaseVerificationTest):
         self.assertIn("missing a Go text", result.stderr)
         self.assertIn(GO_PATENTS, result.stderr)
 
-    def test_tampered_go_patents(self) -> None:
+    def test_changed_go_patents_is_accepted(self) -> None:
         bundle = self.make_bundle()
         name = f"valado_0.1.0_{TARGETS[0]}.tar.gz"
         entries = [
-            (entry_name, b"tampered" if entry_name == GO_PATENTS else content)
+            (entry_name, b"selected patents\n" if entry_name == GO_PATENTS else content)
+            for entry_name, content in self.archive_entries()
+        ]
+        self.set_archive(bundle, name, entries)
+        result = self.run_verify(
+            "bundle",
+            "--bundle",
+            str(bundle),
+            "--tag",
+            TAG,
+            "--sha",
+            SHA,
+            "--public-key",
+            str(PUBLIC_KEY),
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "")
+
+    def test_empty_go_patents_is_rejected(self) -> None:
+        bundle = self.make_bundle()
+        name = f"valado_0.1.0_{TARGETS[0]}.tar.gz"
+        entries = [
+            (entry_name, b"" if entry_name == GO_PATENTS else content)
             for entry_name, content in self.archive_entries()
         ]
         self.set_archive(bundle, name, entries)
         result = self.run_verify("bundle", "--bundle", str(bundle), "--tag", TAG, "--sha", SHA)
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("Go text digest does not match", result.stderr)
+        self.assertIn("Go text is empty", result.stderr)
+        self.assertIn(GO_PATENTS, result.stderr)
+
+    def test_nonregular_go_license_is_rejected(self) -> None:
+        bundle = self.make_bundle()
+        name = f"valado_0.1.0_{TARGETS[0]}.tar.gz"
+        self.set_archive(
+            bundle,
+            name,
+            self.archive_entries(omit=GO_LICENSE),
+            directories=(GO_LICENSE,),
+        )
+        result = self.run_verify("bundle", "--bundle", str(bundle), "--tag", TAG, "--sha", SHA)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("not a regular file", result.stderr)
+        self.assertIn(GO_LICENSE, result.stderr)
 
     def test_duplicate_go_license(self) -> None:
         bundle = self.make_bundle()
@@ -214,18 +251,6 @@ class SnapshotTests(ReleaseVerificationTest):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("missing a Go text", result.stderr)
         self.assertIn(GO_PATENTS, result.stderr)
-
-    def test_snapshot_tampered_go_license(self) -> None:
-        bundle = self.make_snapshot()
-        name = f"valado_{self.VERSION}_{TARGETS[0]}.tar.gz"
-        entries = [
-            (entry_name, b"tampered" if entry_name == GO_LICENSE else content)
-            for entry_name, content in self.archive_entries()
-        ]
-        self.set_archive(bundle, name, entries)
-        result = self.run_verify("snapshot", "--bundle", str(bundle))
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("Go text digest does not match", result.stderr)
 
     def test_snapshot_rejects_signature(self) -> None:
         bundle = self.make_bundle(version=self.VERSION)

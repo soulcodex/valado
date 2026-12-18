@@ -20,10 +20,9 @@ class PackageArguments:
     target: str
     source: Path
     binary: Path
-    metadata: Path
     rust_docs: Path
     rust_manifest: Path
-    supplier_texts: Path
+    notices: Path
     output: Path
 
 
@@ -48,10 +47,9 @@ def build_parser(description: str | None) -> argparse.ArgumentParser:
     package.add_argument("--target", required=True, choices=sorted(TYPESCRIPT_TARGETS))
     package.add_argument("--source", type=Path, required=True)
     package.add_argument("--binary", type=Path, required=True)
-    package.add_argument("--metadata", type=Path, required=True)
     package.add_argument("--rust-docs", type=Path, required=True)
     package.add_argument("--rust-manifest", type=Path, required=True)
-    package.add_argument("--supplier-texts", type=Path, required=True)
+    package.add_argument("--notices", type=Path, required=True)
     package.add_argument("--output", type=Path, required=True)
     manifest = subparsers.add_parser(
         MANIFEST_COMMAND, help="assemble four built collector archives"
@@ -73,10 +71,9 @@ def parse_arguments(argv: list[str] | None, description: str | None) -> TypeScri
             target=arguments.target,
             source=arguments.source,
             binary=arguments.binary,
-            metadata=arguments.metadata,
             rust_docs=arguments.rust_docs,
             rust_manifest=arguments.rust_manifest,
-            supplier_texts=arguments.supplier_texts,
+            notices=arguments.notices,
             output=arguments.output,
         )
     return ManifestArguments(
