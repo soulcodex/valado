@@ -1,109 +1,190 @@
 ---
 title: Separa frontend y backend
-description: Declara un límite de TypeScript en una política raíz y selecciona los contextos de compilación de cada proyecto.
+description: Comprueba un límite completo de TypeScript y elige de forma deliberada políticas raíz o por carpeta en repositorios mixtos.
 sidebar:
   label: Frontend y backend
 ---
 
+import ExamplePolicy from '@components/ExamplePolicy.astro';
+
 ## Parte del límite arquitectónico \{#start-with-the-boundary\}
 
-Imagina un repositorio TypeScript con carpetas `frontend`, `backend` y `shared`. Frontend y backend
-pueden usar tipos compartidos. Frontend no puede importar la implementación del backend. Son
-decisiones arquitectónicas independientes de cómo se compile cada proyecto.
+Frontend y backend pueden depender de tipos compartidos. Frontend no debe importar la implementación
+del backend. Estos permisos describen la arquitectura al margen de la configuración del compilador.
 
-Inicializa la política en la raíz común con `valado init .`. Conserva los
-motivos en un documento breve de arquitectura. Valado evalúa los permisos de `valado.yaml`, no el
-texto de ese documento.
+El ejemplo `examples/typescript` tiene cinco archivos de código como unidades y un único tsconfig
+Bundler en la raíz:
 
-Añade este fragmento de componentes y reglas a la política generada:
-
-```yaml
-components:
-  frontend:
-    paths: [frontend/**]
-  backend:
-    paths: [backend/**]
-  shared:
-    paths: [shared/**]
-rules:
-  - id: frontend-boundary
-    from: frontend
-    allow:
-      components: [frontend, shared]
-      kinds: [project]
-  - id: backend-boundary
-    from: backend
-    allow:
-      components: [backend, shared]
-      kinds: [project]
-  - id: shared-boundary
-    from: shared
-    allow:
-      components: [shared]
-      kinds: [project]
+```text kind="code" title="examples/typescript"
+tsconfig.json
+valado.yaml
+frontend/main.ts
+frontend/board.ts
+frontend/preferences.ts
+backend/service.ts
+shared/types.ts
 ```
 
-En TypeScript, los componentes de rutas seleccionan archivos de código. Cada regla permite de forma
-explícita las dependencias dentro de su propio componente. Añade permisos externos o de biblioteca
-estándar solo para las importaciones que use el código. Este fragmento no concede permiso general
-para un framework ni para sus dependencias transitivas.
+Inicializa tu política con `valado init .` y declara sus componentes y reglas. En este ejemplo, el
+manifiesto completo se lee directamente de `examples/typescript/valado.yaml`:
+
+<ExamplePolicy example="typescript" />
+
+Las rutas seleccionan archivos de código relativos a la raíz elegida. En Go, los mismos conceptos
+de política seleccionan paquetes como unidades. `same: frontend` permite dependencias dentro del
+componente frontend. `shared` permite usar el contrato compartido. La regla de frontend omite
+`backend` de forma deliberada.
+
+Esta política permite dependencias directas de tipo `project`. Las importaciones externas y de la
+biblioteca estándar necesitan sus propios permisos aplicables. Un permiso nunca permite dependencias
+transitivas automáticamente.
 
 ## Selecciona la evidencia, no los permisos \{#select-evidence\}
 
-Frontend utiliza un contexto Bundler y backend utiliza NodeNext. Selecciona ambos si no hay un
-tsconfig raíz cuyas referencias los incluyan:
+Desde la raíz del repositorio de Valado:
 
-```sh
-valado config check . --project frontend/tsconfig.json --project backend/tsconfig.json --adapter typescript
-valado check . --project frontend/tsconfig.json --project backend/tsconfig.json --adapter typescript
+```sh kind="commands"
+valado config check examples/typescript --adapter typescript --project tsconfig.json
+valado check examples/typescript --adapter typescript --project tsconfig.json
 ```
 
-Estas opciones seleccionan los contextos de análisis. No permiten las importaciones del frontend
-al backend. Si una importación del frontend apunta a `backend`, la política sigue evaluándola
-según `frontend-boundary`. Las importaciones con alias, relativas y de tipos también cuentan.
+La ruta explícita del proyecto parte de `examples/typescript`. Es el mismo tsconfig raíz que se usa
+por defecto. Enumera los cinco archivos y excluye el ejemplo independiente issue-board anidado.
+Este ejemplo no tiene tsconfigs separados para frontend y backend.
 
-`--project` sustituye la selección predeterminada del tsconfig raíz en esa ejecución. Selecciona
-TypeScript con `--adapter typescript` en cada comando de análisis y conserva los mismos proyectos.
-Ni el adaptador ni los proyectos se guardan en el manifiesto.
+La configuración supera la validación. La comprobación de dependencias devuelve el código **1** con
+cinco unidades, seis dependencias directas y un incumplimiento:
+
+```text kind="output"
+check: violation
+config: valado.yaml
+policy: c30ee62392c28b3100abeac3cb9bc11e17a7bea4be4d6c1965c61a841dbf3b85
+summary: units=5 edges=6 violations=1 incomplete=0 invalid-policy=0 truncated=false
+findings:
+- violation dependency-not-allowed: the dependency is not allowed
+  id: f1_eea0c71ff4f382faf60b1b105e6623cc2e167bdca971e007f666d7ec79e93253
+  source: frontend/board.ts (frontend)
+  dependency: backend/service.ts (project)
+  rule: frontend-boundary
+  at frontend/board.ts:3
+```
+
+La importación se resuelve a la implementación del backend. Los alias, las rutas relativas y la
+sintaxis de importación de tipos no eximen de cumplir la regla. Inspecciona el mismo hallazgo
+actual:
+
+```sh kind="commands"
+valado explain f1_eea0c71ff4f382faf60b1b105e6623cc2e167bdca971e007f666d7ec79e93253 examples/typescript \
+  --adapter typescript --project tsconfig.json
+```
+
+Resultado esperado: `decision: denied`, regla `frontend-boundary`, código **1**. Para usar la salida
+en herramientas, añade `--format json` a la comprobación. Consulta los
+[campos de los hallazgos y la gestión de resultados](/es/guides/findings/).
+
+`--project` sustituye la selección predeterminada en cada ejecución. No concede permisos de
+importación. Si tu repositorio tiene varios contextos de compilación, consulta la
+[referencia de selección de proyectos](/es/adapters/typescript/#choose-compiler-contexts). No añadas
+un array `projects` a la política.
 
 ## Corrige sin flexibilizar el límite \{#repair-the-boundary\}
 
-Si frontend necesita un tipo que pertenece al backend, mueve el contrato que sea compartido a
-`shared` y actualiza la importación. Conserva la implementación del backend en `backend`. Repite
-la comprobación con la misma política y los mismos selectores de proyecto.
+Elimina la importación `../backend/service.js` de `frontend/board.ts`. Conserva la importación del
+tipo compartido y las demás funciones. Añade un contrato de carga y sustituye `loadBoard` por este
+fragmento:
 
-Revisa los cambios de permisos por separado con la [comparación semántica](/es/guides/policy-diff/).
-Permitir que frontend use backend para que pase la importación original es una decisión distinta
-de corregir esa dependencia.
+```ts kind="fragment" title="Corrección de frontend/board.ts"
+export type TaskLoader = () => Promise<readonly Task[]>;
+
+export async function loadBoard(
+  name: string,
+  fetchTasks: TaskLoader,
+): Promise<BoardView> {
+  const tasks = await fetchTasks();
+  return viewBoard({ name, tasks });
+}
+```
+
+Quien llama a la función proporciona la carga de tareas mediante el parámetro tipado. La función
+sigue cargando tareas y devuelve la misma vista. Ya no importa la implementación del backend.
+Mantén la [política completa anterior](/es/guides/project-boundaries/#start-with-the-boundary) sin
+cambios y repite:
+
+```sh kind="commands"
+valado check examples/typescript --adapter typescript --project tsconfig.json
+```
+
+Resultado esperado: `pass`, código **0**, cinco unidades, cinco dependencias directas y ningún
+hallazgo. Revisa el comportamiento y actualiza las llamadas para que proporcionen la función de
+carga. Si un contrato pertenece a ambos lados, colócalo en `shared`. Añadir permisos para el backend
+sería una [propuesta arquitectónica](/es/guides/policy-diff/) independiente.
 
 ## Usa políticas separadas de forma deliberada \{#separate-policies\}
 
-Una política raíz permite expresar directamente este límite entre carpetas. También puedes usar
-archivos de política separados, pero debes seleccionarlos en cada ejecución. Por ejemplo:
+En un repositorio mixto de Go y TypeScript, elige por separado la ubicación de la política y la raíz
+de análisis. La siguiente estructura ilustra las tres opciones. Es independiente del ejemplo
+TypeScript anterior:
 
-```sh
-valado check . --config policies/frontend.yaml --project frontend/tsconfig.json --adapter typescript
+```text kind="code" title="Rutas de un repositorio mixto"
+.git/
+go.work                  # uses ./backend
+valado.yaml              # shared-root policy, when selected
+backend/
+  go.mod
+  valado.yaml            # explicit folder policy, when selected
+  domain/
+  application/
+  infrastructure/
+frontend/
+  tsconfig.json
+  valado.yaml            # explicit folder policy, when selected
+  src/domain/
+  src/application/
+  src/infrastructure/
 ```
 
-La raíz seleccionada sigue siendo `.`. Seleccionar el código del frontend no vuelve invisibles ni
-permite los destinos de importación de otras carpetas. Cada política debe clasificar los destinos
-y conceder los permisos que correspondan. Valado no descubre políticas anidadas ni hereda sus
-permisos automáticamente.
+Ejecuta los siguientes comandos desde la raíz de Git de ese repositorio. Antes de cada comprobación,
+ejecuta `config check` con las mismas opciones de raíz, configuración, adaptador y proyecto para
+validar la aplicabilidad.
 
-Si el backend usa Go y el frontend TypeScript,
-[elige el adaptador de cada comprobación](/es/guides/installation/#use-both-languages). Cada
-ejecución utiliza un adaptador. Varias políticas no crean un grafo conjunto de ambos lenguajes.
+Con una política raíz, conserva selectores como `backend/domain/**` y `frontend/src/domain/**`:
+
+```sh kind="commands"
+valado check . --config valado.yaml --adapter go
+valado check . --config valado.yaml --adapter typescript --project frontend/tsconfig.json
+```
+
+Con políticas de carpeta explícitas y la misma raíz, los selectores siguen incluyendo `backend/` o
+`frontend/`. El directorio del archivo de política no cambia el punto de referencia de las rutas:
+
+```sh kind="commands"
+valado check . --config backend/valado.yaml --adapter go
+valado check . --config frontend/valado.yaml --adapter typescript --project frontend/tsconfig.json
+```
+
+Si delimitas expresamente las raíces de análisis, adapta los selectores a `domain/**` para Go y
+`src/domain/**` para TypeScript. Las rutas de proyecto también parten de la nueva raíz:
+
+```sh kind="commands"
+valado check backend --config valado.yaml --adapter go
+valado check frontend --config valado.yaml --adapter typescript --project tsconfig.json
+```
+
+Las raíces acotadas necesitan su propia política y los archivos de módulo o proyecto dentro de
+ellas. Una política superior, una sustitución de Go o un destino de código propio fuera de esa raíz
+no pueden ampliar el alcance de forma implícita. El análisis de Go desde la raíz necesita `go.mod` o
+`go.work` en ella. Si no hay `tsconfig.json` raíz, selecciona el proyecto frontend explícitamente.
+Ningún adaptador adivina la ubicación de esos archivos anidados.
+
+Valado lee una política explícita por ejecución. No descubre políticas anidadas ni hereda permisos.
+Un `pass` de Go no demuestra que TypeScript cumpla la política. Varias comprobaciones no crean un
+grafo conjunto entre lenguajes. [Guard](/es/reference/cli/#guard) siempre exige la raíz de Git,
+incluso si `--config` selecciona una política de carpeta. Acotar las comprobaciones ordinarias no
+cambia esa regla.
 
 ## Sigue el ejemplo del repositorio \{#repository-example\}
 
-Desde un checkout de Valado, el ejemplo didáctico incluye código de frontend, backend y tipos
-compartidos. Su `tsconfig.json` raíz define un único contexto Bundler:
-
-```sh
-valado check examples/typescript --adapter typescript
-```
-
-La selección predeterminada usa ese tsconfig. No incluye el ejemplo independiente situado en
-`examples/typescript/issue-board`. Continúa con los
-[límites en React/TSX](/es/guides/react-boundaries/) para ver un frontend organizado por
-responsabilidades habituales de una aplicación.
+La [guía de la primera política](/es/guides/first-policy/) muestra el mismo modelo de componentes y
+reglas para paquetes Go. Continúa con los [límites en React/TSX](/es/guides/react-boundaries/) para
+archivos organizados por responsabilidades de frontend. Ambos ejemplos usan manifiestos completos
+leídos de sus archivos fuente y dependencias denegadas de forma intencional.

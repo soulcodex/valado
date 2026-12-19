@@ -17,13 +17,17 @@ información sobre as dependencias.
 
 ## Invocación {#invocation}
 
-```text
-valado init [root] [--config <file>]
+```text kind="code" title="Sintaxe dos comandos"
+valado init [root] [--config <file>] [--hooks]
 valado config check [root] [--config <file>] [--format text|json]
 valado check [root] [--config <file>] [--format text|json]
 valado explain <finding-id> [root] [--config <file>] [--format text|json]
 valado policy diff <base-root> <candidate-root> [--base-config <file>] \
   [--candidate-config <file>] [--format text|json]
+valado guard [root] --base <commit> (--candidate <commit> | --staged)
+valado hooks setup [root] --base <commit> [--yes]
+valado hooks check --receipt-sha256 <digest> [--format text|json]
+valado hooks remove [root] [--yes]
 ```
 
 O valor por defecto de `--format` é `text`. Só se aceptan `text` e `json`.
@@ -31,14 +35,15 @@ O valor por defecto de `--config` é `valado.yaml` na raíz seleccionada.
 
 ## Selección do adaptador e dos proxectos {#adapter-and-project-selection}
 
-Selecciona o adaptador en cada comando de análise con `--adapter go` ou `--adapter typescript`.
-Go é o valor por defecto. `init` crea unha política inicial xenérica sen seleccionar nin comprobar
-un adaptador. Valado non infire a linguaxe.
+`config check`, `check`, `explain`, `policy diff`, `guard` e `hooks setup` aceptan `--adapter go`
+ou `--adapter typescript` para esa invocación. Go é o valor por defecto. Repite a mesma selección en
+cada comando. Valado non infire a linguaxe nin garda a selección do adaptador na política. `init`
+non acepta `--adapter` nin `--project`.
 
 TypeScript usa por defecto `tsconfig.json` da raíz e as súas referencias admitidas. A opción
-repetible `--project <file>` substitúe esa selección por defecto por contextos de proxecto
-explícitos. As rutas resólvense desde a raíz seleccionada. Go non acepta o selector de proxectos de
-TypeScript. O manifesto non admite un array `projects`. Consulta o
+repetible `--project <file>` substitúe esa selección por contextos de proxecto explícitos. As rutas
+resólvense desde a raíz seleccionada. Go non acepta o selector de proxectos de TypeScript. O
+manifesto non admite un array `projects`. Consulta o
 [contrato de TypeScript](/gl/adapters/typescript/#choose-compiler-contexts).
 
 A selección do adaptador determina a información sobre o código fonte. Non autoriza dependencias
@@ -48,12 +53,15 @@ incompatibles non provocan descargas nin o uso doutra linguaxe como alternativa.
 
 ## Resolución da raíz e da configuración {#root-and-config-resolution}
 
+Estas regras describen `init`, `config check`, `check` e `explain`. `policy diff` usa dúas raíces
+explícitas. Guard e os hooks xestionados requiren ademais a raíz da árbore de traballo de Git.
+
 - Cun `[root]` explícito, Valado resolve ese directorio de forma canónica. Un `--config` relativo
   resólvese desde a raíz. Un `--config` absoluto só se acepta cando se resolve dentro da raíz.
 - Sen `[root]`, Valado parte do directorio de traballo do proceso. Se se indica `--config`, o seu
   directorio pai é o punto de partida. Se existe un marcador `.git` nese punto ou nun dos seus
-  antecesores, Valado usa o nivel superior da árbore de traballo de Git como raíz. En caso
-  contrario, o directorio de partida é a raíz.
+  antecesores, Valado usa a raíz da árbore de traballo de Git. En caso contrario, o directorio de
+  partida é a raíz.
 - A contención da configuración compróbase despois de resolver as ligazóns simbólicas. Nos
   comandos de lectura, unha configuración ausente é `invalid-policy` e unha ruta exterior á raíz
   é `incomplete`. `init` crea unha configuración ausente cando o seu directorio pai existe e
@@ -62,11 +70,13 @@ incompatibles non provocan descargas nin o uso doutra linguaxe como alternativa.
 - Un número de argumentos non válido, os formatos non admitidos e as raíces baleiras cando se
   require unha raíz son invocacións non válidas.
 
-Como a busca da raíz ascende ata o nivel superior da árbore de traballo de Git, executa os exemplos
-cunha raíz explícita (`valado check .`) cando o directorio do exemplo estea dentro dun repositorio
+Como a busca da raíz ascende ata a raíz da árbore de traballo de Git, executa os exemplos cunha
+raíz explícita (`valado check .`) cando o directorio do exemplo estea dentro dun repositorio
 máis grande.
 
 ## Código de saída {#exit-status}
+
+Para `init`, `config check`, `check`, `explain` e `policy diff`:
 
 | Código | Significado                                                                                                                                                                                |
 | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -82,13 +92,15 @@ Co código `2`, a CLI escribe unha mensaxe breve e segura na saída de erro est�
 O texto está pensado para persoas. Non é un contrato para máquinas e pode cambiar.
 
 JSON é o contrato para máquinas. É JSON canónico segundo RFC 8785 cun único salto de liña final.
-A orde dos campos canonízase, polo que non é a orde de orixe. Cada envoltorio JSON ten
-`apiVersion`, `kind`, `result`, `summary` e `findings`. Os arrays sempre están presentes como
-arrays. `policyHash`, `config`, `report`, `equivalent`, `explanation` e os fragmentos de cambios
-omítense cando non están dispoñibles.
+A orde dos campos canonízase, polo que non é a orde de orixe. Os envoltorios de análise e de
+comparación de políticas teñen `apiVersion`, `kind`, `result`, `summary` e `findings`. Os arrays
+sempre están presentes como arrays. `policyHash`, `config`, `report`, `equivalent`, `explanation`
+e os fragmentos de cambios omítense cando non están dispoñibles.
 
 Os resultados da análise (`config check`, `check` e `explain`) usan estes campos de resumo con
 recontos exactos. `PolicyDiffResult` usa no seu lugar `summary.changes` e `summary.truncated`.
+`GuardResult` ten os seus propios campos, descritos máis abaixo, e carece de `summary` no nivel
+superior.
 
 | Campo           | Significado                                                      |
 | --------------- | ---------------------------------------------------------------- |
@@ -108,15 +120,16 @@ arestas de dependencia aceptadas.
 
 ## `init` {#init}
 
-`valado init [root] [--config <file>]` crea un ficheiro inicial de política
-mediante creación exclusiva. O directorio pai debe existir xa e permanecer dentro da raíz.
-Un ficheiro existente, incluída unha ligazón simbólica, nunca se sobrescribe. `init` non crea
-artefactos de CI, propiedade, provedores nin ramas.
+`valado init [root] [--config <file>]` crea un ficheiro inicial xenérico de política mediante
+creación exclusiva. O directorio pai debe existir xa e permanecer dentro da raíz. Un ficheiro
+existente, incluída unha ligazón simbólica, nunca se sobrescribe. `init` non crea artefactos de CI,
+propiedade, provedores nin ramas.
 
-`init` escribe o [manifesto inicial](/gl/reference/policy/#manifest-location-and-schema-pin) sen
-analizar o proxecto nin comprobar a dispoñibilidade dun adaptador. Edita os seus compoñentes e
-regras antes de comprobar unha base de código existente. Os comandos de análise comproban os
-requisitos do adaptador seleccionado.
+`init` non descobre nin valida un adaptador. Edita a
+[política inicial](/gl/reference/policy/#manifest-location-and-schema-pin) para declarar compoñentes
+e regras e executa a análise co adaptador previsto. `config check` e `check` comproban se o
+adaptador está preparado. A inicialización pode preparar un directorio baleiro, pero non analiza o
+proxecto. `--hooks` imprime instrucións para configurar os hooks máis adiante. Nunca activa un hook.
 
 ## `config check` {#config-check}
 
@@ -128,12 +141,12 @@ Unha análise completada sen diagnósticos inclúe un `report` con información 
 O informe tamén está presente cando os achados de aplicabilidade ou de capacidades fan que o
 resultado sexa `invalid-policy`.
 
-| Campo        | Significado                                                                                                                                                                            |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `components` | Compoñentes declarados ordenados por nome, co tipo, os recontos de unidades de orixe e destino, o reconto de coincidencias de importación exacta e a regra seleccionada cando é única. |
-| `overlaps`   | Unidades de código fonte que coinciden con máis dun compoñente de rutas, cos nomes dos seus compoñentes.                                                                               |
-| `contexts`   | Modo `inferred` ou `declared` con recontos exactos e listas de valores limitadas.                                                                                                      |
-| `coverage`   | Unidades de código fonte e destinos do proxecto sen clasificar, e unidades con varias regras de orixe aplicables.                                                                      |
+| Campo        | Significado                                                                                                                                                                        |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `components` | Compoñentes declarados ordenados por nome, co tipo, os recontos de unidades de orixe e destino, o reconto de coincidencias de importación exacta e a regra de orixe cando é única. |
+| `overlaps`   | Unidades de código fonte que coinciden con máis dun compoñente de rutas, cos nomes dos seus compoñentes.                                                                           |
+| `contexts`   | Modo `inferred` ou `declared` con recontos exactos e listas de valores limitadas.                                                                                                  |
+| `coverage`   | Unidades de código fonte e destinos do proxecto sen clasificar, e unidades con varias regras de orixe aplicables.                                                                  |
 
 Un resultado satisfactorio significa que a política é válida e compatible co adaptador
 seleccionado. Non significa que as dependencias do código fonte cumpran a política.
@@ -212,139 +225,83 @@ Os cambios usan estes nomes de entidade: `limits`, `contexts`, `component`, `rul
 `identity` e só o fragmento seguro `before`/`after` que corresponda. O texto do motivo, do
 responsable e da referencia das capacidades e excepcións só aparece como pegadas SHA-256.
 
+## `guard` {#guard}
+
+`valado guard [root] --base <commit> (--candidate <commit> | --staged)` compara unha base aprobada
+coa candidata completa nun commit ou co índice preparado de quen o invoca. A raíz debe ser a raíz
+canónica da árbore de traballo de Git. Ambos os commits deben indicarse cos seus ID de obxecto
+completos. Os obxectos necesarios e a ascendencia da base deben estar xa dispoñibles localmente.
+A comprobación non os descarga.
+
+Usa o mesmo adaptador, os mesmos proxectos e o mesmo `--config` contido na raíz en ambas as
+instantáneas. Repite `--control <file>` para controis concretos de quen invoca o comando ou da
+invocación, con rutas relativas ao repositorio. Quen o invoca debe achegar identidades e controis
+de confianza. O contido candidato non pode aprobarse a si mesmo nin elixir unha base máis permisiva.
+
+Go require as catro opcións do contexto nativo esperado: `--go-version`, `--goos`, `--goarch` e
+`--cgo` (`0` ou `1`). Describen o traballo nativo real admitido, non unha compilación cruzada.
+TypeScript usa o contexto do adaptador compatible instalado e rexeita as opcións exclusivas de Go.
+Consulta as [invocacións completas](/gl/guides/workflow/#check-the-submitted-revision-in-ci).
+
+| Clasificación     | Significado                                                                                   |
+| ----------------- | --------------------------------------------------------------------------------------------- |
+| `implementation`  | Política equivalente e sen cambios nos controis que interveñen na comprobación.               |
+| `policy-proposal` | Cambio semántico da política coa única modificación da ruta de política seleccionada.         |
+| `control-change`  | Política equivalente con cambios nos controis que interveñen na comprobación.                 |
+| `mixed-change`    | Cambio semántico da política xunto con calquera outra ruta modificada. Nunca é satisfactorio. |
+| `unknown`         | Faltan datos necesarios. Non se pode determinar se está preparado.                            |
+
+A clasificación usa o cambio acumulado entre a base e a candidata. Os commits separados non
+dividen un cambio mixto. Unha comprobación da candidata pode pasar cunha política flexibilizada
+mentres guard rexeita o conxunto. Os comentarios e o formato YAML por si sós non cambian o
+significado da política.
+
+`GuardResult` inclúe `apiVersion`, `kind`, `result`, `findings`, as identidades das instantáneas
+(`base`, `candidate`), `classification`, `context`, `paths`, `policy`, `controls` e
+`candidateImpact` cando están dispoñibles. Os seus campos de decisión son:
+
+| Campo                | Significado                                                                                                                            |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `technicalReady`     | Contexto verificado, base válida, candidata con resultado completamente satisfactorio e sen rexeitamento por cambio mixto.             |
+| `proposalReviewable` | Proposta só de política compilada de forma estrita e co impacto completo no código actual. O código pode aínda incumprir esa política. |
+| `reviewRequired`     | A gobernanza da política ou dos controis require unha revisión independente. Non rexistra a aprobación.                                |
+
+O código de saída **0** indica que está preparado tecnicamente. Unha proposta só de política pode
+estar preparada e rematar con **0** e `reviewRequired: true`. O código **1** conserva os resultados
+mixtos, non válidos, non satisfactorios ou incompletos. Unha proposta completa de política futura
+pode ser revisable co código **1** sen estar preparada para a súa adopción. Os fallos de invocación,
+saída ou execución irrecuperable rematan con **2**. Non hai un código de saída específico para a
+aprobación. Ningún destes campos demostra aprobación humana nin unha comprobación obrigatoria en CI.
+
+## Hooks xestionados {#managed-hooks}
+
+`hooks setup` acepta `--base`, `--config`, `--adapter`, `--project` de TypeScript, `--control`
+repetible e `--yes`. Valida a base nun commit antecesor e a política seleccionada, informa do
+alcance e require confirmación ou `--yes`. A configuración non interactiva sen consentimento non
+escribe nada. O directorio de hooks compartido por defecto afecta a todas as árbores de traballo
+enlazadas. A configuración rexeita hooks alleos existentes, hooks nativos configurados e
+personalizacións de `core.hooksPath`.
+
+O lanzador xerado executa `hooks check --receipt-sha256 <digest>`. O comando valida o recibo
+xestionado e o executable exactos. Despois comproba o índice preparado completo coa base, a
+política e o contexto de análise fixados. Non acepta substituír a base nin a selección do adaptador
+ou dos proxectos. Os cambios sen preparar non se usan como información da candidata.
+
+`hooks remove [root]` tamén require confirmación ou `--yes` e só elimina o par exacto sen cambios
+propiedade de Valado. Se non hai estado, a operación é idempotente. Rexéitase o estado alleo,
+parcial ou modificado. Os hooks xestionados seguen sendo comprobacións locais que se poden eludir.
+Consulta as [responsabilidades no fluxo de traballo](/gl/guides/workflow/).
+
 ## Exemplo explicado: `examples/go` {#worked-example-examplesgo}
 
-O exemplo ten un incumprimento intencionado. Desde a raíz do repositorio:
+Desde a raíz da copia do repositorio:
 
-```sh
-cd examples/go
-valado config check .
+```sh kind="commands"
+valado config check examples/go
+valado check examples/go --format json
 ```
 
-```text
-config check: pass
-config: valado.yaml
-policy: 1319219e9668fbc03fce7bf4677281a0a345f7fb5bd52059e86937597614078f
-summary: units=3 edges=4 violations=0 incomplete=0 invalid-policy=0 truncated=false
-report:
-  components:
-  - domain kind=paths source-units=1 target-units=1 import-matches=0 selected-rule=domain-is-pure
-  - infrastructure kind=paths source-units=1 target-units=0 import-matches=0 selected-rule=infrastructure-uses-declared-components
-  - platform kind=paths source-units=1 target-units=1 import-matches=0 selected-rule=platform-is-pure
-  overlaps: count=0
-  contexts: mode=inferred inferred-count=0 inferred=[] declared-count=0 declared=[] observed-count=0 observed=[] dormant-count=0 dormant=[] undeclared-count=0 undeclared=[]
-  coverage:
-    unclassified-source-units: count=0 units=[]
-    unclassified-target-units: count=0 units=[]
-    ambiguous-source-units: count=0 units=[]
-findings: none
-```
-
-```sh
-valado check .
-```
-
-```text
-check: violation
-config: valado.yaml
-policy: 1319219e9668fbc03fce7bf4677281a0a345f7fb5bd52059e86937597614078f
-summary: units=3 edges=4 violations=1 incomplete=0 invalid-policy=0 truncated=false
-findings:
-- violation dependency-not-allowed: the dependency is not allowed
-  id: f1_ae1a5758a1a1b257f18ad6a8dc43f34155dfa83721d8cc38a2a6c69d587ff823
-  source: internal/domain (domain)
-  dependency: example.com/valado-example/internal/platform (project)
-  rule: domain-is-pure
-  at internal/domain/order.go:7
-```
-
-A forma JSON canónica do mesmo resultado é:
-
-```json
-{
-  "apiVersion": "valado.soulcodex.link/v1alpha1",
-  "config": {
-    "path": "valado.yaml"
-  },
-  "findings": [
-    {
-      "code": "dependency-not-allowed",
-      "dependency": {
-        "id": "example.com/valado-example/internal/platform",
-        "kind": "project"
-      },
-      "id": "f1_ae1a5758a1a1b257f18ad6a8dc43f34155dfa83721d8cc38a2a6c69d587ff823",
-      "location": {
-        "line": 7,
-        "path": "internal/domain/order.go"
-      },
-      "message": "the dependency is not allowed",
-      "rule": "domain-is-pure",
-      "source": {
-        "component": "domain",
-        "unit": "internal/domain"
-      },
-      "state": "violation"
-    }
-  ],
-  "kind": "CheckResult",
-  "policyHash": "1319219e9668fbc03fce7bf4677281a0a345f7fb5bd52059e86937597614078f",
-  "result": "violation",
-  "summary": {
-    "edges": 4,
-    "incomplete": 0,
-    "invalidPolicy": 0,
-    "truncated": false,
-    "units": 3,
-    "violations": 1
-  }
-}
-```
-
-```sh
-valado explain f1_ae1a5758a1a1b257f18ad6a8dc43f34155dfa83721d8cc38a2a6c69d587ff823 .
-```
-
-```text
-explain: violation
-config: valado.yaml
-policy: 1319219e9668fbc03fce7bf4677281a0a345f7fb5bd52059e86937597614078f
-summary: units=3 edges=4 violations=1 incomplete=0 invalid-policy=0 truncated=false
-findings:
-- violation dependency-not-allowed: the dependency is not allowed
-  id: f1_ae1a5758a1a1b257f18ad6a8dc43f34155dfa83721d8cc38a2a6c69d587ff823
-  source: internal/domain (domain)
-  dependency: example.com/valado-example/internal/platform (project)
-  rule: domain-is-pure
-  at internal/domain/order.go:7
-explanation:
-  source: internal/domain components=[domain]
-  rule: domain-is-pure component=domain kind=standard allowed-targets=[same(domain)] allowed-kinds=[standard-library]
-  target: internal/platform kind=project components=[platform]
-  decision: denied
-```
-
-O exemplo tamén inclúe `valado-relaxed.yaml`, que permite a `domain` usar `platform`.
-Compara as dúas políticas desde a mesma raíz explícita:
-
-```sh
-valado policy diff . . --base-config valado.yaml \
-  --candidate-config valado-relaxed.yaml
-```
-
-```text
-policy diff: pass
-equivalent: false
-base: 1319219e9668fbc03fce7bf4677281a0a345f7fb5bd52059e86937597614078f
-candidate: 568cfb10c7fe1d373df9ae96dfdaffc4678f2e331da1235b029f101c6e20600a
-summary: changes=2 truncated=false
-changes:
-- added allow-entry domain-is-pure/component/platform
-  after: allow-entry target=component(platform)
-- added allow-entry domain-is-pure/kind/project
-  after: allow-entry kind=project
-findings: none
-```
-
-`check` con `--config valado-relaxed.yaml` supera a comprobación con
-`units=3 edges=4 violations=0`.
+A política é válida, pero `domain` importa `platform` de forma deliberada. A comprobación da
+configuración pasa. A comprobación de dependencias informa dun incumprimento e remata con **1**.
+Consulta a [saída completa, a explicación e a corrección do código](/gl/guides/findings/) e despois
+[compara a política flexibilizada](/gl/guides/policy-diff/).

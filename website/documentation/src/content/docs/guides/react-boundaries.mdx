@@ -1,15 +1,17 @@
 ---
 title: Keep shared UI independent
-description: Use a React and TSX issue board to detect feature-state imports in shared UI and repair the code without relaxing its policy.
+description: Detect a feature-state import in shared TSX UI and repair it without relaxing the complete issue-board policy.
 sidebar:
   label: React and TSX
 ---
 
+import ExamplePolicy from '@components/ExamplePolicy.astro';
+
 ## Describe responsibilities \{#describe-responsibilities\}
 
-The issue-board analysis example uses familiar frontend roles:
+The issue-board example uses familiar frontend roles:
 
-```text
+```text kind="code" title="examples/typescript/issue-board"
 src/
   main.tsx
   app/App.tsx
@@ -24,16 +26,14 @@ src/
   types/index.ts
 ```
 
-This example checks TypeScript and TSX source without launching an application. For your own
-project, prepare the packages and types needed to resolve its imports.
-
-The architecture document explains the intent. The policy makes the direct dependency permissions
-explicit:
+This is source analysis with JSX preserved. The fixture has no external React import and needs no
+React runtime installation to demonstrate the boundary. It does not launch or build an application.
+For your own project, prepare the packages and types needed to resolve actual imports.
 
 | Source role        | Allowed project roles, in addition to its own files |
 | ------------------ | --------------------------------------------------- |
 | App and entrypoint | Pages                                               |
-| Pages              | Feature components, hooks, services                 |
+| Pages              | Feature components, hooks, services, types          |
 | Feature components | Shared UI, hooks, lib, types                        |
 | Hooks              | Services, lib, types                                |
 | Services           | Lib, types                                          |
@@ -41,54 +41,49 @@ explicit:
 | Lib                | Types                                               |
 | Types              | No other local role                                 |
 
-Declare the external React imports actually present in source separately. Each selected file needs
-exactly one applicable source rule. Folder names are your architectural choices, not a
-framework convention that Valado infers.
+Each selected file needs exactly one applicable source rule. Folder roles are your architectural
+choices. Valado does not infer them from a framework.
 
 ## Declare the shared UI boundary \{#declare-the-boundary\}
 
-Shared UI must not depend on board-specific state. This fragment shows that boundary within the
-complete policy:
+The complete manifest is read directly from `examples/typescript/issue-board/valado.yaml`:
 
-```yaml
-components:
-  ui:
-    paths: [src/components/ui/**]
-  hooks:
-    paths: [src/hooks/**]
-  lib:
-    paths: [src/lib/**]
-  types:
-    paths: [src/types/**]
-  react:
-    imports:
-      exact: react
-rules:
-  - id: shared-ui-boundary
-    from: ui
-    allow:
-      components: [ui, lib, types, react]
-      kinds: [project, external]
+<ExamplePolicy example="issue-board" />
+
+Within that [complete policy](/guides/react-boundaries/#declare-the-boundary), this rule fragment
+keeps shared UI independent of board-specific hooks:
+
+```yaml kind="fragment" title="Shared UI rule"
+- id: ui-uses-lib-types
+  from: ui
+  allow:
+    components:
+      - same: ui
+      - lib
+      - types
+    kinds:
+      - project
 ```
 
-The full policy assigns the other roles their own rules. Allowing `react` does not permit every
-React subpath or transitive dependency.
+This grants direct project dependencies only. Declare external imports actually present in your own
+source separately. Allowing one external import does not allow every subpath or transitive
+dependency.
 
 ## Follow rule, violation and repair \{#rule-violation-repair\}
 
-The intentional violation is in a shared primitive, `Badge.tsx`:
+The intentional violation is at line 1 of `src/components/ui/Badge.tsx`:
 
-```ts
+```ts kind="fragment" title="Denied import in Badge.tsx"
 import { useBoard } from '@/hooks/useBoard';
 ```
 
-With `@/*` resolving to `src/*`, this import targets `hooks`. It is still a project dependency.
-The selected UI rule does not allow that target. The alias does not hide or permit the boundary
-crossing.
+With `@/*` resolving to `src/*`, this targets `src/hooks/useBoard.ts`. It remains a direct project
+dependency. The selected `ui-uses-lib-types` rule does not permit `hooks`.
 
-Keep board-state access in a feature component and pass the display value into the shared primitive:
+`BoardColumn.tsx` already passes the issue count in `label`. Remove the hook import and call from
+`Badge.tsx`, then render only that supplied label:
 
-```tsx
+```tsx kind="code" title="src/components/ui/Badge.tsx repair"
 type BadgeProps = { readonly label: string };
 
 export function Badge({ label }: BadgeProps) {
@@ -96,30 +91,52 @@ export function Badge({ label }: BadgeProps) {
 }
 ```
 
-Remove the hook import from shared UI, then re-run the check under the same policy. This is a code
-repair. Adding `hooks` to UI's permissions would instead relax the architecture.
+Keep board-state access in the feature or hook that owns it. This repairs code. Adding `hooks` to
+the shared-UI rule would instead relax the architecture.
 
 ## Check the example \{#check-the-example\}
 
-From a Valado checkout, use the independent example root and its own tsconfig:
+Before repairing, run from the Valado checkout root with the example's independent tsconfig:
 
-```sh
+```sh kind="commands"
 valado config check examples/typescript/issue-board --adapter typescript
-valado check examples/typescript/issue-board --format json --adapter typescript
+valado check examples/typescript/issue-board --adapter typescript
 ```
 
-Read the finding's source, resolved dependency and selected rule together. Use the actual finding ID
-with `valado explain <finding-id> examples/typescript/issue-board --adapter typescript`.
-Do not substitute a remembered ID or infer a pass from an incomplete result.
+Configuration checking passes. Dependency checking exits **1**:
 
-The relaxed variant changes the shared-UI permission. Compare it separately:
-
-```sh
-valado policy diff examples/typescript/issue-board examples/typescript/issue-board --adapter typescript \
-  --base-config valado.yaml --candidate-config valado-relaxed.yaml
+```text kind="output"
+check: violation
+config: valado.yaml
+policy: b70c6e674c5c81aece3f940c8e9b2d6c6faafee073d6ceb2b5008f46d313adc8
+summary: units=11 edges=16 violations=1 incomplete=0 invalid-policy=0 truncated=false
+findings:
+- violation dependency-not-allowed: the dependency is not allowed
+  id: f1_077963b34b8c0cfb271dcac9bcc60d33c2ccd8dd4151f9338049e4016e6a0890
+  source: src/components/ui/Badge.tsx (ui)
+  dependency: src/hooks/useBoard.ts (project)
+  rule: ui-uses-lib-types
+  at src/components/ui/Badge.tsx:1
 ```
 
-The decision to allow feature state in shared UI belongs in architectural review. A completed policy
-comparison can exit successfully even when the policies differ. See
-[policy comparison](/guides/policy-diff/) and
+Request `--format json` for machine input. Explain the current result with the same adapter:
+
+```sh kind="commands"
+valado explain f1_077963b34b8c0cfb271dcac9bcc60d33c2ccd8dd4151f9338049e4016e6a0890 \
+  examples/typescript/issue-board --adapter typescript
+```
+
+Expected: `decision: denied`, rule `ui-uses-lib-types`, exit **1**. After the repair above, re-run
+`check` with the unchanged policy. Expected: `pass`, exit **0**, eleven units, fifteen edges and no
+findings. Do not infer a pass from incomplete evidence.
+
+With the original source, the relaxed variant changes the shared-UI permission:
+
+```sh kind="commands"
+valado policy diff examples/typescript/issue-board examples/typescript/issue-board \
+  --adapter typescript --base-config valado.yaml --candidate-config valado-relaxed.yaml
+```
+
+A completed comparison exits **0** even when the policies differ. Review that architectural decision
+separately. See [policy comparison](/guides/policy-diff/) and
 [result handling](/guides/findings/#handle-every-result).

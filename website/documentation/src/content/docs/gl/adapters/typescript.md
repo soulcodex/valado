@@ -2,21 +2,22 @@
 title: Adaptador de TypeScript
 description: Comproba os límites arquitectónicos en TypeScript e TSX, escolle os proxectos tsconfig e coñece os límites da análise.
 sidebar:
-  label: Adaptador de TypeScript
+  label: Compatibilidade con TypeScript
 ---
 
 ## Selecciona o adaptador {#select-the-adapter}
 
-[Instala a compatibilidade con TypeScript](/gl/guides/installation/) e inicializa a política:
+[Instala a compatibilidade con TypeScript](/gl/guides/installation/) e executa:
 
-```sh
+```sh kind="commands"
 valado init .
-# Define os compoñentes e as regras en valado.yaml.
+# Declare components and rules in valado.yaml.
 valado config check . --adapter typescript
 valado check . --adapter typescript
 ```
 
-Selecciona TypeScript con `--adapter typescript` en cada comando de análise.
+Indica `--adapter typescript` en cada comando de análise. A selección do adaptador non se garda na
+política.
 
 ## Prepara o teu proxecto {#prepare-source-inputs}
 
@@ -26,20 +27,28 @@ reexportacións, incluídas as importacións só de tipos e as que non se usan. 
 de comprobar o destino segundo a túa política arquitectónica.
 
 Cada ficheiro de código fonte TypeScript ou TSX é unha unidade de código fonte para a política.
-As rutas dos compoñentes corresponden a ficheiros.
+As rutas dos compoñentes seleccionan ficheiros relativos á raíz seleccionada. As localizacións dos
+achados identifican ese ficheiro e a liña da importación. Os conceptos de política son os mesmos
+que en Go, onde as unidades son paquetes. O directorio do ficheiro de política non cambia estas
+rutas.
 
 ## Escolle os proxectos tsconfig {#choose-compiler-contexts}
 
 Por defecto, Valado usa `tsconfig.json` da raíz seleccionada e as súas referencias a proxectos
-admitidas. Para seleccionar outros proxectos, repite `--project`:
+admitidas. Para seleccionar outros proxectos, repite `--project`. Nun repositorio independente que
+teña realmente `frontend/tsconfig.json` e `backend/tsconfig.json`, selecciona explicitamente a
+unión dos dous:
 
-```sh
+```sh kind="commands"
 valado config check . --project frontend/tsconfig.json --project backend/tsconfig.json --adapter typescript
 valado check . --project frontend/tsconfig.json --project backend/tsconfig.json --adapter typescript
 ```
 
 As rutas son relativas á raíz seleccionada. Os proxectos explícitos substitúen a selección por
-defecto. Se non hai un tsconfig na raíz, selecciona un proxecto de forma explícita.
+defecto. Se non hai un tsconfig na raíz, selecciona un proxecto de forma explícita. Valado non
+adiviña a localización de proxectos aniñados. O
+[exemplo de TypeScript](/gl/guides/project-boundaries/) ten, en cambio, un único tsconfig Bundler na
+raíz que abrangue os ficheiros de frontend, backend e compartidos.
 
 As configuracións Bundler e NodeNext poden resolver a mesma importación de xeito diferente.
 Escolle os proxectos que usa o teu código. Seleccionar proxectos non autoriza importacións entre
@@ -49,7 +58,14 @@ eles. A túa política controla os permisos.
 
 Valado distingue entre dependencias do proxecto, externas e da biblioteca estándar. Un alias que
 apunta ao teu propio código fonte segue sendo unha dependencia do proxecto e debe estar permitido
-pola política.
+pola política. Cada aresta directa avalíase segundo a regra de orixe seleccionada, incluídas as
+importacións usadas só para tipos. Permitir unha importación externa non autoriza subrutas nin
+importacións transitivas.
+
+[Guard e os hooks xestionados](/gl/guides/workflow/) usan a mesma unión de proxectos seleccionada e
+o contexto compatible do adaptador instalado. Guard de TypeScript rexeita as opcións exclusivas de
+Go, como `--go-version` ou `--cgo`. Cada invocación selecciona un adaptador. Varias políticas non
+combinan Go e TypeScript nun único grafo entre linguaxes.
 
 ## Límites da análise {#analysis-limits}
 
@@ -63,6 +79,8 @@ pola política.
 - Un adaptador ausente ou incompatible detén a comprobación. Instala ou actualiza a compatibilidade
   con TypeScript antes de tentalo de novo.
 
-Consulta os [límites entre frontend e backend](/gl/guides/project-boundaries/) ou os
-[límites da interface compartida en React](/gl/guides/react-boundaries/) para ver exemplos
-concretos.
+Unha comprobación satisfactoria da configuración demostra a validez e a aplicabilidade da
+política, non o cumprimento das dependencias. Executa `check` para avaliar as arestas.
+
+Segue os [límites entre frontend e backend](/gl/guides/project-boundaries/) ou os
+[límites da UI compartida en React](/gl/guides/react-boundaries/) para ver exemplos concretos.

@@ -17,7 +17,8 @@ Este é o exemplo práctico de Go. En TypeScript, cada unidade é un ficheiro de
 dun paquete. Os mesmos conceptos de política aplícanse ás guías de
 [frontend e backend](/gl/guides/project-boundaries/) e [React/TSX](/gl/guides/react-boundaries/).
 
-A política seguinte lese directamente de `examples/go/valado.yaml` ao compilar o sitio:
+A política completa seguinte inclúe `apiVersion`, `components`, `rules` e `limits`. Lese
+directamente de `examples/go/valado.yaml` ao compilar o sitio:
 
 <ExamplePolicy />
 
@@ -39,21 +40,23 @@ destino do propio proxecto non declarado produce un achado, non un permiso impl�
 
 Desde a raíz da copia do repositorio:
 
-```sh
+```sh kind="commands"
 valado config check examples/go
 valado check examples/go
 ```
 
-O primeiro comando pasa. O segundo informa do incumprimento deliberado do límite. Os comandos
-separados distinguen unha política non válida ou non aplicable dun código que incumpre unha
-política válida.
+O primeiro comando pasa. O segundo informa de `internal/domain/order.go:7`: o paquete
+`internal/domain` importa `internal/platform`, pero `domain-is-pure` só permite dependencias dentro
+de `domain` e da biblioteca estándar. A aresta directa do proxecto denégase de forma intencionada.
+Os comandos separados distinguen unha política non válida ou non aplicable dun código que
+incumpre unha política válida.
 
 ## Mantén explícita a responsabilidade \{#keep-ownership-explicit\}
 
 Asigna exactamente unha regra de orixe aplicable a cada unidade de código fonte. Se hai varias
-regras aplicables, a selección é ambigua e produce `invalid-policy`. O solapamento de compoñentes
-por si só non implica ambigüidade. Valado non adiviña a quen querías asignar a responsabilidade
-arquitectónica.
+regras aplicables, o resultado é `invalid-policy`. Axusta os selectores de compoñentes ou a
+asignación das regras para que a selección sexa inequívoca. Os compoñentes solapados son válidos
+cando só un dos compoñentes coincidentes ten unha regra.
 
 Usa compoñentes de importación externa exacta ao conceder permiso para unha dependencia concreta
 de terceiros. Permitir unha importación nunca permite automaticamente os seus subpaquetes nin as

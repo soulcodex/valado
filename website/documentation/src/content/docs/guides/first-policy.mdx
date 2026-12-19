@@ -17,7 +17,8 @@ This is the Go worked example. TypeScript uses source-file units instead of pack
 policy concepts apply in the [frontend/backend](/guides/project-boundaries/) and
 [React/TSX](/guides/react-boundaries/) walkthroughs.
 
-The policy below is read directly from `examples/go/valado.yaml` at build time:
+The complete policy below includes `apiVersion`, `components`, `rules` and `limits`. It is read
+directly from `examples/go/valado.yaml` at build time:
 
 <ExamplePolicy />
 
@@ -39,13 +40,15 @@ target is a finding, not an implicit permission.
 
 From the checkout root:
 
-```sh
+```sh kind="commands"
 valado config check examples/go
 valado check examples/go
 ```
 
-The first command passes. The second reports the deliberate boundary violation. Separate commands
-distinguish an invalid or inapplicable policy from code that violates a valid policy.
+The first command passes. The second reports `internal/domain/order.go:7`: package `internal/domain`
+imports `internal/platform`, but `domain-is-pure` allows only dependencies within `domain` and the
+standard library. The direct project edge is intentionally denied. Separate commands distinguish an
+invalid or inapplicable policy from code that violates a valid policy.
 
 ## Keep ownership explicit \{#keep-ownership-explicit\}
 

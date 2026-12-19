@@ -1,107 +1,180 @@
 ---
 title: Separate frontend and backend
-description: Declare a TypeScript boundary in one root policy while selecting the compiler contexts each project needs.
+description: Check a complete TypeScript boundary and choose root or folder policies deliberately in mixed repositories.
 sidebar:
   label: Frontend and backend
 ---
 
+import ExamplePolicy from '@components/ExamplePolicy.astro';
+
 ## Start with the boundary \{#start-with-the-boundary\}
 
-Consider a TypeScript repository with `frontend`, `backend` and `shared` folders. Frontend and
-backend may depend on shared types. Frontend must not import backend implementation. These are
-architectural decisions, independent of how each project compiles.
+Frontend and backend may depend on shared types. Frontend must not import backend implementation.
+These permissions describe architecture independently of compiler settings.
 
-Initialize at the common root with `valado init .`. Keep a short architecture
-document for the rationale. Valado evaluates the permissions in `valado.yaml`, not architectural
-prose.
+The `examples/typescript` fixture has five source-file units and one root Bundler tsconfig:
 
-Add the following component and rule fragment to the generated policy:
-
-```yaml
-components:
-  frontend:
-    paths: [frontend/**]
-  backend:
-    paths: [backend/**]
-  shared:
-    paths: [shared/**]
-rules:
-  - id: frontend-boundary
-    from: frontend
-    allow:
-      components: [frontend, shared]
-      kinds: [project]
-  - id: backend-boundary
-    from: backend
-    allow:
-      components: [backend, shared]
-      kinds: [project]
-  - id: shared-boundary
-    from: shared
-    allow:
-      components: [shared]
-      kinds: [project]
+```text kind="code" title="examples/typescript"
+tsconfig.json
+valado.yaml
+frontend/main.ts
+frontend/board.ts
+frontend/preferences.ts
+backend/service.ts
+shared/types.ts
 ```
 
-TypeScript path components match source files. Each rule includes same-component dependencies
-explicitly. Add external or standard-library permissions only for the imports your code actually
-uses. This fragment is not a blanket permission for a framework or its transitive dependencies.
+Initialize your own policy with `valado init .`, then declare its components and rules. For this
+fixture, the complete manifest is read directly from `examples/typescript/valado.yaml`:
+
+<ExamplePolicy example="typescript" />
+
+Paths match source files, relative to the selected root. In Go, the same policy concepts match
+package units. `same: frontend` permits dependencies within the frontend component. `shared` permits
+the shared contract. The frontend rule deliberately omits `backend`.
+
+This policy grants direct `project` dependencies. External and standard-library imports need their
+own matching permissions. A permission never grants transitive dependencies automatically.
 
 ## Select evidence, not permissions \{#select-evidence\}
 
-Frontend uses a Bundler context and backend uses NodeNext. Select both when the repository has no
-root reference entrypoint covering them:
+From the Valado checkout root:
 
-```sh
-valado config check . --project frontend/tsconfig.json --project backend/tsconfig.json --adapter typescript
-valado check . --project frontend/tsconfig.json --project backend/tsconfig.json --adapter typescript
+```sh kind="commands"
+valado config check examples/typescript --adapter typescript --project tsconfig.json
+valado check examples/typescript --adapter typescript --project tsconfig.json
 ```
 
-These flags select analysis contexts. They do not grant frontend-to-backend imports. The policy
-still evaluates a frontend import that resolves into `backend` against `frontend-boundary`.
-Aliased, relative and type-only imports remain dependencies.
+The explicit project path resolves from `examples/typescript`. This is the same root tsconfig used
+by default. It lists all five files and excludes the independent nested issue-board example.
+There are no separate frontend/backend tsconfigs in this fixture.
 
-`--project` replaces the default root tsconfig selection for that invocation. Do not write a
-`projects` array into the manifest. Select `--adapter typescript` and the same projects on every
-analysis command. The common policy declares architectural permissions.
+Configuration checking passes. Dependency checking exits **1** with five units, six direct edges
+and one violation:
+
+```text kind="output"
+check: violation
+config: valado.yaml
+policy: c30ee62392c28b3100abeac3cb9bc11e17a7bea4be4d6c1965c61a841dbf3b85
+summary: units=5 edges=6 violations=1 incomplete=0 invalid-policy=0 truncated=false
+findings:
+- violation dependency-not-allowed: the dependency is not allowed
+  id: f1_eea0c71ff4f382faf60b1b105e6623cc2e167bdca971e007f666d7ec79e93253
+  source: frontend/board.ts (frontend)
+  dependency: backend/service.ts (project)
+  rule: frontend-boundary
+  at frontend/board.ts:3
+```
+
+The import resolves to backend implementation. Aliases, relative paths and type-only syntax do not
+waive the rule. Inspect the same current finding:
+
+```sh kind="commands"
+valado explain f1_eea0c71ff4f382faf60b1b105e6623cc2e167bdca971e007f666d7ec79e93253 examples/typescript \
+  --adapter typescript --project tsconfig.json
+```
+
+Expected: `decision: denied`, rule `frontend-boundary`, exit **1**. For machine input, add
+`--format json` to the check. See [finding fields and result handling](/guides/findings/).
+
+`--project` replaces the default selection for each invocation. It does not grant imports.
+If your own repository has multiple compiler contexts, follow the
+[project selection reference](/adapters/typescript/#choose-compiler-contexts). Do not add a
+`projects` array to the policy.
 
 ## Repair without relaxing the boundary \{#repair-the-boundary\}
 
-If frontend needs a backend-owned type, move the genuinely shared contract into `shared` and
-update the import. Keep backend implementation in `backend`. Re-run the same check under the
-unchanged policy and the same project selectors.
+Remove the `../backend/service.js` import from `frontend/board.ts`. Keep its existing shared type
+import and other functions. Add a loader contract and replace `loadBoard` with this fragment:
 
-Review a permission change separately with [semantic policy comparison](/guides/policy-diff/).
-Making the original import pass by allowing frontend to use backend is a different decision from
-repairing the dependency.
+```ts kind="fragment" title="frontend/board.ts repair"
+export type TaskLoader = () => Promise<readonly Task[]>;
+
+export async function loadBoard(
+  name: string,
+  fetchTasks: TaskLoader,
+): Promise<BoardView> {
+  const tasks = await fetchTasks();
+  return viewBoard({ name, tasks });
+}
+```
+
+The caller supplies task loading through the typed parameter. The function still loads tasks and
+returns the same view. It no longer imports backend implementation. Keep the
+[complete policy above](/guides/project-boundaries/#start-with-the-boundary) unchanged and re-run:
+
+```sh kind="commands"
+valado check examples/typescript --adapter typescript --project tsconfig.json
+```
+
+Expected: `pass`, exit **0**, five units, five edges and no findings. Review behavior and update
+callers to supply the loader. If a contract belongs to both sides, place that contract in `shared`.
+Adding backend permissions would be a separate
+[architectural proposal](/guides/policy-diff/).
 
 ## Use separate policies deliberately \{#separate-policies\}
 
-A root policy is the straightforward choice for a boundary spanning these folders. Separate policy
-files are optional and must be invoked explicitly, for example:
+For a mixed Go and TypeScript repository, choose policy location and analysis root independently.
+The following layout illustrates the three choices. It is separate from the TypeScript fixture
+above:
 
-```sh
-valado check . --config policies/frontend.yaml --project frontend/tsconfig.json --adapter typescript
+```text kind="code" title="Mixed repository coordinates"
+.git/
+go.work                  # uses ./backend
+valado.yaml              # shared-root policy, when selected
+backend/
+  go.mod
+  valado.yaml            # explicit folder policy, when selected
+  domain/
+  application/
+  infrastructure/
+frontend/
+  tsconfig.json
+  valado.yaml            # explicit folder policy, when selected
+  src/domain/
+  src/application/
+  src/infrastructure/
 ```
 
-The selected root stays `.`. Selecting frontend source contexts does not make cross-folder import
-targets invisible or permitted. Each policy must classify the targets and grant the dependencies
-it intends to allow. Valado does not discover nested policies or inherit permissions automatically.
+Run the following commands from that repository's Git top level. Before each check, run
+`config check` with the identical root, config, adapter and project options to validate
+applicability.
 
-For a Go backend with a TypeScript frontend,
-[select an adapter for each policy](/guides/installation/#use-both-languages). Each invocation uses
-one adapter. Multiple policies do not create a combined cross-language graph.
+With one root policy, keep selectors such as `backend/domain/**` and `frontend/src/domain/**`:
+
+```sh kind="commands"
+valado check . --config valado.yaml --adapter go
+valado check . --config valado.yaml --adapter typescript --project frontend/tsconfig.json
+```
+
+With explicit folder policies and the same root, selectors still include `backend/` or `frontend/`.
+The policy file's directory does not change path coordinates:
+
+```sh kind="commands"
+valado check . --config backend/valado.yaml --adapter go
+valado check . --config frontend/valado.yaml --adapter typescript --project frontend/tsconfig.json
+```
+
+With deliberately scoped analysis roots, translate policy selectors to `domain/**` for Go and
+`src/domain/**` for TypeScript. Project paths also resolve from the new root:
+
+```sh kind="commands"
+valado check backend --config valado.yaml --adapter go
+valado check frontend --config valado.yaml --adapter typescript --project tsconfig.json
+```
+
+Scoped roots need their own contained module/project inputs and policy. A parent policy, Go
+replacement or first-party source target outside that root cannot silently widen the scope.
+Root Go analysis needs root `go.mod` or `go.work`. Without root `tsconfig.json`, select the frontend
+project explicitly. Neither adapter discovers those nested inputs by guessing.
+
+Valado reads one explicit policy per invocation. It does not discover nested policies or inherit
+permissions. A Go pass does not establish TypeScript conformance. Multiple checks do not create a
+combined cross-language graph. [Guard](/reference/cli/#guard) always requires the Git top level,
+including when `--config` selects a folder policy. Scoped ordinary checks do not change that rule.
 
 ## Follow the repository fixture \{#repository-example\}
 
-From a Valado checkout, the teaching fixture uses one root tsconfig for its frontend, backend and
-shared types:
-
-```sh
-valado check examples/typescript --adapter typescript
-```
-
-That tsconfig excludes the independent issue-board example nested under
-`examples/typescript/issue-board`. Continue with
-[React/TSX boundaries](/guides/react-boundaries/) for a frontend example organized by familiar
-application roles.
+The [first policy guide](/guides/first-policy/) shows the same component/rule model for Go packages.
+Continue with [React/TSX boundaries](/guides/react-boundaries/) for source files organized by
+frontend responsibilities. Both use full source-owned manifests and deliberately denied edges.

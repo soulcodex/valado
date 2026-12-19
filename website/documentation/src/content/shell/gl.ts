@@ -1,6 +1,22 @@
 import type { DocumentationCopy } from '../shell';
 
 export const messages = {
+  codeFrame: {
+    copy: 'Copiar',
+    copyLabel: 'Copiar este bloque de código',
+    copying: 'Copiando…',
+    copied: 'Copiado.',
+    unavailable: 'Non se pode copiar. Selecciona e copia o código de abaixo.',
+    failed: 'Non se puido copiar. Selecciona e copia o código de abaixo.',
+    plainText: 'Texto sen formato',
+    kinds: {
+      commands: 'Comandos',
+      manifest: 'Manifesto completo',
+      fragment: 'Fragmento',
+      output: 'Saída esperada',
+      code: 'Código',
+    },
+  },
   installation: {
     languagesLabel: 'Linguaxe de análise',
     methodsLabel: 'Método de instalación',
