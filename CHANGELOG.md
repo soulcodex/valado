@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.4](https://github.com/soulcodex/valado/compare/v0.2.3...v0.2.4) (2026-12-19)
+
+
+### Bug Fixes
+
+* **collector:** reject terminal stdin before reading ([#31](https://github.com/soulcodex/valado/issues/31)) ([3feba96](https://github.com/soulcodex/valado/commit/3feba9645018a7a5bb37c9bf532e7aaf415a92b1))
+
 ## [0.2.3](https://github.com/soulcodex/valado/compare/v0.2.2...v0.2.3) (2026-12-18)
 
 
