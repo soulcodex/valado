@@ -11,10 +11,10 @@ The approved Sites build is the visual reference, not the final production host.
 | Marketing | `http://127.0.0.1:4322/` | `https://valado.soulcodex.link/` |
 | Documentation | `http://127.0.0.1:4332/` | `https://docs.valado.soulcodex.link/` |
 
-English is unprefixed. Other registered languages use their code. Both production origins have
-been deployed behind Cloudflare Access. Verify DNS, certificate and destination ownership when
-changing their configuration. A local preview is not a remote deployment, and `noindex` does not
-make a remotely deployed website private.
+English is unprefixed. Other registered languages use their code. Both production origins sit
+behind Cloudflare Access. Verify DNS, certificate and destination ownership when changing their
+configuration. A local preview is not a remote deployment, and `noindex` does not make a remotely
+deployed website private.
 
 ## Deployment contract
 
@@ -34,13 +34,12 @@ so run `pnpm build` before local preview instead of reusing a production artifac
 existing `cloudflare:check` explicitly builds for production before packaging. Neither command
 publishes.
 
-Use Workers Static Assets and project-local pinned stable Wrangler. The earlier `cf` evaluation
-identified a release candidate and did not establish production readiness. Reassess that choice
-through current official release/support evidence before changing the toolchain.
+Use Workers Static Assets and project-local pinned stable Wrangler. A switch to `cf` requires a
+separate evidence-based decision. Reassess it against current official release and support evidence
+before changing the toolchain.
 
 - [Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/)
 - [Wrangler project installation](https://developers.cloudflare.com/workers/wrangler/install-and-update/)
-- [cf release-candidate announcement](https://developers.cloudflare.com/changelog/post/2026-11-17-release-candidate/)
 
 Each application owns a `wrangler.jsonc`. The website workspace pins Wrangler once as a development
 dependency. Documentation is assets-only. Marketing serves static HTML and assets, with a small
@@ -78,8 +77,7 @@ Unsatisfiable ranges return `416`. Malformed or multiple ranges receive the full
 matching strong ETag in `If-Range` permits slicing. Other validators receive the full response.
 `HEAD` keeps normal asset semantics. The browser revalidates video responses. Worker response
 caching is disabled so every range reaches the adapter. Static Assets retains its native cache. The
-deployed native Workers Caching configuration returned full `200` responses during earlier remote
-verification, so it is not the implementation's range-serving mechanism.
+adapter is the range-serving mechanism, not Workers Caching.
 
 Video traffic uses Worker request pricing. Local development and production declare the `ASSETS`
 binding explicitly. `cloudflare:types` generates binding/runtime types, then an isolated TypeScript
@@ -127,9 +125,8 @@ initial setup simple and build both sites on every merge.
 
 The build commands install from the frozen lockfile, select production origins, run the owning
 application's ESLint/shared-type/Astro checks and build, then validate its generated HTML.
-ESLint includes the 300-line authored source limit. A failing command stops the
-build before deployment. `SKIP_DEPENDENCY_INSTALL=1` prevents a separate automatic dependency
-install before that explicit command. Install scripts remain limited by `pnpm-workspace.yaml`.
+A failing command stops the build before deployment. `SKIP_DEPENDENCY_INSTALL=1` prevents a
+separate automatic dependency install before that explicit command.
 
 The `production` Wrangler environment must appear in each deploy command. The default Wrangler
 configuration has a local Worker name and no routes. Do not use the dashboard's default deploy
@@ -215,19 +212,19 @@ Review their scripts and update those version approvals when updating the corres
 ## Review before production
 
 Distinguish a protected website deployment from opening public access. Before and after deployment,
-verify owner navigation, anonymous denial on both origins and representative media/search/schema
-routes, and disabled alternate origins. Keep prior deployment IDs. Stop deployment if protection
-cannot be verified. Website builds do not prove product runtime or acquisition behavior. Keep
-those checks and their source-bound results in external execution evidence. Opening Access is a
+verify owner navigation, anonymous denial on both origins and representative media, search and
+schema routes, and disabled alternate origins. Keep prior deployment IDs. Stop deployment if
+protection cannot be verified. Website builds do not prove product runtime or acquisition behavior.
+Keep those checks and their source-bound results in external execution evidence. Opening Access is a
 separate owner decision and requires verified public onboarding.
 
 Review changes through local Astro previews and the local Wrangler runtime above. No staging
 Workers, staging build targets or remote branch previews are maintained. Adding another remote
 environment requires an explicit decision.
 
-Local previews use the same installation experience as the deployed website.
-Anonymous installer and Homebrew smoke checks remain public-onboarding gates. A local build or
-preview does not prove remote serving, public installer availability, DNS or certificate coverage.
+Local previews use the same installation experience as the deployed website. Anonymous installer
+and Homebrew smoke checks remain public-onboarding gates. A local build or preview does not prove
+remote serving, public installer availability, DNS or certificate coverage.
 
 ## Production bootstrap and recovery
 
@@ -237,9 +234,8 @@ publication, verify the selected account, integration permissions, active zone, 
 records and ownership of both hostnames. Confirm certificate coverage for the exact names,
 including the nested documentation hostname.
 
-The following manual commands are for an approved initial bootstrap or recovery. Routine releases
-use Workers Builds. Run local checks and confirm the intended full commit SHA first. From
-`website/`:
+For an approved initial bootstrap or recovery (routine releases use Workers Builds), run local
+checks and confirm the intended full commit SHA first from `website/`:
 
 ```sh
 pnpm exec wrangler deploy --config public/wrangler.jsonc --env production
@@ -267,19 +263,20 @@ Follow the [mandatory design gate](DESIGN.md#mandatory-change-gate). Build/typec
 validate HTML, locale coverage, links, metadata, schema bytes, artwork and actual interactions.
 Inspect desktop/mobile previews in every registered locale with the user before publishing.
 
-Before cutover, verify anonymous source access, both installer commands and every external CTA. Keep
-the approved cURL + Bash and Homebrew experience. Missing public installer artifacts block public
-onboarding rather than triggering another onboarding redesign. Website work does not authorize
-publishing the CLI, implementing its installer or creating a Homebrew tap.
+Before cutover, verify anonymous source access, both installer commands and every external CTA
+behind the public-onboarding gates above. Keep the approved cURL + Bash and Homebrew experience.
+Missing public installer artifacts block onboarding rather than triggering another redesign.
+Website work does not authorize publishing the CLI, implementing its installer or creating a
+Homebrew tap.
 
-Use local previews to check statuses, unknown-route 404s, robots/sitemaps, canonical hosts, media,
-search and locale counterparts before first launch. Prevent local-preview indexing controls from
-reaching production. Verify remote HTTP behavior and certificates after the approved launch.
+Check statuses, unknown-route 404s, robots/sitemaps, canonical hosts, media, search and locale
+counterparts in local previews. Prevent local-preview indexing controls from reaching production.
+Verify remote HTTP behavior and certificates after the approved launch.
 
 Retain a known-good deployment and verify the recovery path before cutover. For ongoing work,
 review and validate affected changes before merging. Cloudflare independently runs each site's
-build and HTML validation on every push to `main`. No separate manual promotion or release tag is
-needed. Shared changes need review of both sites even though their builds run independently.
+build and HTML validation on every push to `main`, with no separate manual promotion or release
+tag needed. Shared changes need review of both sites even though their builds run independently.
 
 ## Verification limits and follow-up
 

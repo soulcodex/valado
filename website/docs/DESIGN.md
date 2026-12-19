@@ -67,9 +67,9 @@ surfaces, green accents, and existing background treatment. Do not invent a new 
 | Body/UI type | DM Sans |
 | Display type | DM Serif Display |
 
-The implementation's shared token file is authoritative once extracted. Changes to these brand
-values require an explicit design decision. Preserve the existing shadows, organic shapes, and
-surface relationships. Relocating styles into modules is not a redesign.
+The shared token file [`tokens.css`](../shared/styles/tokens.css) is authoritative for these brand
+values. Changes require an explicit design decision. Preserve the existing shadows, organic shapes,
+and surface relationships. Relocating styles into modules is not a redesign.
 
 ## Layout invariants
 

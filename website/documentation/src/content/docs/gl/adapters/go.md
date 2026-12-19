@@ -23,7 +23,9 @@ Debe haber unha cadea de ferramentas de Go dispoñible localmente. Só se acepta
 e espazos de traballo dentro da raíz seleccionada do repositorio. As dependencias necesarias para a
 análise deben estar dispoñibles localmente.
 
-Valado non descarga módulos nin cadeas de ferramentas de Go durante a análise.
+Valado non descarga módulos nin cadeas de ferramentas de Go durante a análise. A análise ignora a
+configuración e as opcións de Go do usuario, incluídas `GOFLAGS`, e usa o seu propio contorno
+controlado sen conexión.
 
 ## Comprobacións de capacidades admitidas {#supported-capability-checks}
 

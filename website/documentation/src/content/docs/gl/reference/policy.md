@@ -322,24 +322,7 @@ capacidades, as excepcións e o límite de achados si o cambian.
 
 ## Alcance do adaptador de Go {#go-adapter-scope}
 
-Os adaptadores de linguaxe achegan información ao núcleo de políticas independente da linguaxe.
-O adaptador de Go usa este contrato de análise:
-
-- analiza as importacións directas dos paquetes seleccionados no contexto de compilación de
-  `go.mod` ou `go.work` da raíz, incluídas as variantes de proba
-- un paquete de Go na raíz seleccionada do repositorio é a unidade lóxica e o destino do proxecto
-  `.`, mentres que os seus ficheiros conservan localizacións ordinarias como `root.go`
-- só resolve substitucións locais e espazos de traballo cando permanecen dentro da raíz do
-  repositorio
-- execútase con `GOPROXY=off`, `GOSUMDB=off`, `GOENV=off`, `GOFLAGS` baleiro e
-  `GOTOOLCHAIN=local`. Debe haber unha cadea de ferramentas de Go dispoñible localmente
-- non analiza dependencias transitivas
-- as importacións de cgo comunícanse como incompletas
-- un repositorio non baleiro sen `go.mod` nin `go.work` na raíz devolve `root-module-missing` como
-  incompleto, incluídos os repositorios cuxo código fonte non é Go
-- a única excepción para repositorios baleiros só acepta directorios baleiros, o ficheiro de
-  política seleccionado e os metadatos de Git da raíz (directorio `.git` ou ficheiro gitfile).
-  As ligazóns simbólicas ou calquera outra entrada fan que se rexeite.
-
-Un resultado satisfactorio significa que o contexto de compilación de Go seleccionado cumpre a
-política declarada. Non afirma que se analizase código fonte de linguaxes non admitidas.
+Os adaptadores achegan información ao núcleo de políticas independente da linguaxe. Consulta o
+[contrato de análise de Go](/gl/adapters/go/) para coñecer as súas unidades, contexto de
+compilación e límites. Un resultado `pass` aplícase á información analizada, non a código fóra
+dese alcance.

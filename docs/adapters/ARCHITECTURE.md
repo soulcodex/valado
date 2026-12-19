@@ -6,11 +6,11 @@ use cases. The [TypeScript guide](TYPESCRIPT.md) owns supported source scope, no
 
 ## Facts flow inward
 
-`cmd/di` constructs one selected adapter for an invocation. Cobra converts `--adapter` and
-`--project` into application-owned values. Selection does not live in policy YAML, come from
-subject scripts or vary per file. Diff uses the same selection independently on each root.
+`cmd/di` constructs one selected adapter for an invocation, using the
+[adapter selection rules](README.md#select-an-adapter). Selection does not live in policy YAML,
+come from subject scripts or vary per file.
 
-An adapter translates source/tool evidence into the existing typed analysis records. Go's
+Adapters translate source and tool evidence into the existing typed analysis records. Go's
 canonical framing and verifier admit that stream before the existing policy, applicability,
 finding identity and result consumers rely on it. Raw parser, resolver and private wire types
 stay inside the adapter. Missing facts cannot be replaced with invented units, edges or counts.
@@ -97,15 +97,13 @@ its synchronous constructor admission.
 ## Workflow evidence and authority
 
 Guard context is a closed language-specific value. Stable collector compatibility and normalized
-projects must match. Baseline/candidate configuration, required-source and resolution-input digests
-record each actual snapshot and can change during ordinary source work. Reached-control inspection
-reuses those same completed analyses and both snapshots' union. It does not run another collector
-or keep a global discovery cache.
+projects must match, while configuration, required-source and resolution-input digests describe each
+snapshot and may change during ordinary source work. Reached-control inspection reuses completed
+analyses and both snapshots' union without another collector or a global discovery cache.
 
-Go hook receipts preserve v1 bytes and meaning. Explicit TypeScript enrollment creates a v2 receipt
-with installed compatibility, and replay uses only its validated selection. The contributor route
-cannot enroll/replay installed TypeScript hooks. Read the [hook contract](../dev/LOCAL_HOOKS.md)
-and [guard contract](../dev/POLICY_GUARD.md) before changing these boundaries.
+Go and TypeScript hook receipts, replay and receipt compatibility are owned by the
+[hook contract](../dev/LOCAL_HOOKS.md). Read the [guard contract](../dev/POLICY_GUARD.md) before
+changing these boundaries.
 
 The [Action](../dev/GITHUB_ACTION.md) is a thin trusted caller, not another policy or approval
 engine. A technically ready policy/control proposal still requires independent owner approval.

@@ -16,8 +16,7 @@ comparison, workflow integration, concepts, adapter scope, then exact CLI and ma
 readable article. The introduction pairs the purpose with the canonical hedgehog and a direct guide
 link.
 
-**Form:** Starlight documentation inside the approved visual system. `seed: none (pinned)` by the
-user's request to keep the same visual identity and i18n approach. English defines every locale's
+**Form:** Starlight documentation inside the approved visual system. English defines every locale's
 layout.
 
 **Finish:** desktop/mobile previews in every registered locale, exercised examples and navigation,
@@ -25,44 +24,32 @@ static output validation, and recorded limitations before publication.
 
 ## Local commands
 
-Run from `website/` with the pinned Node and pnpm versions:
+Run from `website/` with the pinned Node and pnpm versions from
+[website operations](OPERATIONS.md#deployment-contract):
 
 ```sh
-pnpm install --frozen-lockfile
 pnpm dev:docs
 pnpm --filter @valado/documentation preview
-pnpm lint
-pnpm check
-pnpm build
+pnpm --filter @valado/documentation lint
 pnpm validate:html
-pnpm format:check
 ```
 
-The documentation development server uses port `4331`. The built preview uses `4332`.
-`pnpm dev` starts marketing. `pnpm build` validates and builds both applications.
-Build output and Pagefind indexes stay ignored. Search works in the built preview.
-Both application builds run ESLint with zero warnings and check shared TypeScript before Astro.
-The shared ESLint configuration enforces the 300-line authored source limit. Use
-`pnpm --filter @valado/documentation lint` for documentation and shared source only.
-`pnpm build` selects local built-preview links. `pnpm build:production` selects production origins
-through `shared/site.ts`. Preview does not rewrite an existing build's
-links. See [environment selection](OPERATIONS.md#deployment-contract).
-Cloudflare Workers Builds uses `pnpm cloudflare:build:docs` from the website workspace and deploys
-on pushes to `main` after initial activation. The build command does not publish. Follow the
-[Workers Builds settings](OPERATIONS.md#workers-builds-setup).
-Keep Starlight's platform detection and keyboard handling: the desktop header shows `⌘ + K` on macOS
-and `Ctrl + K` on Windows/Linux. Theme the native shortcut badge and retain the compact mobile
-search control.
+The documentation development server uses port `4331` and the built preview uses `4332`.
+`pnpm build` validates and builds both applications. Build output and Pagefind indexes stay ignored,
+and search works in the built preview.
+
+Use `website/package.json` for workspace install, lint, check, build and format scripts.
+Application validation/build behavior and production target selection are in
+[website operations](OPERATIONS.md#deployment-contract) and
+[Workers Builds settings](OPERATIONS.md#workers-builds-setup). Keep Starlight's platform detection
+and keyboard handling: the desktop header shows `⌘ + K` on macOS and `Ctrl + K` on Windows/Linux.
+Theme the native shortcut badge and retain the compact mobile search control.
 
 ## Content and source ownership
 
 Public content lives under `documentation/src/content/docs/`. English is at its root. Other
 languages use their registered prefix. Internal guidance remains here and is not a public
 collection.
-
-The CLI and policy references moved from root `docs/` to this collection. Root README, agent
-routing, example links and release version-update targets point to their new owners. `docs/ui/`
-has been retired. Repository contributor guidance stays under root `docs/dev/`.
 
 `ExamplePolicy.astro` renders the existing example YAML by import. The schema endpoint emits the
 normative `schemas/valado.schema.json` bytes. Do not maintain another editable example or schema.
@@ -95,33 +82,34 @@ support dates. Never promise unchanged paths, imports or capabilities across imp
 2. Add the marketing catalog as described in [marketing development](MARKETING_WEBSITE.md).
 3. Add `documentation/src/content/shell/<code>.ts` satisfying `DocumentationCopy`.
 4. Add the equivalent public pages under `documentation/src/content/docs/<code>/`. Translate
-   frontmatter, headings and prose. Keep commands, schema keys, identifiers and section IDs literal.
+   frontmatter, headings and prose, keeping commands, schema keys, identifiers and section IDs
+   literal.
 5. Add any native Starlight UI overrides in `documentation/src/content/i18n/<code>.json`.
    Starlight supplies its built-in language strings. The current override names the search control.
 
 Routes, menus, language links and metadata derive from native Starlight and the shared registry.
-No component or route branch is needed. A missing shell catalog fails configuration. A missing
-public translation fails the build instead of silently serving English at that language URL.
+A missing shell catalog fails configuration, and a missing public translation fails the build
+instead of silently serving English at that language URL.
 
-Headings carry explicit `{#section-id}` identities. MDX escapes the braces. The owned rehype plugin
-removes the notation and sets the native heading ID before Astro extracts headings. Keep IDs the
-same across translations so language switching preserves meaningful fragments and TOC links.
+Headings carry explicit `{#section-id}` identities. MDX escapes the braces, and the owned rehype
+plugin removes the notation and sets the native heading ID before Astro extracts headings. Keep IDs
+identical across translations so language switching preserves fragments and TOC links.
 
-Review technical meaning and natural language separately, then inspect the shared English layout.
-Shorten equivalent wording when necessary. Do not fork CSS or reduce type size per language. Do not
+[Copy and localization](COPY_AND_LOCALIZATION.md) owns terminology and review. Shorten equivalent
+wording to fit the shared English layout without forking CSS or reducing type size, and do not
 translate code output. The single global 404 page renders recovery messages and destinations from
-the locale registry and documentation catalogs. Adding a language must not require another hardcoded
-404 link.
+the locale registry and documentation catalogs, so adding a language requires no hardcoded 404
+link.
 
 ## Rendering and checks
 
 Starlight owns routing, sidebar, TOC, search, title/description, canonical and language
-alternatives. The route middleware rejects fallback content, supplies brand icons/social artwork,
+alternatives. The route middleware rejects fallback content, supplies brand icons/social artwork
 and excludes error/development pages from indexing. The schema download has one nonlocalized route.
 
-Use native static HTML, local scrolling code blocks, and framework navigation. The visual theme is
-scoped to the documentation app. Shared changes also need marketing checks. Do not replace
-Starlight's native accessibility behavior solely for decoration.
+Use native static HTML, local scrolling code blocks and framework navigation. Keep the visual theme
+scoped to the documentation app, and keep Starlight's native accessibility behavior intact. Shared
+changes also need marketing checks.
 
 The HTML validator retains structural/content validation. Its local configuration excludes these
 framework conventions from lint failures:

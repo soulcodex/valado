@@ -36,9 +36,9 @@ internal/adapters -> internal/domain
 A responsibility MUST stay with its owner. Moving policy, validation or presentation across layers
 requires an explicit architecture decision, not a convenient local import.
 
-Concrete external-collector mechanics are adapter-owned in
-[`internal/adapters/analysis/collector`](../../internal/adapters/analysis/collector/). Language
-adapters compose them and retain their own profile, request, wire, freshness and mapping policy.
+Concrete external-collector mechanics are owned by the adapters under
+[adapter ownership](../adapters/ARCHITECTURE.md#shared-collector-mechanics). Language adapters keep
+their own profile, request, wire, freshness and mapping policy.
 
 ## Composition root: `cmd/di`
 
@@ -112,42 +112,20 @@ replacement. Other entries, symlinks, unreadable inputs or inspection errors rem
 ## Selected TypeScript facts boundary
 
 The CLI maps `--adapter go|typescript` and repeatable `--project` into closed application values.
-Go is default and rejects project selectors. Omitted TypeScript selection uses root `tsconfig.json`
-and supported references. Explicit projects replace that default as one normalized contained union.
-Diff applies the same selection independently on each root. Selection never comes from policy YAML,
-subject scripts or extension inference. [Adapter ownership](../adapters/ARCHITECTURE.md) and
-[TypeScript support](../adapters/TYPESCRIPT.md) own the detailed facts and supported scope.
+Selection never comes from policy YAML, subject scripts or extension inference. Go admits the typed
+stream and rechecks observed source/input identities. Its `CanonicalFrame` and verifier alone own
+canonical framing, counts and digests. Missing, unsupported or unresolved evidence is non-pass or
+incomplete, never invented units, edges, occurrences or locations.
 
-Public Oxc parser, semantic and resolver APIs produce private source/context/input, occurrence,
-target and diagnostic facts. [Private wire types](../../collectors/typescript/src/protocol/wire.rs)
-stay inside the adapter. Go admits trusted protocol/profile/lock/host, executable and exact build
-compatibility, validates bounded evidence and rechecks observed source/input identities before
-completing the canonical stream. Go's `CanonicalFrame` and verifier alone own canonical framing,
-counts and digests. Required coverage, real targets, occurrences and locations cannot be invented.
-
-One admitted child handles each complete selected analysis. Cancellation and process, transport or
-evidence failures are safe non-pass, with no raw stderr/host paths, retry or alternative collector.
-Supported static forms cover the required roster. Excluded arbitrary runtime loaders alone do not
-make static analysis incomplete. Missing required inputs, supported-form resolution failures and
-incompatible profiles do. TypeScript capability resolution is unavailable and cannot be ignored.
-This is neither a complete runtime graph nor an operating-system source sandbox.
-
-Installed construction selects one trusted Homebrew/XDG family from the core location. Family,
-profile and executable paths, including symlink targets, stay outside original and actual subject
-roots. Guard/hook construction carries the original repository as well as diff/temporary roots.
-The adapter checks actual roots before starting its child. No subject/PATH search, cross-family
-fallback, download or build occurs during checking. Subject-owned tooling is unavailable evidence.
-An ordinary `dev` core uses the same family admission and only its exact development profile.
-The opt-in suite takes prepared core/collector/lock/source paths and builds nothing. Rebuild before
-use under [collector preparation](COLLECTORS.md#prepared-product-checks), not source-scanning
-freshness or installed fallback. Missing/incompatible preparation is incomplete, not permission
-to run Go or an older tool.
-
-Workflow context is language-specific. Stable adapter/protocol/profile, normalized projects and
-admitted compatibility must match. Go-computed configuration, required-source and resolution-input
-digests describe each actual snapshot and can change during source work. Reached controls and
-summaries belong to those same validated analyses. Clear earlier operation evidence rather than
-starting another child or keeping a global, persistent, cross-invocation/source cache.
+[Adapter ownership](../adapters/ARCHITECTURE.md) owns collector family admission, protocol/profile
+compatibility, child lifecycle, containment, installed-path isolation and prepared-product
+freshness. [TypeScript support](../adapters/TYPESCRIPT.md) owns supported static forms and scope.
+Context is language-specific: stable compatibility and normalized projects must match, while
+per-snapshot configuration, required-source and resolution-input digests describe actual snapshots
+and may change during source work. Reached-control summaries reuse those validated analyses. Clear
+earlier operation evidence rather than starting another child or keeping a persistent
+cross-invocation cache. Analysis is neither a complete runtime graph nor an operating-system
+source sandbox.
 
 ## Policy manifest contract
 

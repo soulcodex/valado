@@ -6,19 +6,14 @@ These rules apply to the website workspace, not the Go CLI implementation.
 
 ## Responsibilities and dependencies
 
-- Keep one reason to change per module/component/function. Separate source content, presentation,
-  state transitions, and external effects when their responsibilities differ.
-- Keep feature-specific code and styles beside their consumer. Extract shared code when it has a
-  real shared owner. Avoid catch-all service and utility files.
-- Keep pure behavior free of DOM, framework lifecycle, provider SDK, and Cloudflare dependencies.
-  Put browser/provider access behind a consumer-owned capability when that boundary is useful.
-- Inject concrete adapters at the island/application entrypoint. Avoid service locators, global
-  mutable dependencies, and a dependency-injection framework for this static site.
-- Use Astro/Starlight capabilities directly where they own the concern. An abstraction must
-  protect a real boundary, not reproduce a framework API or anticipate an unspecified future.
-- Limit authored TypeScript, JavaScript and Astro files to 300 physical lines, counting comments
-  and blank lines. Extract cohesive components or browser behavior by responsibility. Do not
-  minify source, disable the rule or move an oversized component into an unowned shared file.
+Follow [architecture](ARCHITECTURE.md#responsibility-and-integration-boundaries) for module
+responsibility, dependency direction, shared extraction, browser capability boundaries and adapter
+injection. Keep feature-specific code and styles beside their consumer. Use Astro/Starlight
+capabilities directly where they own the concern.
+
+Limit authored TypeScript, JavaScript and Astro files to 300 physical lines, counting comments and
+blank lines. Extract cohesive components or browser behavior by responsibility. Do not minify
+source, disable the rule or move an oversized component into an unowned shared file.
 
 ## Lint and type checks
 
@@ -40,38 +35,30 @@ in a fresh checkout. Do not rely on leftover packages or build output to make di
 
 ## Types and public contracts
 
-- Enable strict TypeScript. Prefer `unknown` plus boundary validation to `any` or unchecked casts.
-- Give exported functions, adapters, and shared components clear input/output types. Use named
-  structured inputs when positional values are easy to confuse.
-- Use closed unions for finite concepts such as locale and interaction state. Use exhaustive
-  handling for variants. Do not distribute spelling-sensitive conditions across components.
-- Represent success and meaningful failure states explicitly. A clipboard operation returning
-  `copied`, `unavailable`, or `failed` is more useful than an ambiguous boolean.
-- Use validated values for URLs, command availability, or identifiers when they carry invariants.
-  Keep parsing/construction at the boundary. A type assertion does not establish validity.
-- Keep framework/provider DTOs out of pure behavior. Convert them into the consumer's result
-  shape and make optional data meaningful. Do not require fields that are valid only for a
-  different variant.
-- Avoid primitive obsession where it hides a distinction. A locale is derived from the supported
-  locale registry, not arbitrary `string`. A chapter reference has a chapter identity, not a
-  hand-built URL. Preserve ordinary strings/numbers where no additional invariant exists.
+Follow [types and configuration](ARCHITECTURE.md#types-and-configuration) for strict TypeScript,
+structured inputs and results, boundary validation, closed unions and validated values. Prefer
+`unknown` plus boundary validation to `any` or unchecked casts, and handle closed variants
+exhaustively.
+
+Keep framework/provider DTOs out of pure behavior. Convert them into the consumer's result shape and
+make optional data meaningful. Represent success and meaningful failure states explicitly. For
+example, a clipboard operation returns `copied`, `unavailable` or `failed` instead of an ambiguous
+boolean. Do not distribute spelling-sensitive conditions across components.
 
 ## Constants and content
 
-Own site destinations, supported locales, page/chapter IDs, installation methods, and interaction
-timings in typed configuration or data. Reference those values rather than repeating magic
-strings or numbers across event handlers and components. Name units in timing/size values, and
-keep one authoritative definition for each repeated behavior.
+Keep owned configuration and reusable brand or timing values in
+[types and configuration](ARCHITECTURE.md#types-and-configuration). Name units in timing and size
+values, and keep one authoritative definition for each repeated behavior instead of repeating magic
+strings or numbers across event handlers. Use semantic CSS custom properties for brand, spacing,
+type, layers and shared motion values. Feature-local geometry belongs with its feature. Preserve
+authored text, SVG coordinates, unique local layout values, protocol-defined identifiers and exact
+command and schema spellings rather than replacing literals with unrelated global constants.
 
-Use semantic CSS custom properties for brand, spacing, type, layers, and shared motion values.
-Feature-local geometry belongs with that feature. Do not replace every literal with an unrelated
-global constant: authored text, SVG coordinates, unique local layout values, and protocol-defined
-identifiers remain appropriate data. Preserve exact command and schema spellings.
-
-Localized catalogs contain complete messages. Derive message keys from the English source and check
-every translated catalog against the same shape. Model rich messages explicitly. Avoid sentence
-fragments joined in code, unchecked dictionary indexing, and HTML strings assembled through
-translation. Keep all user-visible and accessible messages in the translation inventory.
+Localized catalogs contain complete messages. Derive keys from the English source and check every
+translated catalog for the same shape. Model rich messages explicitly. Avoid sentence fragments
+joined in code, unchecked dictionary indexing and HTML strings assembled through translation. Keep
+all user-visible and accessible messages in the translation inventory.
 
 ## Components and browser behavior
 
@@ -118,22 +105,16 @@ has real consumers in both applications. Translate explanations, controls and fe
 executable syntax literal. Preserve this intended onboarding in local previews. Require public
 artifacts and anonymous smoke-check evidence before public onboarding, without claiming a local
 preview proves installer availability. Public guides use the installed `valado` command on `PATH`.
-Do not implement installers, release the library, or add Windows commands during website work.
+Do not implement installers, release the library or add Windows commands during website work.
 
 Describe the agreed product contract. Keep rollout assumptions and validation receipts in external
 execution evidence. Website lint, type, HTML, accessibility, localization and access-control checks
 remain mandatory independently of product runtime verification.
 
-Preserve English copy outside the authorized exceptions. For each translated page/message:
-
-1. Check technical meaning, conditions, roles, and claims against its English source.
-2. Review the target language independently for natural wording, grammar, accents, punctuation, and
-   glossary consistency. Re-read the final result after corrections.
-3. Check the rendered desktop/mobile text, controls, metadata, and accessible names. Record the
-   review status against the source revision. An English change invalidates the affected review.
-
-Do not report these passes complete until they have actually been performed. Use the terminology
-and media-language rules in [copy and localization](COPY_AND_LOCALIZATION.md).
+Preserve English copy outside the authorized exceptions. Review each translated page or message for
+technical meaning, natural language and rendered layout under
+[copy and localization](COPY_AND_LOCALIZATION.md). Record the review status against the source
+revision, and do not report passes complete until actually performed.
 
 ## Proportionate validation
 
