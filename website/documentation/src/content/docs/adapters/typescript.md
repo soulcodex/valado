@@ -62,7 +62,8 @@ cross-language graph.
 
 ## Analysis limits {#analysis-limits}
 
-- Unresolved or computed imports can make analysis incomplete. They are not treated as allowed.
+- Unresolved imports can make analysis incomplete. Computed imports are excluded from the analyzed
+  dependencies and do not alone make a check incomplete. Neither is treated as allowed.
 - A pass covers the selected projects, not every build configuration or generated file.
 - TypeScript and TSX support does not include Vue or Svelte single-file components.
 - Go-specific capability fields do not apply to TypeScript.

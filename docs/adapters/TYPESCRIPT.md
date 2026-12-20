@@ -52,11 +52,13 @@ graph.
   literal dynamic imports, literal `require` and `import x = require(...)`, canonical
   `createRequire` loaders with semantic binding, substitution-free templates and value-preserving
   wrappers, and a literal relative file URL import.
-- The file URL form is exactly a direct `import(new URL(relativeLiteral, import.meta.url).href)`
-  with an unshadowed, unmodified `URL` reference. The target must be a plain existing contained `./`
-  or `../` file path with no `%`, query, fragment, backslash, control characters or leading/trailing
-  whitespace. It is not sent through extension aliases or path aliases, and other URL spellings are
-  located unsupported. This is not a general URL or asset loader.
+- The file URL form is a direct `import(new URL(target, import.meta.url).href)` with an unshadowed,
+  unmodified `URL` reference. A nonliteral target is excluded computed loading: it adds no edge and
+  does not make an otherwise complete check incomplete. A literal target must be a plain existing
+  contained `./` or `../` file path with no `%`, query, fragment, backslash, control characters or
+  leading/trailing whitespace. It is not sent through extension aliases or path aliases. Other URL
+  spellings are located unsupported, and a missing or escaping literal target remains incomplete.
+  This is not a general URL or asset loader.
 - A leading triple-slash source-reference directive, or configuration that requires automatic
   ambient source discovery, is an unsupported request, not an ordinary import: report located
   unsupported evidence or an unsupported profile and treat the result as non-pass. Supported

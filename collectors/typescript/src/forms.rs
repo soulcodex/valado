@@ -72,7 +72,8 @@ pub fn file_url(expression: &Expression, scoping: &Scoping) -> UrlShape {
         return UrlShape::Unsupported(constructor.span);
     }
     let Some(literal) = literal(first.to_expression()) else {
-        return UrlShape::Unsupported(constructor.span);
+        // Nonliteral targets are excluded computed loading, not unsupported evidence.
+        return UrlShape::None;
     };
     if !valid_url_path(&literal.value) {
         return UrlShape::Unsupported(literal.span);

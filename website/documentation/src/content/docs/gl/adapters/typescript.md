@@ -69,8 +69,9 @@ combinan Go e TypeScript nun único grafo entre linguaxes.
 
 ## Límites da análise {#analysis-limits}
 
-- As importacións sen resolver ou calculadas poden facer que a análise sexa incompleta. Non se
-  consideran permitidas.
+- As importacións sen resolver poden facer que a análise sexa incompleta. As importacións calculadas
+  quedan fóra das dependencias analizadas e por si soas non fan que unha comprobación sexa
+  incompleta. Ningunha das dúas se considera permitida.
 - Un resultado satisfactorio abrangue os proxectos seleccionados, non todas as configuracións de
   compilación nin todos os ficheiros xerados.
 - A compatibilidade con TypeScript e TSX non inclúe os compoñentes de ficheiro único de Vue ou
