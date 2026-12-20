@@ -33,11 +33,11 @@ understanding.
 ## Run the relevant checks
 
 Run the checks that apply to your change and include the results in the pull
-request description. The [local quality tool setup](docs/dev/LOCAL_QUALITY_SETUP.md)
+request description. The [local quality tool setup](docs/dev/local-quality-setup.md)
 covers tool versions, setup, and the direct check commands. The
-[CI and release process](docs/dev/CI_AND_RELEASE.md#local-validation) describes
+[CI and release process](docs/dev/ci-and-release.md#local-validation) describes
 the repository validation and its limits. TypeScript collector work follows the
-[collector build, quality and test contract](docs/dev/COLLECTORS.md).
+[collector build, quality and test contract](docs/dev/collectors.md).
 
 ## Build from a checkout
 

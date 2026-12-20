@@ -25,10 +25,10 @@ checks you actually ran and any limitations or untested cases, not checks you ex
 - Limitations or untested cases:
 
 Relevant setup and owning guides:
-[local quality tool setup](https://github.com/soulcodex/valado/blob/main/docs/dev/LOCAL_QUALITY_SETUP.md),
-[CI and release local validation](https://github.com/soulcodex/valado/blob/main/docs/dev/CI_AND_RELEASE.md#local-validation),
+[local quality tool setup](https://github.com/soulcodex/valado/blob/main/docs/dev/local-quality-setup.md),
+[CI and release local validation](https://github.com/soulcodex/valado/blob/main/docs/dev/ci-and-release.md#local-validation),
 and the
-[TypeScript collector guide](https://github.com/soulcodex/valado/blob/main/docs/dev/COLLECTORS.md)
+[TypeScript collector guide](https://github.com/soulcodex/valado/blob/main/docs/dev/collectors.md)
 for collector work.
 
 ## Additional notes

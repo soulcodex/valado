@@ -23,7 +23,7 @@ issue-board
 └── valado-relaxed.yaml                  # only adds ui -> hooks
 ```
 
-[Architecture intent](ARCHITECTURE.md) defines the roles. The shared `Badge`
+[Architecture intent](architecture.md) defines the roles. The shared `Badge`
 importing board-specific `hooks/useBoard` is the sole deliberate denied edge.
 The state store is ordinary typed TypeScript, so the fixture needs no fake React
 package, ambient declarations or external target. The `@/*` alias, the
@@ -72,5 +72,5 @@ The relaxed check passes with the same eleven units and sixteen edges. To repair
 under the original policy, copy this fixture and remove the `useBoard` import
 and its use from `Badge` in the copy. The check then passes with fifteen edges.
 
-See the [TypeScript scope](../../../docs/adapters/TYPESCRIPT.md) and the
+See the [TypeScript scope](../../../docs/adapters/typescript.md) and the
 [CLI reference](../../../website/documentation/src/content/docs/reference/cli.md).

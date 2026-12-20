@@ -18,9 +18,9 @@ Contributor guidance lives under `docs/dev/`, not in public website content.
 
 | When the task affects | Read before changing or running it |
 | --- | --- |
-| Rust source, helpers or implementation review | [Collector quality](../../docs/dev/COLLECTORS.md#quality). |
-| Test selection, assertions, fixtures or test-value review | [Collector tests](../../docs/dev/COLLECTORS.md#testing). |
-| Cargo dependencies, toolchain, build, lint or test execution | [Collector build](../../docs/dev/COLLECTORS.md#build-and-execution). |
+| Rust source, helpers or implementation review | [Collector quality](../../docs/dev/collectors.md#quality). |
+| Test selection, assertions, fixtures or test-value review | [Collector tests](../../docs/dev/collectors.md#testing). |
+| Cargo dependencies, toolchain, build, lint or test execution | [Collector build](../../docs/dev/collectors.md#build-and-execution). |
 
 Load additional repository/global guidance only when its own trigger matches. Do not treat a
 line-count or lint result as proof of responsibility ownership, useful tests or runtime

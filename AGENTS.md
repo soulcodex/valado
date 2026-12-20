@@ -17,13 +17,13 @@ agent guidance stays under `website/docs/`. Neither is public website content.
 | Product behavior or capability claims, including CLI flags, installation, policy, adapters and results | [Code and website alignment](#code-and-website-alignment), the affected CLI contract, and the [website router](website/AGENTS.md). |
 | Adapter support, language selection or private facts integration | [Adapter entrypoint](docs/adapters/README.md), then its boundary/support route. |
 | Rust collector source, tests, build or profile | [TypeScript collector router](collectors/typescript/AGENTS.md). |
-| Go ownership, composition, dependency direction, or cross-layer contracts | [CLI architecture](docs/dev/ARCHITECTURE.md). |
-| Go implementation, tests, errors, composition, or required checks | [Go style and guides](docs/dev/CODE_STYLE_AND_GUIDES.md), plus CLI architecture for affected boundaries. |
+| Go ownership, composition, dependency direction, or cross-layer contracts | [CLI architecture](docs/dev/architecture.md). |
+| Go implementation, tests, errors, composition, or required checks | [Go style and guides](docs/dev/code-style-and-guides.md), plus CLI architecture for affected boundaries. |
 | Policy syntax or semantics | [Policy reference](website/documentation/src/content/docs/reference/policy.md), the normative schema, and the relevant implementation contract. |
 | CLI commands, result envelopes, findings, or exit behavior | [CLI and result reference](website/documentation/src/content/docs/reference/cli.md) and CLI architecture. |
-| Managed hook enrollment, receipt compatibility, launcher or staged replay | [Local hooks](docs/dev/LOCAL_HOOKS.md) and [guard contract](docs/dev/POLICY_GUARD.md). |
-| CI, release publication, or release verification | [CI and release](docs/dev/CI_AND_RELEASE.md) and [release verification](docs/dev/RELEASE_VERIFICATION.md). |
-| Performance budgets, benchmarks, or verifier resource limits | [Performance](docs/dev/PERFORMANCE.md) and the affected CLI contracts. |
+| Managed hook enrollment, receipt compatibility, launcher or staged replay | [Local hooks](docs/dev/local-hooks.md) and [guard contract](docs/dev/policy-guard.md). |
+| CI, release publication, or release verification | [CI and release](docs/dev/ci-and-release.md) and [release verification](docs/dev/release-verification.md). |
+| Performance budgets, benchmarks, or verifier resource limits | [Performance](docs/dev/performance.md) and the affected CLI contracts. |
 
 ## Code and website alignment
 
@@ -41,6 +41,13 @@ the agreed product contract in its steady state. Keep rollout status, pending wo
 receipts outside durable website content and foundation guides. Verify runtime and acquisition
 claims before public onboarding. A website build is not runtime evidence. Deploying a website
 does not authorize core changes, release publication or opening Access.
+
+## Filesystem naming
+
+Use lowercase kebab-case for project-owned file and directory names. Preserve language-native
+Go, Rust and Python names, tool-discovered names such as `AGENTS.md`, `README.md`, `SKILL.md`,
+`DESIGN.md` and `PRODUCT.md`, and established public fixture, media and release paths. Keep
+programming symbols in their language's normal casing.
 
 ## CLI invariants
 

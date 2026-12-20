@@ -4,7 +4,7 @@
 @import '@fontsource/dm-sans/700.css';
 @import '@fontsource/dm-serif-display/400.css';
 @import '@fontsource/dm-serif-display/400-italic.css';
-@import './codeFrames.css';
+@import './code-frames.css';
 
 :root,
 :root[data-theme='light'] {

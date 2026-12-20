@@ -1,0 +1,101 @@
+---
+import Icon from './icon.astro';
+import QuickStart from '@shared/components/quick-start.astro';
+import { site } from '@content/site';
+import { docsLink } from '@shared/documentation';
+import type { MarketingCopy } from '@content/types';
+import type { Locale } from '@shared/i18n/locales';
+interface Props {
+  copy: MarketingCopy['start'];
+  locale: Locale;
+}
+const { copy, locale } = Astro.props;
+---
+
+<section
+  id="get-started"
+  tabindex="-1"
+  class="get-started"
+  aria-labelledby="start-title"
+  data-reveal
+>
+  <div class="start-copy">
+    <div class="eyebrow">{copy.eyebrow}</div>
+    <h2 id="start-title">
+      {copy.title}
+      <br />
+      <em>{copy.emphasis}</em>
+    </h2>
+    <p>{copy.body}</p>
+    <a href={docsLink(locale, 'start')} class="button button-green">
+      {copy.cta}
+      <Icon />
+    </a>
+    <a class="text-link" href={site.github} target="_blank" rel="noreferrer">
+      {copy.github}
+      <Icon />
+    </a>
+  </div>
+  <QuickStart id="marketing-start" copy={copy} />
+</section>
+<style>
+  .get-started {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+    align-items: center;
+    padding: 56px max(var(--gutter), calc((100vw - 1200px) / 2));
+    background: var(--sage);
+    border-block: 1px solid #b4c18e;
+    margin-top: 24px;
+  }
+  h2 {
+    font-size: clamp(2rem, 8.8vw, 3.25rem);
+    line-height: 1.08;
+    margin: 18px 0 22px;
+  }
+  .start-copy > p {
+    font-size: var(--body-size);
+    line-height: 1.7;
+    color: var(--muted);
+    max-width: 60ch;
+    margin-bottom: 28px;
+  }
+  .start-copy .button {
+    max-width: 100%;
+    text-align: left;
+  }
+  .text-link {
+    display: flex;
+    margin-top: 16px;
+    width: fit-content;
+  }
+  @media (min-width: 761px) {
+    .get-started {
+      gap: 40px;
+      padding-block: 88px;
+      margin-top: 32px;
+    }
+    h2 {
+      font-size: clamp(3rem, 4.4vw, 4rem);
+      margin: 20px 0 24px;
+    }
+    .start-copy > p {
+      max-width: 48ch;
+    }
+  }
+  @media (min-width: 1021px) {
+    .get-started {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 48px;
+    }
+    .start-copy > p {
+      max-width: 48ch;
+    }
+  }
+  @media (min-width: 1361px) {
+    .get-started {
+      gap: 80px;
+    }
+  }
+</style>

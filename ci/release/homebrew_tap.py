@@ -37,8 +37,8 @@ CORE_FORMULA = "valado"
 TYPESCRIPT_FORMULA = "valado-typescript"
 FORMULA_NAMES = (CORE_FORMULA, TYPESCRIPT_FORMULA)
 TEMPLATE_PATHS = {
-    CORE_FORMULA: Path(__file__).with_name("homebrew_formula.rb.tmpl"),
-    TYPESCRIPT_FORMULA: Path(__file__).with_name("homebrew_typescript_formula.rb.tmpl"),
+    CORE_FORMULA: Path(__file__).with_name("homebrew-formula.rb.tmpl"),
+    TYPESCRIPT_FORMULA: Path(__file__).with_name("homebrew-typescript-formula.rb.tmpl"),
 }
 
 VERSION_TEXT = r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)"

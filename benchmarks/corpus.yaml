@@ -1,5 +1,5 @@
 # Data-only benchmark descriptor. The normal test suite never reads or fetches
-# this corpus, and docs/dev/PERFORMANCE.md contains the manual procedure.
+# this corpus, and docs/dev/performance.md contains the manual procedure.
 descriptor: valado-benchmark-corpus
 version: 1
 status: verified

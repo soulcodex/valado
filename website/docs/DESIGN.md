@@ -1,7 +1,7 @@
 # Website design
 
-Preserve the approved public site and English messaging. [Marketing](MARKETING_WEBSITE.md) and
-[operations](OPERATIONS.md) own reference revisions and rollout checks.
+Preserve the approved public site and English messaging. [Marketing](marketing-website.md) and
+[operations](operations.md) own reference revisions and rollout checks.
 
 ## Mandatory change gate
 
@@ -26,13 +26,13 @@ validated.
 
 Read the required detail before changing each affected area:
 
-- Copy, examples or translation: [copy and localization](COPY_AND_LOCALIZATION.md).
-- Markup, navigation or interaction: [HTML](SEO.md#semantic-html-and-hierarchy) and
-  [accessibility](ACCESSIBILITY.md).
-- Routes, metadata or hosting: [SEO](SEO.md#seo-and-discovery-standards). Localized changes also
-  require [copy and localization](COPY_AND_LOCALIZATION.md).
-- CSS, fonts, artwork, media or hydration: [accessibility](ACCESSIBILITY.md),
-  [loading and performance](SEO.md#seo-and-discovery-standards), and the brand rules below.
+- Copy, examples or translation: [copy and localization](copy-and-localization.md).
+- Markup, navigation or interaction: [HTML](seo.md#semantic-html-and-hierarchy) and
+  [accessibility](accessibility.md).
+- Routes, metadata or hosting: [SEO](seo.md#seo-and-discovery-standards). Localized changes also
+  require [copy and localization](copy-and-localization.md).
+- CSS, fonts, artwork, media or hydration: [accessibility](accessibility.md),
+  [loading and performance](seo.md#seo-and-discovery-standards), and the brand rules below.
 
 Fix affected release-blocking defects before publication: misleading claims, missing required
 translation, inaccessible essential controls, invalid content structure that changes meaning,
@@ -74,10 +74,10 @@ and surface relationships. Relocating styles into modules is not a redesign.
 ## Layout invariants
 
 English defines the composition for every locale. Preserve the shared layout and type sizes.
-Read the [full layout contract](COPY_AND_LOCALIZATION.md#layout-contract-for-every-language) before
-changing localized composition and [responsive checks](ACCESSIBILITY.md) before changing layout.
+Read the [full layout contract](copy-and-localization.md#layout-contract-for-every-language) before
+changing localized composition and [responsive checks](accessibility.md) before changing layout.
 
 ## Components
 
-Read the affected [component contract](COMPONENTS.md) before changing the hero, story, footer,
+Read the affected [component contract](components.md) before changing the hero, story, footer,
 installation UI or documentation shell. Preserve the approved artwork and English composition.

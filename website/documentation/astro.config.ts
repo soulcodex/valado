@@ -5,9 +5,9 @@ import { defaultLocale, localeIds, locales } from '../shared/i18n/locales';
 import { project } from '../shared/site';
 import { deploymentHeaders } from '../shared/hosting';
 import type { DocumentationCopy } from './src/content/shell';
-import { stableHeadings } from './src/content/stableHeadings';
-import { documentationCodeFrames } from './src/codeFrames/integration';
-import { documentationCodeTheme } from './src/codeFrames/theme';
+import { stableHeadings } from './src/content/stable-headings';
+import { documentationCodeFrames } from './src/code-frames/integration';
+import { documentationCodeTheme } from './src/code-frames/theme';
 
 const navigationSections = ['learn', 'understand', 'reference'] as const;
 type NavigationSection = (typeof navigationSections)[number];
@@ -110,12 +110,12 @@ export default defineConfig({
       social: [{ icon: 'github', label: 'GitHub', href: project.repository }],
       customCss: ['../shared/styles/tokens.css', './src/styles/theme.css'],
       components: {
-        ThemeSelect: './src/components/NoThemeSelect.astro',
-        ThemeProvider: './src/components/ThemeProvider.astro',
-        Footer: './src/components/DocumentationFooter.astro',
-        LanguageSelect: './src/components/LanguageSelect.astro',
+        ThemeSelect: './src/components/no-theme-select.astro',
+        ThemeProvider: './src/components/theme-provider.astro',
+        Footer: './src/components/documentation-footer.astro',
+        LanguageSelect: './src/components/language-select.astro',
       },
-      routeMiddleware: './src/routeData.ts',
+      routeMiddleware: './src/route-data.ts',
       expressiveCode: false,
       credits: false,
       lastUpdated: false,

@@ -1,6 +1,6 @@
 # internal
 
-Read `docs/dev/ARCHITECTURE.md` and `docs/dev/CODE_STYLE_AND_GUIDES.md` before changing an adapter,
+Read `docs/dev/architecture.md` and `docs/dev/code-style-and-guides.md` before changing an adapter,
 use case, port, or domain contract.
 
 ## Local invariants

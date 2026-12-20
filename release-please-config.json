@@ -107,7 +107,7 @@
         },
         {
           "type": "generic",
-          "path": "docs/dev/ARCHITECTURE.md"
+          "path": "docs/dev/architecture.md"
         },
         {
           "type": "generic",
@@ -127,7 +127,7 @@
         },
         {
           "type": "generic",
-          "path": "website/shared/agentSkill.ts"
+          "path": "website/shared/agent-skill.ts"
         },
         {
           "type": "generic",
