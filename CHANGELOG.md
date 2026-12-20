@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.3.0](https://github.com/soulcodex/valado/compare/v0.2.3...v0.3.0) (2026-12-20)
+
+
+### Features
+
+* **docs:** improve code examples and workflow guidance ([#35](https://github.com/soulcodex/valado/issues/35)) ([03c0329](https://github.com/soulcodex/valado/commit/03c0329dae5d8e428a7ee1214cd0d9920dff5a6c))
+* **typescript:** add vue imports and shared-manifest compatibility ([#36](https://github.com/soulcodex/valado/issues/36)) ([4209fde](https://github.com/soulcodex/valado/commit/4209fde258629be286d2168320c1f9cc905e45c9))
+
+
+### Bug Fixes
+
+* **collector:** reject terminal stdin before reading ([#31](https://github.com/soulcodex/valado/issues/31)) ([3feba96](https://github.com/soulcodex/valado/commit/3feba9645018a7a5bb37c9bf532e7aaf415a92b1))
+
 ## [0.2.3](https://github.com/soulcodex/valado/compare/v0.2.2...v0.2.3) (2026-12-18)
 
 
