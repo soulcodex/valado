@@ -29,10 +29,13 @@ stay inside the adapter. Missing facts cannot be replaced with invented units, e
 ## Private TypeScript component
 
 The private Rust crate is `collectors/typescript`. Its fixed semantic identity is
-`oxc-static-v1`, private protocol `valado-typescript-facts/v1` and Go adapter `typescript/v1`.
+`oxc-static-v2`, private protocol `valado-typescript-facts/v1` and Go adapter `typescript/v1`.
 Package/release versions are separate identities. Public Oxc owns parsing, semantic bindings and
-module/config resolution. The crate does not evaluate policy or reproduce the Go canonical stream.
-It is not a custom TypeScript compiler, executable plugin or runtime dependency oracle.
+module/config resolution. A narrow structural loader recognizes supported top-level Vue
+single-file-component block envelopes and script attributes while leaving JavaScript/TypeScript
+parsing, bindings and resolution to Oxc. The crate does not evaluate policy or reproduce the Go
+canonical stream. It is not a custom TypeScript compiler, cross-block binder, framework compiler,
+template or style processor, executable plugin or runtime dependency oracle.
 
 Go admits a complete bounded request/response from one child per selected analysis. Actual source
 and input identities, target membership, occurrences and locations must remain consistent through

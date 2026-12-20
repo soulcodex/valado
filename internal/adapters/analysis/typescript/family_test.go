@@ -50,13 +50,13 @@ func TestFamilyDirectoryUsesXDGThenHome(t *testing.T) {
 	home := t.TempDir()
 
 	got := FamilyDirectory(context.Background(), FamilyConfig{Executable: executable, XDGDataHome: xdg, Home: home})
-	want := filepath.Join(xdg, "valado", "tools", "typescript", "oxc-static-v1")
+	want := filepath.Join(xdg, "valado", "tools", "typescript", "oxc-static-v2")
 	if got != want {
 		t.Fatalf("XDG family = %q, want %q", got, want)
 	}
 
 	got = FamilyDirectory(context.Background(), FamilyConfig{Executable: executable, Home: home})
-	want = filepath.Join(home, ".local", "share", "valado", "tools", "typescript", "oxc-static-v1")
+	want = filepath.Join(home, ".local", "share", "valado", "tools", "typescript", "oxc-static-v2")
 	if got != want {
 		t.Fatalf("home fallback family = %q, want %q", got, want)
 	}
@@ -85,7 +85,7 @@ func TestFamilyDirectoryDoesNotTreatRelativeExecutableAsHomebrew(t *testing.T) {
 	xdg := t.TempDir()
 
 	got := FamilyDirectory(context.Background(), FamilyConfig{Executable: relative, XDGDataHome: xdg})
-	want := filepath.Join(xdg, "valado", "tools", "typescript", "oxc-static-v1")
+	want := filepath.Join(xdg, "valado", "tools", "typescript", "oxc-static-v2")
 	if got != want {
 		t.Fatalf("relative executable family = %q, want XDG %q", got, want)
 	}

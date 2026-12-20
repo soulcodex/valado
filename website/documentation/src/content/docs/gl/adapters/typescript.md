@@ -1,6 +1,6 @@
 ---
 title: Adaptador de TypeScript
-description: Comproba os límites arquitectónicos en TypeScript e TSX, escolle os proxectos tsconfig e coñece os límites da análise.
+description: Comproba os límites arquitectónicos en TypeScript, TSX e scripts integrados de Vue, escolle os proxectos tsconfig e coñece os límites da análise.
 sidebar:
   label: Compatibilidade con TypeScript
 ---
@@ -26,11 +26,13 @@ necesarios para resolver as importacións. Valado comproba as importacións dire
 reexportacións, incluídas as importacións só de tipos e as que non se usan. Resolve os alias antes
 de comprobar o destino segundo a túa política arquitectónica.
 
-Cada ficheiro de código fonte TypeScript ou TSX é unha unidade de código fonte para a política.
-As rutas dos compoñentes seleccionan ficheiros relativos á raíz seleccionada. As localizacións dos
-achados identifican ese ficheiro e a liña da importación. Os conceptos de política son os mesmos
-que en Go, onde as unidades son paquetes. O directorio do ficheiro de política non cambia estas
-rutas.
+Cada ficheiro de código fonte TypeScript, TSX ou compoñente de ficheiro único de Vue é unha
+unidade de código fonte para a política. As rutas dos compoñentes seleccionan ficheiros relativos
+á raíz seleccionada. As localizacións dos achados identifican ese ficheiro e a liña da
+importación. Nos ficheiros Vue, Valado comproba as importacións dos bloques integrados `<script>`
+e `<script setup>` escritos no ficheiro e segue as importacións literais ata os destinos do
+proxecto. Os conceptos de política son os mesmos que en Go, onde as unidades son paquetes.
+O directorio do ficheiro de política non cambia estas rutas.
 
 ## Escolle os proxectos tsconfig {#choose-compiler-contexts}
 
@@ -74,8 +76,15 @@ combinan Go e TypeScript nun único grafo entre linguaxes.
   incompleta. Ningunha das dúas se considera permitida.
 - Un resultado satisfactorio abrangue os proxectos seleccionados, non todas as configuracións de
   compilación nin todos os ficheiros xerados.
-- A compatibilidade con TypeScript e TSX non inclúe os compoñentes de ficheiro único de Vue ou
-  Svelte.
+- A compatibilidade con Vue abrangue as importacións dos bloques integrados `<script>` e
+  `<script setup>` escritos no ficheiro, incluídos os ficheiros con ambos os scripts e as
+  importacións literais de destinos do proxecto. As expresións de modelo, os estilos, os bloques
+  personalizados, o preprocesado, as importacións automáticas e as importacións xeradas polo
+  compilador quedan fóra deste perfil. Cada script conserva o seu propio ámbito; as referencias a
+  cargadores que dependen de declaracións doutro bloque infórmanse como non admitidas. Os
+  compoñentes de ficheiro único de Svelte non son compatibles.
+- As linguaxes de script ou atributos non admitidos de Vue, o atributo externo `src` e os bloques
+  mal formados ou duplicados producen un resultado non satisfactorio en lugar de omitirse.
 - TypeScript non resolve capacidades. Un manifesto compartido pode declarar capacidades de Go que
   ningunha regra aplicable a unidades de código fonte de TypeScript observadas mencione, como as
   usadas só por regras de código Go. Calquera regra que se aplique a unha unidade de código fonte

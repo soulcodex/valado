@@ -62,7 +62,7 @@ func TestAnalyzeRejectsCorruptOrIncompleteTransport(t *testing.T) {
 		"unknown-field":      strings.Replace(valid, `"requiredSources":2`, `"requiredSources":2,"extra":0`, 1),
 		"invalid-utf8":       strings.Replace(valid, `"specifier":"./dep.js"`, "\"specifier\":\"\xff\"", 1),
 		"bad-count":          strings.Replace(valid, `"inputs":3`, `"inputs":4`, 1),
-		"bad-profile":        strings.Replace(valid, profileName, "oxc-static-v2", 1),
+		"bad-profile":        strings.Replace(valid, profileName, "oxc-static-v3", 1),
 		"wrong-case-target":  strings.Replace(valid, `"kind":"project"`, `"Kind":"project"`, 1),
 		"unknown-span-field": strings.Replace(valid, `"span":{"end":`, `"span":{"End":`, 1),
 		"trailing":           valid + `{"sequence":12,"kind":"start","payload":{}}` + "\n",

@@ -17,7 +17,7 @@ const (
 func TestTypeScriptStableVerificationIgnoresSnapshotDigests(t *testing.T) {
 	expected, err := changeguard.NewTypeScriptExpectedContext(changeguard.TypeScriptContext{
 		Protocol:         "valado-typescript-facts/v1",
-		Profile:          "oxc-static-v1",
+		Profile:          "oxc-static-v2",
 		Projects:         []string{"tsconfig.json"},
 		LockSHA256:       digestA,
 		Target:           "darwin/arm64",
@@ -26,7 +26,7 @@ func TestTypeScriptStableVerificationIgnoresSnapshotDigests(t *testing.T) {
 	require.NoError(t, err)
 	observed, err := changeguard.NewTypeScriptObservedContext(changeguard.TypeScriptObservation{
 		Protocol:         "valado-typescript-facts/v1",
-		Profile:          "oxc-static-v1",
+		Profile:          "oxc-static-v2",
 		Projects:         []string{"tsconfig.json"},
 		BuildID:          "valado-typescript-collector/0.1.0",
 		LockSHA256:       digestA,
@@ -40,7 +40,7 @@ func TestTypeScriptStableVerificationIgnoresSnapshotDigests(t *testing.T) {
 
 	changed, err := changeguard.NewTypeScriptObservedContext(changeguard.TypeScriptObservation{
 		Protocol:         "valado-typescript-facts/v1",
-		Profile:          "oxc-static-v1",
+		Profile:          "oxc-static-v2",
 		Projects:         []string{"tsconfig.json"},
 		BuildID:          "valado-typescript-collector/0.1.0",
 		LockSHA256:       digestA,
@@ -54,7 +54,7 @@ func TestTypeScriptStableVerificationIgnoresSnapshotDigests(t *testing.T) {
 
 	selection, err := changeguard.NewTypeScriptObservedContext(changeguard.TypeScriptObservation{
 		Protocol:         "valado-typescript-facts/v1",
-		Profile:          "oxc-static-v1",
+		Profile:          "oxc-static-v2",
 		Projects:         []string{"src/tsconfig.json", "tsconfig.json"},
 		BuildID:          "valado-typescript-collector/0.1.0",
 		LockSHA256:       digestA,
@@ -68,7 +68,7 @@ func TestTypeScriptStableVerificationIgnoresSnapshotDigests(t *testing.T) {
 
 	installed, err := changeguard.NewTypeScriptExpectedContext(changeguard.TypeScriptContext{
 		Protocol:         "valado-typescript-facts/v1",
-		Profile:          "oxc-static-v1",
+		Profile:          "oxc-static-v2",
 		Projects:         []string{"tsconfig.json"},
 		BuildID:          "valado-typescript-collector/0.2.0",
 		LockSHA256:       digestA,
@@ -82,19 +82,19 @@ func TestTypeScriptStableVerificationIgnoresSnapshotDigests(t *testing.T) {
 func TestTypeScriptExpectedContextRejectsMalformedSelection(t *testing.T) {
 	_, err := changeguard.NewTypeScriptExpectedContext(changeguard.TypeScriptContext{
 		Protocol: "valado-typescript-facts/v1",
-		Profile:  "oxc-static-v1",
+		Profile:  "oxc-static-v2",
 		Projects: []string{"tsconfig.json", "tsconfig.json"},
 	})
 	require.Error(t, err)
 	_, err = changeguard.NewTypeScriptExpectedContext(changeguard.TypeScriptContext{
 		Protocol: "valado-typescript-facts/v1",
-		Profile:  "oxc-static-v1",
+		Profile:  "oxc-static-v2",
 		Projects: []string{"../tsconfig.json"},
 	})
 	require.Error(t, err)
 	_, err = changeguard.NewTypeScriptExpectedContext(changeguard.TypeScriptContext{
 		Protocol: "valado-typescript-facts/v1",
-		Profile:  "oxc-static-v1",
+		Profile:  "oxc-static-v2",
 		Projects: []string{"tsconfig.json"},
 		Target:   "darwin",
 	})

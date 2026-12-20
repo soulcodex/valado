@@ -50,6 +50,8 @@ pub enum SourceMedia {
     Declaration,
     #[serde(rename = "JSON")]
     Json,
+    #[serde(rename = "vue")]
+    Vue,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]

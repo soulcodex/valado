@@ -46,7 +46,7 @@ fn repository(config_path: &str, tsconfig: &str, files: &[(&str, &str)]) -> Fixt
 fn frames(root: &Path, projects: &[&str]) -> Vec<Value> {
     let request = Request {
         schema: "valado-typescript-facts/v1".to_string(),
-        profile: "oxc-static-v1".to_string(),
+        profile: "oxc-static-v2".to_string(),
         root: root.to_path_buf(),
         projects: projects.iter().map(PathBuf::from).collect(),
     };

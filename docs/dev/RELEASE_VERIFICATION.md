@@ -59,7 +59,7 @@ Other safe regular archive members, including notice and build records, remain u
 uninterpreted by the installer; release packaging and verification retain the complete closure.
 
 `profile.json` has eight fields: `valado-typescript-profile/v1`,
-`valado-typescript-facts/v1`, `oxc-static-v1`, the released `coreVersion`, the collector
+`valado-typescript-facts/v1`, `oxc-static-v2`, the released `coreVersion`, the collector
 package/version `buildID`, the lock SHA-256, the target object and the executable SHA-256.
 `build.json` is private provenance: versioned schema, full source SHA, Cargo manifest SHA-256,
 exact Rust toolchain, target triple, default-feature setting, selected features and notice digest.

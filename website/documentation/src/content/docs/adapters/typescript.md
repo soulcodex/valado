@@ -1,6 +1,6 @@
 ---
 title: TypeScript adapter
-description: Check architectural boundaries in TypeScript and TSX, choose tsconfig projects and understand analysis limits.
+description: Check architectural boundaries in TypeScript, TSX and Vue inline scripts, choose tsconfig projects and understand analysis limits.
 sidebar:
   label: TypeScript support
 ---
@@ -25,9 +25,11 @@ Provide source files, tsconfig files and the local packages and types needed to 
 Valado checks direct imports and re-exports, including type-only and unused imports. It resolves
 aliases before checking the target against your architectural policy.
 
-Each TypeScript or TSX source file is a policy source unit. Component paths match files relative to
-the selected root. Finding locations identify that file and import line. The policy concepts are
-the same as Go, where units are packages. A policy file's directory does not change these paths.
+Each TypeScript, TSX or Vue single-file component source file is a policy source unit. Component
+paths match files relative to the selected root. Finding locations identify that file and import
+line. In Vue files, Valado checks imports in authored inline `<script>` and `<script setup>` blocks
+and follows literal imports to project targets. The policy concepts are the same as Go, where
+units are packages. A policy file's directory does not change these paths.
 
 ## Choose tsconfig projects {#choose-compiler-contexts}
 
@@ -65,7 +67,13 @@ cross-language graph.
 - Unresolved imports can make analysis incomplete. Computed imports are excluded from the analyzed
   dependencies and do not alone make a check incomplete. Neither is treated as allowed.
 - A pass covers the selected projects, not every build configuration or generated file.
-- TypeScript and TSX support does not include Vue or Svelte single-file components.
+- Vue support covers imports in authored inline `<script>` and `<script setup>` blocks, including
+  dual-script files and literal imports of project targets. Template expressions, styles, custom
+  blocks, preprocessing, auto-imports and compiler-generated imports are outside this profile.
+  Each script keeps its own scope; loader references that depend on another block's declarations
+  are reported as unsupported. Svelte single-file components are not supported.
+- Unsupported Vue script languages or attributes, external script `src`, and malformed or duplicate
+  blocks produce a non-pass result instead of being skipped.
 - TypeScript does not resolve capabilities. A shared manifest can declare Go capabilities that no
   rule applying to observed TypeScript source units references, such as capabilities used only by
   Go source rules. Any rule that applies to an observed TypeScript source unit and references a

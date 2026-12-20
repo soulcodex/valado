@@ -3,7 +3,7 @@ use oxc_resolver::{
 };
 
 use crate::config::ConfigContext;
-use crate::profile::{EXTENSION_ALIASES, Mode, TS_EXTENSIONS};
+use crate::profile::{EXTENSION_ALIASES, Mode, SFC_EXTENSIONS, TS_EXTENSIONS};
 
 pub fn base_options(context: &ConfigContext, mode: Mode) -> ResolveOptions {
     ResolveOptions {
@@ -52,5 +52,6 @@ fn extensions(resolve_json: bool) -> Vec<String> {
     if resolve_json {
         extensions.push(".json".to_string());
     }
+    extensions.extend(SFC_EXTENSIONS.iter().map(|value| (*value).to_string()));
     extensions
 }

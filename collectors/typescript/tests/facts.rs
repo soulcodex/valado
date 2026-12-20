@@ -12,7 +12,7 @@ fn frames(name: &str) -> Vec<Value> {
         .join(name);
     let request = Request {
         schema: "valado-typescript-facts/v1".to_string(),
-        profile: "oxc-static-v1".to_string(),
+        profile: "oxc-static-v2".to_string(),
         root,
         projects: vec![PathBuf::from("tsconfig.json")],
     };

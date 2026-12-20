@@ -1,7 +1,7 @@
 use serde::Serialize;
 
 pub const PROTOCOL: &str = "valado-typescript-facts/v1";
-pub const PROFILE: &str = "oxc-static-v1";
+pub const PROFILE: &str = "oxc-static-v2";
 pub const BUILD_ID: &str = concat!(env!("CARGO_PKG_NAME"), "/", env!("CARGO_PKG_VERSION"));
 pub const LOCK_FILE: &str = include_str!("../Cargo.lock");
 
@@ -15,6 +15,8 @@ pub const MAX_OCCURRENCES: usize = 1_000_000;
 pub const TS_EXTENSIONS: &[&str] = &[
     ".ts", ".tsx", ".d.ts", ".js", ".jsx", ".mts", ".d.mts", ".mjs", ".cts", ".d.cts", ".cjs",
 ];
+
+pub const SFC_EXTENSIONS: &[&str] = &[".vue"];
 
 pub const EXTENSION_ALIASES: &[(&str, &[&str])] = &[
     (".js", &[".ts", ".tsx", ".d.ts", ".js"]),

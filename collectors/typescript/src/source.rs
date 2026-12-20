@@ -8,13 +8,40 @@ use crate::profile::MAX_SOURCE_BYTES;
 use crate::protocol::wire::{SourceFormat, SourceGoal, SourceMedia};
 use crate::util::sha256_hex;
 
+#[derive(Clone, Copy)]
+pub enum SourceContent {
+    Json,
+    Code {
+        source_type: SourceType,
+        parse_goal: SourceGoal,
+        format: SourceFormat,
+    },
+    Sfc {
+        format: SourceFormat,
+    },
+}
+
 pub struct LoadedSource {
     pub text: String,
     pub sha256: String,
     pub media: SourceMedia,
-    pub parse_goal: Option<SourceGoal>,
-    pub format: SourceFormat,
-    pub source_type: Option<SourceType>,
+    pub content: SourceContent,
+}
+
+impl LoadedSource {
+    pub fn wire_parse_goal(&self) -> Option<SourceGoal> {
+        match self.content {
+            SourceContent::Code { parse_goal, .. } => Some(parse_goal),
+            SourceContent::Json | SourceContent::Sfc { .. } => None,
+        }
+    }
+
+    pub fn wire_format(&self) -> Option<SourceFormat> {
+        match self.content {
+            SourceContent::Code { format, .. } => Some(format),
+            SourceContent::Json | SourceContent::Sfc { .. } => None,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -43,32 +70,32 @@ pub fn load(
         MediaKind::Script => SourceMedia::Script,
         MediaKind::Declaration => SourceMedia::Declaration,
         MediaKind::Json => SourceMedia::Json,
+        MediaKind::Vue => SourceMedia::Vue,
     };
-    if kind == MediaKind::Json {
-        return Ok(LoadedSource {
-            text,
-            sha256,
-            media,
-            parse_goal: None,
-            format: SourceFormat::Json,
-            source_type: None,
-        });
-    }
-    let source_type = SourceType::from_path(path).map_err(|_| SourceError::Unsupported)?;
-    let parse_goal = if source_type.is_module() {
-        SourceGoal::Module
-    } else if source_type.is_commonjs() {
-        SourceGoal::CommonJs
-    } else {
-        SourceGoal::Unambiguous
+    let content = match kind {
+        MediaKind::Json => SourceContent::Json,
+        MediaKind::Vue => SourceContent::Sfc { format },
+        MediaKind::Script | MediaKind::Declaration => {
+            let source_type = SourceType::from_path(path).map_err(|_| SourceError::Unsupported)?;
+            let parse_goal = if source_type.is_module() {
+                SourceGoal::Module
+            } else if source_type.is_commonjs() {
+                SourceGoal::CommonJs
+            } else {
+                SourceGoal::Unambiguous
+            };
+            SourceContent::Code {
+                source_type,
+                parse_goal,
+                format,
+            }
+        }
     };
     Ok(LoadedSource {
         text,
         sha256,
         media,
-        parse_goal: Some(parse_goal),
-        format,
-        source_type: Some(source_type),
+        content,
     })
 }
 
@@ -118,6 +145,6 @@ pub fn nearest_package_format(root: &Path, path: &Path, fs: &ObservedFs) -> Opti
 pub fn source_format(root: &Path, path: &Path, fs: &ObservedFs) -> Option<SourceFormat> {
     match media_kind(path)? {
         MediaKind::Json => Some(SourceFormat::Json),
-        MediaKind::Script | MediaKind::Declaration => format_for(root, path, fs),
+        MediaKind::Script | MediaKind::Declaration | MediaKind::Vue => format_for(root, path, fs),
     }
 }

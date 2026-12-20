@@ -1,3 +1,4 @@
+mod analysis;
 pub mod binding;
 pub mod collect;
 pub mod config;
@@ -16,6 +17,8 @@ pub mod protocol;
 pub mod resolve;
 pub mod selection;
 pub mod selector;
+pub mod sfc;
+mod sfc_process;
 pub mod source;
 pub mod state;
 pub mod util;

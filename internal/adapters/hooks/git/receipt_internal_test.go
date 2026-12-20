@@ -90,8 +90,8 @@ func TestV2ReceiptRejectsUnknownOrDuplicateCompatibility(t *testing.T) {
 	_, err = decodeReceipt([]byte(unknown))
 	require.ErrorIs(t, err, localhooks.ErrInstallationInvalid)
 
-	duplicate := strings.Replace(encoded, `"profile":"oxc-static-v1"`,
-		`"profile":"oxc-static-v1","profile":"oxc-static-v1"`, 1)
+	duplicate := strings.Replace(encoded, `"profile":"oxc-static-v2"`,
+		`"profile":"oxc-static-v2","profile":"oxc-static-v2"`, 1)
 	_, err = decodeReceipt([]byte(duplicate))
 	require.ErrorIs(t, err, localhooks.ErrInstallationInvalid)
 

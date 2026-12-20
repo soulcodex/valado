@@ -6,9 +6,11 @@ Contributor guidance lives under `docs/dev/`, not in public website content.
 
 ## Always on
 
-- Produce facts through public Oxc APIs. No custom parser, binder, module resolver or invented
-  edges. Go owns policy and canonical verification. Keep public Oxc/vendor types inside the facts
-  boundary.
+- Produce facts through public Oxc APIs. The only structural exception is recognizing supported
+  top-level Vue single-file-component block envelopes and script attributes; Oxc still owns
+  JavaScript/TypeScript parsing, local bindings, specifiers and resolution. No custom JavaScript
+  parser, cross-block binder, module resolver or invented edges. Go owns policy and canonical
+  verification. Keep public Oxc/vendor types inside the facts boundary.
 - Treat subject files as data. Never execute subject scripts, config, plugins, hooks or builds,
   install subject dependencies or mutate original source/Git metadata.
 - Authored Rust source/tests/helpers have a hard 300-physical-line cap. Preserve SoC/SRP, idiomatic

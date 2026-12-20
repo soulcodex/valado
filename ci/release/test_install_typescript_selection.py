@@ -15,7 +15,7 @@ class TypeScriptSelectionInstallTests(TypeScriptInstallerSupport):
         self.assertIn("--adapter ADAPTER", result.stdout)
         self.assertIn("typescript", result.stdout)
         self.assertIn("TYPESCRIPT_SHA256SUMS", result.stdout)
-        self.assertIn("oxc-static-v1", result.stdout)
+        self.assertIn("oxc-static-v2", result.stdout)
         self.assertIn("gpg is", result.stdout)
         self.assertIn("prepared, not executed", result.stdout)
         self.assert_no_curl()

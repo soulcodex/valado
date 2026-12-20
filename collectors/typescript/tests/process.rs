@@ -44,7 +44,7 @@ fn run(input: &[u8], argument: &str) -> Output {
 fn request(root: &PathBuf) -> Vec<u8> {
     serde_json::to_vec(&serde_json::json!({
         "schema": "valado-typescript-facts/v1",
-        "profile": "oxc-static-v1",
+        "profile": "oxc-static-v2",
         "root": root,
         "projects": ["tsconfig.json"]
     }))
@@ -97,8 +97,8 @@ fn malformed_requests_emit_no_protocol_success() {
     let mut unknown = valid.clone();
     unknown.pop();
     unknown.extend_from_slice(br#","extra":0}"#);
-    let duplicate = br#"{"schema":"valado-typescript-facts/v1","schema":"valado-typescript-facts/v1","profile":"oxc-static-v1","root":"/tmp","projects":["tsconfig.json"]}"#;
-    let wrong_schema = br#"{"schema":"wrong","profile":"oxc-static-v1","root":"/tmp","projects":["tsconfig.json"]}"#;
+    let duplicate = br#"{"schema":"valado-typescript-facts/v1","schema":"valado-typescript-facts/v1","profile":"oxc-static-v2","root":"/tmp","projects":["tsconfig.json"]}"#;
+    let wrong_schema = br#"{"schema":"wrong","profile":"oxc-static-v2","root":"/tmp","projects":["tsconfig.json"]}"#;
     for input in [
         &b""[..],
         &b"{"[..],

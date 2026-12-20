@@ -246,7 +246,7 @@ def type_script_context(
     stable: dict[str, object] = {
         "adapter": "typescript/v1",
         "protocol": "valado-typescript-facts/v1",
-        "profile": "oxc-static-v1",
+        "profile": "oxc-static-v2",
         "projects": normalized,
         "buildId": "valado-typescript-collector/0.1.0",
         "lockSha256": "a" * 64,

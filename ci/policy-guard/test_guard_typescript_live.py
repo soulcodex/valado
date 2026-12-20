@@ -65,7 +65,7 @@ done
 [ "$version" = "v0.1.0" ]
 [ "$adapter" = "typescript" ]
 [ -n "${XDG_DATA_HOME:-}" ]
-family="$XDG_DATA_HOME/valado/tools/typescript/oxc-static-v1"
+family="$XDG_DATA_HOME/valado/tools/typescript/oxc-static-v2"
 mkdir -p "$bin_dir" "$family/bin"
 cp "$VALADO_TEST_INSTALL_SOURCE" "$bin_dir/valado"
 chmod 0755 "$bin_dir/valado"
@@ -127,7 +127,7 @@ class GuardDriverTypeScriptLiveTests(unittest.TestCase):
         system, architecture = target()
         return (
             '{"schema":"valado-typescript-profile/v1",'
-            '"protocol":"valado-typescript-facts/v1","profile":"oxc-static-v1",'
+            '"protocol":"valado-typescript-facts/v1","profile":"oxc-static-v2",'
             f'"coreVersion":"{CLI_VERSION}","buildID":"{collector_build_id()}",'
             f'"lockSHA256":"{lock_sha}","target":{{"os":"{system}","arch":"{architecture}"}},'
             f'"executableSHA256":"{executable_sha}"}}'

@@ -16,7 +16,7 @@ CLASSIFICATIONS = frozenset(
 )
 TS_ADAPTER = "typescript/v1"
 TS_PROTOCOL = "valado-typescript-facts/v1"
-TS_PROFILE = "oxc-static-v1"
+TS_PROFILE = "oxc-static-v2"
 HEX_64 = re.compile(r"^[0-9a-f]{64}$")
 TS_STABLE_KEYS = (
     "adapter",

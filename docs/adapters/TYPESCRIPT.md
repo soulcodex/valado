@@ -7,9 +7,11 @@ not by itself prove that a release ships a compatible TypeScript collector.
 
 ## Evidence and ownership
 
-- Each analyzed TypeScript, TSX, declaration or allowed JavaScript source file is one source unit.
-  Component `paths` selectors match repository-relative logical source paths. A project dependency
-  target is the resolved logical source path of the imported file.
+- Each analyzed TypeScript, TSX, declaration, allowed JavaScript or Vue single-file component
+  source file is one source unit. Component `paths` selectors match repository-relative logical
+  source paths. A project dependency target is the resolved logical source path of the imported
+  file. A Vue file keeps one full-file hash and original-file occurrence locations across its
+  scripts.
 - The adapter reports direct module dependencies as `project`, `external` or `standard-library`
   edges. A path alias that resolves into the repository remains a project edge and needs the same
   permission as a relative import.
@@ -56,6 +58,24 @@ graph.
   literal dynamic imports, literal `require` and `import x = require(...)`, canonical
   `createRequire` loaders with semantic binding, substitution-free templates and value-preserving
   wrappers, and a literal relative file URL import.
+- Vue support covers authored inline `<script>` and `<script setup>` blocks, including normal,
+  setup and dual-script files in either order. Default JavaScript and explicit `js`, `jsx`, `ts`
+  and `tsx` raw script languages are parsed as independent Oxc programs in source order. Valado
+  recognizes only the top-level structural envelope and supported script attributes. Unknown or
+  dynamic script languages, external script `src`, duplicate or excessive blocks, and malformed,
+  unterminated or ambiguous block structure produce located unsupported evidence, not zero-import
+  success. Reached cross-block `require`, `createRequire`/loader or `URL` references that depend on
+  another script block's bindings produce located unsupported evidence instead of guessed globals
+  or merged scopes.
+- Vue support claims only authored inline-script imports. Template expressions (including literal
+  dynamic imports there), styles and CSS imports, custom blocks, preprocessed content, framework
+  auto-imports, virtual or query modules and compiler-generated imports are outside the profile.
+  Svelte single-file components are not supported.
+- Explicit `.vue` targets resolve directly. Extensionless resolution preserves existing
+  TypeScript, JavaScript and enabled JSON priority before trying `.vue`. TSConfig path aliases
+  remain project dependencies, imported Vue targets are traversed under their importing context,
+  and bundler configuration, virtual modules or framework-specific alias discovery are not
+  emulated.
 - The file URL form is a direct `import(new URL(target, import.meta.url).href)` with an unshadowed,
   unmodified `URL` reference. A nonliteral target is excluded computed loading: it adds no edge and
   does not make an otherwise complete check incomplete. A literal target must be a plain existing
@@ -75,8 +95,8 @@ graph.
 - Computed or arbitrary dynamic module loading is outside the profile. Its presence alone does not
   invalidate an otherwise complete static check, but a required supported form that fails to parse
   or resolve does.
-- This is not a complete runtime graph, not an operating-system source sandbox and not a Vue or
-  Svelte single-file-component analyzer.
+- This is not a complete runtime graph, not an operating-system source sandbox and not a full Vue
+  or Svelte single-file-component analyzer.
 
 ## Policy shape
 

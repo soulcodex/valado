@@ -26,12 +26,13 @@ pub fn from_oxc(
     root: &Path,
     path: &Path,
     locations: &Locations,
+    base: usize,
     error: &OxcDiagnostic,
 ) -> Diagnostic {
-    let position = error
-        .labels
-        .first()
-        .map(|label| locations.position(label.offset()));
+    let position = error.labels.first().map(|label| {
+        let base = u32::try_from(base).unwrap_or(u32::MAX);
+        locations.position(base.saturating_add(label.offset()))
+    });
     at(
         root,
         code,

@@ -120,6 +120,8 @@ pub fn media_kind(path: &Path) -> Option<MediaKind> {
         .any(|extension| name.ends_with(extension))
     {
         Some(MediaKind::Script)
+    } else if name.ends_with(".vue") {
+        Some(MediaKind::Vue)
     } else {
         None
     }
@@ -130,6 +132,7 @@ pub enum MediaKind {
     Script,
     Declaration,
     Json,
+    Vue,
 }
 
 fn is_javascript(path: &Path) -> bool {
