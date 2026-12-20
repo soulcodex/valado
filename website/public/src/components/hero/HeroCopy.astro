@@ -1,0 +1,200 @@
+---
+import Icon from '@components/Icon.astro';
+import { brand } from '@shared/assets/brand';
+import { site } from '@content/site';
+import { docsLink } from '@shared/documentation';
+import type { MarketingCopy } from '@content/types';
+import type { Locale } from '@shared/i18n/locales';
+interface Props {
+  copy: MarketingCopy;
+  locale: Locale;
+}
+const { copy, locale } = Astro.props;
+---
+
+<div class="hero-copy">
+  <div class="eyebrow">
+    <span class="leaf-mark" aria-hidden="true"></span>
+    {copy.hero.eyebrow}
+  </div>
+  <img
+    class="hero-wordmark"
+    src={brand.wordmark.src}
+    alt="Valado"
+    width="2048"
+    height="682"
+    fetchpriority="high"
+  />
+  <h1 id="hero-title">
+    <span class="headline-line">{copy.hero.title}</span>
+    <em>{copy.hero.emphasis}</em>
+  </h1>
+  <p>{copy.hero.body}</p>
+  <div class="hero-principles">
+    <strong>{copy.hero.core}</strong>
+    <span>{copy.hero.rules}</span>
+  </div>
+  <div class="hero-actions">
+    <a class="button button-green" href={docsLink(locale, 'start')}>
+      {copy.nav.getStarted}
+      <Icon />
+    </a>
+    <a
+      class="button button-paper"
+      href={site.github}
+      target="_blank"
+      rel="noreferrer"
+    >
+      <Icon name="github" />
+      {copy.hero.github}
+      <Icon />
+    </a>
+  </div>
+  <a class="hero-story-link" href="#problem">
+    {copy.hero.follow}
+    <Icon />
+  </a>
+</div>
+<style>
+  .hero-copy {
+    min-width: 0;
+  }
+  .hero-copy > .eyebrow {
+    letter-spacing: 0.015em;
+  }
+  .leaf-mark {
+    display: block;
+    flex: none;
+    width: 12px;
+    height: 18px;
+    border-radius: 14px 0 14px 0;
+    background: var(--green-dark);
+    transform: rotate(-10deg);
+  }
+  .hero-wordmark {
+    width: 190px;
+    height: auto;
+    margin: 14px 0;
+  }
+  h1 {
+    font-size: clamp(2rem, 9.3vw, 3.25rem);
+    line-height: 1.1;
+    letter-spacing: -0.04em;
+    margin-bottom: 20px;
+    text-wrap: wrap;
+  }
+  .headline-line {
+    display: block;
+  }
+  h1 em {
+    display: block;
+  }
+  .hero-copy > p {
+    max-width: 57ch;
+    font-size: var(--body-size);
+    line-height: 1.7;
+    color: var(--muted);
+  }
+  .hero-principles {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 18px;
+    padding: 4px 0 4px 14px;
+    border-left: 3px solid var(--green-dark);
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+  .hero-principles strong {
+    color: var(--green-dark);
+    font-weight: 700;
+  }
+  .hero-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-top: 20px;
+  }
+  .hero-story-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    margin-top: 14px;
+    font-size: 1rem;
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: #aa9879;
+    text-underline-offset: 7px;
+  }
+  .hero-story-link :global(svg) {
+    transform: rotate(90deg);
+  }
+  @media (min-width: 390px) {
+    .hero-actions {
+      grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    }
+    .hero-actions .button {
+      padding-inline: 10px;
+      gap: 8px;
+      white-space: nowrap;
+    }
+  }
+  @media (min-width: 761px) {
+    .hero-wordmark {
+      width: 250px;
+      margin-block: 18px;
+    }
+    h1 {
+      font-size: 3.1rem;
+      line-height: 1.08;
+      margin-bottom: 24px;
+    }
+    .hero-principles {
+      margin-top: 20px;
+      padding-left: 18px;
+      font-size: 1.125rem;
+      line-height: 1.5;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-top: 24px;
+    }
+    .hero-actions .button {
+      padding-inline: 22px;
+      gap: 14px;
+    }
+  }
+  @media (min-width: 1021px) {
+    .hero-copy > .eyebrow {
+      letter-spacing: 0.075em;
+    }
+    .hero-wordmark {
+      margin: 24px 0;
+    }
+    h1 {
+      font-size: clamp(3.25rem, 5.2vw, 4.8rem);
+      inline-size: calc(100% + var(--column-gap));
+    }
+    h1 em {
+      width: max-content;
+      max-width: 100%;
+      white-space: normal;
+    }
+    .hero-copy > p {
+      max-width: 53ch;
+      min-block-size: calc(3 * 1.7em);
+    }
+    .hero-principles {
+      margin-top: 26px;
+    }
+    .hero-actions {
+      margin-top: 28px;
+    }
+    .hero-story-link {
+      margin-top: 18px;
+    }
+  }
+</style>

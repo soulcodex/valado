@@ -1,0 +1,100 @@
+---
+import Icon from '@components/Icon.astro';
+import type { MarketingCopy } from '@content/types';
+interface Props {
+  copy: MarketingCopy['stamps'];
+}
+const { copy } = Astro.props;
+---
+
+<div class="decision-stamps">
+  <div>
+    <span class="stamp-icon" aria-hidden="true">
+      <Icon name="check" />
+    </span>
+    <p>
+      {copy.repaired}
+      <br />
+      <strong>{copy.unchanged}</strong>
+    </p>
+  </div>
+  <div>
+    <span class="stamp-icon stamp-review" aria-hidden="true">
+      ↗
+    </span>
+    <p>
+      {copy.changed}
+      <br />
+      <strong>{copy.review}</strong>
+    </p>
+  </div>
+</div>
+<style>
+  .decision-stamps {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .decision-stamps > div {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 4px 5px 0 #d7dfbd;
+  }
+  .decision-stamps > div + div {
+    box-shadow: 4px 5px 0 #e5d9c4;
+  }
+  .decision-stamps p {
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.65;
+  }
+  strong {
+    font-weight: 600;
+  }
+  .stamp-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border: 2px solid var(--green-dark);
+    background: var(--sage);
+    color: var(--green-dark);
+    border-radius: 50%;
+    flex: none;
+  }
+  .stamp-review {
+    border-color: #8b6632;
+    background: #f1e4c9;
+    color: #805c29;
+    font-size: 24px;
+  }
+  @media (min-width: 761px) {
+    .decision-stamps {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 22px;
+    }
+    .decision-stamps > div {
+      padding: 24px;
+      gap: 20px;
+    }
+    .decision-stamps p {
+      font-size: 1.125rem;
+    }
+  }
+  @media (min-width: 1021px) {
+    .decision-stamps {
+      display: flex;
+      flex-direction: column;
+    }
+    .decision-stamps > div {
+      align-items: center;
+    }
+  }
+</style>

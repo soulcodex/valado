@@ -1,0 +1,41 @@
+---
+import AgentSkillCommand from '@shared/components/AgentSkillCommand.astro';
+import { docsLink } from '@shared/documentation';
+import type { Locale } from '@shared/i18n/locales';
+import type { MarketingCopy } from '@content/types';
+import Icon from './Icon.astro';
+import OnboardingSection from './OnboardingSection.astro';
+
+interface Props {
+  copy: MarketingCopy['agentSkill'];
+  locale: Locale;
+}
+const { copy, locale } = Astro.props;
+---
+
+<OnboardingSection
+  id="agent-setup"
+  headingId="agent-setup-title"
+  title={copy.title}
+  body={copy.body}
+>
+  <p class="setup-roles">{copy.roles}</p>
+  <a class="text-link" href={docsLink(locale, 'agentSkill')}>
+    {copy.guide}
+    <Icon />
+  </a>
+  <AgentSkillCommand slot="panel" copy={copy.command} />
+</OnboardingSection>
+
+<style>
+  .setup-roles {
+    margin: 0 0 24px;
+    max-width: 48ch;
+    color: var(--muted);
+    font-size: 1rem;
+    line-height: 1.7;
+  }
+  .text-link {
+    max-width: 100%;
+  }
+</style>

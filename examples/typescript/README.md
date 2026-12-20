@@ -16,7 +16,7 @@ examples/typescript
 └── valado-relaxed.yaml            # only adds frontend -> backend
 ```
 
-[Architecture intent](architecture.md) describes the boundary. The policy denies
+[Architecture intent](ARCHITECTURE.md) describes the boundary. The policy denies
 `frontend/board.ts` importing `backend/service.ts`. A module appearing in the
 analyzed source graph is not permission to depend on it. The nested
 [issue-board](issue-board/README.md) fixture has its own selection and policy and
@@ -64,6 +64,6 @@ example to make a check pass.
 
 The root `tsconfig.json` uses one narrow Bundler context, so no second compiler
 context and no duplicate ownership of the same sources exist. See the
-[adapter boundary](../../docs/adapters/architecture.md), the
-[supported TypeScript scope](../../docs/adapters/typescript.md) and the
+[adapter boundary](../../docs/adapters/ARCHITECTURE.md), the
+[supported TypeScript scope](../../docs/adapters/TYPESCRIPT.md) and the
 [CLI reference](../../website/documentation/src/content/docs/reference/cli.md).

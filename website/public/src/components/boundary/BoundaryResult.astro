@@ -1,0 +1,99 @@
+---
+import { boundaryRevisions, type BoundaryCopy } from '@content/boundary/types';
+import ValadoMascot from '@shared/components/mascot/ValadoMascot.astro';
+import { brand } from '@shared/assets/brand';
+interface Props {
+  copy: BoundaryCopy;
+  mascotAlt: string;
+}
+const { copy, mascotAlt } = Astro.props;
+---
+
+<div class="boundary-finding" aria-live="polite" aria-atomic="true">
+  <div class="results">
+    {boundaryRevisions.map((revision) => (
+      <div
+        class="result"
+        data-revision={revision}
+        id={`boundary-${revision}-result`}
+      >
+        <strong>{copy.revisions[revision].title}</strong>
+        <p>{copy.revisions[revision].body}</p>
+      </div>
+    ))}
+  </div>
+  <div class="mascot">
+    <ValadoMascot
+      id="boundary-pet"
+      image={brand.mascot.src}
+      base={brand.face.src}
+      label={mascotAlt}
+    />
+  </div>
+</div>
+<style>
+  .boundary-finding {
+    position: relative;
+    padding: 16px;
+    border-top: 1px solid var(--line);
+    background: var(--boundary-finding-background);
+  }
+  .results {
+    display: grid;
+    min-width: 0;
+  }
+  .result {
+    grid-area: 1/1;
+  }
+  .result[data-revision='original'] {
+    visibility: var(--boundary-original);
+  }
+  .result[data-revision='violation'] {
+    visibility: var(--boundary-violation);
+  }
+  .result[data-revision='repaired'] {
+    visibility: var(--boundary-repaired);
+  }
+  strong {
+    display: flex;
+    align-items: center;
+    min-height: 64px;
+    padding-right: 76px;
+    margin-bottom: 12px;
+    font-size: 1.125rem;
+    line-height: 1.35;
+    color: var(--boundary-result-ink);
+  }
+  p {
+    font-size: 0.9375rem;
+    line-height: 1.6;
+  }
+  .mascot {
+    position: absolute;
+    top: 16px;
+    right: 12px;
+    width: 64px;
+    height: 64px;
+  }
+  @media (min-width: 761px) {
+    .boundary-finding {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 82px;
+      align-items: center;
+      gap: 10px;
+      min-height: 158px;
+      padding: 20px;
+    }
+    strong {
+      display: block;
+      min-height: 0;
+      padding: 0;
+      margin-bottom: 7px;
+    }
+    .mascot {
+      position: static;
+      width: 82px;
+      height: 82px;
+    }
+  }
+</style>

@@ -7,20 +7,20 @@ Website guidance does not replace the CLI's architecture or Go contributor rules
 | When the task affects | Required context |
 | --- | --- |
 | Product positioning, reader intent, or capability claims | [Product contract](docs/PRODUCT.md). |
-| Any website ownership, dependency, content, or behavior decision | [Architecture](docs/architecture.md). |
+| Any website ownership, dependency, content, or behavior decision | [Architecture](docs/ARCHITECTURE.md). |
 | Every public website implementation or content change | [Mandatory design/SEO/copy gate](docs/DESIGN.md#mandatory-change-gate). Run the affected checks before completion. |
-| Documentation application, public content, search, or documentation localization | [Documentation development](docs/documentation-website.md), plus the affected foundation guide. |
-| Marketing application, local commands, asset ownership, or adding a language | [Marketing development](docs/marketing-website.md), plus the affected foundation guide. |
-| Components, TypeScript, state, services, ports/adapters, types, constants, CSS organization, or tests | [Code style and guides](docs/code-style-and-guides.md). |
+| Documentation application, public content, search, or documentation localization | [Documentation development](docs/DOCUMENTATION_WEBSITE.md), plus the affected foundation guide. |
+| Marketing application, local commands, asset ownership, or adding a language | [Marketing development](docs/MARKETING_WEBSITE.md), plus the affected foundation guide. |
+| Components, TypeScript, state, services, ports/adapters, types, constants, CSS organization, or tests | [Code style and guides](docs/CODE_STYLE_AND_GUIDES.md). |
 | Brand identity, typography, or artwork | [Design](docs/DESIGN.md). |
-| Hero, story, footer, onboarding UI, or documentation shell | [Component contracts](docs/components.md), plus [design](docs/DESIGN.md). |
-| Responsive layout, interaction, keyboard access, animation, or media | [Accessibility and responsive checks](docs/accessibility.md), plus the affected component rules in [design](docs/DESIGN.md#components). |
-| Public copy, examples, claims, or editorial review | [Copy meaning and review](docs/copy-and-localization.md#copy-meaning-and-editorial-review). |
-| Locale content, routing, translation, or localized metadata | [Localization contract](docs/architecture.md#localization), [review checks](docs/code-style-and-guides.md#installation-and-localization-checks), and [copy and localization](docs/copy-and-localization.md). |
-| Privacy notice, legal identity/contact, tracking claims, cookies, retention or privacy links | [Privacy ownership and publication gate](docs/privacy.md), plus design and localization checks. |
-| Semantic HTML, heading structure, SEO, URLs, metadata, indexing, discovery, or loading performance | [Semantics and SEO](docs/seo.md) and [rendering contract](docs/architecture.md#rendering-and-seo). |
-| Astro/Starlight setup, public documentation, rollout sequence, or acceptance evidence | [Documentation development](docs/documentation-website.md), [marketing development](docs/marketing-website.md), and [operations](docs/operations.md). |
-| Hosting, DNS, CI, deployment tooling, or recovery | [Deployment contract](docs/architecture.md#deployment-and-recovery) and [operations](docs/operations.md#deployment-contract). Verify current official provider docs. |
+| Hero, story, footer, onboarding UI, or documentation shell | [Component contracts](docs/COMPONENTS.md), plus [design](docs/DESIGN.md). |
+| Responsive layout, interaction, keyboard access, animation, or media | [Accessibility and responsive checks](docs/ACCESSIBILITY.md), plus the affected component rules in [design](docs/DESIGN.md#components). |
+| Public copy, examples, claims, or editorial review | [Copy meaning and review](docs/COPY_AND_LOCALIZATION.md#copy-meaning-and-editorial-review). |
+| Locale content, routing, translation, or localized metadata | [Localization contract](docs/ARCHITECTURE.md#localization), [review checks](docs/CODE_STYLE_AND_GUIDES.md#installation-and-localization-checks), and [copy and localization](docs/COPY_AND_LOCALIZATION.md). |
+| Privacy notice, legal identity/contact, tracking claims, cookies, retention or privacy links | [Privacy ownership and publication gate](docs/PRIVACY.md), plus design and localization checks. |
+| Semantic HTML, heading structure, SEO, URLs, metadata, indexing, discovery, or loading performance | [Semantics and SEO](docs/SEO.md) and [rendering contract](docs/ARCHITECTURE.md#rendering-and-seo). |
+| Astro/Starlight setup, public documentation, rollout sequence, or acceptance evidence | [Documentation development](docs/DOCUMENTATION_WEBSITE.md), [marketing development](docs/MARKETING_WEBSITE.md), and [operations](docs/OPERATIONS.md). |
+| Hosting, DNS, CI, deployment tooling, or recovery | [Deployment contract](docs/ARCHITECTURE.md#deployment-and-recovery) and [operations](docs/OPERATIONS.md#deployment-contract). Verify current official provider docs. |
 | Website agent instructions or these foundational guides | This router and the affected guide. Keep the root router and document links consistent. |
 
 ## Invariants

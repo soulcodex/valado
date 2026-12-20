@@ -36,7 +36,7 @@ Selection is a command input. The policy manifest has no adapter, project or pri
 Valado never infers a language from policy YAML, file extensions or subject scripts. Use the
 installed release's command help for current flags, the
 [normative schema](../../schemas/valado.schema.json) for the manifest shape, and the
-[adapter architecture](architecture.md) and [guard contract](../dev/policy-guard.md) for current
+[adapter architecture](ARCHITECTURE.md) and [guard contract](../dev/POLICY_GUARD.md) for current
 boundaries. Version-match public CLI and policy pages before relying on them. They can lag the
 installed release.
 
@@ -54,21 +54,21 @@ dependencies. See the [Go policy resource](../../skills/valado-policy/references
 TypeScript analysis reads static source facts from a separately prepared TypeScript collector. The
 collector uses public Oxc parser, semantic and resolver APIs. The Go core keeps policy decisions and
 canonical results. The supported configuration presets, static forms and limits are in
-[TypeScript support](typescript.md).
+[TypeScript support](TYPESCRIPT.md).
 
 ## Boundaries and preparation
 
-- [Adapter architecture](architecture.md) records the facts, verification and selection boundaries
+- [Adapter architecture](ARCHITECTURE.md) records the facts, verification and selection boundaries
   every adapter must preserve.
 - A collector family must live outside every analyzed subject root. Checking never
   downloads, builds, installs or falls back to another family, PATH tool or subject-owned
   executable.
 - Contributor preparation is separate from user installation and from checking. See the
-  [collector build and integration contract](../dev/collectors.md) and
-  [local quality setup](../dev/local-quality-setup.md). Ordinary Go work needs no Rust.
+  [collector build and integration contract](../dev/COLLECTORS.md) and
+  [local quality setup](../dev/LOCAL_QUALITY_SETUP.md). Ordinary Go work needs no Rust.
 - A supported user installation acquires compatible prebuilt components and does not require Rust,
   Cargo, Node, npm or Oxc setup.
-- The [change guard](../dev/policy-guard.md) and [trusted GitHub Action](../dev/github-action.md)
+- The [change guard](../dev/POLICY_GUARD.md) and [trusted GitHub Action](../dev/GITHUB_ACTION.md)
   contracts cover policy-change classification and CI checking.
 
 A result is advisory evidence about the analyzed scope. Valado does not enforce policy, modify

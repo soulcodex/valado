@@ -58,7 +58,7 @@ Usage: scripts/setup.sh [--check | --install]
              uv-locked Python quality environment. Other external tools must
              already be installed.
 
-Supported hosts: macOS and Linux. See docs/dev/local-quality-setup.md.
+Supported hosts: macOS and Linux. See docs/dev/LOCAL_QUALITY_SETUP.md.
 EOF
 }
 
@@ -573,7 +573,7 @@ run_checks() {
   fi
   printf '\n%d required check(s) failed.\n' "$FAILURES" >&2
   printf 'Provision project-local ShellCheck, Pyrefly, and Python tools with scripts/setup.sh --install. Install other missing external tools separately.\n' >&2
-  printf 'Commands and recovery are documented in docs/dev/local-quality-setup.md.\n' >&2
+  printf 'Commands and recovery are documented in docs/dev/LOCAL_QUALITY_SETUP.md.\n' >&2
   return 1
 }
 

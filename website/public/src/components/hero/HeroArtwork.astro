@@ -1,0 +1,250 @@
+---
+import Icon from '@components/Icon.astro';
+import ValadoMascot from '@shared/components/mascot/ValadoMascot.astro';
+import { brand } from '@shared/assets/brand';
+import type { MarketingCopy } from '@content/types';
+interface Props {
+  copy: MarketingCopy;
+}
+const { copy } = Astro.props;
+---
+
+<div class="hero-art">
+  <div class="mascot-scene">
+    <div class="hero-orbit" aria-hidden="true"></div>
+    <svg class="hero-paths" viewBox="0 0 520 500" aria-hidden="true">
+      <path d="M115 110C30 220 100 420 250 420s220-70 185-190S300 40 115 110Z" />
+      <path d="M87 160q90-20 110 45m185 122q-70 0-95-25" />
+    </svg>
+    <div class="pet-figure">
+      <ValadoMascot
+        id="marketing-pet"
+        image={brand.mascot.src}
+        base={brand.face.src}
+        label={copy.hero.mascot}
+      />
+    </div>
+    <div class="hero-pet-shadow" aria-hidden="true"></div>
+    <ol class="hero-stickers" aria-label={copy.hero.workflow}>
+      <li class="art-label art-label-declare">
+        <span class="label-dot" aria-hidden="true"></span>
+        {copy.hero.declare}
+      </li>
+      <li class="art-label art-label-check">
+        <Icon name="check" />
+        {copy.hero.check}
+      </li>
+      <li class="art-label art-label-repair">
+        <span class="mini-braces" aria-hidden="true">
+          {'{ }'}
+        </span>
+        {copy.hero.repair}
+      </li>
+    </ol>
+  </div>
+</div>
+<style>
+  .hero-art {
+    min-width: 0;
+    width: 100%;
+    max-width: 300px;
+    align-self: center;
+    container-type: inline-size;
+    container-name: mascot;
+  }
+  .mascot-scene {
+    width: 100%;
+    aspect-ratio: 1/1.05;
+    position: relative;
+  }
+  .hero-orbit {
+    position: absolute;
+    inset: 12px 12px 8px;
+    background: var(--sage);
+    border-radius: 50% 46% 48% 43%;
+    transform: rotate(-6deg);
+  }
+  .hero-orbit::after {
+    content: '';
+    position: absolute;
+    inset: 16px -13px -10px 12px;
+    border: 1.5px solid #b5c28e;
+    border-radius: 46% 50% 43% 49%;
+    transform: rotate(12deg);
+  }
+  .hero-paths {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: #a4b27e;
+    stroke-width: 2;
+    stroke-dasharray: 4 8;
+  }
+  .pet-figure {
+    position: absolute;
+    z-index: 2;
+    bottom: 11%;
+    left: 50%;
+    width: 72%;
+    aspect-ratio: 1;
+    transform: translateX(-50%);
+  }
+  .pet-figure :global(svg) {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    animation: pet-breathe 6s ease-in-out infinite;
+  }
+  .hero-pet-shadow {
+    position: absolute;
+    bottom: 11.5%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 48%;
+    height: 4%;
+    background: #9bad703d;
+    border-radius: 50%;
+  }
+  .hero-stickers {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    pointer-events: none;
+  }
+  .art-label {
+    position: absolute;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border: 2px solid var(--ink);
+    border-radius: 13px;
+    outline: 4px solid white;
+    background: var(--paper);
+    box-shadow: 3px 4px 0 #b7c393;
+    white-space: nowrap;
+    font-size: 0.875rem;
+    line-height: 1.4;
+    font-weight: 700;
+  }
+  .art-label-declare {
+    left: 2%;
+    top: 4%;
+    transform: rotate(-5deg);
+  }
+  .art-label-check {
+    right: 0;
+    top: calc(28% - 10px);
+    transform: rotate(5deg);
+  }
+  .art-label-repair {
+    left: 2%;
+    bottom: -4%;
+    transform: rotate(-3deg);
+  }
+  .art-label :global(svg) {
+    color: var(--green-dark);
+    flex: none;
+    width: 18px;
+    height: 18px;
+  }
+  .label-dot {
+    width: 12px;
+    height: 12px;
+    flex: none;
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+    background: #dbb793;
+  }
+  .mini-braces {
+    font-family: Menlo, monospace;
+    font-size: 17px;
+    color: var(--green-dark);
+  }
+  @container mascot (min-width: 361px) {
+    .art-label-declare {
+      top: 9%;
+    }
+  }
+  @container mascot (min-width: 421px) {
+    .art-label-declare {
+      left: 4%;
+      top: 12%;
+    }
+    .art-label-check {
+      top: auto;
+      bottom: calc(56% + 24px);
+    }
+    .art-label-repair {
+      left: 5%;
+      bottom: 2%;
+    }
+  }
+  @container mascot (min-width: 480px) {
+    .art-label-check {
+      right: -24px;
+      bottom: calc(51% + 32px);
+    }
+  }
+  @container mascot (min-width: 521px) {
+    .art-label-declare {
+      left: 7%;
+      top: 16%;
+    }
+    .art-label-check {
+      right: -12px;
+    }
+  }
+  @media (min-width: 761px) {
+    .hero-art {
+      max-width: 380px;
+      justify-self: center;
+      padding-bottom: 20px;
+    }
+    .hero-orbit {
+      inset: 20px 8px 14px;
+    }
+    .art-label {
+      gap: 10px;
+      padding: 13px 18px;
+      outline-width: 5px;
+      font-size: 1rem;
+    }
+    .art-label :global(svg) {
+      width: 20px;
+      height: 20px;
+    }
+    .label-dot {
+      width: 14px;
+      height: 14px;
+    }
+    .mini-braces {
+      font-size: 19px;
+    }
+  }
+  @media (min-width: 1021px) {
+    .hero-art {
+      max-width: none;
+      padding-bottom: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pet-figure :global(svg) {
+      animation: none;
+    }
+  }
+  @keyframes pet-breathe {
+    0%,
+    100% {
+      transform: translateY(0) scale(1);
+    }
+    50% {
+      transform: translateY(-5px) scale(1.007);
+    }
+  }
+</style>

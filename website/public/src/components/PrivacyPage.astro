@@ -1,0 +1,153 @@
+---
+import Page from '@layouts/Page.astro';
+import SiteHeader from './SiteHeader.astro';
+import SiteFooter from './SiteFooter.astro';
+import Icon from './Icon.astro';
+import { getCopy } from '@content/catalog';
+import { getPrivacyCopy } from '@content/privacy/catalog';
+import {
+  privacyNotice,
+  privacySections,
+  privacyReferences,
+} from '@content/privacy/policy';
+import { marketingPath } from '@shared/marketing';
+import type { Locale } from '@shared/i18n/locales';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const copy = getCopy(locale);
+const privacy = getPrivacyCopy(locale);
+const revision = new Intl.DateTimeFormat(locale, {
+  dateStyle: 'long',
+  timeZone: 'UTC',
+}).format(new Date(privacyNotice.revisedOn));
+---
+
+<Page locale={locale} page="privacy" metadata={privacy.meta}>
+  <a class="skip-link" href="#main">
+    {copy.nav.skip}
+  </a>
+  <SiteHeader copy={copy} locale={locale} page="privacy" />
+  <main id="main" tabindex="-1">
+    <article aria-labelledby="privacy-title">
+      <header class="privacy-heading">
+        <h1 id="privacy-title">{privacy.title}</h1>
+        <p class="privacy-intro">{privacy.intro}</p>
+        <p class="privacy-date">
+          {privacy.updated}{' '}
+          <time datetime={privacyNotice.revisedOn}>{revision}</time>
+        </p>
+      </header>
+      {privacySections.map((id) => {
+        const section = privacy.sections[id];
+        return (
+          <section aria-labelledby={id}>
+            <h2 id={id}>{section.title}</h2>
+            {section.paragraphs.map((paragraph) => (
+              <p>{paragraph}</p>
+            ))}
+            {section.links && (
+              <ul class="privacy-references">
+                {section.links.map((link) => (
+                  <li>
+                    <a href={privacyReferences[link.reference]}>{link.label}</a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        );
+      })}
+      <a class="privacy-back text-link" href={marketingPath(locale, 'home')}>
+        <Icon /> {privacy.back}
+      </a>
+    </article>
+  </main>
+  <div class="privacy-footer">
+    <SiteFooter copy={copy} locale={locale} page="privacy" />
+  </div>
+</Page>
+
+<style>
+  main {
+    margin: 48px var(--gutter) 56px;
+    outline: none;
+  }
+  article {
+    max-width: 44rem;
+    margin-inline: auto;
+  }
+  h1 {
+    font-size: 3rem;
+    line-height: 1.1;
+  }
+  .privacy-intro {
+    margin-top: 24px;
+    font-size: 1.1875rem;
+    line-height: 1.7;
+    color: var(--muted);
+  }
+  .privacy-date {
+    margin-top: 20px;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: var(--muted);
+  }
+  section {
+    margin-top: 36px;
+    scroll-margin-top: 24px;
+  }
+  h2 {
+    margin-bottom: 14px;
+    font-size: 1.75rem;
+    line-height: 1.25;
+    text-wrap: pretty;
+  }
+  section p,
+  .privacy-references {
+    font-size: 1rem;
+    line-height: 1.8;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+  section p + p {
+    margin-top: 12px;
+  }
+  .privacy-references {
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .privacy-references a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--green-dark);
+    text-decoration: underline;
+    text-decoration-color: var(--green);
+    text-underline-offset: 4px;
+  }
+  .privacy-back {
+    margin-top: 36px;
+  }
+  .privacy-back :global(svg) {
+    transform: rotate(180deg);
+  }
+  .privacy-footer {
+    border-top: 1px solid var(--line);
+  }
+  @media (min-width: 761px) {
+    main {
+      margin-block: 72px 80px;
+    }
+    h1 {
+      font-size: 3.5rem;
+    }
+    section p,
+    .privacy-references {
+      font-size: 1.0625rem;
+    }
+  }
+</style>

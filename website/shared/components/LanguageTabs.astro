@@ -1,0 +1,72 @@
+---
+import { onboardingLanguages } from '../installation';
+import InstallationIcon from './InstallationIcon.astro';
+interface Props {
+  id: string;
+  label: string;
+}
+const { id, label } = Astro.props;
+---
+
+<div class="language-tabs" role="tablist" aria-label={label} hidden>
+  {onboardingLanguages.map((language) => {
+    const disabled = language.status === 'unavailable';
+    return (
+      <button
+        type="button"
+        role="tab"
+        id={`${id}-${language.id}-tab`}
+        aria-label={language.label}
+        title={language.label}
+        aria-controls={disabled ? undefined : `${id}-${language.id}-panel`}
+        aria-selected="false"
+        aria-disabled={disabled ? 'true' : undefined}
+        disabled={disabled}
+        tabindex="-1"
+        data-tab-value={disabled ? undefined : language.id}
+      >
+        <InstallationIcon name={language.id} />
+      </button>
+    );
+  })}
+</div>
+<style>
+  .language-tabs {
+    display: flex;
+    gap: 8px;
+    padding: 8px 12px 0;
+    background: var(--paper);
+    border-bottom: 1px solid var(--line);
+  }
+  [hidden] {
+    display: none;
+  }
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 64px;
+    min-height: 48px;
+    margin: 0;
+    padding: 10px 12px;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    background: transparent;
+    cursor: pointer;
+  }
+  button[aria-selected='true'] {
+    background: var(--sage);
+    border-bottom-color: var(--green-dark);
+  }
+  button:disabled {
+    cursor: default;
+  }
+  button:disabled :global(img) {
+    filter: grayscale(1);
+    opacity: 0.45;
+  }
+  button:focus-visible {
+    outline: 3px solid var(--green);
+    outline-offset: -4px;
+  }
+</style>

@@ -6,7 +6,7 @@
 - `typescript.svg` is the unmodified `ts-logo-128.svg` from Microsoft's
   [TypeScript design assets](https://www.typescriptlang.org/branding/).
   It identifies the TypeScript language, not Valado or an endorsement.
-- Code-bracket and package icons are authored SVG geometry in `installation-icon.astro`.
+- Code-bracket and package icons are authored SVG geometry in `InstallationIcon.astro`.
 
 Artwork is served locally. The language tabs use the official Go logo.
 The canonical Valado mascot and wordmark remain separate and unchanged.

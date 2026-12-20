@@ -1,0 +1,119 @@
+---
+import Icon from './Icon.astro';
+import BoundaryExample from './boundary/BoundaryExample.astro';
+import { docsLink } from '@shared/documentation';
+import type { Locale } from '@shared/i18n/locales';
+import type { MarketingCopy } from '@content/types';
+interface Props {
+  copy: MarketingCopy;
+  locale: Locale;
+}
+const { copy, locale } = Astro.props;
+const text = copy.boundary;
+---
+
+<section
+  class="boundary-story"
+  id="boundary-map"
+  aria-labelledby="boundary-title"
+>
+  <div class="boundary-inner">
+    <div class="boundary-copy">
+      <h2 id="boundary-title">
+        {text.title}
+        <em>{text.emphasis}</em>
+      </h2>
+      <p>{text.body}</p>
+      <a class="text-link" href={docsLink(locale, 'architecture')}>
+        {text.cta}
+        <Icon />
+      </a>
+      <p class="ownership">
+        {text.ownership.map((sentence) => (
+          <span>{sentence}</span>
+        ))}
+      </p>
+    </div>
+    <BoundaryExample copy={text} mascotAlt={copy.hero.mascot} />
+  </div>
+</section>
+<style>
+  .boundary-story {
+    padding: 40px max(24px, var(--gutter));
+  }
+  .boundary-inner {
+    max-width: 1200px;
+    margin-inline: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    align-items: center;
+  }
+  .boundary-copy {
+    min-width: 0;
+  }
+  h2 {
+    font-size: clamp(1.75rem, 8vw, 2.125rem);
+    line-height: 1.08;
+    max-width: 21ch;
+    margin-bottom: 20px;
+  }
+  h2 em {
+    display: block;
+    margin-top: 5px;
+    text-wrap: balance;
+  }
+  .boundary-copy > p {
+    font-size: 1rem;
+    line-height: 1.7;
+    color: var(--muted);
+    max-width: 44ch;
+    margin-bottom: 20px;
+  }
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 16px;
+    min-height: 48px;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    margin-block: 8px 0;
+  }
+  a :global(svg) {
+    flex: none;
+  }
+  .boundary-copy > .ownership {
+    display: none;
+    color: var(--green-dark);
+    font-size: 1rem;
+    margin: 24px 0 0;
+  }
+  .ownership span {
+    display: block;
+  }
+  @media (min-width: 761px) {
+    .boundary-story {
+      padding-block: 56px;
+    }
+    h2 {
+      font-size: clamp(2.375rem, 3.8vw, 3.25rem);
+      max-width: 19ch;
+      margin-bottom: 26px;
+    }
+    .boundary-copy > p {
+      font-size: var(--body-size);
+    }
+    a {
+      font-size: 1rem;
+    }
+    .boundary-copy > .ownership {
+      display: block;
+    }
+  }
+  @media (min-width: 1021px) {
+    .boundary-inner {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+      gap: 48px;
+    }
+  }
+</style>

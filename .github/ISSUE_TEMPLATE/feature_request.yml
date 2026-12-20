@@ -7,7 +7,7 @@ body:
       value: |
         Public issues are visible to everyone. Do not include secrets, tokens, private keys, confidential source, or security-sensitive reports.
 
-        Contribution rules and check setup: [CONTRIBUTING.md](https://github.com/soulcodex/valado/blob/main/CONTRIBUTING.md), [local quality tool setup](https://github.com/soulcodex/valado/blob/main/docs/dev/local-quality-setup.md), [CI and release local validation](https://github.com/soulcodex/valado/blob/main/docs/dev/ci-and-release.md#local-validation), and [TypeScript collector guide](https://github.com/soulcodex/valado/blob/main/docs/dev/collectors.md).
+        Contribution rules and check setup: [CONTRIBUTING.md](https://github.com/soulcodex/valado/blob/main/CONTRIBUTING.md), [local quality tool setup](https://github.com/soulcodex/valado/blob/main/docs/dev/LOCAL_QUALITY_SETUP.md), [CI and release local validation](https://github.com/soulcodex/valado/blob/main/docs/dev/CI_AND_RELEASE.md#local-validation), and [TypeScript collector guide](https://github.com/soulcodex/valado/blob/main/docs/dev/COLLECTORS.md).
   - type: textarea
     id: problem
     attributes:

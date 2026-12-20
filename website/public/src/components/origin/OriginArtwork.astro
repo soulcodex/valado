@@ -1,0 +1,57 @@
+---
+import OriginWall from './OriginWall.astro';
+import GalicianFlag from './GalicianFlag.astro';
+---
+
+<div class="origin-scene" aria-hidden="true">
+  <div class="origin-ground"></div>
+  <div class="origin-pole"></div>
+  <div class="origin-flag">
+    <GalicianFlag />
+  </div>
+  <div class="origin-wall">
+    <OriginWall />
+  </div>
+</div>
+
+<style>
+  .origin-scene {
+    position: relative;
+    width: min(100%, clamp(280px, 45vw, 360px));
+    aspect-ratio: 5 / 4;
+    justify-self: center;
+  }
+  .origin-ground {
+    position: absolute;
+    inset: 14% 0 0;
+    border-radius: 48% 44% 46% 42%;
+    background: var(--sage);
+    transform: rotate(-5deg);
+  }
+  .origin-pole {
+    position: absolute;
+    top: 7%;
+    bottom: 25%;
+    left: 24%;
+    width: 5px;
+    border-radius: 3px;
+    background: var(--ink);
+  }
+  .origin-flag {
+    position: absolute;
+    top: 7%;
+    left: 24%;
+    width: 42%;
+  }
+  .origin-wall {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+  }
+  .origin-flag :global(svg),
+  .origin-wall :global(svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+</style>

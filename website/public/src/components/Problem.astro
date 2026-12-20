@@ -1,0 +1,192 @@
+---
+import Icon from './Icon.astro';
+import type { MarketingCopy } from '@content/types';
+interface Props {
+  copy: MarketingCopy['problem'];
+}
+const { copy } = Astro.props;
+---
+
+<section
+  id="problem"
+  tabindex="-1"
+  class="problem"
+  aria-labelledby="problem-title"
+  data-reveal
+>
+  <div class="problem-heading">
+    <div class="eyebrow">{copy.eyebrow}</div>
+    <h2 id="problem-title">{copy.title}</h2>
+    <p>{copy.body}</p>
+  </div>
+  <ol class="problem-sequence">
+    {copy.steps.map((step, index) => (
+      <li>
+        <span aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+        <h3>{step.title}</h3>
+        <p>{step.body}</p>
+      </li>
+    ))}
+  </ol>
+  <div class="problem-resolution">
+    <span class="resolution-line" aria-hidden="true"></span>
+    <p>
+      {copy.resolution}
+      <br />
+      <strong>{copy.emphasis}</strong>
+    </p>
+    <a href="#story" aria-label={copy.next}>
+      <Icon />
+    </a>
+  </div>
+</section>
+<style>
+  .problem {
+    padding: 56px max(var(--gutter), calc((100vw - 1200px) / 2));
+    background: #eee7d7;
+    border-block: 1px solid #e0d5bf;
+  }
+  h2 {
+    font-size: clamp(2rem, 6.7vw, 2.625rem);
+    line-height: 1.12;
+    max-width: 22ch;
+    margin: 18px 0 20px;
+  }
+  .problem-heading > p {
+    font-size: var(--body-size);
+    line-height: 1.7;
+    max-width: 65ch;
+    color: var(--muted);
+  }
+  .problem-sequence {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    margin: 30px 0 0;
+    border-top: 1px solid #c9bda3;
+    padding: 28px 0 0;
+  }
+  li {
+    min-width: 0;
+    position: relative;
+    padding-left: 48px;
+  }
+  li > span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 32px;
+    height: 32px;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: var(--green-dark);
+    background: #dce5c6;
+    border: 1px solid #9dae79;
+    border-radius: 50%;
+  }
+  h3 {
+    font-size: 1.25rem;
+    line-height: 1.35;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    margin-bottom: 8px;
+  }
+  li p {
+    font-size: var(--body-size);
+    line-height: 1.7;
+    color: var(--muted);
+  }
+  .problem-resolution {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 32px;
+  }
+  .resolution-line {
+    display: none;
+  }
+  .problem-resolution p {
+    font-size: 1.125rem;
+    line-height: 1.6;
+    flex: 1;
+  }
+  strong {
+    color: var(--green-dark);
+    font-weight: 600;
+  }
+  .problem-resolution > a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    flex: none;
+    border-radius: 50%;
+    border: 2px solid var(--ink);
+    background: var(--paper);
+    transform: rotate(90deg);
+  }
+  @media (min-width: 761px) {
+    .problem {
+      padding-block: 88px 72px;
+    }
+    h2 {
+      font-size: clamp(2.5rem, 4vw, 3.4rem);
+      margin: 20px 0 24px;
+    }
+    .problem-sequence {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      margin-top: 44px;
+      padding-top: 32px;
+    }
+    li {
+      padding-left: 0;
+    }
+    li > span {
+      position: static;
+      width: 34px;
+      height: 34px;
+      font-size: 0.875rem;
+      margin-bottom: 18px;
+    }
+    h3 {
+      font-size: 1.375rem;
+      margin-bottom: 12px;
+      text-wrap: balance;
+    }
+    li p {
+      max-width: 34ch;
+    }
+    .problem-resolution {
+      gap: 28px;
+      margin-top: 48px;
+    }
+    .resolution-line {
+      display: block;
+      height: 1px;
+      background: #b9aa8a;
+      flex: 1;
+    }
+    .problem-resolution p {
+      font-size: 1.25rem;
+      flex: initial;
+    }
+    .problem-resolution > a {
+      width: 48px;
+      height: 48px;
+    }
+  }
+  @media (min-width: 1021px) {
+    .problem-sequence {
+      gap: 40px;
+    }
+    h3 {
+      font-size: 1.5rem;
+    }
+  }
+</style>

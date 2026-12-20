@@ -1,0 +1,7 @@
+---
+import InstallationTabs from '@shared/components/InstallationTabs.astro';
+import { documentationCopy } from '@content/shell';
+const copy = documentationCopy(Astro.locals.starlightRoute.lang);
+---
+
+<InstallationTabs id="documentation-install" copy={copy.installation} />
