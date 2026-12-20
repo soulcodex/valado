@@ -27,6 +27,6 @@ or ambient declaration scaffolding is needed for the architectural lesson.
 
 The role layout is inspired by the recurring application/page/component/state/data organization in
 [Bruno](https://github.com/usebruno/bruno/tree/47894ec108c9c102670f611e5df847cddc3ce9eb/packages/bruno-app/src).
-No upstream code or assets are copied. This makes no Vue/Svelte source support claim. The fixture
+No upstream code or assets are copied. This fixture contains no Vue or Svelte sources. The fixture
 has independent inputs and policy from the [frontend/backend example](../README.md).
 See [the example journey](README.md) and [TypeScript scope](../../../docs/adapters/TYPESCRIPT.md).

@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 use valado_typescript_collector::collect;
+use valado_typescript_collector::profile::PROFILE;
 use valado_typescript_collector::protocol::Request;
 
 struct Fixture(PathBuf);
@@ -43,7 +44,7 @@ fn frames(root: &Path) -> Vec<Value> {
 fn frames_at(root: &Path, project: &str) -> Vec<Value> {
     let request = Request {
         schema: "valado-typescript-facts/v1".to_string(),
-        profile: "oxc-static-v1".to_string(),
+        profile: PROFILE.to_string(),
         root: root.to_path_buf(),
         projects: vec![PathBuf::from(project)],
     };

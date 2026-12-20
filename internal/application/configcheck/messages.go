@@ -5,6 +5,7 @@ import (
 )
 
 const (
+	codeAdapterCapabilityUnavailable = "adapter-capability-unavailable"
 	codeCapabilityPackageMissing     = "capability-package-missing"
 	codeCapabilityPackageAmbiguous   = "capability-package-ambiguous"
 	codeCapabilityTargetMismatch     = "capability-target-mismatch"
@@ -17,6 +18,7 @@ const (
 )
 
 const (
+	messageAdapterCapabilityUnavailable = "the analysis adapter does not support declared capabilities"
 	messageCapabilityPackageMissing     = "the capability package is not selected in the build context"
 	messageCapabilityPackageAmbiguous   = "the capability package identity is ambiguous"
 	messageCapabilityTargetMismatch     = "the capability package does not belong to its target component"

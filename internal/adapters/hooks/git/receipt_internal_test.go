@@ -90,12 +90,34 @@ func TestV2ReceiptRejectsUnknownOrDuplicateCompatibility(t *testing.T) {
 	_, err = decodeReceipt([]byte(unknown))
 	require.ErrorIs(t, err, localhooks.ErrInstallationInvalid)
 
-	duplicate := strings.Replace(encoded, `"profile":"oxc-static-v1"`,
-		`"profile":"oxc-static-v1","profile":"oxc-static-v1"`, 1)
+	duplicate := strings.Replace(encoded, `"profile":"oxc-static"`,
+		`"profile":"oxc-static","profile":"oxc-static"`, 1)
 	_, err = decodeReceipt([]byte(duplicate))
 	require.ErrorIs(t, err, localhooks.ErrInstallationInvalid)
 
 	incomplete := strings.Replace(encoded, `"buildId":"valado-typescript-collector/0.1.0"`, `"buildId":""`, 1)
 	_, err = decodeReceipt([]byte(incomplete))
+	require.ErrorIs(t, err, localhooks.ErrInstallationInvalid)
+}
+
+func TestV2ReceiptRejectsPreviousProfileLabel(t *testing.T) {
+	context, err := changeguard.NewTypeScriptExpectedContext(changeguard.TypeScriptContext{
+		Protocol:         changeguard.TypeScriptProtocol,
+		Profile:          changeguard.TypeScriptProfile,
+		Projects:         []string{"tsconfig.json"},
+		BuildID:          "valado-typescript-collector/0.1.0",
+		LockSHA256:       strings.Repeat("a", 64),
+		Target:           "linux/amd64",
+		ExecutableSHA256: strings.Repeat("b", 64),
+	})
+	require.NoError(t, err)
+	receipt, err := localhooks.NewReceipt(
+		"/opt/valado/bin/valado", strings.Repeat("c", 40), "valado.yaml", nil, context,
+	)
+	require.NoError(t, err)
+	encoded := string(encodeReceipt(receipt))
+	previous := strings.Replace(encoded, `"profile":"oxc-static"`, `"profile":"oxc-static-v2"`, 1)
+	require.NotEqual(t, encoded, previous)
+	_, err = decodeReceipt([]byte(previous))
 	require.ErrorIs(t, err, localhooks.ErrInstallationInvalid)
 }

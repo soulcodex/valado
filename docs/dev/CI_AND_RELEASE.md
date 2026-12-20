@@ -139,8 +139,9 @@ Trusted `push` `main` with `inputs.sha == github.sha` uses the bounded selected-
 jobs use none.
 
 Each leg emits four target-keyed numeric IDs, and the central job requires all four. It downloads
-those explicit IDs and verifies each closure, profile, build provenance, notice content, target,
-source SHA and shared Cargo identity before copying bytes and writing `TYPESCRIPT_SHA256SUMS`.
+those explicit IDs and verifies each closure, current stable profile and release cohort, build
+provenance, notice content, target, source SHA and shared Cargo identity before copying bytes and
+writing `TYPESCRIPT_SHA256SUMS`.
 Missing inputs fail closed and reruns must re-establish the complete set.
 [RELEASE_VERIFICATION.md](RELEASE_VERIFICATION.md) owns the detailed cache, packaging and closure
 contracts.

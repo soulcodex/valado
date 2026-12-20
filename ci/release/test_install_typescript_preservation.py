@@ -203,6 +203,22 @@ class TypeScriptPreservationInstallTests(TypeScriptInstallerSupport):
             [],
         )
 
+    def test_install_leaves_previous_profile_family_untouched(self) -> None:
+        require_real_gpg()
+        version = self.default_version
+        self.make_typescript_release(version)
+        previous = self.family_parent() / "oxc-static-v2"
+        previous.mkdir(parents=True)
+        sentinel = previous / "previous-profile-sentinel"
+        sentinel.write_text("previous profile family\n", encoding="utf-8")
+
+        result = self.run_install("--adapter", "typescript")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(self.family_dir().is_dir())
+        self.assertEqual(sentinel.read_text(encoding="utf-8"), "previous profile family\n")
+        self.assertEqual(sorted(path.name for path in previous.iterdir()), [sentinel.name])
+        self.assertEqual(list(self.family_parent().glob(".valado-typescript.*")), [])
+
     def test_missing_cellar_suffix_with_parent_components_is_refused(self) -> None:
         cellar = self.root / "brew" / "Cellar"
         cellar.mkdir(parents=True)

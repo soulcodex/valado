@@ -10,31 +10,35 @@ import (
 )
 
 type evaluation struct {
-	plan               policy.PolicyPlan
-	identity           domainanalysis.AdapterIdentity
-	decisions          map[string]domainanalysis.SourceDecision
-	observedContexts   map[string]struct{}
-	capabilityPackages []domainanalysis.CapabilityPackage
-	capabilityUses     map[string][]domainanalysis.CapabilityUse
-	retained           *retainedFindings
-	counts             domainanalysis.ResultCounts
-	target             *domainanalysis.FindingID
-	observation        *Observation
+	plan                 policy.PolicyPlan
+	identity             domainanalysis.AdapterIdentity
+	capabilityResolution bool
+	capabilityRefused    bool
+	decisions            map[string]domainanalysis.SourceDecision
+	observedContexts     map[string]struct{}
+	capabilityPackages   []domainanalysis.CapabilityPackage
+	capabilityUses       map[string][]domainanalysis.CapabilityUse
+	retained             *retainedFindings
+	counts               domainanalysis.ResultCounts
+	target               *domainanalysis.FindingID
+	observation          *Observation
 }
 
 func newEvaluation(
 	plan policy.PolicyPlan,
 	identity domainanalysis.AdapterIdentity,
 	target *domainanalysis.FindingID,
+	capabilityResolution bool,
 ) *evaluation {
 	return &evaluation{
-		plan:             plan,
-		identity:         identity,
-		decisions:        make(map[string]domainanalysis.SourceDecision),
-		observedContexts: make(map[string]struct{}),
-		capabilityUses:   make(map[string][]domainanalysis.CapabilityUse),
-		retained:         newRetainedFindings(plan.Limits().MaxFindings()),
-		target:           target,
+		plan:                 plan,
+		identity:             identity,
+		capabilityResolution: capabilityResolution,
+		decisions:            make(map[string]domainanalysis.SourceDecision),
+		observedContexts:     make(map[string]struct{}),
+		capabilityUses:       make(map[string][]domainanalysis.CapabilityUse),
+		retained:             newRetainedFindings(plan.Limits().MaxFindings()),
+		target:               target,
 	}
 }
 
@@ -84,8 +88,28 @@ func (e *evaluation) consume(evaluator *domainanalysis.Evaluator) appanalysis.Re
 	}
 }
 
+func (e *evaluation) recordCapabilityUnavailable() error {
+	if e.capabilityRefused {
+		return nil
+	}
+	e.capabilityRefused = true
+	finding, err := e.semantic(
+		domainanalysis.StateInvalidPolicy,
+		codeAdapterCapabilityUnavailable,
+		messageAdapterCapabilityUnavailable,
+		domainanalysis.Subject{},
+		nil,
+	)
+	if err != nil {
+		return err
+	}
+	e.counts.InvalidPolicy++
+	e.add(finding, Explanation{})
+	return nil
+}
+
 func (e *evaluation) assessCapabilities(evaluator *domainanalysis.Evaluator) error {
-	if len(e.plan.Capabilities()) == 0 || e.counts.Incomplete != 0 {
+	if !e.capabilityResolution || len(e.plan.Capabilities()) == 0 || e.counts.Incomplete != 0 {
 		return nil
 	}
 	for _, issue := range evaluator.AssessCapabilities(e.capabilityPackages) {

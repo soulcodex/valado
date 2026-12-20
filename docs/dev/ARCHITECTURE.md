@@ -209,8 +209,12 @@ a report even when applicability/capability findings invalidate policy. Target/m
 failures omit it. Exact counts precede bounded lists. Inference reports observed contexts. Declared
 mode compares observations to exact lower-kebab declarations, with dormant declarations valid.
 Missing coverage, ambiguous source rules and definite capability mismatches are invalid-policy.
-Unresolved evidence is incomplete. Reports expose no accepted source/dependency pairing or
-dependency-identity list.
+An adapter without capability resolution resolves no declared capability evidence and assesses
+none against an empty package list. Dormant declarations stay compatible only when no observed
+source unit selects a capability-bearing rule. An applicable capability reference is
+invalid-policy with `adapter-capability-unavailable`, even without a dependency edge or inside
+bounded reports. Unresolved evidence is incomplete. Reports expose no accepted source/dependency
+pairing or dependency-identity list.
 
 ## Policy diff result contract
 
@@ -231,8 +235,11 @@ Capability and exception reason/owner/reference text becomes SHA256 fingerprints
 [Check](../../internal/application/check/) evaluates verified direct edges. A compiled result
 carries its policy hash and only applicable safe finding subjects. Capabilities authorize direct
 references to declared exported package-level functions. Definite identity/target/member mismatches
-invalidate policy, while unresolved source/type evidence is incomplete. Context comes from the
-winning source component and first canonical capturing selector, never ambiguous/absent selection.
+invalidate policy, while unresolved source/type evidence is incomplete. For an adapter without
+capability resolution, a capability-bearing rule selected for an observed source unit is refused
+as invalid-policy before capability-dependent edge decisions, and dormant declarations are not
+assessed. Context comes from the winning source component and first canonical capturing selector,
+never ambiguous/absent selection.
 In declared mode, undeclared observed values violate policy. Inference does not. Dormant
 declarations are valid. A pass has no findings or accepted-edge trace.
 

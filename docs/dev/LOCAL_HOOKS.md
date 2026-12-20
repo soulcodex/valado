@@ -43,6 +43,12 @@ re-enrollment. Normal installed-compatible TypeScript family and profile prepara
 An ordinary development-identity core uses that same admission and receipt binding. There is no
 build-variant hook exemption and no development environment executable override.
 
+TypeScript receipts written under the previous `oxc-static-v2` profile do not decode under the
+stable `oxc-static` profile and are reported as changed. Remove an old TypeScript receipt with its
+matching pre-upgrade CLI before upgrading, then deliberately re-enroll with the new CLI. Because the
+changed receipt is preserved, the new CLI's `hooks remove` refuses it rather than repairing or
+deleting the managed pair.
+
 ## Replay and removal
 
 `hooks check` is receipt-bound. It validates the managed pair, exact digest and current executable

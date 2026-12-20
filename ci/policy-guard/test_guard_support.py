@@ -243,12 +243,13 @@ def type_script_context(
 ) -> dict[str, object]:
     selected = selection.projects if projects is None else projects
     normalized = sorted(unicodedata.normalize("NFC", project) for project in selected)
+    build_id = f"valado-typescript-collector/{selection.cli_version.removeprefix('v')}"
     stable: dict[str, object] = {
         "adapter": "typescript/v1",
         "protocol": "valado-typescript-facts/v1",
-        "profile": "oxc-static-v1",
+        "profile": "oxc-static",
         "projects": normalized,
-        "buildId": "valado-typescript-collector/0.1.0",
+        "buildId": build_id,
         "lockSha256": "a" * 64,
         "target": "linux/amd64",
         "executableSha256": "b" * 64,

@@ -183,7 +183,7 @@ class RealArtifactTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             xdg = root / "xdg"
-            family = xdg / "valado" / "tools" / "typescript" / "oxc-static-v1"
+            family = xdg / "valado" / "tools" / "typescript" / "oxc-static"
             family.mkdir(parents=True)
             extract_archive(archive, family)
             core = root / "valado"

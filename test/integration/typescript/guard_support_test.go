@@ -271,7 +271,7 @@ func requireTypeScriptExpectedContext(t *testing.T, result guardProductResult) {
 	t.Helper()
 	if result.Context.Expected["adapter"] != "typescript/v1" ||
 		result.Context.Expected["protocol"] != "valado-typescript-facts/v1" ||
-		result.Context.Expected["profile"] != "oxc-static-v1" {
+		result.Context.Expected["profile"] != "oxc-static" {
 		t.Fatalf("expected context = %+v", result.Context.Expected)
 	}
 	projects, ok := result.Context.Expected["projects"].([]any)

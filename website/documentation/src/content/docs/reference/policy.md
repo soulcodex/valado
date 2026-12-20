@@ -285,8 +285,13 @@ by recorded direct uses, not by ordinary component permission:
 `config check` verifies package identity, target membership, and member
 existence. A definite mismatch is `invalid-policy`. Unresolved source or type
 evidence remains `incomplete`. The Go adapter advertises capability resolution
-in v1. A capability grants the caller's direct use. It says nothing about the
-target package's own closure or implementation.
+in v1. An adapter without capability resolution accepts a shared manifest only
+when no rule applying to its observed source units references capabilities. A
+rule applying to an observed source unit that references a capability is
+`invalid-policy` with `adapter-capability-unavailable`, even without a matching
+dependency edge. Dormant declarations remain unverified by that adapter. A
+capability grants the caller's direct use. It says nothing about the target
+package's own closure or implementation.
 
 ## Exceptions {#exceptions}
 

@@ -7,16 +7,22 @@ correctly shaped policy.
 
 ## Evidence and ownership
 
-- Each analyzed TypeScript, TSX, declaration or allowed JavaScript source file is one source unit.
-  Component path selectors match repository-relative logical source paths. A resolved project
-  dependency target is the logical source path of the imported file.
+- Each analyzed TypeScript, TSX, declaration, allowed JavaScript or Vue single-file component
+  source file is one source unit. Component path selectors match repository-relative logical
+  source paths. A resolved project dependency target is the logical source path of the imported
+  file. A Vue file keeps one full-file hash and original-file occurrence locations across its
+  scripts.
 - The adapter reports direct module dependencies as `project`, `external` or `standard-library`.
   Path aliases that resolve into the repository stay project dependencies. An `imports.exact`
   component classifies one exact external import identity and is never a source.
 - Static facts come from a private collector through public Oxc parser, semantic and resolver
   APIs. Go keeps policy compilation, applicability, canonical verification, finding identity and
-  rendering. Capability evidence is unavailable, so a policy that declares capabilities is invalid
-  for TypeScript checking.
+  rendering. Capability evidence remains unavailable for TypeScript. A valid Go capability
+  declaration may remain in the full shared manifest when no rule selected by an observed TypeScript
+  source references it. The full manifest is still compiled and hashed, and Go package/function
+  validation belongs to the separate Go invocation. A capability referenced by a rule selected for
+  an observed TypeScript source is `invalid-policy` with `adapter-capability-unavailable`, even
+  without a dependency edge.
 
 ## Selection
 
@@ -52,11 +58,30 @@ The profile is narrower than the TypeScript compiler or a runtime module graph.
   dynamic imports, literal `require` and `import x = require(...)`, canonical `createRequire`
   loaders, substitution-free templates and value-preserving wrappers, and a literal relative file
   URL import.
-- The file URL form is exactly a direct `import(new URL(relativeLiteral, import.meta.url).href)`
-  with an unshadowed, unmodified `URL` and a plain existing contained `./` or `../` path with no
-  `%`, query, fragment, backslash, control characters or leading/trailing whitespace. No extension
-  or path-alias fallback applies, other URL spellings are located unsupported, and this is not a
-  general URL or asset loader.
+- Vue support covers authored inline `<script>` and `<script setup>` blocks, including normal,
+  setup and dual-script files in either order. Default JavaScript and explicit `js`, `jsx`, `ts`
+  and `tsx` raw script languages are parsed as independent Oxc programs in source order. Unknown or
+  dynamic script languages, external script `src`, duplicate or excessive blocks, and malformed,
+  unterminated or ambiguous block structure produce located unsupported evidence, not zero-import
+  success. Reached cross-block `require`, `createRequire`/loader or `URL` references that depend on
+  another script block's bindings produce located unsupported evidence instead of guessed globals
+  or merged scopes.
+- Vue support claims only authored inline-script imports. Template expressions (including literal
+  dynamic imports there), styles and CSS imports, custom blocks, preprocessed content, framework
+  auto-imports, virtual or query modules and compiler-generated imports are outside the profile.
+  Each script keeps its own scope, and Svelte single-file components are not supported.
+- Explicit `.vue` targets resolve directly. Extensionless resolution preserves existing
+  TypeScript, JavaScript and enabled JSON priority before trying `.vue`. TSConfig path aliases
+  remain project dependencies, imported Vue targets are traversed under their importing context,
+  and bundler configuration, virtual modules or framework-specific alias discovery are not
+  emulated.
+- The file URL form is a direct `import(new URL(target, import.meta.url).href)` with an unshadowed,
+  unmodified `URL`. A nonliteral target is excluded computed loading: it adds no edge and does not
+  make an otherwise complete check incomplete. A literal target must be a plain existing contained
+  `./` or `../` path with no `%`, query, fragment, backslash, control characters or leading/trailing
+  whitespace. No extension or path-alias fallback applies, other URL spellings are located
+  unsupported, missing or escaping literal targets remain incomplete, and this is not a general URL
+  or asset loader.
 - A leading triple-slash source-reference directive, or configuration that requires automatic
   ambient source discovery, is an unsupported request that makes the result non-pass. Supported
   imports in the same file are still checked.
@@ -67,8 +92,8 @@ The profile is narrower than the TypeScript compiler or a runtime module graph.
 - Computed or arbitrary dynamic loading is outside the profile. Its presence alone does not
   invalidate an otherwise complete check, but a required supported form that fails to parse or
   resolve does.
-- This is not a complete runtime graph, not a source sandbox and not a Vue or Svelte single-file
-  component analyzer.
+- This is not a complete runtime graph, not a source sandbox and not a full Vue or Svelte
+  single-file component analyzer.
 
 ## Policy shape
 
@@ -120,7 +145,10 @@ limits:
 A path component owns the source files matched by its selectors and must declare the rule for them.
 Standard-library imports are denied unless listed. `imports.exact` approves only the named external
 identity, not its subpaths or the packages it imports. Do not reuse Go fields such as `go.package`
-or `go.functions`. Do not declare capabilities.
+or `go.functions` for TypeScript evidence. Go capability declarations in a shared manifest are
+accepted when no rule selected by an observed TypeScript source references them. TypeScript does
+not resolve or enforce capabilities. An active selected reference refuses as `invalid-policy` with
+`adapter-capability-unavailable`.
 
 ## Verify
 

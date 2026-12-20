@@ -3,6 +3,7 @@
 package typescript_test
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -87,6 +88,68 @@ func TestTypeScriptHookEnrollmentAndReplay(t *testing.T) {
 	if !strings.Contains(blocked, `"result":"incomplete"`) ||
 		!strings.Contains(blocked, `"verified":false`) {
 		t.Fatalf("changed receipt result = %s", blocked)
+	}
+}
+
+func TestTypeScriptPreviousProfileReceiptRefusesWithoutMutation(t *testing.T) {
+	family := prepareDevFamily(t)
+	environment := productEnvironment(t, family.xdg)
+	root, base := guardHooksRepository(t, "export const value = 1;\n", guardRosterPolicy)
+	status, stdout, stderr := runProduct(t, environment, "hooks", "setup", root,
+		"--base", base, "--adapter", "typescript", "--project", "tsconfig.json", "--yes")
+	if status != 0 || stderr != "" {
+		t.Fatalf("hooks setup status=%d stderr=%q stdout=%s", status, stderr, stdout)
+	}
+	receiptPath := filepath.Join(root, ".git", "hooks", "valado-pre-commit.json")
+	launcherPath := filepath.Join(root, ".git", "hooks", "pre-commit")
+	original, err := os.ReadFile(receiptPath)
+	if err != nil {
+		t.Fatalf("read receipt: %v", err)
+	}
+	document := map[string]any{}
+	if err := json.Unmarshal(original, &document); err != nil {
+		t.Fatalf("decode receipt: %v", err)
+	}
+	contextValue, ok := document["context"].(map[string]any)
+	if !ok || contextValue["profile"] != "oxc-static" {
+		t.Fatalf("receipt context = %+v", document["context"])
+	}
+	contextValue["profile"] = "oxc-static-v2"
+	previous, err := json.Marshal(document)
+	if err != nil {
+		t.Fatalf("encode previous profile receipt: %v", err)
+	}
+	previous = append(previous, '\n')
+	executable, ok := document["executable"].(string)
+	if !ok || executable == "" {
+		t.Fatalf("receipt executable = %+v", document["executable"])
+	}
+	digest := sha256Hex(previous)
+	writeLauncher(t, launcherPath, executable, digest)
+	if err := os.WriteFile(receiptPath, previous, 0o600); err != nil {
+		t.Fatalf("write previous profile receipt: %v", err)
+	}
+	launcherBefore, err := os.ReadFile(launcherPath)
+	if err != nil {
+		t.Fatalf("read launcher: %v", err)
+	}
+
+	status, stdout, stderr = runProductIn(t, root, environment,
+		"hooks", "check", "--receipt-sha256", digest, "--format", "json")
+	if status != 1 || stdout != "" || !strings.Contains(stderr, "managed hook installation is invalid") {
+		t.Fatalf("previous profile check status=%d stderr=%q stdout=%s", status, stderr, stdout)
+	}
+	status, stdout, stderr = runProductIn(t, root, environment, "hooks", "remove", "--yes")
+	if status != 1 || stdout != "" || !strings.Contains(stderr, "changed or ambiguous") {
+		t.Fatalf("previous profile remove status=%d stderr=%q stdout=%s", status, stderr, stdout)
+	}
+	afterReceipt, err := os.ReadFile(receiptPath)
+	if err != nil || !bytes.Equal(afterReceipt, previous) {
+		t.Fatalf("previous profile receipt changed: err=%v", err)
+	}
+	afterLauncher, err := os.ReadFile(launcherPath)
+	if err != nil || !bytes.Equal(afterLauncher, launcherBefore) {
+		t.Fatalf("previous profile launcher changed: err=%v", err)
 	}
 }
 

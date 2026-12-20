@@ -109,9 +109,9 @@ func validateSource(payload collectorSource) error {
 		}
 	}
 	switch payload.Media {
-	case "JSON":
+	case "JSON", "vue":
 		if payload.ParseGoal != nil || payload.Format != nil {
-			return fmt.Errorf("source %q JSON goal is inconsistent", payload.Path)
+			return fmt.Errorf("source %q %s goal is inconsistent", payload.Path, payload.Media)
 		}
 	case "script", "declaration":
 		if payload.ParseGoal == nil || payload.Format == nil ||

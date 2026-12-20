@@ -47,6 +47,12 @@ func (e *evaluation) sourceDecision(
 		e.add(finding, explanation)
 		return decision, nil
 	}
+	if !e.capabilityResolution && decision.RequiresCapabilities() {
+		if err := e.recordCapabilityUnavailable(); err != nil {
+			return domainanalysis.SourceDecision{}, err
+		}
+		return decision, nil
+	}
 	if err := e.observeContext(evaluator, unit, decision); err != nil {
 		return domainanalysis.SourceDecision{}, err
 	}
@@ -98,6 +104,9 @@ func (e *evaluation) evaluateEdge(
 	}
 	rule, ok := source.Rule()
 	if !ok {
+		return nil
+	}
+	if !e.capabilityResolution && source.RequiresCapabilities() {
 		return nil
 	}
 	location, err := locationForEdge(edge)

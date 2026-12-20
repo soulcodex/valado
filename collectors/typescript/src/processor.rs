@@ -1,21 +1,17 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use oxc_allocator::Allocator;
-use oxc_parser::Parser;
-use oxc_semantic::SemanticBuilder;
-
-use crate::binding;
+use crate::analysis;
 use crate::config::ConfigContext;
 use crate::diagnostics;
 use crate::discovery::media_kind;
-use crate::extract;
+use crate::extract::Draft;
 use crate::location::Locations;
 use crate::observation::ObservedFs;
 use crate::profile::Mode;
 use crate::protocol::wire::{DiagnosticCode, Occurrence, Source, Span};
 use crate::resolve::{self, ResolveFailure, Resolvers, TargetFacts, file_url_target, target_wire};
-use crate::source::{self, LoadedSource, source_format};
+use crate::source::{self, SourceContent, source_format};
 use crate::state::State;
 use crate::util::claim_logical;
 
@@ -81,74 +77,22 @@ impl<'a> Processor<'a> {
                 sha256: loaded.sha256.clone(),
                 media: loaded.media,
                 contexts: contexts.clone(),
-                parse_goal: loaded.parse_goal,
-                format: if loaded.parse_goal.is_some() {
-                    Some(loaded.format)
-                } else {
-                    None
-                },
+                parse_goal: loaded.wire_parse_goal(),
+                format: loaded.wire_format(),
             },
         );
-        if loaded.source_type.is_some() && !conflicted {
-            self.process_code(&path, context, &loaded, &source_wire, &contexts);
-        }
-    }
-
-    fn process_code(
-        &mut self,
-        path: &Path,
-        context: &ConfigContext,
-        loaded: &LoadedSource,
-        source_wire: &str,
-        source_contexts: &[String],
-    ) {
-        let Some(source_type) = loaded.source_type else {
+        if matches!(loaded.content, SourceContent::Json) || conflicted {
             return;
-        };
+        }
         let locations = Locations::new(&loaded.text);
-        let allocator = Allocator::default();
-        let parsed = Parser::new(&allocator, &loaded.text, source_type).parse();
-        if parsed.diagnostics.has_errors() {
-            for error in parsed.diagnostics.errors() {
-                self.state.diagnostics.push(diagnostics::from_oxc(
-                    DiagnosticCode::ParseError,
-                    self.root,
-                    path,
-                    &locations,
-                    error,
-                ));
-            }
-            return;
-        }
-        let semantic = SemanticBuilder::new().build(&parsed.program);
-        for error in semantic.diagnostics.errors() {
-            self.state.diagnostics.push(diagnostics::from_oxc(
-                DiagnosticCode::SemanticError,
-                self.root,
-                path,
-                &locations,
-                error,
-            ));
-        }
-        let bindings = binding::collect(&parsed.program, semantic.semantic.scoping());
-        let extraction = extract::extract(
-            &loaded.text,
-            &parsed.program,
-            semantic.semantic.scoping(),
-            &bindings,
-            context.preset,
-            loaded.format,
-        );
-        for error in extraction.diagnostics {
-            let (line, column) = locations.position(error.span.start);
-            self.diagnostic(error.code, Some(path), Some(line), Some(column));
-        }
+        let analysis = analysis::analyze(self.root, &path, &loaded, context, &locations);
+        self.state.diagnostics.extend(analysis.diagnostics);
         self.resolve_drafts(
-            path,
+            &path,
             context,
-            source_wire,
-            source_contexts,
-            extraction.drafts,
+            &source_wire,
+            &contexts,
+            analysis.drafts,
             &locations,
         );
     }
@@ -159,7 +103,7 @@ impl<'a> Processor<'a> {
         context: &ConfigContext,
         source_wire: &str,
         source_contexts: &[String],
-        drafts: Vec<extract::Draft>,
+        drafts: Vec<Draft>,
         locations: &Locations,
     ) {
         let Some(resolvers) = self.resolvers.get(&context.id) else {

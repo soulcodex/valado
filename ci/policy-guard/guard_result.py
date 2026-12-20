@@ -16,7 +16,8 @@ CLASSIFICATIONS = frozenset(
 )
 TS_ADAPTER = "typescript/v1"
 TS_PROTOCOL = "valado-typescript-facts/v1"
-TS_PROFILE = "oxc-static-v1"
+TS_PROFILE = "oxc-static"
+TS_COLLECTOR = "valado-typescript-collector"
 HEX_64 = re.compile(r"^[0-9a-f]{64}$")
 TS_STABLE_KEYS = (
     "adapter",
@@ -46,6 +47,7 @@ class NativeContext:
 @dataclass(frozen=True)
 class TypeScriptExpected:
     projects: tuple[str, ...]
+    build_id: str
 
 
 @dataclass(frozen=True)
@@ -111,8 +113,9 @@ def verify_type_script_context(context: Mapping[str, object], expected: TypeScri
         expected_value.get("adapter") != TS_ADAPTER
         or expected_value.get("protocol") != TS_PROTOCOL
         or expected_value.get("profile") != TS_PROFILE
+        or expected_value.get("buildId") != expected.build_id
     ):
-        fail("guard expected TypeScript identity does not match the released contract")
+        fail("guard expected TypeScript identity does not match the Action inputs")
     if expected_value.get("projects") != list(expected.projects):
         fail("guard expected projects do not match the Action inputs")
     for key in TS_STABLE_KEYS[4:]:

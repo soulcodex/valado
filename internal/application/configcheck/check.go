@@ -95,21 +95,23 @@ func (c *ConfigCheck) ValidateAt(ctx context.Context, request Request, at time.T
 		return Validation{result: result}, err
 	}
 
+	capabilityResolution := false
 	if len(plan.Capabilities()) > 0 {
 		capabilities, err := c.adapter.Describe(ctx)
 		if err != nil {
 			result, err := c.analysisIncomplete(target, plan)
 			return Validation{result: result}, err
 		}
-		if !capabilities.CapabilityResolution() {
-			result, err := c.capabilityUnavailable(target, plan)
-			return Validation{result: result}, err
-		}
+		capabilityResolution = capabilities.CapabilityResolution()
 	}
 
-	requests, err := capabilityRequests(plan)
-	if err != nil {
-		return Validation{}, err
+	var requests []domainanalysis.CapabilityRequest
+	if capabilityResolution {
+		generated, err := capabilityRequests(plan)
+		if err != nil {
+			return Validation{}, err
+		}
+		requests = generated
 	}
 	analysisRequest, err := domainanalysis.NewAnalysisRequest(target, plan.Hash(), requests)
 	if err != nil {
@@ -135,7 +137,13 @@ func (c *ConfigCheck) ValidateAt(ctx context.Context, request Request, at time.T
 		result, err := c.analysisIncomplete(target, plan)
 		return Validation{result: result}, err
 	}
-	result, err := c.verifiedResult(target, plan, at, summary, collector)
+	if summary.Counts().Diagnostics() != 0 {
+		result, err := c.diagnosticsResult(target, plan, summary, collector.diagnostics)
+		return Validation{result: result}, err
+	}
+	evaluator := domainanalysis.NewEvaluator(plan, at)
+	capabilities := assessCapabilities(plan, evaluator, collector, capabilityResolution)
+	result, err := c.verifiedResult(target, plan, summary, evaluator, collector, capabilities)
 	if err != nil {
 		return Validation{}, err
 	}
@@ -143,4 +151,51 @@ func (c *ConfigCheck) ValidateAt(ctx context.Context, request Request, at time.T
 		return Validation{result: result}, nil
 	}
 	return Validation{result: result, plan: plan}, nil
+}
+
+// capabilityIssue is one invalid-policy finding produced by capability
+// assessment.
+type capabilityIssue struct {
+	code    string
+	message string
+}
+
+// capabilityAssessment is the completed capability outcome for verified
+// analysis before result construction. Each issue counts as one finding.
+type capabilityAssessment struct {
+	issues []capabilityIssue
+}
+
+// assessCapabilities reconciles declared capabilities with verified evidence
+// using the adapter's reported capability resolution. Without resolution, a
+// capability-bearing rule selected for any observed source unit refuses policy,
+// even when report bounds omit that unit. Unclassified and ambiguous selections
+// reference no capability-bearing rule.
+func assessCapabilities(
+	plan policy.PolicyPlan,
+	evaluator *domainanalysis.Evaluator,
+	collector *evidenceCollector,
+	capabilityResolution bool,
+) capabilityAssessment {
+	if capabilityResolution {
+		issues := evaluator.AssessCapabilities(collector.capabilityPackages)
+		outcome := capabilityAssessment{issues: make([]capabilityIssue, 0, len(issues))}
+		for _, issue := range issues {
+			code, message := capabilityIssueContent(issue.Kind())
+			outcome.issues = append(outcome.issues, capabilityIssue{code: code, message: message})
+		}
+		return outcome
+	}
+	if len(plan.Capabilities()) == 0 {
+		return capabilityAssessment{}
+	}
+	for _, unit := range sortedSourceUnits(collector.sourceUnits) {
+		if evaluator.SelectSource(unit).RequiresCapabilities() {
+			return capabilityAssessment{issues: []capabilityIssue{{
+				code:    codeAdapterCapabilityUnavailable,
+				message: messageAdapterCapabilityUnavailable,
+			}}}
+		}
+	}
+	return capabilityAssessment{}
 }

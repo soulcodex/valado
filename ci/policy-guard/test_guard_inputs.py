@@ -5,6 +5,7 @@ from __future__ import annotations
 import unittest
 from typing import cast
 
+from test_guard_fixture_data import PASSTHROUGH_INSTALLER
 from test_guard_fixtures import DriverSelection
 from test_guard_runner import run_fake_driver
 from test_guard_support import FakeCliCase, encode_json, valid_envelope
@@ -90,6 +91,65 @@ class GuardDriverInputTests(GuardDriverTestBase):
         self.assertEqual(2, run.completed.returncode)
         self.assertFalse(run.fixture.installer_marker.exists())
 
+    def test_typescript_expected_build_identity_follows_selected_release(self) -> None:
+        for cli_version in ("v0.1.0", "v2.4.6"):
+            with self.subTest(cli_version=cli_version):
+                base = self.temp_dir()
+                repository, boundary = self.boundary_selection(base)
+                selection = DriverSelection(
+                    boundary.base,
+                    boundary.head,
+                    boundary.candidate,
+                    self.native,
+                    cli_version=cli_version,
+                    adapter="typescript",
+                    projects=("tsconfig.json",),
+                )
+                installer = PASSTHROUGH_INSTALLER.replace("v0.1.0", cli_version)
+                run = run_fake_driver(
+                    base,
+                    repository,
+                    selection,
+                    FakeCliCase(
+                        result=encode_json(valid_envelope(selection)),
+                        reported_version=cli_version,
+                        installer=installer,
+                    ),
+                )
+                self.assertEqual(0, run.completed.returncode, run.completed.stderr)
+
+    def test_typescript_wrong_collector_cohort_is_rejected(self) -> None:
+        base = self.temp_dir()
+        repository, boundary = self.boundary_selection(base)
+        selection = DriverSelection(
+            boundary.base,
+            boundary.head,
+            boundary.candidate,
+            self.native,
+            cli_version="v2.4.6",
+            adapter="typescript",
+            projects=("tsconfig.json",),
+        )
+        envelope = valid_envelope(selection)
+        context = cast(dict[str, object], envelope["context"])
+        expected = cast(dict[str, object], context["expected"])
+        observed = cast(dict[str, object], context["observed"])
+        expected["buildId"] = "valado-typescript-collector/0.1.0"
+        observed["buildId"] = "valado-typescript-collector/0.1.0"
+        installer = PASSTHROUGH_INSTALLER.replace("v0.1.0", "v2.4.6")
+        run = run_fake_driver(
+            base,
+            repository,
+            selection,
+            FakeCliCase(
+                result=encode_json(envelope),
+                reported_version="v2.4.6",
+                installer=installer,
+            ),
+        )
+        self.assertEqual(2, run.completed.returncode)
+        self.assertFalse(run.fixture.output_path.exists())
+
     def test_typescript_context_contradictions_are_rejected(self) -> None:
         base = self.temp_dir()
         repository, selection = self.type_script_selection(base)
@@ -99,6 +159,11 @@ class GuardDriverInputTests(GuardDriverTestBase):
         expected = cast(dict[str, object], context["expected"])
         expected["adapter"] = "typescript/v9"
         cases.append(("adapter", envelope))
+        envelope = valid_envelope(selection)
+        context = cast(dict[str, object], envelope["context"])
+        expected = cast(dict[str, object], context["expected"])
+        expected["profile"] = "oxc-static-v2"
+        cases.append(("old profile", envelope))
         envelope = valid_envelope(selection)
         context = cast(dict[str, object], envelope["context"])
         expected = cast(dict[str, object], context["expected"])

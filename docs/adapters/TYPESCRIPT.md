@@ -7,14 +7,20 @@ not by itself prove that a release ships a compatible TypeScript collector.
 
 ## Evidence and ownership
 
-- Each analyzed TypeScript, TSX, declaration or allowed JavaScript source file is one source unit.
-  Component `paths` selectors match repository-relative logical source paths. A project dependency
-  target is the resolved logical source path of the imported file.
+- Each analyzed TypeScript, TSX, declaration, allowed JavaScript or Vue single-file component
+  source file is one source unit. Component `paths` selectors match repository-relative logical
+  source paths. A project dependency target is the resolved logical source path of the imported
+  file. A Vue file keeps one full-file hash and original-file occurrence locations across its
+  scripts.
 - The adapter reports direct module dependencies as `project`, `external` or `standard-library`
   edges. A path alias that resolves into the repository remains a project edge and needs the same
   permission as a relative import.
-- Capability evidence is unavailable for this adapter. A policy that declares capabilities is
-  invalid for TypeScript checking. Do not add capability blocks to a TypeScript policy.
+- Capability resolution is unavailable for this adapter. A shared manifest may declare Go
+  capabilities that no rule applying to observed TypeScript source units references, such as
+  capabilities referenced only by Go source rules. Those declarations are dormant for TypeScript
+  and remain unverified by it. A rule applying to an observed TypeScript source unit that
+  references a capability is `invalid-policy` with `adapter-capability-unavailable`, even without
+  a matching dependency edge. TypeScript does not enforce declared capabilities.
 
 Collector protocol, admission and input recheck boundaries are owned by
 [adapter ownership](ARCHITECTURE.md#private-typescript-component).
@@ -52,11 +58,31 @@ graph.
   literal dynamic imports, literal `require` and `import x = require(...)`, canonical
   `createRequire` loaders with semantic binding, substitution-free templates and value-preserving
   wrappers, and a literal relative file URL import.
-- The file URL form is exactly a direct `import(new URL(relativeLiteral, import.meta.url).href)`
-  with an unshadowed, unmodified `URL` reference. The target must be a plain existing contained `./`
-  or `../` file path with no `%`, query, fragment, backslash, control characters or leading/trailing
-  whitespace. It is not sent through extension aliases or path aliases, and other URL spellings are
-  located unsupported. This is not a general URL or asset loader.
+- Vue support covers authored inline `<script>` and `<script setup>` blocks, including normal,
+  setup and dual-script files in either order. Default JavaScript and explicit `js`, `jsx`, `ts`
+  and `tsx` raw script languages are parsed as independent Oxc programs in source order. Valado
+  recognizes only the top-level structural envelope and supported script attributes. Unknown or
+  dynamic script languages, external script `src`, duplicate or excessive blocks, and malformed,
+  unterminated or ambiguous block structure produce located unsupported evidence, not zero-import
+  success. Reached cross-block `require`, `createRequire`/loader or `URL` references that depend on
+  another script block's bindings produce located unsupported evidence instead of guessed globals
+  or merged scopes.
+- Vue support claims only authored inline-script imports. Template expressions (including literal
+  dynamic imports there), styles and CSS imports, custom blocks, preprocessed content, framework
+  auto-imports, virtual or query modules and compiler-generated imports are outside the profile.
+  Svelte single-file components are not supported.
+- Explicit `.vue` targets resolve directly. Extensionless resolution preserves existing
+  TypeScript, JavaScript and enabled JSON priority before trying `.vue`. TSConfig path aliases
+  remain project dependencies, imported Vue targets are traversed under their importing context,
+  and bundler configuration, virtual modules or framework-specific alias discovery are not
+  emulated.
+- The file URL form is a direct `import(new URL(target, import.meta.url).href)` with an unshadowed,
+  unmodified `URL` reference. A nonliteral target is excluded computed loading: it adds no edge and
+  does not make an otherwise complete check incomplete. A literal target must be a plain existing
+  contained `./` or `../` file path with no `%`, query, fragment, backslash, control characters or
+  leading/trailing whitespace. It is not sent through extension aliases or path aliases. Other URL
+  spellings are located unsupported, and a missing or escaping literal target remains incomplete.
+  This is not a general URL or asset loader.
 - A leading triple-slash source-reference directive, or configuration that requires automatic
   ambient source discovery, is an unsupported request, not an ordinary import: report located
   unsupported evidence or an unsupported profile and treat the result as non-pass. Supported
@@ -69,8 +95,8 @@ graph.
 - Computed or arbitrary dynamic module loading is outside the profile. Its presence alone does not
   invalidate an otherwise complete static check, but a required supported form that fails to parse
   or resolve does.
-- This is not a complete runtime graph, not an operating-system source sandbox and not a Vue or
-  Svelte single-file-component analyzer.
+- This is not a complete runtime graph, not an operating-system source sandbox and not a full Vue
+  or Svelte single-file-component analyzer.
 
 ## Policy shape
 
@@ -139,10 +165,14 @@ dependency.
 
 ## Setup and versions
 
-Installed checking selects one version-matched collector family from the core executable's
-installation route. The family carries its own profile metadata and must live outside every analyzed
-repository root. A missing, incompatible or subject-owned family is a non-pass result. Checking
-never downloads, builds, installs, repairs or falls back to another collector during the operation.
+Installed checking selects the collector family from the core executable's installation route:
+Homebrew `libexec` or `$XDG_DATA_HOME/valado/tools/typescript/oxc-static` (falling back to
+`$HOME/.local/share`). The family lives outside every analyzed repository root, carries stable
+profile kind `oxc-static`, and must match the released core identity and collector `buildID` from
+the same release cohort. Older profile directories such as `oxc-static-v2` are left untouched and
+are not discovered, migrated or repaired. A missing, incompatible or subject-owned family is a
+non-pass result. Checking never downloads, builds, installs, repairs or falls back to another
+collector during the operation.
 
 Supported users acquire the compatible prebuilt collector family with their release and do not
 install Rust, Cargo, Node, npm or Oxc, or compile anything during installation or checking.

@@ -53,19 +53,24 @@ build-v2.
 
 [`install.sh`](../../install.sh) owns runtime installation rather than notice or build-provenance
 policy. It installs the selected `valado` binary and, for `--adapter typescript`, only
-`bin/valado-typescript-collector` and `profile.json` into the existing family path. It authenticates
-the archive and rejects unsafe or non-regular members before extracting only those runtime members.
+`bin/valado-typescript-collector` and `profile.json` into the stable `oxc-static` family path under
+`$XDG_DATA_HOME/valado/tools/typescript` (or `$HOME/.local/share`). It authenticates the archive and
+rejects unsafe or non-regular members before extracting only those runtime members.
 Other safe regular archive members, including notice and build records, remain uninstalled and
 uninterpreted by the installer; release packaging and verification retain the complete closure.
 
 `profile.json` has eight fields: `valado-typescript-profile/v1`,
-`valado-typescript-facts/v1`, `oxc-static-v1`, the released `coreVersion`, the collector
-package/version `buildID`, the lock SHA-256, the target object and the executable SHA-256.
+`valado-typescript-facts/v1`, stable `oxc-static`, the released `coreVersion`, the collector
+package/version `buildID`, the lock SHA-256, the target object and the executable SHA-256. Released
+core admission requires both the matching `coreVersion` and the collector `buildID` from that same
+release cohort. The stable profile kind is not another version counter.
 `build.json` is private provenance: versioned schema, full source SHA, Cargo manifest SHA-256,
 exact Rust toolchain, target triple, default-feature setting, selected features and notice digest.
 For new build-v2 archives `noticeSHA256` binds `third_party/notices.md`. Published build-v1
 archives remain readable with `noticeInventorySHA256` binding their `third_party/notices.json`
-inventory. It does not duplicate the public profile.
+inventory; that compatibility is a notice/provenance format only, and build-v1 archives still
+require the current `oxc-static` profile kind, release cohort, target and executable checks. There
+is no historical profile-label allowlist. It does not duplicate the public profile.
 
 The packager consumes an already-built binary plus the released source, prepared cargo-about
 Markdown notices and installed `rust-docs` standard-library texts and channel manifest read
@@ -289,7 +294,8 @@ their packaged VCS commits with reviewed content checksums. Other accepted licen
 cargo-about's standard texts. The workflow captures warning stderr, prints it and requires it
 empty. The generated Markdown becomes `third_party/notices.md`. New build-v2 archives bind it with
 `noticeSHA256`, while read-only verification retains build-v1 `third_party/notices.json` support
-for published archives. The generator selects accepted license alternatives according to the
+for published archives as a notice format only; both formats require the current profile and cohort.
+The generator selects accepted license alternatives according to the
 configured preference order and does not claim complete legal coverage or exhaustiveness.
 
 ## Qualification and operating limits

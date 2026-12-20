@@ -3,6 +3,8 @@
 package typescript_test
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -55,6 +57,38 @@ func TestProductUnavailablePreparedInputsStayHonestNonPass(t *testing.T) {
 	}
 	if strings.Contains(stdout, xdg) {
 		t.Fatalf("output exposed the family path: %s", stdout)
+	}
+}
+
+func TestProductPreviousProfileFamilyIsNotDiscoveredOrRepaired(t *testing.T) {
+	root := productRepository(t)
+	xdg := t.TempDir()
+	previous := filepath.Join(xdg, "valado", "tools", "typescript", "oxc-static-v2")
+	if err := os.MkdirAll(previous, 0o755); err != nil {
+		t.Fatalf("create previous profile family: %v", err)
+	}
+	sentinel := filepath.Join(previous, "previous-sentinel")
+	if err := os.WriteFile(sentinel, []byte("previous profile\n"), 0o600); err != nil {
+		t.Fatalf("write previous profile sentinel: %v", err)
+	}
+
+	status, stdout, stderr := runProduct(t, productEnvironment(t, xdg),
+		"check", root, "--adapter", "typescript", "--format", "json")
+	if status != 1 || stderr != "" {
+		t.Fatalf("previous profile status=%d stderr=%q stdout=%s", status, stderr, stdout)
+	}
+	if result := decodeProductResult(t, stdout); result.Result != "incomplete" {
+		t.Fatalf("previous profile result = %+v", result)
+	}
+	if strings.Contains(stdout, xdg) {
+		t.Fatalf("output exposed the family path: %s", stdout)
+	}
+	if data, err := os.ReadFile(sentinel); err != nil || string(data) != "previous profile\n" {
+		t.Fatalf("previous profile directory changed: data=%q err=%v", data, err)
+	}
+	stable := filepath.Join(xdg, "valado", "tools", "typescript", "oxc-static")
+	if _, err := os.Stat(stable); !os.IsNotExist(err) {
+		t.Fatalf("check created a stable family directory: %v", err)
 	}
 }
 

@@ -2,7 +2,6 @@ package configcheck
 
 import (
 	"fmt"
-	"time"
 
 	"github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
@@ -54,32 +53,6 @@ func (c *ConfigCheck) resultForFailure(failure Failure) (Result, error) {
 	})
 }
 
-func (c *ConfigCheck) capabilityUnavailable(target policy.RepositoryTarget, plan policy.PolicyPlan) (Result, error) {
-	finding, err := safeFinding(
-		domainanalysis.StateInvalidPolicy,
-		"adapter-capability-unavailable",
-		"the analysis adapter does not support declared capabilities",
-		nil,
-	)
-	if err != nil {
-		return Result{}, err
-	}
-	summary, err := domainanalysis.NewResultSummary(
-		domainanalysis.ResultCounts{InvalidPolicy: 1},
-		false,
-	)
-	if err != nil {
-		return Result{}, err
-	}
-	return NewResult(ResultInput{
-		State:      domainanalysis.StateInvalidPolicy,
-		PolicyHash: plan.Hash(),
-		Config:     target.ConfigProvenance(),
-		Summary:    summary,
-		Findings:   []Finding{finding},
-	})
-}
-
 func (c *ConfigCheck) analysisIncomplete(target policy.RepositoryTarget, plan policy.PolicyPlan) (Result, error) {
 	finding, err := safeFinding(
 		domainanalysis.StateIncomplete,
@@ -109,16 +82,12 @@ func (c *ConfigCheck) analysisIncomplete(target policy.RepositoryTarget, plan po
 func (c *ConfigCheck) verifiedResult(
 	target policy.RepositoryTarget,
 	plan policy.PolicyPlan,
-	at time.Time,
 	summary domainanalysis.AnalysisSummary,
+	evaluator *domainanalysis.Evaluator,
 	collector *evidenceCollector,
+	capabilities capabilityAssessment,
 ) (Result, error) {
 	counts := summary.Counts()
-	if counts.Diagnostics() != 0 {
-		return c.diagnosticsResult(target, plan, summary, collector.diagnostics)
-	}
-
-	evaluator := domainanalysis.NewEvaluator(plan, at)
 	limit := plan.Limits().MaxFindings()
 	retained := newRetainedFindings(limit)
 	addIssue := func(code, message string) error {
@@ -130,10 +99,9 @@ func (c *ConfigCheck) verifiedResult(
 		return nil
 	}
 
-	capabilityIssues := evaluator.AssessCapabilities(collector.capabilityPackages)
-	for _, issue := range capabilityIssues {
-		code, message := capabilityIssueContent(issue.Kind())
-		if err := addIssue(code, message); err != nil {
+	capabilityIssueCount := len(capabilities.issues)
+	for _, issue := range capabilities.issues {
+		if err := addIssue(issue.code, issue.message); err != nil {
 			return Result{}, err
 		}
 	}
@@ -150,7 +118,7 @@ func (c *ConfigCheck) verifiedResult(
 		return Result{}, err
 	}
 	findings, findingTruncated := retained.final()
-	invalidPolicy := len(capabilityIssues) + assessment.issueCount
+	invalidPolicy := capabilityIssueCount + assessment.issueCount
 	truncated := assessment.truncated || findingTruncated
 
 	state := domainanalysis.StatePass

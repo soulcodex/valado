@@ -64,7 +64,7 @@ func writeHomebrewFamily(t *testing.T, family string) {
 	}
 	profile := fmt.Sprintf(
 		`{"schema":"valado-typescript-profile/v1","protocol":"valado-typescript-facts/v1",`+
-			`"profile":"oxc-static-v1","coreVersion":"dev","buildID":%q,`+
+			`"profile":"oxc-static","coreVersion":"dev","buildID":%q,`+
 			`"lockSHA256":%q,"target":{"os":%q,"arch":%q},"executableSHA256":%q}`+"\n",
 		collectorBuildID(t), sha256Hex(lock), runtime.GOOS, runtime.GOARCH, sha256Hex(collector),
 	)

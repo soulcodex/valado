@@ -231,7 +231,7 @@ def finish_feature(repository: RepositoryFixture) -> tuple[str, str]:
     return head, candidate
 
 
-def build_cli(destination: Path) -> Path:
+def build_cli(destination: Path, version: str = "0.1.0") -> Path:
     run_checked(
         [
             require_tool("go"),
@@ -239,7 +239,7 @@ def build_cli(destination: Path) -> Path:
             "-buildvcs=false",
             "-mod=readonly",
             "-ldflags",
-            "-X main.version=0.1.0",
+            f"-X main.version={version}",
             "-o",
             str(destination),
             "./cmd/valado",
