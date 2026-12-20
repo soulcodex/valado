@@ -1,15 +1,17 @@
 ---
 title: Mantén independiente la UI compartida
-description: Detecta una importación de estado de funcionalidad en la UI compartida de un tablero React y TSX, y corrige el código sin flexibilizar la política.
+description: Detecta una importación de estado del tablero en la UI compartida de TSX y corrígela sin flexibilizar la política completa de issue-board.
 sidebar:
   label: React y TSX
 ---
 
+import ExamplePolicy from '@components/ExamplePolicy.astro';
+
 ## Describe las responsabilidades \{#describe-responsibilities\}
 
-El ejemplo de análisis de un tablero utiliza responsabilidades habituales en frontend:
+El ejemplo issue-board utiliza responsabilidades habituales en frontend:
 
-```text
+```text kind="code" title="examples/typescript/issue-board"
 src/
   main.tsx
   app/App.tsx
@@ -24,72 +26,65 @@ src/
   types/index.ts
 ```
 
-Este ejemplo analiza código TSX sin iniciar una aplicación. Para analizar tu propio proyecto,
-prepara los paquetes y tipos locales necesarios para resolver sus importaciones.
-
-El documento de arquitectura explica los motivos. La política declara los permisos de dependencia
-directa:
+Este análisis de código conserva JSX. El ejemplo no tiene importaciones externas de React ni
+necesita instalar su entorno de ejecución para demostrar el límite. No inicia ni compila una
+aplicación. En tu proyecto, prepara los paquetes y tipos necesarios para resolver las importaciones
+reales.
 
 | Responsabilidad de origen    | Destinos del proyecto permitidos, además de sus propios archivos |
 | ---------------------------- | ---------------------------------------------------------------- |
 | App y punto de entrada       | Páginas                                                          |
-| Páginas                      | Componentes de funcionalidad, hooks, servicios                   |
-| Componentes de funcionalidad | UI compartida, hooks, lib, types                                 |
-| Hooks                        | Servicios, lib, types                                            |
-| Servicios                    | Lib, types                                                       |
-| UI compartida                | Lib, types                                                       |
-| Lib                          | Types                                                            |
-| Types                        | Ninguna otra responsabilidad local                               |
+| Páginas                      | Componentes de funcionalidad, hooks, servicios, tipos            |
+| Componentes de funcionalidad | UI compartida, hooks, lib, tipos                                 |
+| Hooks                        | Servicios, lib, tipos                                            |
+| Servicios                    | Lib, tipos                                                       |
+| UI compartida                | Lib, tipos                                                       |
+| Lib                          | Tipos                                                            |
+| Tipos                        | Ninguna otra responsabilidad local                               |
 
-En tu proyecto, declara por separado las importaciones externas de React que use el código. Cada
-archivo seleccionado necesita una única regla aplicable. Los nombres de las carpetas son decisiones
-arquitectónicas tuyas, no convenciones de un framework que Valado deduzca.
+Cada archivo seleccionado necesita exactamente una regla de origen aplicable. Las responsabilidades
+de las carpetas son decisiones arquitectónicas tuyas. Valado no las deduce de un framework.
 
 ## Declara el límite de la UI compartida \{#declare-the-boundary\}
 
-La UI compartida no debe depender del estado del tablero. Este fragmento muestra ese límite dentro
-de la política completa:
+El manifiesto completo se lee directamente de `examples/typescript/issue-board/valado.yaml`:
 
-```yaml
-components:
-  ui:
-    paths: [src/components/ui/**]
-  hooks:
-    paths: [src/hooks/**]
-  lib:
-    paths: [src/lib/**]
-  types:
-    paths: [src/types/**]
-  react:
-    imports:
-      exact: react
-rules:
-  - id: shared-ui-boundary
-    from: ui
-    allow:
-      components: [ui, lib, types, react]
-      kinds: [project, external]
+<ExamplePolicy example="issue-board" />
+
+Dentro de esa [política completa](/es/guides/react-boundaries/#declare-the-boundary), este fragmento
+de regla mantiene la UI compartida independiente de los hooks específicos del tablero:
+
+```yaml kind="fragment" title="Regla de UI compartida"
+- id: ui-uses-lib-types
+  from: ui
+  allow:
+    components:
+      - same: ui
+      - lib
+      - types
+    kinds:
+      - project
 ```
 
-La política completa asigna sus propias reglas a las demás responsabilidades. Permitir `react`
-no concede permiso para todas sus subrutas ni sus dependencias transitivas.
+Esto solo permite dependencias directas del proyecto. Declara por separado las importaciones
+externas que realmente use tu código. Permitir una importación externa no permite todas sus subrutas
+ni sus dependencias transitivas.
 
 ## Sigue la regla, el incumplimiento y la corrección \{#rule-violation-repair\}
 
-El incumplimiento intencionado está en un componente compartido, `Badge.tsx`:
+El incumplimiento intencional está en la línea 1 de `src/components/ui/Badge.tsx`:
 
-```ts
+```ts kind="fragment" title="Importación denegada en Badge.tsx"
 import { useBoard } from '@/hooks/useBoard';
 ```
 
-Si `@/*` apunta a `src/*`, la importación tiene como destino `hooks`. Sigue siendo una dependencia
-del proyecto. La regla de UI seleccionada no permite ese destino. El alias no oculta ni permite
-cruzar el límite.
+Con `@/*` resuelto como `src/*`, el destino es `src/hooks/useBoard.ts`. Sigue siendo una dependencia
+directa del proyecto. La regla seleccionada, `ui-uses-lib-types`, no permite `hooks`.
 
-Conserva el acceso al estado del tablero en un componente de funcionalidad y pasa el valor que deba
-mostrar el componente compartido:
+`BoardColumn.tsx` ya pasa el número de incidencias en `label`. Elimina de `Badge.tsx` la importación
+y la llamada al hook. Después, muestra solo el texto recibido:
 
-```tsx
+```tsx kind="code" title="Corrección de src/components/ui/Badge.tsx"
 type BadgeProps = { readonly label: string };
 
 export function Badge({ label }: BadgeProps) {
@@ -97,31 +92,56 @@ export function Badge({ label }: BadgeProps) {
 }
 ```
 
-Elimina la importación del hook en la UI compartida y repite la comprobación con la misma política.
-Eso corrige el código. Añadir `hooks` a los permisos de UI flexibilizaría la arquitectura.
+Mantén el acceso al estado del tablero en la funcionalidad o el hook responsable. Esto corrige el
+código. Añadir `hooks` a la regla de UI compartida flexibilizaría la arquitectura.
 
 ## Comprueba el ejemplo \{#check-the-example\}
 
-Desde un checkout de Valado, utiliza la raíz independiente del ejemplo y su propio tsconfig:
+Antes de corregirlo, ejecuta desde la raíz del repositorio de Valado con el tsconfig independiente
+del ejemplo:
 
-```sh
+```sh kind="commands"
 valado config check examples/typescript/issue-board --adapter typescript
-valado check examples/typescript/issue-board --format json --adapter typescript
+valado check examples/typescript/issue-board --adapter typescript
 ```
 
-Interpreta juntos el origen, la dependencia resuelta y la regla seleccionada del hallazgo. Usa su
-ID real con `valado explain`, conservando `--adapter typescript` y la selección de proyectos.
-No sustituyas ese ID por uno recordado ni interpretes un resultado
-incompleto como un `pass`.
+La configuración supera la validación. La comprobación de dependencias devuelve el código **1**:
 
-La variante flexibilizada cambia el permiso de UI compartida. Compárala por separado:
-
-```sh
-valado policy diff examples/typescript/issue-board examples/typescript/issue-board --adapter typescript \
-  --base-config valado.yaml --candidate-config valado-relaxed.yaml
+```text kind="output"
+check: violation
+config: valado.yaml
+policy: b70c6e674c5c81aece3f940c8e9b2d6c6faafee073d6ceb2b5008f46d313adc8
+summary: units=11 edges=16 violations=1 incomplete=0 invalid-policy=0 truncated=false
+findings:
+- violation dependency-not-allowed: the dependency is not allowed
+  id: f1_077963b34b8c0cfb271dcac9bcc60d33c2ccd8dd4151f9338049e4016e6a0890
+  source: src/components/ui/Badge.tsx (ui)
+  dependency: src/hooks/useBoard.ts (project)
+  rule: ui-uses-lib-types
+  at src/components/ui/Badge.tsx:1
 ```
 
-La decisión de permitir estado de funcionalidad en la UI compartida corresponde a la revisión
-arquitectónica. Una comparación completada puede devolver el código de salida de éxito aunque las
-políticas sean distintas. Consulta la [comparación de políticas](/es/guides/policy-diff/) y la
-[interpretación de resultados](/es/guides/findings/#handle-every-result).
+Solicita `--format json` para usar la salida en herramientas. Explica el resultado actual con el
+mismo adaptador:
+
+```sh kind="commands"
+valado explain f1_077963b34b8c0cfb271dcac9bcc60d33c2ccd8dd4151f9338049e4016e6a0890 \
+  examples/typescript/issue-board --adapter typescript
+```
+
+Resultado esperado: `decision: denied`, regla `ui-uses-lib-types`, código **1**. Tras la corrección
+anterior, repite `check` con la política sin cambios. Resultado esperado: `pass`, código **0**, once
+unidades, quince dependencias directas y ningún hallazgo. No deduzcas un resultado `pass` de
+evidencia incompleta.
+
+Con el código original, la variante flexibilizada cambia el permiso de UI compartida:
+
+```sh kind="commands"
+valado policy diff examples/typescript/issue-board examples/typescript/issue-board \
+  --adapter typescript --base-config valado.yaml --candidate-config valado-relaxed.yaml
+```
+
+Una comparación completada devuelve el código **0** aunque las políticas difieran. Revisa esa
+decisión arquitectónica por separado. Consulta la
+[comparación de políticas](/es/guides/policy-diff/) y la
+[gestión de resultados](/es/guides/findings/#handle-every-result).

@@ -6,6 +6,8 @@ import { project } from '../shared/site';
 import { deploymentHeaders } from '../shared/hosting';
 import type { DocumentationCopy } from './src/content/shell';
 import { stableHeadings } from './src/content/stableHeadings';
+import { documentationCodeFrames } from './src/code-frames/integration';
+import { documentationCodeTheme } from './src/code-frames/theme';
 
 const navigationSections = ['learn', 'understand', 'reference'] as const;
 type NavigationSection = (typeof navigationSections)[number];
@@ -51,11 +53,12 @@ export default defineConfig({
   devToolbar: { enabled: false },
   markdown: {
     processor: unified({ rehypePlugins: [stableHeadings] }),
-    shikiConfig: { theme: 'github-light' },
+    shikiConfig: { theme: documentationCodeTheme },
   },
   integrations: [
     deploymentHeaders(),
     starlight({
+      plugins: [documentationCodeFrames()],
       title: 'Valado',
       description:
         'Declare architectural boundaries. Check changes against your policy.',

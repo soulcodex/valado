@@ -10,7 +10,7 @@ sidebar:
 The example's `valado-relaxed.yaml` adds two permissions to `domain-is-pure`: target component
 `platform` and dependency kind `project`. The same code then passes:
 
-```sh
+```sh kind="commands"
 valado check examples/go --config valado-relaxed.yaml
 ```
 
@@ -23,8 +23,9 @@ evidence. It does not add architectural permissions to the semantic policy compa
 
 From the checkout root, with the original example source:
 
-```sh
-valado policy diff examples/go examples/go   --base-config valado.yaml   --candidate-config valado-relaxed.yaml
+```sh kind="commands"
+valado policy diff examples/go examples/go --base-config valado.yaml \
+  --candidate-config valado-relaxed.yaml
 ```
 
 Expected: `equivalent: false`, two added `allow-entry` changes, exit **0**.
@@ -52,3 +53,23 @@ If either side is `incomplete` or `invalid-policy`, the comparison exits **1**, 
 For separate Git revisions, provide two prepared checkouts as the explicit roots. Valado does not
 create those checkouts. See the [CLI contract](/reference/cli/#policy-diff) for fields and
 precedence.
+
+## Check code and policy together {#check-code-and-policy-together}
+
+Use [guard](/reference/cli/#guard) when the submitted change includes code and policy. It compares
+the cumulative delta from a trusted approved baseline, rather than only the latest commit.
+
+In the [mixed repository layout](/guides/project-boundaries/#separate-policies), adding a forbidden
+dependency in `frontend/src/application/view.tsx` and later allowing that target in `valado.yaml`
+produces these distinct outcomes:
+
+| Operation                     | Outcome                                              |
+| ----------------------------- | ---------------------------------------------------- |
+| Candidate `check`             | Passes under the weakened policy.                    |
+| `policy diff`                 | Completes with `equivalent: false`, exit **0**.      |
+| Baseline-to-candidate `guard` | `mixed-change`, `technicalReady: false`, exit **1**. |
+
+Splitting those edits into commits in one proposal does not change the result. A policy-only
+proposal must change only the selected policy path. Even a technically ready policy-only result
+requires independent review. Follow the [workflow guide](/guides/workflow/) for trusted inputs,
+complete commands and repository-owned enforcement.

@@ -126,4 +126,11 @@ Expressive Code is disabled because its generated line wrappers failed structura
 Native Astro/Shiki markup keeps code selectable and valid without a client runtime. Do not disable
 content-model validation to hide malformed code blocks.
 
+`documentation/src/code-frames/` captures parsed code before native highlighting and enhances each
+block with independent copying. Payloads normalize line endings to LF and preserve all remaining
+whitespace and comments. Fence metadata uses `kind="commands|manifest|fragment|output|code"` and an
+optional `title="filename or caption"`. Metadata never enters the clipboard payload. Imported
+`ExamplePolicy.astro` manifests use the same frame and canonical Go, TypeScript or TSX source owner.
+Keep copy controls hidden without JavaScript and reuse the shared browser clipboard capability.
+
 Publication and remaining remote checks are in [website operations](OPERATIONS.md).

@@ -1,8 +1,10 @@
 import { isLocale } from '@shared/i18n/locales';
 import type { InstallationCopy, QuickStartCopy } from '@shared/installation';
 import type { AgentSkillCommandCopy } from '@shared/agentSkill';
+import type { CodeFrameCopy } from '../code-frames/types';
 
 export type DocumentationCopy = {
+  readonly codeFrame: CodeFrameCopy;
   readonly installation: InstallationCopy;
   readonly quickStart: QuickStartCopy;
   readonly agentSkill: AgentSkillCommandCopy;

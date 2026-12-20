@@ -10,7 +10,7 @@ sidebar:
 O ficheiro `valado-relaxed.yaml` do exemplo engade dous permisos a `domain-is-pure`: o compoñente
 de destino `platform` e o tipo de dependencia `project`. O mesmo código pasa entón a comprobación:
 
-```sh
+```sh kind="commands"
 valado check examples/go --config valado-relaxed.yaml
 ```
 
@@ -20,12 +20,13 @@ política.
 ## Compara o significado das políticas {#compare-policy-meaning}
 
 Usa contextos de adaptador e proxecto coherentes na base e na candidata. A selección da análise
-achega evidencia. Non engade permisos arquitectónicos á comparación semántica das políticas.
+achega información. Non engade permisos arquitectónicos á comparación semántica das políticas.
 
 Desde a raíz da copia do repositorio, co código fonte orixinal do exemplo:
 
-```sh
-valado policy diff examples/go examples/go   --base-config valado.yaml   --candidate-config valado-relaxed.yaml
+```sh kind="commands"
+valado policy diff examples/go examples/go --base-config valado.yaml \
+  --candidate-config valado-relaxed.yaml
 ```
 
 Resultado esperado: `equivalent: false`, dous cambios `allow-entry` engadidos, código de saída
@@ -46,13 +47,34 @@ prohibir a evolución da política.
 
 ## Usa o sinal axeitado na automatización {#use-the-right-signal-in-automation}
 
-Unha comparación completada devolve **0 mesmo cando as políticas difiren**. Comproba `equivalent`
+Unha comparación completada remata con **0 mesmo cando as políticas difiren**. Comproba `equivalent`
 e os cambios indicados cando o fluxo de traballo require aprobar os cambios da política. Non uses
 o código de saída da comparación como condición de equivalencia.
 
-Se algún dos lados é `incomplete` ou `invalid-policy`, a comparación devolve **1**, omite
-`equivalent` e devolve `changes: []`. Unha invocación non válida devolve **2**.
+Se algún dos lados é `incomplete` ou `invalid-policy`, a comparación remata con **1**, omite
+`equivalent` e devolve `changes: []`. Unha invocación non válida remata con **2**.
 
 Para revisións de Git distintas, achega dúas copias preparadas do repositorio como raíces
 explícitas. Valado non crea esas copias. Consulta o
 [contrato da CLI](/gl/reference/cli/#policy-diff) para coñecer os campos e a precedencia.
+
+## Comproba o código e a política en conxunto {#check-code-and-policy-together}
+
+Usa [guard](/gl/reference/cli/#guard) cando o cambio presentado inclúa código e política. Compara o
+cambio acumulado desde unha base aprobada de confianza, en vez de só o último commit.
+
+Na [estrutura dun repositorio mixto](/gl/guides/project-boundaries/#separate-policies), engadir unha
+dependencia prohibida en `frontend/src/application/view.tsx` e permitir despois ese destino en
+`valado.yaml` produce estes resultados distintos:
+
+| Operación                   | Resultado                                                       |
+| --------------------------- | --------------------------------------------------------------- |
+| `check` da candidata        | Pasa coa política flexibilizada.                                |
+| `policy diff`               | Complétase con `equivalent: false`, código de saída **0**.      |
+| `guard` da base á candidata | `mixed-change`, `technicalReady: false`, código de saída **1**. |
+
+Repartir eses cambios entre commits dunha mesma proposta non cambia o resultado. Unha proposta só de
+política debe modificar unicamente a ruta de política seleccionada. Mesmo un resultado só de
+política preparado tecnicamente require revisión independente. Segue a
+[guía do fluxo de traballo](/gl/guides/workflow/) para os datos de confianza, os comandos completos
+e a aplicación obrigatoria que depende do repositorio.

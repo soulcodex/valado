@@ -13,51 +13,55 @@ El ejemplo declara tres componentes. `domain` y `platform` mantienen sus depende
 `infrastructure` puede depender de ambos. Son nombres del ejemplo. El mismo modelo sirve para tus
 servicios, módulos, funcionalidades o capas.
 
-La política se lee directamente de `examples/go/valado.yaml` al generar esta página:
+Este es el ejemplo paso a paso de Go. TypeScript utiliza archivos de código como unidades en lugar
+de paquetes. Los mismos conceptos de política se aplican en los ejemplos de
+[frontend/backend](/es/guides/project-boundaries/) y [React/TSX](/es/guides/react-boundaries/).
+
+La política completa incluye `apiVersion`, `components`, `rules` y `limits`. Se lee directamente de
+`examples/go/valado.yaml` al generar la página:
 
 <ExamplePolicy />
-
-Este es el ejemplo de Go. TypeScript utiliza archivos como unidades, no paquetes. Los mismos
-conceptos se aplican en los ejemplos de [frontend/backend](/es/guides/project-boundaries/) y
-[React/TSX](/es/guides/react-boundaries/).
 
 ## Lee la política \{#read-the-policy\}
 
 - **`components`** asigna nombres arquitectónicos a unidades de origen y destino. Las rutas son
-  relativas a la raíz seleccionada. En Go, una unidad es un paquete.
-- **`from`** selecciona el componente y regula las dependencias que parten de él.
+  relativas a la raíz seleccionada. Con el adaptador de Go, una unidad es un paquete.
+- **`from`** elige el componente cuyas dependencias salientes regula una regla.
 - **`same: domain`** permite dependencias dentro de ese componente, no hacia otros.
-- **`components: [domain, platform]`** permite a infraestructura depender de esos destinos.
-- **`kinds`** restringe los tipos de dependencia. La biblioteca estándar siempre requiere
-  `standard-library` explícito.
-- **`max_findings`** limita los hallazgos incluidos en el resultado, no los recuentos exactos del
-  resumen.
+- **`components: [domain, platform]`** permite a infraestructura depender de los destinos
+  declarados.
+- **`kinds`** restringe los tipos de dependencia. Las dependencias de la biblioteca estándar siempre
+  requieren una entrada `standard-library` explícita.
+- **`max_findings`** limita los hallazgos incluidos, no los recuentos exactos del resumen.
 
-La política declara permisos. Una dependencia debe cumplir la regla seleccionada. Un destino propio
-sin declarar produce un hallazgo, no un permiso implícito.
+La política declara permisos. Una dependencia debe cumplir la regla seleccionada. Un destino de
+código propio sin declarar produce un hallazgo, no un permiso implícito.
 
-## Valida antes de evaluar \{#validate-before-evaluating-dependencies\}
+## Valida antes de evaluar dependencias \{#validate-before-evaluating-dependencies\}
 
 Desde la raíz del repositorio de Valado:
 
-```sh
+```sh kind="commands"
 valado config check examples/go
 valado check examples/go
 ```
 
-El primer comando devuelve `pass`. El segundo informa del incumplimiento intencional. Separarlos
-permite distinguir una política inválida o inaplicable de un código que incumple una política
-válida.
+El primer comando devuelve `pass`. El segundo informa de `internal/domain/order.go:7`: el paquete
+`internal/domain` importa `internal/platform`, pero `domain-is-pure` solo permite dependencias
+dentro de `domain` y de la biblioteca estándar. La dependencia directa del proyecto se deniega de
+forma intencional. Separar los comandos permite distinguir una política inválida o inaplicable de un
+código que incumple una política válida.
 
 ## Define qué regla se aplica \{#keep-ownership-explicit\}
 
-Cada unidad de código necesita una única regla aplicable. Si se aplican varias, Valado informa de
-una selección ambigua como `invalid-policy`. El solapamiento de componentes no es ambiguo por sí
-solo. Revisa sus selectores y reglas para que la unidad tenga un único responsable.
+Cada unidad de código debe tener exactamente una regla de origen aplicable. Si se aplican varias,
+el resultado es `invalid-policy`. Ajusta los selectores de componentes o la asignación de reglas
+para que la selección sea inequívoca. Los componentes solapados son válidos si solo uno de los
+componentes coincidentes tiene una regla.
 
-Usa componentes de importación exacta para conceder una dependencia externa concreta. Permitir una
-importación nunca permite automáticamente sus subpaquetes o dependencias transitivas.
+Usa componentes de importación externa exacta para conceder una dependencia de terceros concreta.
+Permitir una importación nunca permite automáticamente sus subpaquetes o dependencias transitivas.
 
 Después, [corrige el código a partir del hallazgo](/es/guides/findings/). La
-[referencia del manifiesto](/es/reference/policy/) detalla selectores, contextos, capacidades y
-excepciones temporales.
+[referencia del manifiesto](/es/reference/policy/) detalla la sintaxis de selectores, los contextos,
+las capacidades y las excepciones temporales.

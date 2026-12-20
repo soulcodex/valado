@@ -1,0 +1,154 @@
+.sl-markdown-content .code-frame {
+  --astro-code-foreground: var(--ink);
+  --astro-code-background: var(--paper);
+  --astro-code-token-comment: var(--muted);
+  --astro-code-token-string: var(--green-dark);
+  --astro-code-token-string-expression: var(--green-dark);
+  --astro-code-token-keyword: var(--green-dark);
+  --astro-code-token-constant: var(--ink);
+  --astro-code-token-parameter: var(--ink);
+  --astro-code-token-function: var(--ink);
+  --astro-code-token-punctuation: var(--muted);
+  --astro-code-token-link: var(--green-dark);
+  --astro-code-token-inserted: var(--green-dark);
+  --astro-code-token-deleted: var(--ink);
+  display: block;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  margin-block: 1.25rem;
+  color: var(--ink);
+}
+
+.sl-markdown-content .code-frame :where(div, pre, code, button, span, svg) {
+  margin: 0;
+}
+
+.sl-markdown-content .code-frame-caption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.sl-markdown-content .code-frame-caption-visible {
+  margin-block-end: 0.35rem;
+}
+
+.sl-markdown-content .code-frame-title {
+  color: var(--ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.sl-markdown-content .code-frame-context,
+.sl-markdown-content
+  .code-frame:not([data-copy-state='failed']):not(
+    [data-copy-state='unavailable']
+  )
+  .code-frame-status {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.sl-markdown-content .code-frame-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  min-inline-size: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+}
+
+.sl-markdown-content .code-frame pre {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding: 0.65rem 0.75rem;
+  border: 0;
+  border-radius: 6px;
+  overflow-x: auto;
+  scrollbar-color: var(--sl-color-gray-4) var(--paper);
+  font-size: 0.875rem;
+  line-height: 1.65;
+  tab-size: 2;
+}
+
+.sl-markdown-content .code-frame pre code {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: inherit;
+}
+
+.sl-markdown-content .code-frame button {
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  min-block-size: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.sl-markdown-content .code-frame button[hidden] {
+  display: none;
+}
+
+.sl-markdown-content .code-frame button:hover {
+  background: var(--sage);
+  color: var(--green-dark);
+}
+
+.sl-markdown-content .code-frame button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.sl-markdown-content .code-frame .code-frame-check-icon {
+  display: none;
+}
+
+.sl-markdown-content .code-frame[data-copy-state='copied'] button {
+  color: var(--green-dark);
+}
+
+.sl-markdown-content
+  .code-frame[data-copy-state='copied']
+  .code-frame-copy-icon {
+  display: none;
+}
+
+.sl-markdown-content
+  .code-frame[data-copy-state='copied']
+  .code-frame-check-icon {
+  display: block;
+}
+
+.sl-markdown-content .code-frame-status {
+  display: block;
+  color: var(--green-dark);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.sl-markdown-content .code-frame-status:not(:empty) {
+  margin-block-end: 0.3rem;
+}
+
+.sl-markdown-content
+  .code-frame:is([data-copy-state='failed'], [data-copy-state='unavailable'])
+  .code-frame-status {
+  color: var(--ink);
+}

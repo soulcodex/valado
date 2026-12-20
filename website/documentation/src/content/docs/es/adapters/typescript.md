@@ -9,57 +9,75 @@ sidebar:
 
 [Instala el soporte de TypeScript](/es/guides/installation/) y ejecuta:
 
-```sh
+```sh kind="commands"
 valado init .
-# Define los componentes y las reglas en valado.yaml.
+# Declare components and rules in valado.yaml.
 valado config check . --adapter typescript
 valado check . --adapter typescript
 ```
 
-Edita la política inicial y selecciona `--adapter typescript` en cada comando de análisis.
-El adaptador no se guarda en la política.
+Usa `--adapter typescript` en cada comando de análisis. La selección de adaptador no se guarda en la
+política.
 
 ## Prepara tu proyecto {#prepare-source-inputs}
 
 Proporciona el código, los archivos tsconfig y los paquetes y tipos locales necesarios para resolver
 las importaciones. Valado comprueba importaciones directas y reexportaciones, incluidas las de tipos
-y las que no se utilizan. Resuelve los alias antes de comprobar el destino según tu política.
+y las que no se utilizan. Resuelve los alias antes de comprobar el destino según tu política
+arquitectónica.
 
-Cada archivo TypeScript o TSX es una unidad de código de la política. Las rutas de los componentes
-seleccionan archivos.
+Cada archivo de código TypeScript o TSX es una unidad de origen de la política. Las rutas de
+componentes seleccionan archivos relativos a la raíz elegida. Las ubicaciones de hallazgos indican
+ese archivo y la línea de importación. Los conceptos de política son los mismos que en Go, donde
+las unidades son paquetes. El directorio del archivo de política no cambia estas rutas.
 
 ## Elige los proyectos tsconfig {#choose-compiler-contexts}
 
-Valado utiliza de forma predeterminada el `tsconfig.json` de la raíz seleccionada y sus referencias
-de proyecto admitidas. Para elegir otros proyectos, repite `--project`:
+Valado usa por defecto el `tsconfig.json` de la raíz seleccionada y sus referencias de proyecto
+admitidas. Para elegir otros proyectos, repite `--project`. En otro repositorio que realmente tenga
+`frontend/tsconfig.json` y `backend/tsconfig.json`, selecciona explícitamente su unión:
 
-```sh
+```sh kind="commands"
 valado config check . --project frontend/tsconfig.json --project backend/tsconfig.json --adapter typescript
 valado check . --project frontend/tsconfig.json --project backend/tsconfig.json --adapter typescript
 ```
 
-Las rutas parten de la raíz seleccionada. Los proyectos explícitos sustituyen la selección
-predeterminada. Si no hay un tsconfig en la raíz, selecciona un proyecto.
+Las rutas son relativas a la raíz seleccionada. Los proyectos explícitos sustituyen la selección
+predeterminada. Si no hay un tsconfig raíz, selecciona un proyecto explícitamente. Valado no adivina
+la ubicación de proyectos anidados. El
+[ejemplo básico de TypeScript](/es/guides/project-boundaries/) tiene un único tsconfig Bundler raíz
+que incluye los archivos de frontend, backend y shared.
 
-Bundler y NodeNext pueden resolver una misma importación de forma distinta. Elige los proyectos que
-utiliza tu código. Seleccionarlos no concede permisos entre ellos. Los permisos los define tu
-política.
+Las configuraciones Bundler y NodeNext pueden resolver una misma importación de forma distinta.
+Elige los proyectos que utiliza tu código. Seleccionarlos no concede permisos de importación entre
+ellos. Tu política define los permisos.
 
 ## Categorías de dependencias {#dependency-evidence}
 
 Valado distingue dependencias del proyecto, externas y de la biblioteca estándar. Un alias que
-apunta a tu código sigue siendo una dependencia del proyecto y necesita permiso en la política.
+apunta a tu código sigue siendo una dependencia del proyecto y necesita permiso en la política. Cada
+dependencia directa se evalúa según la regla de origen seleccionada, incluidas las importaciones
+solo de tipos. Permitir una importación externa no permite sus subrutas ni importaciones
+transitivas.
+
+[Guard y los hooks gestionados](/es/guides/workflow/) usan la misma unión de proyectos seleccionados
+y el contexto del adaptador compatible instalado. Guard con TypeScript rechaza opciones exclusivas
+de Go como `--go-version` o `--cgo`. Cada ejecución selecciona un adaptador. Varias políticas no
+combinan Go y TypeScript en un grafo conjunto entre lenguajes.
 
 ## Límites del análisis {#analysis-limits}
 
 - Las importaciones sin resolver o calculadas pueden dejar el análisis incompleto. No se consideran
   permitidas.
-- Un resultado `pass` cubre los proyectos seleccionados, no todas las configuraciones ni los
-  archivos generados.
+- Un resultado `pass` cubre los proyectos seleccionados, no todas las configuraciones de compilación
+  ni los archivos generados.
 - El soporte de TypeScript y TSX no incluye componentes de archivo único de Vue o Svelte.
 - Los campos de capacidades específicos de Go no se aplican a TypeScript.
 - Si el adaptador falta o es incompatible, la comprobación se detiene. Instala o actualiza el
   soporte de TypeScript antes de repetirla.
 
-Sigue los ejemplos de [límites entre frontend y backend](/es/guides/project-boundaries/) o de
-[UI compartida en React](/es/guides/react-boundaries/).
+Un `pass` en la validación de configuración confirma que la política es válida y aplicable, no que
+las dependencias la cumplan. Ejecuta `check` para evaluar las dependencias.
+
+Consulta los ejemplos de [límites entre frontend y backend](/es/guides/project-boundaries/) o de
+[límites de UI compartida en React](/es/guides/react-boundaries/).

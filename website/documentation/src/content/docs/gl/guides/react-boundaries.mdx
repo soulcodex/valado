@@ -1,15 +1,17 @@
 ---
 title: Mantén independente a UI compartida
-description: Usa un taboleiro de incidencias con React e TSX para detectar importacións de estado dunha funcionalidade na UI compartida e corrixir o código sen flexibilizar a política.
+description: Detecta unha importación de estado dunha funcionalidade na UI compartida TSX e corríxea sen flexibilizar a política completa do taboleiro de incidencias.
 sidebar:
   label: React e TSX
 ---
 
+import ExamplePolicy from '@components/ExamplePolicy.astro';
+
 ## Describe as responsabilidades \{#describe-responsibilities\}
 
-O exemplo de análise dun taboleiro de incidencias usa responsabilidades habituais de frontend:
+O exemplo do taboleiro de incidencias usa responsabilidades habituais de frontend:
 
-```text
+```text kind="code" title="examples/typescript/issue-board"
 src/
   main.tsx
   app/App.tsx
@@ -24,72 +26,66 @@ src/
   types/index.ts
 ```
 
-Este exemplo comproba código fonte TSX sen iniciar unha aplicación. Para analizar o teu propio
-proxecto, prepara os paquetes e tipos locais que necesite.
-
-O documento de arquitectura explica a intención. A política explicita os permisos de dependencia
-directa:
+Esta análise do código fonte conserva o JSX. O exemplo non ten importacións externas de React e
+non require instalar o contorno de execución de React para demostrar o límite. Non inicia nin
+compila unha aplicación. Para o teu proxecto, prepara os paquetes e tipos necesarios para resolver
+as importacións reais.
 
 | Responsabilidade de orixe     | Responsabilidades do proxecto permitidas, ademais dos seus propios ficheiros |
 | ----------------------------- | ---------------------------------------------------------------------------- |
 | App e punto de entrada        | Páxinas                                                                      |
-| Páxinas                       | Compoñentes de funcionalidade, hooks, servizos                               |
-| Compoñentes de funcionalidade | UI compartida, hooks, lib, types                                             |
-| Hooks                         | Servizos, lib, types                                                         |
-| Servizos                      | Lib, types                                                                   |
-| UI compartida                 | Lib, types                                                                   |
-| Lib                           | Types                                                                        |
-| Types                         | Ningunha outra responsabilidade local                                        |
+| Páxinas                       | Compoñentes de funcionalidade, hooks, servizos, tipos                        |
+| Compoñentes de funcionalidade | UI compartida, hooks, lib, tipos                                             |
+| Hooks                         | Servizos, lib, tipos                                                         |
+| Servizos                      | Lib, tipos                                                                   |
+| UI compartida                 | Lib, tipos                                                                   |
+| Lib                           | Tipos                                                                        |
+| Tipos                         | Ningunha outra responsabilidade local                                        |
 
-Declara por separado as importacións externas de React presentes no código fonte. Cada ficheiro
-seleccionado necesita exactamente unha regra de orixe aplicable. Os nomes dos cartafoles son as
-túas decisións arquitectónicas, non unha convención do framework que Valado deduza.
+Cada ficheiro seleccionado necesita exactamente unha regra de orixe aplicable. As
+responsabilidades dos cartafoles son decisións arquitectónicas túas. Valado non as infire dun
+framework.
 
 ## Declara o límite da UI compartida \{#declare-the-boundary\}
 
-A UI compartida non debe depender do estado específico do taboleiro. Este fragmento mostra ese
-límite dentro da política completa:
+O manifesto completo lese directamente de `examples/typescript/issue-board/valado.yaml`:
 
-```yaml
-components:
-  ui:
-    paths: [src/components/ui/**]
-  hooks:
-    paths: [src/hooks/**]
-  lib:
-    paths: [src/lib/**]
-  types:
-    paths: [src/types/**]
-  react:
-    imports:
-      exact: react
-rules:
-  - id: shared-ui-boundary
-    from: ui
-    allow:
-      components: [ui, lib, types, react]
-      kinds: [project, external]
+<ExamplePolicy example="issue-board" />
+
+Dentro desa [política completa](/gl/guides/react-boundaries/#declare-the-boundary), este fragmento
+de regra mantén a UI compartida independente dos hooks específicos do taboleiro:
+
+```yaml kind="fragment" title="Regra da UI compartida"
+- id: ui-uses-lib-types
+  from: ui
+  allow:
+    components:
+      - same: ui
+      - lib
+      - types
+    kinds:
+      - project
 ```
 
-A política completa asigna regras propias ás demais responsabilidades. Permitir `react` non
-permite todas as súas subrutas nin as súas dependencias transitivas.
+Isto só permite dependencias directas do proxecto. Declara por separado as importacións externas
+que estean realmente presentes no teu código fonte. Permitir unha importación externa non permite
+todas as subrutas nin as dependencias transitivas.
 
-## Sigue a regra, o incumprimento e a corrección \{#rule-violation-repair\}
+## Segue a regra, o incumprimento e a corrección \{#rule-violation-repair\}
 
-O incumprimento intencionado está nun compoñente primitivo compartido, `Badge.tsx`:
+O incumprimento intencionado está na liña 1 de `src/components/ui/Badge.tsx`:
 
-```ts
+```ts kind="fragment" title="Importación denegada en Badge.tsx"
 import { useBoard } from '@/hooks/useBoard';
 ```
 
-Con `@/*` apuntando a `src/*`, esta importación ten como destino `hooks`. Segue sendo unha
-dependencia do proxecto. A regra de UI seleccionada non permite ese destino. O alias non oculta nin
-permite cruzar o límite.
+Con `@/*` resolvéndose en `src/*`, o destino é `src/hooks/useBoard.ts`. Segue sendo unha dependencia
+directa do proxecto. A regra seleccionada `ui-uses-lib-types` non permite `hooks`.
 
-Mantén o acceso ao estado do taboleiro nun compoñente de funcionalidade e pásalle o valor que se
-vai mostrar ao compoñente primitivo compartido:
+`BoardColumn.tsx` xa pasa o número de incidencias en `label`. Elimina de `Badge.tsx` a importación
+e a chamada ao hook. Despois, mostra unicamente esa etiqueta recibida:
 
-```tsx
+```tsx kind="code" title="Corrección de src/components/ui/Badge.tsx"
 type BadgeProps = { readonly label: string };
 
 export function Badge({ label }: BadgeProps) {
@@ -97,31 +93,55 @@ export function Badge({ label }: BadgeProps) {
 }
 ```
 
-Elimina a importación do hook da UI compartida e repite a comprobación coa mesma política. Isto é
-unha corrección do código. Engadir `hooks` aos permisos de UI flexibilizaría a arquitectura.
+Mantén o acceso ao estado do taboleiro na funcionalidade ou no hook responsable del. Isto corrixe
+o código. Engadir `hooks` á regra da UI compartida flexibilizaría a arquitectura.
 
 ## Comproba o exemplo \{#check-the-example\}
 
-Nunha copia do repositorio de Valado, usa a raíz independente do exemplo e o seu propio tsconfig:
+Antes de corrixir, executa desde a raíz da copia do repositorio de Valado co tsconfig independente
+do exemplo:
 
-```sh
+```sh kind="commands"
 valado config check examples/typescript/issue-board --adapter typescript
-valado check examples/typescript/issue-board --format json --adapter typescript
+valado check examples/typescript/issue-board --adapter typescript
 ```
 
-Interpreta en conxunto a orixe, a dependencia resolta e a regra seleccionada do achado. Usa o ID
-real do achado con
-`valado explain <finding-id> examples/typescript/issue-board --adapter typescript`.
-Non o substitúas por un ID lembrado nin deduzas un `pass` dun resultado incompleto.
+A comprobación da configuración pasa. A comprobación de dependencias remata co código **1**:
 
-A variante flexibilizada cambia o permiso da UI compartida. Compáraa por separado:
-
-```sh
-valado policy diff examples/typescript/issue-board examples/typescript/issue-board --adapter typescript \
-  --base-config valado.yaml --candidate-config valado-relaxed.yaml
+```text kind="output"
+check: violation
+config: valado.yaml
+policy: b70c6e674c5c81aece3f940c8e9b2d6c6faafee073d6ceb2b5008f46d313adc8
+summary: units=11 edges=16 violations=1 incomplete=0 invalid-policy=0 truncated=false
+findings:
+- violation dependency-not-allowed: the dependency is not allowed
+  id: f1_077963b34b8c0cfb271dcac9bcc60d33c2ccd8dd4151f9338049e4016e6a0890
+  source: src/components/ui/Badge.tsx (ui)
+  dependency: src/hooks/useBoard.ts (project)
+  rule: ui-uses-lib-types
+  at src/components/ui/Badge.tsx:1
 ```
 
-A decisión de permitir estado dunha funcionalidade na UI compartida corresponde á revisión
-arquitectónica. Unha comparación de políticas completada pode rematar con éxito aínda que as
-políticas difiran. Consulta a [comparación de políticas](/gl/guides/policy-diff/) e a
-[xestión de resultados](/gl/guides/findings/#handle-every-result).
+Solicita `--format json` para procesar o resultado mediante software. Explica o resultado actual
+co mesmo adaptador:
+
+```sh kind="commands"
+valado explain f1_077963b34b8c0cfb271dcac9bcc60d33c2ccd8dd4151f9338049e4016e6a0890 \
+  examples/typescript/issue-board --adapter typescript
+```
+
+Resultado esperado: `decision: denied`, regra `ui-uses-lib-types`, código de saída **1**. Tras a
+corrección anterior, volve executar `check` coa política sen cambios. Resultado esperado: `pass`,
+código de saída **0**, once unidades, quince arestas e ningún achado. Non deduzas un resultado
+satisfactorio a partir de información incompleta.
+
+Co código fonte orixinal, a variante flexibilizada cambia o permiso da UI compartida:
+
+```sh kind="commands"
+valado policy diff examples/typescript/issue-board examples/typescript/issue-board \
+  --adapter typescript --base-config valado.yaml --candidate-config valado-relaxed.yaml
+```
+
+Unha comparación completada remata con **0** mesmo cando as políticas difiren. Revisa esa decisión
+arquitectónica por separado. Consulta a [comparación de políticas](/gl/guides/policy-diff/) e a
+[xestión dos resultados](/gl/guides/findings/#handle-every-result).

@@ -16,13 +16,17 @@ is on your `PATH`. The analysis adapter relies on its local toolchain and depend
 
 ## Invocation {#invocation}
 
-```text
-valado init [root] [--config <file>]
+```text kind="code" title="Command syntax"
+valado init [root] [--config <file>] [--hooks]
 valado config check [root] [--config <file>] [--format text|json]
 valado check [root] [--config <file>] [--format text|json]
 valado explain <finding-id> [root] [--config <file>] [--format text|json]
 valado policy diff <base-root> <candidate-root> [--base-config <file>] \
   [--candidate-config <file>] [--format text|json]
+valado guard [root] --base <commit> (--candidate <commit> | --staged)
+valado hooks setup [root] --base <commit> [--yes]
+valado hooks check --receipt-sha256 <digest> [--format text|json]
+valado hooks remove [root] [--yes]
 ```
 
 `--format` defaults to `text`. Only `text` and `json` are accepted.
@@ -30,10 +34,10 @@ valado policy diff <base-root> <candidate-root> [--base-config <file>] \
 
 ## Adapter and project selection {#adapter-and-project-selection}
 
-`config check`, `check`, `explain` and `policy diff` accept `--adapter go` or
-`--adapter typescript` for that invocation. Go is the default. Repeat the same selection on
-each command. Valado does not infer the language or store adapter selection in the policy.
-`init` accepts neither `--adapter` nor `--project`.
+`config check`, `check`, `explain`, `policy diff`, `guard` and `hooks setup` accept `--adapter go`
+or `--adapter typescript` for that invocation. Go is the default. Repeat the same selection on each
+command. Valado does not infer the language or store adapter selection in the policy. `init` accepts
+neither `--adapter` nor `--project`.
 
 TypeScript uses the root `tsconfig.json` and its supported references by default. Repeatable
 `--project <file>` replaces that default with explicit project contexts. Paths resolve from the
@@ -46,6 +50,9 @@ comparisons. Missing or incompatible adapters do not trigger downloads or fallba
 language.
 
 ## Root and config resolution {#root-and-config-resolution}
+
+These rules describe `init`, `config check`, `check` and `explain`. `policy diff` uses two
+explicit roots. Guard and managed hooks additionally require the Git worktree top level.
 
 - With an explicit `[root]`, Valado resolves that directory canonically. A
   relative `--config` resolves from the root. An absolute `--config` is accepted
@@ -67,6 +74,8 @@ a larger repository.
 
 ## Exit status {#exit-status}
 
+For `init`, `config check`, `check`, `explain` and `policy diff`:
+
 | Status | Meaning                                                                                                                                       |
 | ------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | `0`    | Completed success: a policy pass, a completed policy comparison (even when non-equivalent), or a created `init` file.                         |
@@ -81,13 +90,14 @@ On status `2`, the CLI writes a short safe message to standard error, such as
 Text is for people. It is not a machine contract and may change.
 
 JSON is the machine contract. It is RFC 8785 canonical JSON with one trailing
-newline. Field order is canonicalized, so it is not source order. Every JSON
-envelope has `apiVersion`, `kind`, `result`, `summary`, and `findings`. Arrays
+newline. Field order is canonicalized, so it is not source order. Analysis and policy-diff
+envelopes have `apiVersion`, `kind`, `result`, `summary`, and `findings`. Arrays
 are always present as arrays. `policyHash`, `config`, `report`, `equivalent`,
 `explanation`, and change fragments are omitted when unavailable.
 
 Analysis results (`config check`, `check`, and `explain`) use these exact-count summary fields.
 `PolicyDiffResult` instead uses `summary.changes` and `summary.truncated`.
+`GuardResult` has its own fields below and no top-level `summary`.
 
 | Field           | Meaning                                                 |
 | --------------- | ------------------------------------------------------- |
@@ -99,8 +109,8 @@ Analysis results (`config check`, `check`, and `explain`) use these exact-count 
 | `truncated`     | True when a retained list omits entries.                |
 
 Repository paths in output are repository-relative. The selected repository
-root is the logical unit `.` when it is an analyzed package or project target
-it may appear in unit counts, component coverage, overlaps, findings, and
+root is the logical unit `.` when it is an analyzed package or project target.
+It may appear in unit counts, component coverage, overlaps, findings, and
 explain target evidence. A file location never uses `.`, and output never
 contains an absolute path, environment value, raw parser text, or accepted
 dependency-edge trace.
@@ -116,6 +126,7 @@ creates no CI, ownership, provider, or branch artifacts.
 [starter](/reference/policy/#manifest-location-and-schema-pin) to declare components and rules,
 then run analysis with the intended adapter. `config check` and `check` verify adapter readiness.
 Initialization can prepare an empty directory, but does not analyze the project.
+`--hooks` prints guidance about deferred setup. It never enrolls a hook.
 
 ## `config check` {#config-check}
 
@@ -213,138 +224,78 @@ Changes use these entity names: `limits`, `contexts`, `component`, `rule`,
 `before`/`after` safe fragment. Capability and exception reason, owner, and
 reference text appears only as SHA-256 fingerprints.
 
+## `guard` {#guard}
+
+`valado guard [root] --base <commit> (--candidate <commit> | --staged)` compares an approved
+baseline with the complete committed candidate or caller's staged index. The root must be the
+canonical Git worktree top level. Both commit arguments must be full object IDs, with required
+objects and baseline ancestry already available locally. Checking does not fetch.
+
+Use the same selected adapter, projects and contained `--config` on both snapshots.
+Repeat `--control <file>` for concrete repository-relative caller or invocation controls.
+The caller must supply trusted identities and controls. Candidate content cannot approve itself
+or choose a weaker baseline.
+
+Go requires all four expected native context flags: `--go-version`, `--goos`, `--goarch` and
+`--cgo` (`0` or `1`). These describe the real supported native job, not cross-compilation settings.
+TypeScript uses installed compatible adapter context and rejects Go-only flags.
+See [complete invocations](/guides/workflow/#check-the-submitted-revision-in-ci).
+
+| Classification    | Meaning                                                              |
+| ----------------- | -------------------------------------------------------------------- |
+| `implementation`  | Equivalent policy and unchanged reached controls.                    |
+| `policy-proposal` | Semantic policy change with only the selected policy path changed.   |
+| `control-change`  | Equivalent policy with changed reached checking controls.            |
+| `mixed-change`    | Semantic policy change plus any other changed path. Always non-pass. |
+| `unknown`         | Required facts are missing. Cannot establish readiness.              |
+
+Classification uses the cumulative baseline-to-candidate change. Separate commits do not split a
+mixed change. A candidate check can pass under a weakened policy while guard rejects the pair.
+Comments and YAML formatting alone do not change policy meaning.
+
+`GuardResult` includes `apiVersion`, `kind`, `result`, `findings`, snapshot identities (`base`,
+`candidate`), `classification`, `context`, `paths`, `policy`, `controls`, and `candidateImpact`
+when available. Its decision fields are:
+
+| Field                | Meaning                                                                                                  |
+| -------------------- | -------------------------------------------------------------------------------------------------------- |
+| `technicalReady`     | Verified context, valid baseline, fully passing candidate and no mixed rejection.                        |
+| `proposalReviewable` | Strictly compiled policy-only proposal with complete current-code impact. It may still fail conformance. |
+| `reviewRequired`     | Policy or control governance requires independent review. It does not record approval.                   |
+
+Exit **0** means technical readiness. A ready policy-only proposal can exit **0** with
+`reviewRequired: true`. Exit **1** retains mixed, invalid, failing or incomplete results.
+A complete future policy proposal may be reviewable at exit **1** without being ready to adopt.
+Invocation, output or unrecoverable execution failures exit **2**. There is no approval-specific
+exit status. None of these fields proves human approval or mandatory CI.
+
+## Managed hooks {#managed-hooks}
+
+`hooks setup` accepts `--base`, `--config`, `--adapter`, TypeScript `--project`, repeatable
+`--control`, and `--yes`. It validates the committed ancestor baseline and selected policy,
+discloses scope, then requires confirmation or `--yes`. Noninteractive setup without consent writes
+nothing. The shared default hooks directory applies to every linked worktree. Setup refuses existing
+foreign hooks, configured native hooks and `core.hooksPath` overrides.
+
+The generated launcher runs `hooks check --receipt-sha256 <digest>`. Replay validates the exact
+managed receipt and executable, then checks the complete staged index with the fixed baseline,
+policy and analysis context. It accepts no replacement baseline, adapter or project selection.
+Unstaged edits do not become candidate evidence.
+
+`hooks remove [root]` also requires confirmation or `--yes` and removes only the exact unchanged
+Valado-owned pair. Missing state is idempotent. Foreign, partial or changed state is refused.
+Managed hooks remain bypassable local feedback. See [workflow ownership](/guides/workflow/).
+
 ## Worked example: `examples/go` {#worked-example-examplesgo}
 
-The example has one deliberate violation. From the repository root:
+From the checkout root:
 
-```sh
-cd examples/go
-valado config check .
+```sh kind="commands"
+valado config check examples/go
+valado check examples/go --format json
 ```
 
-```text
-config check: pass
-config: valado.yaml
-policy: 1319219e9668fbc03fce7bf4677281a0a345f7fb5bd52059e86937597614078f
-summary: units=3 edges=4 violations=0 incomplete=0 invalid-policy=0 truncated=false
-report:
-  components:
-  - domain kind=paths source-units=1 target-units=1 import-matches=0 selected-rule=domain-is-pure
-  - infrastructure kind=paths source-units=1 target-units=0 import-matches=0 selected-rule=infrastructure-uses-declared-components
-  - platform kind=paths source-units=1 target-units=1 import-matches=0 selected-rule=platform-is-pure
-  overlaps: count=0
-  contexts: mode=inferred inferred-count=0 inferred=[] declared-count=0 declared=[] observed-count=0 observed=[] dormant-count=0 dormant=[] undeclared-count=0 undeclared=[]
-  coverage:
-    unclassified-source-units: count=0 units=[]
-    unclassified-target-units: count=0 units=[]
-    ambiguous-source-units: count=0 units=[]
-findings: none
-```
-
-```sh
-valado check .
-```
-
-```text
-check: violation
-config: valado.yaml
-policy: 1319219e9668fbc03fce7bf4677281a0a345f7fb5bd52059e86937597614078f
-summary: units=3 edges=4 violations=1 incomplete=0 invalid-policy=0 truncated=false
-findings:
-- violation dependency-not-allowed: the dependency is not allowed
-  id: f1_ae1a5758a1a1b257f18ad6a8dc43f34155dfa83721d8cc38a2a6c69d587ff823
-  source: internal/domain (domain)
-  dependency: example.com/valado-example/internal/platform (project)
-  rule: domain-is-pure
-  at internal/domain/order.go:7
-```
-
-The canonical JSON form of the same result is:
-
-```json
-{
-  "apiVersion": "valado.soulcodex.link/v1alpha1",
-  "config": {
-    "path": "valado.yaml"
-  },
-  "findings": [
-    {
-      "code": "dependency-not-allowed",
-      "dependency": {
-        "id": "example.com/valado-example/internal/platform",
-        "kind": "project"
-      },
-      "id": "f1_ae1a5758a1a1b257f18ad6a8dc43f34155dfa83721d8cc38a2a6c69d587ff823",
-      "location": {
-        "line": 7,
-        "path": "internal/domain/order.go"
-      },
-      "message": "the dependency is not allowed",
-      "rule": "domain-is-pure",
-      "source": {
-        "component": "domain",
-        "unit": "internal/domain"
-      },
-      "state": "violation"
-    }
-  ],
-  "kind": "CheckResult",
-  "policyHash": "1319219e9668fbc03fce7bf4677281a0a345f7fb5bd52059e86937597614078f",
-  "result": "violation",
-  "summary": {
-    "edges": 4,
-    "incomplete": 0,
-    "invalidPolicy": 0,
-    "truncated": false,
-    "units": 3,
-    "violations": 1
-  }
-}
-```
-
-```sh
-valado explain f1_ae1a5758a1a1b257f18ad6a8dc43f34155dfa83721d8cc38a2a6c69d587ff823 .
-```
-
-```text
-explain: violation
-config: valado.yaml
-policy: 1319219e9668fbc03fce7bf4677281a0a345f7fb5bd52059e86937597614078f
-summary: units=3 edges=4 violations=1 incomplete=0 invalid-policy=0 truncated=false
-findings:
-- violation dependency-not-allowed: the dependency is not allowed
-  id: f1_ae1a5758a1a1b257f18ad6a8dc43f34155dfa83721d8cc38a2a6c69d587ff823
-  source: internal/domain (domain)
-  dependency: example.com/valado-example/internal/platform (project)
-  rule: domain-is-pure
-  at internal/domain/order.go:7
-explanation:
-  source: internal/domain components=[domain]
-  rule: domain-is-pure component=domain kind=standard allowed-targets=[same(domain)] allowed-kinds=[standard-library]
-  target: internal/platform kind=project components=[platform]
-  decision: denied
-```
-
-The example also carries `valado-relaxed.yaml`, which allows `domain` to use
-`platform`. Compare the two policies from the same explicit root:
-
-```sh
-valado policy diff . . --base-config valado.yaml \
-  --candidate-config valado-relaxed.yaml
-```
-
-```text
-policy diff: pass
-equivalent: false
-base: 1319219e9668fbc03fce7bf4677281a0a345f7fb5bd52059e86937597614078f
-candidate: 568cfb10c7fe1d373df9ae96dfdaffc4678f2e331da1235b029f101c6e20600a
-summary: changes=2 truncated=false
-changes:
-- added allow-entry domain-is-pure/component/platform
-  after: allow-entry target=component(platform)
-- added allow-entry domain-is-pure/kind/project
-  after: allow-entry kind=project
-findings: none
-```
-
-`check` with `--config valado-relaxed.yaml` passes with `units=3 edges=4 violations=0`.
+The policy is valid, but `domain` deliberately imports `platform`. Configuration checking passes.
+Dependency checking reports one violation and exits **1**. Follow the
+[full output, explanation and code repair](/guides/findings/), then
+[compare the relaxed policy](/guides/policy-diff/).

@@ -9,7 +9,7 @@ sidebar:
 
 [Install TypeScript support](/guides/installation/), then run:
 
-```sh
+```sh kind="commands"
 valado init .
 # Declare components and rules in valado.yaml.
 valado config check . --adapter typescript
@@ -25,20 +25,25 @@ Provide source files, tsconfig files and the local packages and types needed to 
 Valado checks direct imports and re-exports, including type-only and unused imports. It resolves
 aliases before checking the target against your architectural policy.
 
-Each TypeScript or TSX source file is a policy source unit. Component paths match files.
+Each TypeScript or TSX source file is a policy source unit. Component paths match files relative to
+the selected root. Finding locations identify that file and import line. The policy concepts are
+the same as Go, where units are packages. A policy file's directory does not change these paths.
 
 ## Choose tsconfig projects {#choose-compiler-contexts}
 
 By default, Valado uses `tsconfig.json` at the selected root and its supported project references.
-To select other projects, repeat `--project`:
+To select other projects, repeat `--project`. For a separate repository that actually has
+`frontend/tsconfig.json` and `backend/tsconfig.json`, select their union explicitly:
 
-```sh
+```sh kind="commands"
 valado config check . --project frontend/tsconfig.json --project backend/tsconfig.json --adapter typescript
 valado check . --project frontend/tsconfig.json --project backend/tsconfig.json --adapter typescript
 ```
 
 Paths are relative to the selected root. Explicit projects replace the default selection.
-If there is no root tsconfig, select a project explicitly.
+If there is no root tsconfig, select a project explicitly. Valado does not guess nested project
+locations. The [plain TypeScript fixture](/guides/project-boundaries/) instead has one root Bundler
+tsconfig covering frontend, backend and shared files.
 
 Bundler and NodeNext settings can resolve the same import differently. Choose the projects your
 code uses. Selecting projects does not grant imports between them. Your policy controls permissions.
@@ -46,7 +51,14 @@ code uses. Selecting projects does not grant imports between them. Your policy c
 ## Dependency categories {#dependency-evidence}
 
 Valado distinguishes project, external and standard-library dependencies. An alias pointing to your
-own source remains a project dependency and must be allowed by the policy.
+own source remains a project dependency and must be allowed by the policy. Each direct edge is
+judged under the selected source rule, including imports used only for types. Allowing one external
+import does not grant subpaths or transitive imports.
+
+[Guard and managed hooks](/guides/workflow/) use the same selected project union and compatible
+installed adapter context. TypeScript guard rejects Go-only flags such as `--go-version` or `--cgo`.
+Each invocation selects one adapter. Multiple policies do not combine Go and TypeScript into one
+cross-language graph.
 
 ## Analysis limits {#analysis-limits}
 
@@ -56,6 +68,9 @@ own source remains a project dependency and must be allowed by the policy.
 - Go-specific capability fields do not apply to TypeScript.
 - A missing or incompatible adapter stops the check. Install or update TypeScript support before
   retrying.
+
+A configuration pass establishes policy validity and applicability, not dependency conformance.
+Run `check` to judge the edges.
 
 Follow [frontend/backend boundaries](/guides/project-boundaries/) or
 [shared UI boundaries in React](/guides/react-boundaries/) for concrete examples.
