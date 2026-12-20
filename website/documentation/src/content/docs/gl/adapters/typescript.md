@@ -61,8 +61,9 @@ eles. A túa política controla os permisos.
 Valado distingue entre dependencias do proxecto, externas e da biblioteca estándar. Un alias que
 apunta ao teu propio código fonte segue sendo unha dependencia do proxecto e debe estar permitido
 pola política. Cada aresta directa avalíase segundo a regra de orixe seleccionada, incluídas as
-importacións usadas só para tipos. Permitir unha importación externa non autoriza subrutas nin
-importacións transitivas.
+importacións usadas só para tipos. As dependencias externas usan a identidade do paquete, de modo
+que unha subruta resolta comparte a autorización do seu paquete en lugar de autorizarse por
+separado. Só se analizan as importacións directas, non as dependencias transitivas.
 
 [Guard e os hooks xestionados](/gl/guides/workflow/) usan a mesma unión de proxectos seleccionada e
 o contexto compatible do adaptador instalado. Guard de TypeScript rexeita as opcións exclusivas de
@@ -71,24 +72,31 @@ combinan Go e TypeScript nun único grafo entre linguaxes.
 
 ## Límites da análise {#analysis-limits}
 
-- As importacións sen resolver poden facer que a análise sexa incompleta. As importacións calculadas
-  quedan fóra das dependencias analizadas e por si soas non fan que unha comprobación sexa
-  incompleta. Ningunha das dúas se considera permitida.
-- Un resultado satisfactorio abrangue os proxectos seleccionados, non todas as configuracións de
-  compilación nin todos os ficheiros xerados.
+- As importacións sen resolver poden facer que a análise sexa incompleta. Os destinos calculados
+  quedan fóra de cobertura: non engaden ningunha aresta e por si sós non fan que unha comprobación
+  sexa incompleta, e non se consideran nin aprobados nin denegados. As importacións e literais
+  admitidos requiridos que non se resolvan, escapen da raíz ou usen unha forma non admitida impiden
+  un resultado `pass`.
+- Un resultado `pass` abrangue as fontes e formas estáticas admitidas que se analizan, non todos os
+  ficheiros que un comodín poida seleccionar, todas as configuracións de compilación nin os grafos
+  xerados ou de execución. Os ficheiros Svelte non admitidos que só selecciona un comodín non
+  constitúen cobertura de Svelte.
 - A compatibilidade con Vue abrangue as importacións dos bloques integrados `<script>` e
   `<script setup>` escritos no ficheiro, incluídos os ficheiros con ambos os scripts e as
   importacións literais de destinos do proxecto. As expresións de modelo, os estilos, os bloques
   personalizados, o preprocesado, as importacións automáticas e as importacións xeradas polo
-  compilador quedan fóra deste perfil. Cada script conserva o seu propio ámbito; as referencias a
-  cargadores que dependen de declaracións doutro bloque infórmanse como non admitidas. Os
-  compoñentes de ficheiro único de Svelte non son compatibles.
+  compilador quedan fóra deste perfil. Cada script analízase por separado en lugar de modelar as
+  vinculacións completas de Vue; as referencias a cargadores que dependen de declaracións doutro
+  bloque infórmanse como non admitidas. Os compoñentes de ficheiro único de Svelte non son
+  compatibles.
 - As linguaxes de script ou atributos non admitidos de Vue, o atributo externo `src` e os bloques
   mal formados ou duplicados producen un resultado non satisfactorio en lugar de omitirse.
 - TypeScript non resolve capacidades. Un manifesto compartido pode declarar capacidades de Go que
   ningunha regra aplicable a unidades de código fonte de TypeScript observadas mencione, como as
-  usadas só por regras de código Go. Calquera regra que se aplique a unha unidade de código fonte
-  de TypeScript observada e mencione unha capacidade é `invalid-policy` con
+  usadas só por regras de código Go. A validación do manifesto completo e o seu `policyHash` seguen
+  aplicándose, e as comprobacións de Go aplican as capacidades de Go. Calquera regra que se aplique
+  a unidades de código fonte observadas admitidas polo adaptador de TypeScript, incluídos os
+  ficheiros Vue, e mencione unha capacidade é `invalid-policy` con
   `adapter-capability-unavailable`.
 - Un adaptador ausente ou incompatible detén a comprobación. Instala ou actualiza a compatibilidade
   con TypeScript antes de tentalo de novo.

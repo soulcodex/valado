@@ -5,6 +5,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use serde_json::Value;
 use valado_typescript_collector::collect;
+use valado_typescript_collector::profile::PROFILE;
 use valado_typescript_collector::protocol::Request;
 
 static NEXT: AtomicUsize = AtomicUsize::new(0);
@@ -55,7 +56,7 @@ fn repository(files: &[(&str, &str)]) -> Fixture {
 fn frames(root: &Path) -> Vec<Value> {
     let request = Request {
         schema: "valado-typescript-facts/v1".to_string(),
-        profile: "oxc-static-v1".to_string(),
+        profile: PROFILE.to_string(),
         root: root.to_path_buf(),
         projects: vec![PathBuf::from("tsconfig.json")],
     };

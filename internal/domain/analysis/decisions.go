@@ -79,6 +79,14 @@ func (d SourceDecision) Rule() (policy.Rule, bool) {
 	return d.rule, true
 }
 
+// RequiresCapabilities reports whether the selected rule references declared
+// capabilities. It inspects rule references, not package members or actual
+// uses. Unclassified and ambiguous decisions select no rule and report false.
+func (d SourceDecision) RequiresCapabilities() bool {
+	rule, ok := d.Rule()
+	return ok && len(rule.Allow().Capabilities()) > 0
+}
+
 // Context returns the value captured by {context} in the winning source
 // component, if any.
 func (d SourceDecision) Context() (policy.ContextValue, bool) {

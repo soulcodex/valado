@@ -54,8 +54,9 @@ code uses. Selecting projects does not grant imports between them. Your policy c
 
 Valado distinguishes project, external and standard-library dependencies. An alias pointing to your
 own source remains a project dependency and must be allowed by the policy. Each direct edge is
-judged under the selected source rule, including imports used only for types. Allowing one external
-import does not grant subpaths or transitive imports.
+judged under the selected source rule, including imports used only for types. External dependencies
+use package identity, so a resolved package subpath shares its package's authorization rather than
+being authorized separately. Only direct imports are analyzed, not transitive dependencies.
 
 [Guard and managed hooks](/guides/workflow/) use the same selected project union and compatible
 installed adapter context. TypeScript guard rejects Go-only flags such as `--go-version` or `--cgo`.
@@ -64,20 +65,27 @@ cross-language graph.
 
 ## Analysis limits {#analysis-limits}
 
-- Unresolved imports can make analysis incomplete. Computed imports are excluded from the analyzed
-  dependencies and do not alone make a check incomplete. Neither is treated as allowed.
-- A pass covers the selected projects, not every build configuration or generated file.
+- Unresolved imports can make analysis incomplete. Computed targets are outside coverage: they add
+  no edge and do not alone make a check incomplete, and they are neither approved nor denied.
+  Required supported imports and literals that fail to resolve, escape the root or use an
+  unsupported form prevent a pass.
+- A pass covers analyzed supported sources and static forms, not every file matched by a wildcard
+  selector, every build configuration or generated or runtime graph. Unsupported Svelte files
+  matched only by a wildcard selector are not analyzed and do not count as Svelte coverage.
 - Vue support covers imports in authored inline `<script>` and `<script setup>` blocks, including
   dual-script files and literal imports of project targets. Template expressions, styles, custom
   blocks, preprocessing, auto-imports and compiler-generated imports are outside this profile.
-  Each script keeps its own scope; loader references that depend on another block's declarations
-  are reported as unsupported. Svelte single-file components are not supported.
+  Each script is analyzed separately rather than modeling full Vue bindings; loader references
+  that depend on another block's declarations are reported as unsupported. Svelte single-file
+  components are not supported.
 - Unsupported Vue script languages or attributes, external script `src`, and malformed or duplicate
   blocks produce a non-pass result instead of being skipped.
 - TypeScript does not resolve capabilities. A shared manifest can declare Go capabilities that no
   rule applying to observed TypeScript source units references, such as capabilities used only by
-  Go source rules. Any rule that applies to an observed TypeScript source unit and references a
-  capability is `invalid-policy` with `adapter-capability-unavailable`.
+  Go source rules. Whole-manifest validation and its `policyHash` still apply, and Go checks
+  enforce Go capabilities. Any rule that applies to observed source units admitted by the
+  TypeScript adapter, including Vue files, and references a capability is `invalid-policy` with
+  `adapter-capability-unavailable`.
 - A missing or incompatible adapter stops the check. Install or update TypeScript support before
   retrying.
 

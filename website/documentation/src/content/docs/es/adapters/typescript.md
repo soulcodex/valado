@@ -60,8 +60,9 @@ ellos. Tu política define los permisos.
 Valado distingue dependencias del proyecto, externas y de la biblioteca estándar. Un alias que
 apunta a tu código sigue siendo una dependencia del proyecto y necesita permiso en la política. Cada
 dependencia directa se evalúa según la regla de origen seleccionada, incluidas las importaciones
-solo de tipos. Permitir una importación externa no permite sus subrutas ni importaciones
-transitivas.
+solo de tipos. Las dependencias externas se identifican por paquete, de modo que una subruta
+resuelta comparte la autorización de su paquete en lugar de autorizarse por separado. Solo se
+analizan las importaciones directas, no las dependencias transitivas.
 
 [Guard y los hooks gestionados](/es/guides/workflow/) usan la misma unión de proyectos seleccionados
 y el contexto del adaptador compatible instalado. Guard con TypeScript rechaza opciones exclusivas
@@ -70,24 +71,31 @@ combinan Go y TypeScript en un grafo conjunto entre lenguajes.
 
 ## Límites del análisis {#analysis-limits}
 
-- Las importaciones sin resolver pueden dejar el análisis incompleto. Las importaciones calculadas
-  quedan excluidas de las dependencias analizadas y por sí solas no hacen que una comprobación sea
-  incompleta. Ninguna de las dos se considera permitida.
-- Un resultado `pass` cubre los proyectos seleccionados, no todas las configuraciones de compilación
-  ni los archivos generados.
+- Las importaciones sin resolver pueden dejar el análisis incompleto. Los destinos calculados
+  quedan fuera de cobertura: no añaden ninguna arista y por sí solos no hacen que una comprobación
+  sea incompleta, y no se consideran ni aprobados ni denegados. Las importaciones y literales
+  admitidos requeridos que no se resuelvan, escapen de la raíz o usen una forma no admitida impiden
+  un resultado `pass`.
+- Un resultado `pass` cubre las fuentes y formas estáticas admitidas que se analizan, no todos los
+  archivos que un comodín pueda seleccionar, todas las configuraciones de compilación ni los grafos
+  generados o de ejecución. Los archivos Svelte no admitidos que solo selecciona un comodín no
+  constituyen cobertura de Svelte.
 - La compatibilidad con Vue cubre las importaciones de los bloques integrados `<script>` y
   `<script setup>` escritos en el archivo, incluidos los archivos con ambos scripts y las
   importaciones literales de destinos del proyecto. Las expresiones de plantilla, los estilos, los
   bloques personalizados, el preprocesado, las autoimportaciones y las importaciones generadas por
-  el compilador quedan fuera de este perfil. Cada script conserva su propio ámbito; las
-  referencias a cargadores que dependen de declaraciones de otro bloque se notifican como no
-  admitidas. Los componentes de archivo único de Svelte no son compatibles.
+  el compilador quedan fuera de este perfil. Cada script se analiza por separado en lugar de
+  modelar las vinculaciones completas de Vue; las referencias a cargadores que dependen de
+  declaraciones de otro bloque se notifican como no admitidas. Los componentes de archivo único de
+  Svelte no son compatibles.
 - Los lenguajes de script o atributos no admitidos de Vue, el atributo externo `src` y los bloques
   mal formados o duplicados provocan un resultado no satisfactorio en lugar de omitirse.
 - TypeScript no resuelve capacidades. Un manifiesto compartido puede declarar capacidades de Go
   que ninguna regla aplicable a unidades de código de TypeScript observadas mencione, como las
-  usadas solo por reglas de código Go. Cualquier regla que se aplique a una unidad de código de
-  TypeScript observada y mencione una capacidad es `invalid-policy` con
+  usadas solo por reglas de código Go. La validación del manifiesto completo y su `policyHash`
+  siguen aplicándose, y las comprobaciones de Go aplican las capacidades de Go. Cualquier regla que
+  se aplique a unidades de código observadas admitidas por el adaptador de TypeScript, incluidos
+  los archivos Vue, y mencione una capacidad es `invalid-policy` con
   `adapter-capability-unavailable`.
 - Si el adaptador falta o es incompatible, la comprobación se detiene. Instala o actualiza el
   soporte de TypeScript antes de repetirla.

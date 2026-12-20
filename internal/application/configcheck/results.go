@@ -2,9 +2,7 @@ package configcheck
 
 import (
 	"fmt"
-	"time"
 
-	"github.com/soulcodex/valado/internal/application/capabilitycompat"
 	"github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
 	"github.com/soulcodex/valado/internal/domain/policy"
@@ -84,17 +82,12 @@ func (c *ConfigCheck) analysisIncomplete(target policy.RepositoryTarget, plan po
 func (c *ConfigCheck) verifiedResult(
 	target policy.RepositoryTarget,
 	plan policy.PolicyPlan,
-	at time.Time,
 	summary domainanalysis.AnalysisSummary,
+	evaluator *domainanalysis.Evaluator,
 	collector *evidenceCollector,
-	capabilityResolution bool,
+	capabilities capabilityAssessment,
 ) (Result, error) {
 	counts := summary.Counts()
-	if counts.Diagnostics() != 0 {
-		return c.diagnosticsResult(target, plan, summary, collector.diagnostics)
-	}
-
-	evaluator := domainanalysis.NewEvaluator(plan, at)
 	limit := plan.Limits().MaxFindings()
 	retained := newRetainedFindings(limit)
 	addIssue := func(code, message string) error {
@@ -106,27 +99,11 @@ func (c *ConfigCheck) verifiedResult(
 		return nil
 	}
 
-	capabilityIssueCount := 0
-	if capabilityResolution {
-		for _, issue := range evaluator.AssessCapabilities(collector.capabilityPackages) {
-			code, message := capabilityIssueContent(issue.Kind())
-			if err := addIssue(code, message); err != nil {
-				return Result{}, err
-			}
-			capabilityIssueCount++
-		}
-	} else if len(plan.Capabilities()) > 0 &&
-		capabilitycompat.AnyObservedRequiresResolution(
-			evaluator,
-			sortedSourceUnits(collector.sourceUnits),
-		) {
-		if err := addIssue(
-			codeAdapterCapabilityUnavailable,
-			messageAdapterCapabilityUnavailable,
-		); err != nil {
+	capabilityIssueCount := len(capabilities.issues)
+	for _, issue := range capabilities.issues {
+		if err := addIssue(issue.code, issue.message); err != nil {
 			return Result{}, err
 		}
-		capabilityIssueCount++
 	}
 	assessment, err := assessApplicability(
 		plan,
