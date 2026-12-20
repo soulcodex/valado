@@ -274,10 +274,10 @@ incompatibilidad confirmada produce `invalid-policy`. La evidencia de código o 
 produce `incomplete`.
 
 Un adaptador sin resolución de capacidades acepta un manifiesto compartido solo si ninguna regla
-aplicable a sus unidades de código observadas menciona capacidades. Una regla aplicable a una unidad
-observada que menciona una capacidad produce `invalid-policy` con
-`adapter-capability-unavailable`, aunque no haya una arista de dependencia coincidente. Las
-declaraciones inactivas quedan sin verificar por ese adaptador.
+aplicable a sus unidades de código observadas hace referencia a capacidades. Si una regla hace
+referencia a una capacidad y se aplica a una unidad de código observada por el adaptador, Valado
+devuelve `invalid-policy` con `adapter-capability-unavailable`, aunque no exista una dependencia
+coincidente. Las declaraciones inactivas quedan sin verificar por ese adaptador.
 
 El permiso cubre el uso directo por parte del código que llama a la función. No concede permisos
 sobre la implementación ni las dependencias transitivas del paquete destino.

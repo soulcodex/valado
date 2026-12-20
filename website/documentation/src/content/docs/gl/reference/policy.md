@@ -287,10 +287,11 @@ non se poida resolver segue a ser `incomplete`. O adaptador de Go declara resolu
 en v1.
 
 Un adaptador sen resolución de capacidades acepta un manifesto compartido só se ningunha regra
-aplicable ás súas unidades de código fonte observadas menciona capacidades. Unha regra aplicable a
-unha unidade observada que menciona unha capacidade produce `invalid-policy` con
-`adapter-capability-unavailable`, aínda que non haxa unha aresta de dependencia coincidente. As
-declaracións inactivas quedan sen verificar por ese adaptador.
+aplicable ás súas unidades de código fonte observadas fai referencia a capacidades. Se unha regra
+fai referencia a unha capacidade e se aplica a unha unidade de código fonte observada polo
+adaptador, Valado devolve `invalid-policy` con `adapter-capability-unavailable`, aínda que non
+exista unha dependencia coincidente. As declaracións inactivas quedan sen verificar por ese
+adaptador.
 
 Unha capacidade concede o uso directo por parte de quen chama. Non afirma nada sobre o peche de
 dependencias nin a implementación do propio paquete de destino.

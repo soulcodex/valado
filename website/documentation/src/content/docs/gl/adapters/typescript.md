@@ -26,9 +26,9 @@ necesarios para resolver as importacións. Valado comproba as importacións dire
 reexportacións, incluídas as importacións só de tipos e as que non se usan. Resolve os alias antes
 de comprobar o destino segundo a túa política arquitectónica.
 
-Cada ficheiro de código fonte TypeScript, TSX ou compoñente de ficheiro único de Vue é unha
-unidade de código fonte para a política. As rutas dos compoñentes seleccionan ficheiros relativos
-á raíz seleccionada. As localizacións dos achados identifican ese ficheiro e a liña da
+Cada ficheiro TypeScript, TSX ou `.vue` constitúe unha unidade de código fonte da política.
+As rutas dos compoñentes seleccionan ficheiros relativos á raíz seleccionada. As localizacións
+dos achados identifican ese ficheiro e a liña da
 importación. Nos ficheiros Vue, Valado comproba as importacións dos bloques integrados `<script>`
 e `<script setup>` escritos no ficheiro e segue as importacións literais ata os destinos do
 proxecto. Os conceptos de política son os mesmos que en Go, onde as unidades son paquetes.
@@ -72,32 +72,32 @@ combinan Go e TypeScript nun único grafo entre linguaxes.
 
 ## Límites da análise {#analysis-limits}
 
-- As importacións sen resolver poden facer que a análise sexa incompleta. Os destinos calculados
-  quedan fóra de cobertura: non engaden ningunha aresta e por si sós non fan que unha comprobación
-  sexa incompleta, e non se consideran nin aprobados nin denegados. As importacións e literais
-  admitidos requiridos que non se resolvan, escapen da raíz ou usen unha forma non admitida impiden
-  un resultado `pass`.
+- As importacións sen resolver poden deixar a análise incompleta. Os destinos calculados quedan fóra
+  da cobertura. Non engaden dependencias ao grafo e, por si sós, non fan que a comprobación sexa
+  incompleta. Valado non os considera permitidos nin denegados. As importacións cun destino literal
+  que Valado deba analizar impiden un resultado `pass` se non se poden resolver, quedan fóra da raíz
+  ou usan unha forma non admitida.
 - Un resultado `pass` abrangue as fontes e formas estáticas admitidas que se analizan, non todos os
   ficheiros que un comodín poida seleccionar, todas as configuracións de compilación nin os grafos
-  xerados ou de execución. Os ficheiros Svelte non admitidos que só selecciona un comodín non
-  constitúen cobertura de Svelte.
+  xerados ou de execución. Os ficheiros Svelte non admitidos que se seleccionan unicamente mediante
+  un selector con comodíns non se analizan nin contan como cobertura de Svelte.
 - A compatibilidade con Vue abrangue as importacións dos bloques integrados `<script>` e
   `<script setup>` escritos no ficheiro, incluídos os ficheiros con ambos os scripts e as
   importacións literais de destinos do proxecto. As expresións de modelo, os estilos, os bloques
   personalizados, o preprocesado, as importacións automáticas e as importacións xeradas polo
-  compilador quedan fóra deste perfil. Cada script analízase por separado en lugar de modelar as
-  vinculacións completas de Vue; as referencias a cargadores que dependen de declaracións doutro
-  bloque infórmanse como non admitidas. Os compoñentes de ficheiro único de Svelte non son
-  compatibles.
-- As linguaxes de script ou atributos non admitidos de Vue, o atributo externo `src` e os bloques
-  mal formados ou duplicados producen un resultado non satisfactorio en lugar de omitirse.
-- TypeScript non resolve capacidades. Un manifesto compartido pode declarar capacidades de Go que
-  ningunha regra aplicable a unidades de código fonte de TypeScript observadas mencione, como as
-  usadas só por regras de código Go. A validación do manifesto completo e o seu `policyHash` seguen
-  aplicándose, e as comprobacións de Go aplican as capacidades de Go. Calquera regra que se aplique
-  a unidades de código fonte observadas admitidas polo adaptador de TypeScript, incluídos os
-  ficheiros Vue, e mencione unha capacidade é `invalid-policy` con
-  `adapter-capability-unavailable`.
+  compilador quedan fóra deste perfil. Cada script analízase por separado, sen modelar todas as
+  vinculacións de Vue. Valado indica como non admitidas as referencias a cargadores que dependen de
+  declaracións doutro bloque. Os compoñentes de ficheiro único de Svelte non son compatibles.
+- As linguaxes ou os atributos de script non admitidos, os scripts que usan `src` para cargar
+  código doutro ficheiro e os bloques mal formados ou duplicados impiden un resultado `pass`. Valado
+  non omite estes casos.
+- O adaptador de TypeScript non resolve capacidades. Un manifesto compartido pode declarar
+  capacidades de Go que ningunha regra aplicable ás unidades de código fonte observadas por este
+  adaptador utilice. A validación de todo o manifesto e o seu `policyHash` seguen aplicándose. As
+  comprobacións de Go seguen aplicando as capacidades de Go. Se unha regra fai referencia a unha
+  capacidade e se aplica a unha unidade de código fonte observada e admitida por este adaptador,
+  Valado devolve `invalid-policy` con `adapter-capability-unavailable`. Isto inclúe os ficheiros
+  Vue.
 - Un adaptador ausente ou incompatible detén a comprobación. Instala ou actualiza a compatibilidade
   con TypeScript antes de tentalo de novo.
 
