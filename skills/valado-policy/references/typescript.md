@@ -15,8 +15,12 @@ correctly shaped policy.
   component classifies one exact external import identity and is never a source.
 - Static facts come from a private collector through public Oxc parser, semantic and resolver
   APIs. Go keeps policy compilation, applicability, canonical verification, finding identity and
-  rendering. Capability evidence is unavailable, so a policy that declares capabilities is invalid
-  for TypeScript checking.
+  rendering. Capability evidence remains unavailable for TypeScript. A valid Go capability
+  declaration may remain in the full shared manifest when no rule selected by an observed TypeScript
+  source references it. The full manifest is still compiled and hashed, and Go package/function
+  validation belongs to the separate Go invocation. A capability referenced by a rule selected for
+  an observed TypeScript source is `invalid-policy` with `adapter-capability-unavailable`, even
+  without a dependency edge.
 
 ## Selection
 
@@ -122,7 +126,10 @@ limits:
 A path component owns the source files matched by its selectors and must declare the rule for them.
 Standard-library imports are denied unless listed. `imports.exact` approves only the named external
 identity, not its subpaths or the packages it imports. Do not reuse Go fields such as `go.package`
-or `go.functions`. Do not declare capabilities.
+or `go.functions` for TypeScript evidence. Go capability declarations in a shared manifest are
+accepted when no rule selected by an observed TypeScript source references them. TypeScript does
+not resolve or enforce capabilities. An active selected reference refuses as `invalid-policy` with
+`adapter-capability-unavailable`.
 
 ## Verify
 

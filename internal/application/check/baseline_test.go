@@ -112,32 +112,10 @@ func TestCheckDescriptionFailureIsSafeIncomplete(t *testing.T) {
 
 func TestCheckCapabilityDeclarationsFailClosedWithID(t *testing.T) {
 	target := repositoryTarget(t)
-	capabilityName, err := policy.NewCapabilityName("run-entrypoint")
-	if err != nil {
-		t.Fatalf("NewCapabilityName: %v", err)
-	}
-	packagePath, err := policy.NewDependencyRef("example.com/app/internal/app")
-	if err != nil {
-		t.Fatalf("NewDependencyRef: %v", err)
-	}
-	capability, err := policy.NewCapability(
-		capabilityName,
-		mustComponentName(t, "app"),
-		packagePath,
-		[]string{"Run"},
-		"Invoke the entrypoint.",
-		"platform-team",
-		"ARCH-9",
+	plan := capabilityCheckPlan(t)
+	checker := newCheck(t, targetStub{target: target}, manifestStub{plan: plan},
+		staticCheckAdapter(false, nil, mustUnitRecord(t, 1, "cmd")),
 	)
-	if err != nil {
-		t.Fatalf("NewCapability: %v", err)
-	}
-	plan := mustPlan(t, 10,
-		[]policy.Component{mustPathComponent(t, "app", "internal/app/**")},
-		nil,
-		[]policy.Capability{capability},
-	)
-	checker := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, &adapterStub{})
 
 	result, err := checker.Check(t.Context(), port.Request{})
 	if err != nil {

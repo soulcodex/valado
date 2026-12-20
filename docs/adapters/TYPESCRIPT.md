@@ -13,8 +13,12 @@ not by itself prove that a release ships a compatible TypeScript collector.
 - The adapter reports direct module dependencies as `project`, `external` or `standard-library`
   edges. A path alias that resolves into the repository remains a project edge and needs the same
   permission as a relative import.
-- Capability evidence is unavailable for this adapter. A policy that declares capabilities is
-  invalid for TypeScript checking. Do not add capability blocks to a TypeScript policy.
+- Capability resolution is unavailable for this adapter. A shared manifest may declare Go
+  capabilities that no rule applying to observed TypeScript source units references, such as
+  capabilities referenced only by Go source rules. Those declarations are dormant for TypeScript
+  and remain unverified by it. A rule applying to an observed TypeScript source unit that
+  references a capability is `invalid-policy` with `adapter-capability-unavailable`, even without
+  a matching dependency edge. TypeScript does not enforce declared capabilities.
 
 Collector protocol, admission and input recheck boundaries are owned by
 [adapter ownership](ARCHITECTURE.md#private-typescript-component).

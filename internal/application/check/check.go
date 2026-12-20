@@ -95,20 +95,21 @@ func (c *Check) executeAt(
 	if err := ctx.Err(); err != nil {
 		return executionForResult(c.analysisIncomplete(repositoryTarget, plan, identity))
 	}
-	if len(plan.Capabilities()) > 0 && !capabilities.CapabilityResolution() {
-		return executionForResult(c.capabilityUnavailable(repositoryTarget, plan, identity))
-	}
 
-	requests, err := capabilityRequests(plan)
-	if err != nil {
-		return executionForResult(c.analysisIncomplete(repositoryTarget, plan, identity))
+	var requests []domainanalysis.CapabilityRequest
+	if capabilities.CapabilityResolution() {
+		generated, requestErr := capabilityRequests(plan)
+		if requestErr != nil {
+			return executionForResult(c.analysisIncomplete(repositoryTarget, plan, identity))
+		}
+		requests = generated
 	}
 	analysisRequest, err := domainanalysis.NewAnalysisRequest(repositoryTarget, plan.Hash(), requests)
 	if err != nil {
 		return executionForResult(c.analysisIncomplete(repositoryTarget, plan, identity))
 	}
 	evaluator := domainanalysis.NewEvaluator(plan, at)
-	evaluation := newEvaluation(plan, identity, target)
+	evaluation := newEvaluation(plan, identity, target, capabilities.CapabilityResolution())
 	verifier, err := appanalysis.NewVerifier(
 		appanalysis.Options{QueueLimit: verifierQueueLimit},
 		evaluation.consume(evaluator),

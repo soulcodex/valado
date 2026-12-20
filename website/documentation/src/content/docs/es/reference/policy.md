@@ -273,6 +273,12 @@ Cuando una dependencia apunta al paquete de la capacidad, deciden los usos direc
 incompatibilidad confirmada produce `invalid-policy`. La evidencia de código o tipos sin resolver
 produce `incomplete`.
 
+Un adaptador sin resolución de capacidades acepta un manifiesto compartido solo si ninguna regla
+aplicable a sus unidades de código observadas menciona capacidades. Una regla aplicable a una unidad
+observada que menciona una capacidad produce `invalid-policy` con
+`adapter-capability-unavailable`, aunque no haya una arista de dependencia coincidente. Las
+declaraciones inactivas quedan sin verificar por ese adaptador.
+
 El permiso cubre el uso directo por parte del código que llama a la función. No concede permisos
 sobre la implementación ni las dependencias transitivas del paquete destino.
 

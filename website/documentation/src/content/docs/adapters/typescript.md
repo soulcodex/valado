@@ -66,7 +66,10 @@ cross-language graph.
   dependencies and do not alone make a check incomplete. Neither is treated as allowed.
 - A pass covers the selected projects, not every build configuration or generated file.
 - TypeScript and TSX support does not include Vue or Svelte single-file components.
-- Go-specific capability fields do not apply to TypeScript.
+- TypeScript does not resolve capabilities. A shared manifest can declare Go capabilities that no
+  rule applying to observed TypeScript source units references, such as capabilities used only by
+  Go source rules. Any rule that applies to an observed TypeScript source unit and references a
+  capability is `invalid-policy` with `adapter-capability-unavailable`.
 - A missing or incompatible adapter stops the check. Install or update TypeScript support before
   retrying.
 

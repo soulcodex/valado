@@ -76,7 +76,11 @@ combinan Go e TypeScript nun único grafo entre linguaxes.
   compilación nin todos os ficheiros xerados.
 - A compatibilidade con TypeScript e TSX non inclúe os compoñentes de ficheiro único de Vue ou
   Svelte.
-- Os campos de capacidade específicos de Go non se aplican a TypeScript.
+- TypeScript non resolve capacidades. Un manifesto compartido pode declarar capacidades de Go que
+  ningunha regra aplicable a unidades de código fonte de TypeScript observadas mencione, como as
+  usadas só por regras de código Go. Calquera regra que se aplique a unha unidade de código fonte
+  de TypeScript observada e mencione unha capacidade é `invalid-policy` con
+  `adapter-capability-unavailable`.
 - Un adaptador ausente ou incompatible detén a comprobación. Instala ou actualiza a compatibilidade
   con TypeScript antes de tentalo de novo.
 

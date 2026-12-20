@@ -9,37 +9,6 @@ import (
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
 )
 
-func TestCheckRejectsUnsupportedDeclaredCapabilityBeforeAnalysis(t *testing.T) {
-	target := repositoryTarget(t)
-	plan := testPlan(t, 10, true)
-	adapter := &adapterStub{capabilityResolution: false}
-	check := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, adapter)
-
-	result, err := check.Check(t.Context(), configcheck.Request{})
-	if err != nil {
-		t.Fatalf("Check: %v", err)
-	}
-	if result.State() != domainanalysis.StateInvalidPolicy {
-		t.Fatalf("State() = %q, want invalid-policy", result.State())
-	}
-	findings := result.Findings()
-	if len(findings) != 1 || findings[0].Code().String() != "adapter-capability-unavailable" {
-		t.Fatalf("findings = %+v, want adapter-capability-unavailable", findings)
-	}
-	if adapter.calls != 0 {
-		t.Fatalf("Analyze called %d times, want 0", adapter.calls)
-	}
-	if hash, ok := result.PolicyHash(); !ok || hash != plan.Hash() {
-		t.Fatalf("PolicyHash() = %q, %v, want compiled hash", hash, ok)
-	}
-	if config, ok := result.Config(); !ok || config != target.ConfigProvenance() {
-		t.Fatalf("Config() = %q, %v, want target provenance", config, ok)
-	}
-	if counts := result.Summary().Counts(); counts.InvalidPolicy != 1 {
-		t.Fatalf("summary counts = %+v, want one invalid-policy", counts)
-	}
-}
-
 func TestCheckRunsCapabilityAwareAdapterWithTypedRequests(t *testing.T) {
 	target := repositoryTarget(t)
 	plan := testPlan(t, 10, true)

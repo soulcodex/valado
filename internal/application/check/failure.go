@@ -117,36 +117,3 @@ func (c *Check) analysisIncomplete(
 		Findings:   []Finding{finding},
 	})
 }
-
-func (c *Check) capabilityUnavailable(
-	target policy.RepositoryTarget,
-	plan policy.PolicyPlan,
-	identity domainanalysis.AdapterIdentity,
-) (Result, error) {
-	finding, err := semanticFinding(
-		identity,
-		plan.Hash(),
-		domainanalysis.StateInvalidPolicy,
-		codeAdapterCapabilityUnavailable,
-		messageAdapterCapabilityUnavailable,
-		domainanalysis.Subject{},
-		nil,
-	)
-	if err != nil {
-		return Result{}, err
-	}
-	summary, err := domainanalysis.NewResultSummary(
-		domainanalysis.ResultCounts{InvalidPolicy: 1},
-		false,
-	)
-	if err != nil {
-		return Result{}, err
-	}
-	return NewResult(ResultInput{
-		State:      domainanalysis.StateInvalidPolicy,
-		PolicyHash: plan.Hash(),
-		Config:     target.ConfigProvenance(),
-		Summary:    summary,
-		Findings:   []Finding{finding},
-	})
-}

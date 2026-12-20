@@ -1,6 +1,7 @@
 package check
 
 import (
+	"github.com/soulcodex/valado/internal/application/capabilitycompat"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
 	"github.com/soulcodex/valado/internal/domain/policy"
 )
@@ -45,6 +46,12 @@ func (e *evaluation) sourceDecision(
 		}
 		e.counts.Violations++
 		e.add(finding, explanation)
+		return decision, nil
+	}
+	if !e.capabilityResolution && capabilitycompat.RequiresResolution(decision) {
+		if err := e.recordCapabilityUnavailable(); err != nil {
+			return domainanalysis.SourceDecision{}, err
+		}
 		return decision, nil
 	}
 	if err := e.observeContext(evaluator, unit, decision); err != nil {
@@ -98,6 +105,9 @@ func (e *evaluation) evaluateEdge(
 	}
 	rule, ok := source.Rule()
 	if !ok {
+		return nil
+	}
+	if !e.capabilityResolution && capabilitycompat.RequiresResolution(source) {
 		return nil
 	}
 	location, err := locationForEdge(edge)

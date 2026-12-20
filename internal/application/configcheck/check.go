@@ -95,21 +95,23 @@ func (c *ConfigCheck) ValidateAt(ctx context.Context, request Request, at time.T
 		return Validation{result: result}, err
 	}
 
+	capabilityResolution := false
 	if len(plan.Capabilities()) > 0 {
 		capabilities, err := c.adapter.Describe(ctx)
 		if err != nil {
 			result, err := c.analysisIncomplete(target, plan)
 			return Validation{result: result}, err
 		}
-		if !capabilities.CapabilityResolution() {
-			result, err := c.capabilityUnavailable(target, plan)
-			return Validation{result: result}, err
-		}
+		capabilityResolution = capabilities.CapabilityResolution()
 	}
 
-	requests, err := capabilityRequests(plan)
-	if err != nil {
-		return Validation{}, err
+	var requests []domainanalysis.CapabilityRequest
+	if capabilityResolution {
+		generated, err := capabilityRequests(plan)
+		if err != nil {
+			return Validation{}, err
+		}
+		requests = generated
 	}
 	analysisRequest, err := domainanalysis.NewAnalysisRequest(target, plan.Hash(), requests)
 	if err != nil {
@@ -135,7 +137,7 @@ func (c *ConfigCheck) ValidateAt(ctx context.Context, request Request, at time.T
 		result, err := c.analysisIncomplete(target, plan)
 		return Validation{result: result}, err
 	}
-	result, err := c.verifiedResult(target, plan, at, summary, collector)
+	result, err := c.verifiedResult(target, plan, at, summary, collector, capabilityResolution)
 	if err != nil {
 		return Validation{}, err
 	}

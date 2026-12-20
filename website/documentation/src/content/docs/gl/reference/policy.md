@@ -284,8 +284,16 @@ rexistrados, non polo permiso ordinario do compoñente:
 `config check` verifica a identidade do paquete, a pertenza ao destino e a existencia dos membros.
 Unha discrepancia confirmada é `invalid-policy`. A información sobre código fonte ou tipos que
 non se poida resolver segue a ser `incomplete`. O adaptador de Go declara resolución de capacidades
-en v1. Unha capacidade concede o uso directo por parte de quen chama. Non afirma nada sobre o
-peche de dependencias nin a implementación do propio paquete de destino.
+en v1.
+
+Un adaptador sen resolución de capacidades acepta un manifesto compartido só se ningunha regra
+aplicable ás súas unidades de código fonte observadas menciona capacidades. Unha regra aplicable a
+unha unidade observada que menciona unha capacidade produce `invalid-policy` con
+`adapter-capability-unavailable`, aínda que non haxa unha aresta de dependencia coincidente. As
+declaracións inactivas quedan sen verificar por ese adaptador.
+
+Unha capacidade concede o uso directo por parte de quen chama. Non afirma nada sobre o peche de
+dependencias nin a implementación do propio paquete de destino.
 
 ## Excepcións {#exceptions}
 

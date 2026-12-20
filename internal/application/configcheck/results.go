@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/soulcodex/valado/internal/application/capabilitycompat"
 	"github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
 	"github.com/soulcodex/valado/internal/domain/policy"
@@ -54,32 +55,6 @@ func (c *ConfigCheck) resultForFailure(failure Failure) (Result, error) {
 	})
 }
 
-func (c *ConfigCheck) capabilityUnavailable(target policy.RepositoryTarget, plan policy.PolicyPlan) (Result, error) {
-	finding, err := safeFinding(
-		domainanalysis.StateInvalidPolicy,
-		"adapter-capability-unavailable",
-		"the analysis adapter does not support declared capabilities",
-		nil,
-	)
-	if err != nil {
-		return Result{}, err
-	}
-	summary, err := domainanalysis.NewResultSummary(
-		domainanalysis.ResultCounts{InvalidPolicy: 1},
-		false,
-	)
-	if err != nil {
-		return Result{}, err
-	}
-	return NewResult(ResultInput{
-		State:      domainanalysis.StateInvalidPolicy,
-		PolicyHash: plan.Hash(),
-		Config:     target.ConfigProvenance(),
-		Summary:    summary,
-		Findings:   []Finding{finding},
-	})
-}
-
 func (c *ConfigCheck) analysisIncomplete(target policy.RepositoryTarget, plan policy.PolicyPlan) (Result, error) {
 	finding, err := safeFinding(
 		domainanalysis.StateIncomplete,
@@ -112,6 +87,7 @@ func (c *ConfigCheck) verifiedResult(
 	at time.Time,
 	summary domainanalysis.AnalysisSummary,
 	collector *evidenceCollector,
+	capabilityResolution bool,
 ) (Result, error) {
 	counts := summary.Counts()
 	if counts.Diagnostics() != 0 {
@@ -130,12 +106,27 @@ func (c *ConfigCheck) verifiedResult(
 		return nil
 	}
 
-	capabilityIssues := evaluator.AssessCapabilities(collector.capabilityPackages)
-	for _, issue := range capabilityIssues {
-		code, message := capabilityIssueContent(issue.Kind())
-		if err := addIssue(code, message); err != nil {
+	capabilityIssueCount := 0
+	if capabilityResolution {
+		for _, issue := range evaluator.AssessCapabilities(collector.capabilityPackages) {
+			code, message := capabilityIssueContent(issue.Kind())
+			if err := addIssue(code, message); err != nil {
+				return Result{}, err
+			}
+			capabilityIssueCount++
+		}
+	} else if len(plan.Capabilities()) > 0 &&
+		capabilitycompat.AnyObservedRequiresResolution(
+			evaluator,
+			sortedSourceUnits(collector.sourceUnits),
+		) {
+		if err := addIssue(
+			codeAdapterCapabilityUnavailable,
+			messageAdapterCapabilityUnavailable,
+		); err != nil {
 			return Result{}, err
 		}
+		capabilityIssueCount++
 	}
 	assessment, err := assessApplicability(
 		plan,
@@ -150,7 +141,7 @@ func (c *ConfigCheck) verifiedResult(
 		return Result{}, err
 	}
 	findings, findingTruncated := retained.final()
-	invalidPolicy := len(capabilityIssues) + assessment.issueCount
+	invalidPolicy := capabilityIssueCount + assessment.issueCount
 	truncated := assessment.truncated || findingTruncated
 
 	state := domainanalysis.StatePass

@@ -73,7 +73,11 @@ combinan Go y TypeScript en un grafo conjunto entre lenguajes.
 - Un resultado `pass` cubre los proyectos seleccionados, no todas las configuraciones de compilación
   ni los archivos generados.
 - El soporte de TypeScript y TSX no incluye componentes de archivo único de Vue o Svelte.
-- Los campos de capacidades específicos de Go no se aplican a TypeScript.
+- TypeScript no resuelve capacidades. Un manifiesto compartido puede declarar capacidades de Go
+  que ninguna regla aplicable a unidades de código de TypeScript observadas mencione, como las
+  usadas solo por reglas de código Go. Cualquier regla que se aplique a una unidad de código de
+  TypeScript observada y mencione una capacidad es `invalid-policy` con
+  `adapter-capability-unavailable`.
 - Si el adaptador falta o es incompatible, la comprobación se detiene. Instala o actualiza el
   soporte de TypeScript antes de repetirla.
 
