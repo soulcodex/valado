@@ -50,13 +50,13 @@ func TestFamilyDirectoryUsesXDGThenHome(t *testing.T) {
 	home := t.TempDir()
 
 	got := FamilyDirectory(context.Background(), FamilyConfig{Executable: executable, XDGDataHome: xdg, Home: home})
-	want := filepath.Join(xdg, "valado", "tools", "typescript", "oxc-static-v2")
+	want := filepath.Join(xdg, "valado", "tools", "typescript", "oxc-static")
 	if got != want {
 		t.Fatalf("XDG family = %q, want %q", got, want)
 	}
 
 	got = FamilyDirectory(context.Background(), FamilyConfig{Executable: executable, Home: home})
-	want = filepath.Join(home, ".local", "share", "valado", "tools", "typescript", "oxc-static-v2")
+	want = filepath.Join(home, ".local", "share", "valado", "tools", "typescript", "oxc-static")
 	if got != want {
 		t.Fatalf("home fallback family = %q, want %q", got, want)
 	}
@@ -85,9 +85,33 @@ func TestFamilyDirectoryDoesNotTreatRelativeExecutableAsHomebrew(t *testing.T) {
 	xdg := t.TempDir()
 
 	got := FamilyDirectory(context.Background(), FamilyConfig{Executable: relative, XDGDataHome: xdg})
-	want := filepath.Join(xdg, "valado", "tools", "typescript", "oxc-static-v2")
+	want := filepath.Join(xdg, "valado", "tools", "typescript", "oxc-static")
 	if got != want {
 		t.Fatalf("relative executable family = %q, want XDG %q", got, want)
+	}
+}
+
+func TestFamilyDirectoryIgnoresPreviousProfileDirectory(t *testing.T) {
+	executable := filepath.Join(t.TempDir(), "bin", "valado")
+	writeExecutable(t, executable)
+	xdg := t.TempDir()
+	previous := filepath.Join(xdg, "valado", "tools", "typescript", "oxc-static-v2")
+	if err := os.MkdirAll(previous, 0o755); err != nil {
+		t.Fatalf("create previous profile directory: %v", err)
+	}
+	sentinel := filepath.Join(previous, "previous-sentinel")
+	if err := os.WriteFile(sentinel, []byte("previous profile\n"), 0o600); err != nil {
+		t.Fatalf("write previous profile sentinel: %v", err)
+	}
+
+	got := FamilyDirectory(context.Background(), FamilyConfig{Executable: executable, XDGDataHome: xdg})
+	want := filepath.Join(xdg, "valado", "tools", "typescript", "oxc-static")
+	if got != want {
+		t.Fatalf("family = %q, want stable profile %q, not the previous directory", got, want)
+	}
+	data, err := os.ReadFile(sentinel)
+	if err != nil || string(data) != "previous profile\n" {
+		t.Fatalf("previous profile directory changed: data=%q err=%v", data, err)
 	}
 }
 

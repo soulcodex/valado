@@ -174,14 +174,18 @@ func (d profileDescriptor) validate(coreVersion buildversion.Version) error {
 	return nil
 }
 
-// matchesCore binds the profile to the running core identity. The empty build
-// input is the ordinary development identity. Every other identity must be an
-// exact released version.
+// matchesCore binds the profile to the running core identity. A released core
+// admits only the collector from the same release cohort; the ordinary
+// development route keeps the existing dev-profile check.
 func (d profileDescriptor) matchesCore(coreVersion buildversion.Version) bool {
-	if coreVersion.Display() == "dev" {
-		return d.CoreVersion == "dev"
+	display := coreVersion.Display()
+	if display == buildversion.Development {
+		return d.CoreVersion == buildversion.Development
 	}
-	return d.CoreVersion == coreVersion.Display() && isReleasedCoreVersion(coreVersion.Display())
+	if !isReleasedCoreVersion(display) || d.CoreVersion != display {
+		return false
+	}
+	return d.BuildID == releaseCollectorBuildID(display)
 }
 
 func (a profileAdmission) acceptsStart(start collectorStart, projects []string) error {

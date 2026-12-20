@@ -5,7 +5,7 @@ import "encoding/json"
 const (
 	profileSchema       = "valado-typescript-profile/v1"
 	protocolName        = "valado-typescript-facts/v1"
-	profileName         = "oxc-static-v2"
+	profileName         = "oxc-static"
 	collectorBuildIDKey = "valado-typescript-collector/"
 )
 

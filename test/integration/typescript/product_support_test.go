@@ -62,7 +62,7 @@ func prepareDevFamily(t *testing.T) devFamily {
 	collector := readPrepared(t, *preparedCollector)
 	lock := readPrepared(t, *preparedLock)
 	xdg := t.TempDir()
-	family := filepath.Join(xdg, "valado", "tools", "typescript", "oxc-static-v2")
+	family := filepath.Join(xdg, "valado", "tools", "typescript", "oxc-static")
 	executable := filepath.Join(family, "bin", "valado-typescript-collector")
 	if err := os.MkdirAll(filepath.Dir(executable), 0o755); err != nil {
 		t.Fatalf("create development family: %v", err)
@@ -75,7 +75,7 @@ func prepareDevFamily(t *testing.T) devFamily {
 	buildID := collectorBuildID(t)
 	profile := fmt.Sprintf(
 		`{"schema":"valado-typescript-profile/v1","protocol":"valado-typescript-facts/v1",`+
-			`"profile":"oxc-static-v2","coreVersion":"dev","buildID":%q,`+
+			`"profile":"oxc-static","coreVersion":"dev","buildID":%q,`+
 			`"lockSHA256":%q,"target":{"os":%q,"arch":%q},"executableSHA256":%q}`+"\n",
 		buildID, lockSHA, runtime.GOOS, runtime.GOARCH, collectorSHA,
 	)

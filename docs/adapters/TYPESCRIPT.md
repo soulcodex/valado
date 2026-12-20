@@ -165,10 +165,14 @@ dependency.
 
 ## Setup and versions
 
-Installed checking selects one version-matched collector family from the core executable's
-installation route. The family carries its own profile metadata and must live outside every analyzed
-repository root. A missing, incompatible or subject-owned family is a non-pass result. Checking
-never downloads, builds, installs, repairs or falls back to another collector during the operation.
+Installed checking selects the collector family from the core executable's installation route:
+Homebrew `libexec` or `$XDG_DATA_HOME/valado/tools/typescript/oxc-static` (falling back to
+`$HOME/.local/share`). The family lives outside every analyzed repository root, carries stable
+profile kind `oxc-static`, and must match the released core identity and collector `buildID` from
+the same release cohort. Older profile directories such as `oxc-static-v2` are left untouched and
+are not discovered, migrated or repaired. A missing, incompatible or subject-owned family is a
+non-pass result. Checking never downloads, builds, installs, repairs or falls back to another
+collector during the operation.
 
 Supported users acquire the compatible prebuilt collector family with their release and do not
 install Rust, Cargo, Node, npm or Oxc, or compile anything during installation or checking.

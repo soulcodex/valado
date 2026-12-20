@@ -112,6 +112,29 @@ class TypeScriptFamilyTests(ReleaseVerificationTest):
         result = self.run_verify("typescript-snapshot", "--bundle", str(typescript))
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_typescript_snapshot_rejects_previous_profile_label(self) -> None:
+        for legacy in (False, True):
+            with self.subTest(legacy=legacy):
+                if legacy:
+                    typescript = write_legacy_family(self.root / "legacy-old-profile")
+                else:
+                    typescript = self.make_typescript()
+                archive = typescript / typescript_archive_name(VERSION, TARGETS[0])
+                members = typescript_members(
+                    TARGETS[0], options=TypeScriptMemberOptions(legacy=legacy)
+                )
+                profile = json.loads(
+                    dict((name, data) for name, data, _ in members)[PROFILE_MEMBER]
+                )
+                profile["profile"] = "oxc-static-v2"
+                rewrite_members(
+                    archive, replace_member(members, PROFILE_MEMBER, serialize_json(profile))
+                )
+                refresh_manifest(typescript)
+                result = self.run_verify("typescript-snapshot", "--bundle", str(typescript))
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("profile is incompatible", result.stderr)
+
     def test_typescript_snapshot_rejects_legacy_supplier_text_tamper(self) -> None:
         typescript = write_legacy_family(self.root / "legacy-tamper")
         archive = typescript / typescript_archive_name(VERSION, TARGETS[0])

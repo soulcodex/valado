@@ -28,7 +28,7 @@ func TestProductGuardTypeScriptSourceEditKeepsControls(t *testing.T) {
 	observation := result.observation(t)
 	if observation.Adapter != "typescript/v1" ||
 		observation.Protocol != "valado-typescript-facts/v1" ||
-		observation.Profile != "oxc-static-v2" || observation.BuildID == "" ||
+		observation.Profile != "oxc-static" || observation.BuildID == "" ||
 		observation.LockSHA256 == "" || observation.ExecutableSHA256 == "" ||
 		observation.Target == "" {
 		t.Fatalf("observation identity = %+v", observation)

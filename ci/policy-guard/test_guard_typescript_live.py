@@ -12,7 +12,6 @@ import tomllib
 import unittest
 from pathlib import Path
 
-from test_guard_fixture_data import CLI_VERSION
 from test_guard_fixtures import (
     REPOSITORY_ROOT,
     DriverSelection,
@@ -62,10 +61,10 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 [ "$strict" -eq 1 ]
-[ "$version" = "v0.1.0" ]
+[ "$version" = "__CLI_VERSION__" ]
 [ "$adapter" = "typescript" ]
 [ -n "${XDG_DATA_HOME:-}" ]
-family="$XDG_DATA_HOME/valado/tools/typescript/oxc-static-v2"
+family="$XDG_DATA_HOME/valado/tools/typescript/oxc-static"
 mkdir -p "$bin_dir" "$family/bin"
 cp "$VALADO_TEST_INSTALL_SOURCE" "$bin_dir/valado"
 chmod 0755 "$bin_dir/valado"
@@ -83,10 +82,22 @@ def target() -> tuple[str, str]:
     return system, architecture
 
 
-def collector_build_id() -> str:
+def collector_version() -> str:
     manifest = REPOSITORY_ROOT / "collectors" / "typescript" / "Cargo.toml"
     version = tomllib.loads(manifest.read_text(encoding="utf-8"))["package"]["version"]
-    return f"valado-typescript-collector/{version}"
+    return str(version)
+
+
+def collector_build_id() -> str:
+    return f"valado-typescript-collector/{collector_version()}"
+
+
+def cli_version() -> str:
+    return f"v{collector_version()}"
+
+
+def type_script_installer(version: str) -> str:
+    return TS_INSTALLER.replace("__CLI_VERSION__", version)
 
 
 def create_type_script_repository(base: Path) -> RepositoryFixture:
@@ -127,8 +138,8 @@ class GuardDriverTypeScriptLiveTests(unittest.TestCase):
         system, architecture = target()
         return (
             '{"schema":"valado-typescript-profile/v1",'
-            '"protocol":"valado-typescript-facts/v1","profile":"oxc-static-v2",'
-            f'"coreVersion":"{CLI_VERSION}","buildID":"{collector_build_id()}",'
+            '"protocol":"valado-typescript-facts/v1","profile":"oxc-static",'
+            f'"coreVersion":"{cli_version()}","buildID":"{collector_build_id()}",'
             f'"lockSHA256":"{lock_sha}","target":{{"os":"{system}","arch":"{architecture}"}},'
             f'"executableSHA256":"{executable_sha}"}}'
         )
@@ -167,9 +178,10 @@ class GuardDriverTypeScriptLiveTests(unittest.TestCase):
     def test_installed_family_action_matches_direct_guard(self) -> None:
         collector = self.prepared_collector()
         profile = self.collector_profile(collector)
+        selected_version = cli_version()
         temp = Path(tempfile.mkdtemp(prefix="valado-ts-action-"))
         self.addCleanup(shutil.rmtree, temp, ignore_errors=True)
-        binary = build_cli(temp / "valado")
+        binary = build_cli(temp / "valado", version=collector_version())
         repository = create_type_script_repository(temp)
         base = start_feature(repository)
         repository.write("src/main.ts", TS_MAIN_EDITED)
@@ -181,9 +193,12 @@ class GuardDriverTypeScriptLiveTests(unittest.TestCase):
             head,
             candidate,
             native_context(),
+            cli_version=selected_version,
             adapter="typescript",
         )
-        fixture = create_action_fixture(temp, repository.root, TS_INSTALLER)
+        fixture = create_action_fixture(
+            temp, repository.root, type_script_installer(selected_version)
+        )
         write_event(fixture, selection.base, selection.head)
         environment = driver_environment(
             fixture,

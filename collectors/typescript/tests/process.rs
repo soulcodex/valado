@@ -6,7 +6,7 @@ use std::process::{Command, Output, Stdio};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
-use valado_typescript_collector::profile::LOCK_FILE;
+use valado_typescript_collector::profile::{LOCK_FILE, PROFILE, PROTOCOL};
 
 fn binary() -> &'static str {
     env!("CARGO_BIN_EXE_valado-typescript-collector")
@@ -43,8 +43,8 @@ fn run(input: &[u8], argument: &str) -> Output {
 
 fn request(root: &PathBuf) -> Vec<u8> {
     serde_json::to_vec(&serde_json::json!({
-        "schema": "valado-typescript-facts/v1",
-        "profile": "oxc-static-v2",
+        "schema": PROTOCOL,
+        "profile": PROFILE,
         "root": root,
         "projects": ["tsconfig.json"]
     }))
@@ -97,20 +97,40 @@ fn malformed_requests_emit_no_protocol_success() {
     let mut unknown = valid.clone();
     unknown.pop();
     unknown.extend_from_slice(br#","extra":0}"#);
-    let duplicate = br#"{"schema":"valado-typescript-facts/v1","schema":"valado-typescript-facts/v1","profile":"oxc-static-v2","root":"/tmp","projects":["tsconfig.json"]}"#;
-    let wrong_schema = br#"{"schema":"wrong","profile":"oxc-static-v2","root":"/tmp","projects":["tsconfig.json"]}"#;
+    let duplicate = format!(
+        r#"{{"schema":"{PROTOCOL}","schema":"{PROTOCOL}","profile":"{PROFILE}","root":"/tmp","projects":["tsconfig.json"]}}"#
+    );
+    let wrong_schema = format!(
+        r#"{{"schema":"wrong","profile":"{PROFILE}","root":"/tmp","projects":["tsconfig.json"]}}"#
+    );
     for input in [
         &b""[..],
         &b"{"[..],
         unknown.as_slice(),
-        duplicate.as_slice(),
-        wrong_schema.as_slice(),
+        duplicate.as_bytes(),
+        wrong_schema.as_bytes(),
     ] {
         let output = run(input, "collect");
         assert_eq!(output.status.code(), Some(2));
         assert!(output.stdout.is_empty());
         assert!(!output.stderr.is_empty());
     }
+}
+
+#[test]
+fn old_profile_request_emits_no_protocol_success() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/basic");
+    let input = serde_json::to_vec(&serde_json::json!({
+        "schema": PROTOCOL,
+        "profile": "oxc-static-v2",
+        "root": root,
+        "projects": ["tsconfig.json"]
+    }))
+    .expect("encode old-profile request");
+    let output = run(&input, "collect");
+    assert_eq!(output.status.code(), Some(2));
+    assert!(output.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("unsupported profile: oxc-static-v2"));
 }
 
 #[test]

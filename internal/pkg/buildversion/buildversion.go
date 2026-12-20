@@ -11,6 +11,9 @@ import (
 // ErrInvalid reports build metadata that is not a complete semantic version.
 var ErrInvalid = errors.New("invalid build version")
 
+// Development is the identity for locally built binaries without a release stamp.
+const Development = "dev"
+
 // Version is a validated build identity.
 type Version struct {
 	display string
@@ -20,7 +23,7 @@ type Version struct {
 // metadata. The empty value is the development identity.
 func Parse(raw string) (Version, error) {
 	if raw == "" {
-		return Version{display: "dev"}, nil
+		return Version{display: Development}, nil
 	}
 	normalized := raw
 	if !strings.HasPrefix(normalized, "v") {

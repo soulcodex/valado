@@ -38,8 +38,11 @@ installation, integration, publication or release authority.
 ## Prepared product checks
 
 Build the pinned collector and an ordinary core first, then pass those exact prepared paths to the
-opt-in `integration` suite. The core inherits the development identity from an ordinary build
-without a release stamp, so the prepared profile binds `coreVersion` `dev`:
+opt-in `integration` suite. The stable profile kind is `oxc-static`; a released core admits only a
+collector from the same release cohort, while an ordinary development core admits the prepared `dev`
+family with exact metadata, executable, lock and start checks. The core inherits the development
+identity from an ordinary build without a release stamp, so the prepared profile binds
+`coreVersion` `dev`:
 
 ```sh
 (cd collectors/typescript && RUSTUP_AUTO_INSTALL=0 rustup run 1.100.1 \
@@ -53,9 +56,10 @@ go test -tags integration -count=1 ./test/integration/typescript/ -args \
 ```
 
 The suite builds nothing, requires every argument, creates only owned temporary family metadata and
-never runs an older local or installed fallback. Rebuild prepared inputs after changes before using
-their evidence. There is no source-scanning freshness service or check-time compilation, and default
-Go commands do not inspect collector inputs. Local collector evidence is host-scoped, not
+never runs an older local or installed fallback. Rebuild both prepared inputs after any source
+change before using their evidence; equal Cargo package versions do not prove two development
+builds share bytes. There is no source-scanning freshness service or check-time compilation, and
+default Go commands do not inspect collector inputs. Local collector evidence is host-scoped, not
 release-target or installation qualification. Host tool setup is in
 [local quality setup](LOCAL_QUALITY_SETUP.md). It does not prepare Rust.
 

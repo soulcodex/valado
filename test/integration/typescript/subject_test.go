@@ -84,7 +84,7 @@ func subjectInstalledFamily(t *testing.T, root string) (string, string) {
 	t.Helper()
 	marker := filepath.Join(t.TempDir(), "collector-started")
 	xdg := filepath.Join(root, ".subject-xdg")
-	family := filepath.Join(xdg, "valado", "tools", "typescript", "oxc-static-v2")
+	family := filepath.Join(xdg, "valado", "tools", "typescript", "oxc-static")
 	if err := os.MkdirAll(filepath.Join(family, "bin"), 0o755); err != nil {
 		t.Fatalf("create subject family: %v", err)
 	}
@@ -95,7 +95,7 @@ func subjectInstalledFamily(t *testing.T, root string) (string, string) {
 	}
 	profile := map[string]any{
 		"schema": "valado-typescript-profile/v1", "protocol": "valado-typescript-facts/v1",
-		"profile": "oxc-static-v2", "coreVersion": "dev",
+		"profile": "oxc-static", "coreVersion": "dev",
 		"buildID":          "valado-typescript-collector/0.1.0",
 		"lockSHA256":       strings.Repeat("b", 64),
 		"target":           map[string]string{"os": runtime.GOOS, "arch": runtime.GOARCH},

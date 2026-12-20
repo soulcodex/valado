@@ -63,7 +63,7 @@ Action or an invented provider-specific approval client.
 
 | Input | Contract |
 | --- | --- |
-| `cli-version` | Required exact stable `vX.Y.Z`. No default, range or fallback. |
+| `cli-version` | Required exact stable `vX.Y.Z`. No default, range or fallback. It also binds the expected TypeScript collector release cohort. |
 | `adapter` | `go` or `typescript`, default `go`. |
 | `projects` | Optional newline-separated TypeScript project files. Omitted means root `tsconfig.json` and supported references. |
 | `go-version` | Required only in Go mode. Full expected native identity, such as `go1.27.4`. |
@@ -121,12 +121,13 @@ On successful completion, the composite exposes:
 | `review-required` | Independent policy/control review is required, not obtained. |
 | `result-path` | Absolute job-local path to the unmodified complete guard JSON. |
 
-Outputs are valid only when the Action succeeds. The Action validates the consumed result fields
-and exact revision/context binding before publishing outputs. TypeScript validation checks the
-released adapter/protocol/profile tag, normalized selected projects, matching stable collector
-compatibility and both snapshots' digest summaries. Different source digests are normal evidence,
-not a context mismatch. Go retains its existing context validation. The Action does not reclassify
-findings or reconstruct policy semantics. Do not use partial output from a failed step as approval.
+Outputs are valid only when the Action succeeds. The Action validates the consumed result fields and
+exact revision/context binding before publishing outputs. TypeScript validation checks the
+adapter/protocol/profile identity, normalized selected projects, the collector `buildId` derived
+from the consumer-selected `cli-version`, matching stable collector compatibility and both
+snapshots' digest summaries. Different source digests are normal evidence, not a context mismatch.
+Go retains its existing context validation. The Action does not reclassify findings or reconstruct
+policy semantics. Do not use partial output from a failed step as approval.
 
 The CLI's nonzero exit is preserved. Mixed changes, non-ready proposals, incomplete analysis,
 missing objects/tooling, acquisition failure and malformed or contradictory results cannot pass.

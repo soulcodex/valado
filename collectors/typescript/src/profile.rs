@@ -1,7 +1,7 @@
 use serde::Serialize;
 
 pub const PROTOCOL: &str = "valado-typescript-facts/v1";
-pub const PROFILE: &str = "oxc-static-v2";
+pub const PROFILE: &str = "oxc-static";
 pub const BUILD_ID: &str = concat!(env!("CARGO_PKG_NAME"), "/", env!("CARGO_PKG_VERSION"));
 pub const LOCK_FILE: &str = include_str!("../Cargo.lock");
 

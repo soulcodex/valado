@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Mapping
 
 from guard_result import (
+    TS_COLLECTOR,
     GuardDriverError,
     NativeContext,
     TypeScriptExpected,
@@ -43,7 +44,8 @@ class ActionInputs:
         if self.adapter == "go":
             return NativeContext(self.go_version, self.goos, self.goarch, self.cgo == "1")
         selected = self.projects or (DEFAULT_TYPESCRIPT_PROJECT,)
-        return TypeScriptExpected(normalized_projects(selected))
+        build_id = f"{TS_COLLECTOR}/{self.cli_version.removeprefix('v')}"
+        return TypeScriptExpected(normalized_projects(selected), build_id)
 
 
 @dataclass(frozen=True)

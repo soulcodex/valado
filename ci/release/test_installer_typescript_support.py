@@ -15,7 +15,7 @@ from test_installer_support import (
 from test_release_fixtures import PUBLIC_KEY
 from test_release_support import file_digest
 
-TYPESCRIPT_PROFILE_ID = "oxc-static-v2"
+TYPESCRIPT_PROFILE_ID = "oxc-static"
 
 FAKE_MV = """\
 #!/bin/sh
@@ -30,7 +30,7 @@ destination_path=$last
 case $source_path in
   */family)
     case $destination_path in
-      */oxc-static-v2)
+      */oxc-static)
         case ${FAKE_MV_MODE:-} in
           reject-activation | fail-restore) exit 1 ;;
         esac
@@ -39,14 +39,14 @@ case $source_path in
     ;;
   */previous)
     case $destination_path in
-      */oxc-static-v2)
+      */oxc-static)
         case ${FAKE_MV_MODE:-} in
           fail-restore) exit 1 ;;
         esac
         ;;
     esac
     ;;
-  */oxc-static-v2)
+  */oxc-static)
     case $destination_path in
       */previous)
         /bin/mv "$@" || exit $?

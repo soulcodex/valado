@@ -19,7 +19,7 @@ from verification_support import fail, parse_json_object, require_exact_keys
 
 TYPESCRIPT_PROFILE_SCHEMA = "valado-typescript-profile/v1"
 TYPESCRIPT_PROTOCOL = "valado-typescript-facts/v1"
-TYPESCRIPT_PROFILE = "oxc-static-v2"
+TYPESCRIPT_PROFILE = "oxc-static"
 TYPESCRIPT_BUILD_SCHEMA_V1 = "valado-typescript-build/v1"
 TYPESCRIPT_BUILD_SCHEMA_V2 = "valado-typescript-build/v2"
 TYPESCRIPT_COLLECTOR = "valado-typescript-collector"

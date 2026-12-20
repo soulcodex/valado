@@ -149,7 +149,7 @@ func TestReleasedCoreAdmissionRejectsIncompatibleProfiles(t *testing.T) {
 		"duplicate-key":    withField(valid, `"profile":`+fmt.Sprintf("%q", profileName)),
 		"wrong-schema":     strings.Replace(valid, profileSchema, "valado-typescript-profile/v2", 1),
 		"wrong-protocol":   strings.Replace(valid, protocolName, "valado-typescript-facts/v2", 1),
-		"wrong-profile":    strings.Replace(valid, profileName, "oxc-static-v3", 1),
+		"old-profile":      strings.Replace(valid, profileName, "oxc-static-v2", 1),
 		"wrong-core":       strings.Replace(valid, `"coreVersion":"v0.1.0"`, `"coreVersion":"v9.9.9"`, 1),
 		"dev-core":         strings.Replace(valid, `"coreVersion":"v0.1.0"`, `"coreVersion":"dev"`, 1),
 		"wrong-target":     strings.Replace(valid, host, `{"os":"plan9","arch":"mips"}`, 1),
@@ -167,6 +167,18 @@ func TestReleasedCoreAdmissionRejectsIncompatibleProfiles(t *testing.T) {
 				t.Fatal("Describe accepted an incompatible profile")
 			}
 		})
+	}
+}
+
+func TestReleasedCoreAdmissionRejectsCollectorFromAnotherRelease(t *testing.T) {
+	body := strings.Replace(validProfileJSON(t, "v0.1.0"), testBuildID, "valado-typescript-collector/0.2.0", 1)
+	family, _ := installedFamilyFor(t, "v0.1.0", body)
+	adapter, err := NewInstalled(family, testCoreVersion(t), testSelection(t))
+	if err != nil {
+		t.Fatalf("NewInstalled: %v", err)
+	}
+	if _, err := adapter.Describe(context.Background()); err == nil {
+		t.Fatal("a released core accepted a collector from another release")
 	}
 }
 
@@ -230,7 +242,7 @@ func TestAdmissionRejectsMismatchedCollectorStartIdentity(t *testing.T) {
 	projects := []string{"tsconfig.json"}
 	cases := map[string]func(*collectorStart){
 		"protocol":     func(value *collectorStart) { value.Schema = "valado-typescript-facts/v2" },
-		"profile":      func(value *collectorStart) { value.Profile = "oxc-static-v3" },
+		"profile":      func(value *collectorStart) { value.Profile = "oxc-static-v2" },
 		"lock":         func(value *collectorStart) { value.LockSHA256 = strings.Repeat("c", 64) },
 		"build":        func(value *collectorStart) { value.BuildID = "valado-typescript-collector/0.2.0" },
 		"target":       func(value *collectorStart) { value.target = hostTarget{OS: "plan9", Arch: "mips"} },

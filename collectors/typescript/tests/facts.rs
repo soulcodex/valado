@@ -3,6 +3,7 @@ use std::path::PathBuf;
 
 use serde_json::Value;
 use valado_typescript_collector::collect;
+use valado_typescript_collector::profile::PROFILE;
 use valado_typescript_collector::protocol::Request;
 
 fn frames(name: &str) -> Vec<Value> {
@@ -12,7 +13,7 @@ fn frames(name: &str) -> Vec<Value> {
         .join(name);
     let request = Request {
         schema: "valado-typescript-facts/v1".to_string(),
-        profile: "oxc-static-v2".to_string(),
+        profile: PROFILE.to_string(),
         root,
         projects: vec![PathBuf::from("tsconfig.json")],
     };

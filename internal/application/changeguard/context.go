@@ -10,7 +10,7 @@ import (
 const (
 	TypeScriptAdapterIdentity = "typescript/v1"
 	TypeScriptProtocol        = "valado-typescript-facts/v1"
-	TypeScriptProfile         = "oxc-static-v2"
+	TypeScriptProfile         = "oxc-static"
 )
 
 type ContextLanguage string

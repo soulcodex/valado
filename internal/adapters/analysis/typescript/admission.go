@@ -50,6 +50,10 @@ func isReleasedCoreVersion(value string) bool {
 	return true
 }
 
+func releaseCollectorBuildID(coreVersion string) string {
+	return collectorBuildIDKey + strings.TrimPrefix(coreVersion, "v")
+}
+
 func sha256Bytes(data []byte) []byte {
 	sum := sha256.Sum256(data)
 	return sum[:]
