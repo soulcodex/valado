@@ -1,12 +1,10 @@
 package jsonoutput
 
 import (
-	"encoding/json"
-	"fmt"
 	"io"
 
-	"github.com/gowebpki/jcs"
 	"github.com/soulcodex/valado/internal/application/configcheck"
+	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
 	"github.com/soulcodex/valado/internal/domain/policy"
 )
 
@@ -113,7 +111,7 @@ func (Renderer) Render(writer io.Writer, result configcheck.Result) error {
 		APIVersion: policy.APIVersion,
 		Kind:       resultKind,
 		Result:     result.State().String(),
-		Summary:    summaryFor(result),
+		Summary:    summaryFor(result.Summary()),
 		Findings:   make([]findingDTO, 0, len(result.Findings())),
 	}
 	if hash, ok := result.PolicyHash(); ok {
@@ -141,27 +139,10 @@ func (Renderer) Render(writer io.Writer, result configcheck.Result) error {
 		dto.Findings = append(dto.Findings, entry)
 	}
 
-	encoded, err := json.Marshal(dto)
-	if err != nil {
-		return fmt.Errorf("marshal config check result: %w", err)
-	}
-	canonical, err := jcs.Transform(encoded)
-	if err != nil {
-		return fmt.Errorf("canonicalize config check result: %w", err)
-	}
-	output := append(canonical, '\n')
-	written, err := writer.Write(output)
-	if err != nil {
-		return fmt.Errorf("write config check result: %w", err)
-	}
-	if written != len(output) {
-		return fmt.Errorf("write config check result: %w", io.ErrShortWrite)
-	}
-	return nil
+	return writeCanonical(writer, dto, "config check result")
 }
 
-func summaryFor(result configcheck.Result) summaryDTO {
-	summary := result.Summary()
+func summaryFor(summary domainanalysis.ResultSummary) summaryDTO {
 	counts := summary.Counts()
 	return summaryDTO{
 		Units:         counts.Units,
