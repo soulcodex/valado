@@ -1,6 +1,8 @@
 package jsonoutput
 
 import (
+	"encoding/json"
+	"fmt"
 	"io"
 
 	"github.com/soulcodex/valado/internal/application/changeguard"
@@ -112,7 +114,11 @@ func (Renderer) RenderGuard(writer io.Writer, result changeguard.Result) error {
 			Message: finding.Message.String(),
 		})
 	}
-	return writeCanonical(writer, dto, "guard result")
+	encoded, err := json.Marshal(dto)
+	if err != nil {
+		return fmt.Errorf("marshal guard result: %w", err)
+	}
+	return writeCanonical(writer, encoded, "guard result")
 }
 
 func guardRevision(revision changeguard.Revision) GuardRevision {

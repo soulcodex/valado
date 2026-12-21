@@ -1,6 +1,8 @@
 package jsonoutput
 
 import (
+	"encoding/json"
+	"fmt"
 	"io"
 
 	"github.com/soulcodex/valado/internal/application/check"
@@ -92,7 +94,11 @@ func (Renderer) RenderExplain(writer io.Writer, result explain.Result) error {
 		dto.Explanation = explanationFor(explanation)
 	}
 
-	return writeCanonical(writer, dto, "explain result")
+	encoded, err := json.Marshal(dto)
+	if err != nil {
+		return fmt.Errorf("marshal explain result: %w", err)
+	}
+	return writeCanonical(writer, encoded, "explain result")
 }
 
 func explanationFor(explanation check.Explanation) *explanationDTO {

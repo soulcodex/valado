@@ -1,22 +1,13 @@
 package jsonoutput
 
 import (
-	"encoding/json"
 	"fmt"
 	"io"
 
 	"github.com/gowebpki/jcs"
 )
 
-type canonicalOutput interface {
-	resultDTO | checkResultDTO | diffResultDTO | explainResultDTO | GuardResult
-}
-
-func writeCanonical[T canonicalOutput](writer io.Writer, value T, operation string) error {
-	encoded, err := json.Marshal(value)
-	if err != nil {
-		return fmt.Errorf("marshal %s: %w", operation, err)
-	}
+func writeCanonical(writer io.Writer, encoded []byte, operation string) error {
 	canonical, err := jcs.Transform(encoded)
 	if err != nil {
 		return fmt.Errorf("canonicalize %s: %w", operation, err)

@@ -1,6 +1,8 @@
 package jsonoutput
 
 import (
+	"encoding/json"
+	"fmt"
 	"io"
 
 	"github.com/soulcodex/valado/internal/application/configcheck"
@@ -139,7 +141,11 @@ func (Renderer) Render(writer io.Writer, result configcheck.Result) error {
 		dto.Findings = append(dto.Findings, entry)
 	}
 
-	return writeCanonical(writer, dto, "config check result")
+	encoded, err := json.Marshal(dto)
+	if err != nil {
+		return fmt.Errorf("marshal config check result: %w", err)
+	}
+	return writeCanonical(writer, encoded, "config check result")
 }
 
 func summaryFor(summary domainanalysis.ResultSummary) summaryDTO {

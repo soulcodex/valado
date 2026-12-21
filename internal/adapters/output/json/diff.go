@@ -1,6 +1,8 @@
 package jsonoutput
 
 import (
+	"encoding/json"
+	"fmt"
 	"io"
 
 	"github.com/soulcodex/valado/internal/application/policydiff"
@@ -158,7 +160,11 @@ func (Renderer) RenderDiff(writer io.Writer, result policydiff.Result) error {
 		dto.Findings = append(dto.Findings, entry)
 	}
 
-	return writeCanonical(writer, dto, "policy diff result")
+	encoded, err := json.Marshal(dto)
+	if err != nil {
+		return fmt.Errorf("marshal policy diff result: %w", err)
+	}
+	return writeCanonical(writer, encoded, "policy diff result")
 }
 
 func diffFragment(fragment *policydiff.Fragment) *diffFragmentDTO {

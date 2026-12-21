@@ -1,6 +1,8 @@
 package jsonoutput
 
 import (
+	"encoding/json"
+	"fmt"
 	"io"
 
 	"github.com/soulcodex/valado/internal/application/check"
@@ -59,7 +61,11 @@ func (Renderer) RenderCheck(writer io.Writer, result check.Result) error {
 		dto.Findings = append(dto.Findings, checkFindingFor(finding))
 	}
 
-	return writeCanonical(writer, dto, "check result")
+	encoded, err := json.Marshal(dto)
+	if err != nil {
+		return fmt.Errorf("marshal check result: %w", err)
+	}
+	return writeCanonical(writer, encoded, "check result")
 }
 
 func checkFindingFor(finding check.Finding) checkFindingDTO {
