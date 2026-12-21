@@ -8,7 +8,11 @@ import (
 	"github.com/gowebpki/jcs"
 )
 
-func writeCanonical(writer io.Writer, value any, operation string) error {
+type canonicalOutput interface {
+	resultDTO | checkResultDTO | diffResultDTO | explainResultDTO | GuardResult
+}
+
+func writeCanonical[T canonicalOutput](writer io.Writer, value T, operation string) error {
 	encoded, err := json.Marshal(value)
 	if err != nil {
 		return fmt.Errorf("marshal %s: %w", operation, err)
