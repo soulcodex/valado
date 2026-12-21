@@ -8,7 +8,7 @@ import (
 	"github.com/soulcodex/valado/internal/application/policydiff"
 )
 
-func TestResultPolicyReturnsIndependentNestedChanges(t *testing.T) {
+func TestResultPolicyShouldReturnIndependentNestedChanges(t *testing.T) {
 	result := Result{
 		policy: PolicyComparison{
 			Path:       "config/valado.yaml",

@@ -31,7 +31,7 @@ func startBlockingHelper(t *testing.T, ctx context.Context) (*Process, int) {
 	return child, pid
 }
 
-func TestProcessCanceledSessionWaitReapsChild(t *testing.T) {
+func TestProcessMustReapChildAfterCanceledWait(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	child, pid := startBlockingHelper(t, ctx)
 	cancel()
@@ -43,7 +43,7 @@ func TestProcessCanceledSessionWaitReapsChild(t *testing.T) {
 	}
 }
 
-func TestProcessTerminateReapsBlockedChild(t *testing.T) {
+func TestProcessMustReapBlockedChildOnTerminate(t *testing.T) {
 	child, pid := startBlockingHelper(t, context.Background())
 	if err := child.Terminate(); err == nil {
 		t.Fatal("Terminate reported success after killing the child")
@@ -53,7 +53,7 @@ func TestProcessTerminateReapsBlockedChild(t *testing.T) {
 	}
 }
 
-func TestProcessWaitReportsUnsuccessfulExit(t *testing.T) {
+func TestProcessShouldReportUnsuccessfulExit(t *testing.T) {
 	child := startHelper(t, "fail")
 	if err := child.Wait(); err == nil {
 		t.Fatal("Wait reported success for an unsuccessful exit")

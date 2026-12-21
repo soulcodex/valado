@@ -12,7 +12,7 @@ import (
 	"github.com/soulcodex/valado/internal/application/localhooks"
 )
 
-func TestDiscoverConfiguredHookNameCollidingWithHookdirLabel(t *testing.T) {
+func TestDiscoverShouldReportConfiguredHookNameCollidingWithHookdirLabel(t *testing.T) {
 	repo := newRepository(t)
 	sentinel := filepath.Join(t.TempDir(), "configured-hook-sentinel")
 	gitRun(t, repo.root, "config", "hook.hook from hookdir.command", "printf executed > "+sentinel)
@@ -24,7 +24,7 @@ func TestDiscoverConfiguredHookNameCollidingWithHookdirLabel(t *testing.T) {
 	require.True(t, errors.Is(err, os.ErrNotExist), "discovery must not execute configured hooks")
 }
 
-func TestDiscoverPlainHookdirLabelIsNotConfigured(t *testing.T) {
+func TestDiscoverShouldNotTreatPlainHookdirLabelAsConfigured(t *testing.T) {
 	repo := newRepository(t)
 	layout := discover(t, repo.root)
 	write(t, filepath.Join(layout.HooksDirectory, "pre-commit"), "#!/bin/sh\nexit 0\n")
@@ -34,8 +34,8 @@ func TestDiscoverPlainHookdirLabelIsNotConfigured(t *testing.T) {
 	require.False(t, layout.ConfiguredPreCommit)
 }
 
-func TestInstallRejectsConfiguredAndCustomHooks(t *testing.T) {
-	t.Run("hooks-path", func(t *testing.T) {
+func TestInstallShouldRejectConfiguredAndCustomHooks(t *testing.T) {
+	t.Run("should-reject-configured-hooks-path", func(t *testing.T) {
 		repo := newRepository(t)
 		customHook := filepath.Join(repo.root, ".githooks", "pre-commit")
 		write(t, customHook, "#!/bin/sh\nexit 0\n")
@@ -58,7 +58,7 @@ func TestInstallRejectsConfiguredAndCustomHooks(t *testing.T) {
 		}
 	})
 
-	t.Run("configured-native-hook", func(t *testing.T) {
+	t.Run("should-reject-configured-native-hook", func(t *testing.T) {
 		repo := newRepository(t)
 		gitRun(t, repo.root, "config", "hook.managed.command", "true")
 		gitRun(t, repo.root, "config", "hook.managed.event", "pre-commit")

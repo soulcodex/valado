@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestProcessDiscardsLargeStderrOnSuccess(t *testing.T) {
+func TestProcessShouldDiscardLargeStderrOnSuccess(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	child, err := Start(ctx, ProcessInput{
@@ -40,7 +40,7 @@ func TestProcessDiscardsLargeStderrOnSuccess(t *testing.T) {
 	require.NoError(t, waitErr)
 }
 
-func TestProcessDiscardsLargeStderrOnFailure(t *testing.T) {
+func TestProcessShouldDiscardLargeStderrOnFailure(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	child, err := Start(ctx, ProcessInput{

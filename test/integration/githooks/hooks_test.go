@@ -78,7 +78,7 @@ func discover(t *testing.T, root string) localhooks.Layout {
 	return layout
 }
 
-func TestDiscoverEffectiveNativeContext(t *testing.T) {
+func TestDiscoverShouldResolveEffectiveNativeContext(t *testing.T) {
 	repo := newRepository(t)
 	layout := discover(t, repo.root)
 	require.Equal(t, canonical(t, repo.root), layout.Root)
@@ -107,7 +107,7 @@ func TestDiscoverEffectiveNativeContext(t *testing.T) {
 	require.Equal(t, "symlink", layout.PreCommitKind)
 }
 
-func TestDiscoverConfiguredAndCustomHookPathsAreUnsupported(t *testing.T) {
+func TestDiscoverShouldReportConfiguredAndCustomHookPathsUnsupported(t *testing.T) {
 	repo := newRepository(t)
 	gitRun(t, repo.root, "config", "core.hooksPath", ".githooks")
 	layout := discover(t, repo.root)
@@ -122,7 +122,7 @@ func TestDiscoverConfiguredAndCustomHookPathsAreUnsupported(t *testing.T) {
 	require.True(t, layout.ConfiguredPreCommit)
 }
 
-func TestDiscoverDoesNotExecuteFsmonitor(t *testing.T) {
+func TestDiscoverShouldNotExecuteFsmonitor(t *testing.T) {
 	repo := newRepository(t)
 	sentinel := filepath.Join(t.TempDir(), "fsmonitor-sentinel")
 	command := filepath.Join(t.TempDir(), "fsmonitor.sh")
@@ -135,7 +135,7 @@ func TestDiscoverDoesNotExecuteFsmonitor(t *testing.T) {
 	require.True(t, errors.Is(err, os.ErrNotExist), "discovery must not execute fsmonitor")
 }
 
-func TestDiscoverLinkedWorktreeUsesSharedHooks(t *testing.T) {
+func TestDiscoverShouldUseSharedHooksForLinkedWorktree(t *testing.T) {
 	repo := newRepository(t)
 	linked := filepath.Join(t.TempDir(), "linked")
 	gitRun(t, repo.root, "worktree", "add", "-q", "-b", "feature", linked)
@@ -146,7 +146,7 @@ func TestDiscoverLinkedWorktreeUsesSharedHooks(t *testing.T) {
 	require.Equal(t, filepath.Join(canonical(t, common), "hooks"), layout.HooksDirectory)
 }
 
-func TestInstallInspectIdempotenceAndRemove(t *testing.T) {
+func TestInstallShouldBeIdempotentAndRemoveShouldPreserveUnrelatedHooks(t *testing.T) {
 	repo := newRepository(t)
 	layout := discover(t, repo.root)
 	receipt := testReceipt(t, repo.base)

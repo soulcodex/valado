@@ -32,7 +32,7 @@ func (shortWriter) Write(data []byte) (int, error) {
 	return len(data) - 1, nil
 }
 
-func TestRendererPropagatesWriterFailures(t *testing.T) {
+func TestRendererShouldPropagateWriterFailures(t *testing.T) {
 	renderer := jsonoutput.Renderer{}
 	sentinel := errors.New("writer failure")
 	cases := []struct {
@@ -56,10 +56,10 @@ func TestRendererPropagatesWriterFailures(t *testing.T) {
 		}},
 	}
 	for _, test := range cases {
-		t.Run(test.name+"/write-error", func(t *testing.T) {
+		t.Run(test.name+"/should-propagate-write-error", func(t *testing.T) {
 			require.ErrorIs(t, test.render(failingWriter{err: sentinel}), sentinel)
 		})
-		t.Run(test.name+"/short-write", func(t *testing.T) {
+		t.Run(test.name+"/should-reject-short-write", func(t *testing.T) {
 			require.ErrorIs(t, test.render(shortWriter{}), io.ErrShortWrite)
 		})
 	}

@@ -113,7 +113,7 @@ func canonicalDirectory(t *testing.T, directory string) string {
 	return resolved
 }
 
-func TestProcessExposesExplicitInputs(t *testing.T) {
+func TestProcessShouldExposeExplicitInputs(t *testing.T) {
 	directory := canonicalDirectory(t, t.TempDir())
 	request := []byte("request-bytes\n")
 	child, err := Start(context.Background(), ProcessInput{
@@ -152,7 +152,7 @@ func TestProcessExposesExplicitInputs(t *testing.T) {
 	}
 }
 
-func TestProcessRejectsOversizedRequestBeforeStart(t *testing.T) {
+func TestProcessShouldRejectOversizedRequestBeforeStart(t *testing.T) {
 	marker := filepath.Join(t.TempDir(), "started")
 	_, err := Start(context.Background(), ProcessInput{
 		Executable:      helperExecutable(t),
@@ -169,7 +169,7 @@ func TestProcessRejectsOversizedRequestBeforeStart(t *testing.T) {
 	}
 }
 
-func TestProcessRequiresExplicitInputs(t *testing.T) {
+func TestProcessShouldRequireExplicitInputs(t *testing.T) {
 	base := ProcessInput{
 		Executable:      helperExecutable(t),
 		Arguments:       []string{"-test.run=^TestProcessHelper$", "--"},
@@ -181,10 +181,10 @@ func TestProcessRequiresExplicitInputs(t *testing.T) {
 		name   string
 		mutate func(*ProcessInput)
 	}{
-		{"missing-executable", func(input *ProcessInput) { input.Executable = "" }},
-		{"relative-executable", func(input *ProcessInput) { input.Executable = "collector" }},
-		{"nil-environment", func(input *ProcessInput) { input.Environment = nil }},
-		{"zero-request-bound", func(input *ProcessInput) { input.MaxRequestBytes = 0 }},
+		{"should-reject-missing-executable", func(input *ProcessInput) { input.Executable = "" }},
+		{"should-reject-relative-executable", func(input *ProcessInput) { input.Executable = "collector" }},
+		{"should-reject-nil-environment", func(input *ProcessInput) { input.Environment = nil }},
+		{"should-reject-zero-request-bound", func(input *ProcessInput) { input.MaxRequestBytes = 0 }},
 	}
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
@@ -201,7 +201,7 @@ func TestProcessRequiresExplicitInputs(t *testing.T) {
 	}
 }
 
-func TestProcessCanceledStartReturnsContextError(t *testing.T) {
+func TestProcessShouldReturnContextErrorOnCanceledStart(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	_, err := Start(ctx, ProcessInput{
@@ -236,8 +236,8 @@ func terminateHelper(t *testing.T, child *Process) {
 	}
 }
 
-func TestProcessReadsBoundedLines(t *testing.T) {
-	t.Run("newline-and-eof", func(t *testing.T) {
+func TestProcessShouldReadBoundedLines(t *testing.T) {
+	t.Run("should-read-newline-framed-lines-through-eof", func(t *testing.T) {
 		child := startHelper(t, "lines")
 		first, err := child.NextLine(64)
 		if err != nil || string(first) != "alpha" {
@@ -255,7 +255,7 @@ func TestProcessReadsBoundedLines(t *testing.T) {
 		}
 	})
 
-	t.Run("long-line-across-buffer", func(t *testing.T) {
+	t.Run("should-read-long-line-across-buffer", func(t *testing.T) {
 		child := startHelper(t, "long")
 		line, err := child.NextLine(6000)
 		if err != nil || string(line) != strings.Repeat("x", 5000) {
@@ -269,7 +269,7 @@ func TestProcessReadsBoundedLines(t *testing.T) {
 		}
 	})
 
-	t.Run("truncated", func(t *testing.T) {
+	t.Run("should-reject-truncated-line", func(t *testing.T) {
 		child := startHelper(t, "partial")
 		line, err := child.NextLine(64)
 		if err != nil || string(line) != "alpha" {
@@ -281,7 +281,7 @@ func TestProcessReadsBoundedLines(t *testing.T) {
 		terminateHelper(t, child)
 	})
 
-	t.Run("oversized", func(t *testing.T) {
+	t.Run("should-reject-oversized-line", func(t *testing.T) {
 		child := startHelper(t, "overflow")
 		if _, err := child.NextLine(4); err == nil {
 			t.Fatal("NextLine accepted a line beyond its limit")

@@ -12,18 +12,18 @@ import (
 	"github.com/soulcodex/valado/internal/application/localhooks"
 )
 
-func TestTamperedOrPartialInstallationIsPreserved(t *testing.T) {
+func TestTamperedOrPartialInstallationShouldBePreserved(t *testing.T) {
 	for _, test := range []struct {
 		name   string
 		tamper func(*testing.T, string)
 	}{
-		{name: "launcher", tamper: func(t *testing.T, root string) {
+		{name: "should-preserve-tampered-launcher", tamper: func(t *testing.T, root string) {
 			appendBytes(t, filepath.Join(root, "pre-commit"), []byte("# changed\n"))
 		}},
-		{name: "receipt", tamper: func(t *testing.T, root string) {
+		{name: "should-preserve-tampered-receipt", tamper: func(t *testing.T, root string) {
 			appendBytes(t, filepath.Join(root, "valado-pre-commit.json"), []byte(" \n"))
 		}},
-		{name: "orphan", tamper: func(t *testing.T, root string) {
+		{name: "should-preserve-orphan", tamper: func(t *testing.T, root string) {
 			require.NoError(t, os.Remove(filepath.Join(root, "pre-commit")))
 		}},
 	} {
@@ -47,14 +47,14 @@ func TestTamperedOrPartialInstallationIsPreserved(t *testing.T) {
 	}
 }
 
-func TestInstallPreservesUnownedPreCommit(t *testing.T) {
+func TestInstallShouldPreserveUnownedPreCommit(t *testing.T) {
 	for _, test := range []struct {
 		name   string
 		create func(*testing.T, string)
 		verify func(*testing.T, string)
 	}{
 		{
-			name: "file",
+			name: "should-preserve-unowned-file",
 			create: func(t *testing.T, hook string) {
 				write(t, hook, "#!/bin/sh\nexit 0\n")
 			},
@@ -65,7 +65,7 @@ func TestInstallPreservesUnownedPreCommit(t *testing.T) {
 			},
 		},
 		{
-			name: "directory",
+			name: "should-preserve-unowned-directory",
 			create: func(t *testing.T, hook string) {
 				require.NoError(t, os.Mkdir(hook, 0o755))
 				write(t, filepath.Join(hook, "keep"), "keep\n")
@@ -80,7 +80,7 @@ func TestInstallPreservesUnownedPreCommit(t *testing.T) {
 			},
 		},
 		{
-			name: "symlink",
+			name: "should-preserve-unowned-symlink",
 			create: func(t *testing.T, hook string) {
 				require.NoError(t, os.Symlink("missing-hook", hook))
 			},
