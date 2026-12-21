@@ -7,13 +7,14 @@ import (
 	"time"
 
 	"github.com/soulcodex/valado/internal/application/configcheck"
+	"github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
 	"github.com/soulcodex/valado/internal/domain/policy"
 )
 
 func TestCompareAtUsesOneEvaluationInstantForBothSides(t *testing.T) {
-	base := sidePolicy{failure: failureFor(t, configcheck.FailureInvalidPolicy, "invalid-selector")}
-	candidate := sidePolicy{failure: failureFor(t, configcheck.FailureIncomplete, "cancelled")}
+	base := sidePolicy{failure: failureFor(t, port.FailureInvalidPolicy, "invalid-selector")}
+	candidate := sidePolicy{failure: failureFor(t, port.FailureIncomplete, "cancelled")}
 	policies := map[string]sidePolicy{"base": base, "candidate": candidate}
 	check, seen, targetRoots := configcheckForPlansWithSeen(t, policies, &passAdapter{})
 	diff, err := New(Dependencies{Checks: check})

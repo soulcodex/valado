@@ -1,9 +1,10 @@
 # Local quality tool setup
 
 `scripts/setup.sh` is the maintainer-owned entrypoint for preparing local
-quality checks. It is not used by CI and is not the public standalone
-`install.sh`. CI keeps its pinned setup actions and runner image. This script
-only prepares a developer checkout.
+quality checks. `scripts/check-go.sh` is the shared Go-quality entry point for
+local checks and CI. `scripts/setup.sh` is not used by CI and is not the public
+standalone `install.sh`. CI keeps its pinned setup actions and runner image,
+installs the pinned Go tools, and invokes `scripts/check-go.sh`.
 
 ## Supported hosts
 
@@ -21,18 +22,28 @@ scripts/setup.sh
 scripts/setup.sh --check
 ```
 
-Prepare the checkout-local ShellCheck, uv-locked Python quality, and Pyrefly
-environments when the tools are missing or incompatible:
+Prepare the checkout-local ShellCheck, uv-locked Python quality, Pyrefly
+environments, and pinned deadcode binary when the tools are missing or
+incompatible:
 
 ```sh
 scripts/setup.sh --install
 ```
 
+Run the shared Go-quality checks:
+
+```sh
+scripts/check-go.sh
+```
+
 The default and `--check` modes are identical. `--install` requires network
 access to the official ShellCheck release assets when no matching system binary
 exists, the official Pyrefly release archive, the Python package index, and the
-uv-managed Python download when no host Python 3.12 exists. The Python quality
-environment is synchronized from `ci/uv.lock` by uv `0.13.9`. It
+uv-managed Python download when no host Python 3.12 exists. It installs deadcode
+with `go install golang.org/x/tools/cmd/deadcode@v0.54.0` into the ignored
+checkout-local tool directory using the normal Go environment, module cache and
+checksum database, and may download the module when it is not cached. The Python
+quality environment is synchronized from `ci/uv.lock` by uv `0.13.9`. It
 installs only the pinned development tools and their locked transitives, never
 the Valado product. Neither mode accesses release credentials.
 
@@ -40,8 +51,9 @@ the Valado product. Neither mode accesses release credentials.
 
 | Tool | Version | Ownership | Used by |
 | --- | --- | --- | --- |
-| Go | `1.27.4` | External, install separately | Build, tests, vet, example smoke |
+| Go | `1.27.4` | External, install separately | Build, tests, vet, deadcode install, example smoke |
 | GolangCI-Lint | `2.15.0` | External, install separately | Go lint |
+| deadcode | `0.54.0` | Project-local Go install into `.venv-quality/bin` | Go production deadcode check |
 | rumdl | `0.3.5` | External, install separately | Markdown check and format |
 | ShellCheck | `0.11.0` | External or project-local | Shell script lint |
 | GnuPG | 2.x, reported version | External, install separately | Release-verifier tests, no credentials read |
@@ -53,9 +65,9 @@ the Valado product. Neither mode accesses release credentials.
 | Pyrefly | `1.5.3` | Project-local native binary | Strict Python type checking |
 
 Version sources are the workflow callers and shared workflows under `.github/workflows/` for the CI
-pins, `ci/pyproject.toml` for Ruff, Pylint, pymaxlines, and strict Pyrefly
-configuration, and `ci/uv.lock` for the locked Python quality packages and transitives.
-ShellCheck archives and fixed SHA-256
+pins, `scripts/setup.sh` for local provisioning pins, `ci/pyproject.toml` for Ruff, Pylint,
+pymaxlines, and strict Pyrefly configuration, and `ci/uv.lock` for the locked Python quality
+packages and transitives. ShellCheck archives and fixed SHA-256
 digests come from the official
 [v0.11.0 release](https://github.com/koalaman/shellcheck/releases/tag/v0.11.0)
 and the cross-checked
@@ -67,9 +79,11 @@ release archives.
 
 The script never installs or changes Go, GolangCI-Lint, rumdl, GnuPG, or uv. It
 reports the required version and stops when one is missing or incompatible.
-ShellCheck and Pyrefly are exceptions: install mode provisions the pinned
-official binaries. Go commands run with `GOTOOLCHAIN=local`, so the check cannot
-download another Go toolchain.
+ShellCheck, Pyrefly, and deadcode are exceptions: install mode provisions the
+pinned binaries. ShellCheck and Pyrefly use verified official release archives;
+deadcode uses ordinary pinned `go install` with normal Go module verification.
+Go commands run with `GOTOOLCHAIN=local`, so the check cannot download another Go
+toolchain.
 
 ## Optional tools
 
@@ -106,10 +120,12 @@ key used by the release workflow.
 and exact versions without fetching, installing, or replacing tools. The check:
 
 - does not invoke `uvx` or `uv tool run`.
-- reads only the prepared checkout-local ShellCheck, Pyrefly, and Python
-  environments, or matching system tools.
+- reads only the prepared checkout-local ShellCheck, Pyrefly, deadcode, and
+  Python environments, or matching system tools.
 - verifies actual `--version` output for every pinned tool, including the
   prepared native Pyrefly binary.
+- verifies deadcode's installed command path and `v0.54.0` module version from
+  `go version -m`.
 - does not run the quality gates themselves and does not write project state.
 
 It exits nonzero and lists every failed requirement with the next action. The
@@ -126,14 +142,18 @@ It then prepares only the ignored areas under `.venv-quality/`:
 
 - ShellCheck when no compatible system copy exists.
 - The pinned native Pyrefly executable, not a Python launcher dependency.
+- The pinned deadcode binary from `golang.org/x/tools/cmd/deadcode@v0.54.0` via
+  ordinary `go install` with `GOBIN` set to `.venv-quality/bin`.
 - The locked Python quality environment from `ci/uv.lock` with uv and Python 3.12. It uses a managed
   interpreter under `.venv-quality/uv-python` with `--no-bin` when no host `python3.12` exists.
 
-Downloads verify fixed SHA-256 archive digests, extract only the named binary, verify its version,
-use private temporary directories removed on success or failure, and leave unmanaged installations
-untouched. The upstream release archives are mutable. Fixed digests pin bytes but are not
-independent signatures. ShellCheck installation needs `curl`, xz-capable `tar` and `sha256sum` or
-`shasum`. Pyrefly needs gzip-capable `tar` and a SHA-256 tool.
+ShellCheck and Pyrefly downloads verify fixed SHA-256 archive digests, extract only the named
+binary, verify its version, use private temporary directories removed on success or failure, and
+leave unmanaged installations untouched. The upstream release archives are mutable. Fixed digests
+pin bytes but are not independent signatures. ShellCheck installation needs `curl`, xz-capable `tar`
+and `sha256sum` or `shasum`. Pyrefly needs gzip-capable `tar` and a SHA-256 tool. Deadcode uses the
+normal Go module proxy and checksum database with the standard Go module and build caches; it
+changes no module files and installs no global binary.
 
 The install never uses `sudo`, global package installs, remote shell scripts, shell startup changes
 or `PATH` changes. It is idempotent. Compatible state is verified and left untouched, provisioning
@@ -150,6 +170,7 @@ Contents:
 
 | Path | Contents |
 | --- | --- |
+| `bin/deadcode` | Pinned deadcode binary installed by `go install` |
 | `shellcheck/0.11.0/` | Pinned ShellCheck binary when no matching system copy exists |
 | `pyrefly/1.5.3/` | Pinned native Pyrefly binary |
 | `python/` | Locked Python 3.12 environment with Ruff, Pylint, and pymaxlines |
@@ -165,7 +186,8 @@ rm -rf .venv-quality
 Recovery rules:
 
 - A wrong external tool version is not changed automatically. Install the pinned version with its
-  official package manager, then rerun the check. `--install` provisions ShellCheck and Pyrefly.
+  official package manager, then rerun the check. `--install` provisions ShellCheck, Pyrefly, and
+  deadcode.
 - If install reports incompatible project-local ShellCheck, Pyrefly or other project state, remove
   only the reported version directory or generated environment and rerun `--install`, for example
   `.venv-quality/shellcheck/0.11.0` or `.venv-quality/pyrefly/1.5.3`. Preserve
@@ -173,6 +195,8 @@ Recovery rules:
 - If a ShellCheck or Pyrefly download, checksum, extraction or version check fails, private
   temporary files are removed and nothing moves into state. Check network access and the `curl`,
   `tar` and SHA-256 prerequisites.
+- If deadcode `go install` fails, check Go module access, module cache and checksum-database
+  settings, then rerun `--install`. Its binary stays under `.venv-quality/bin/deadcode`.
 - A missing, corrupt or stale lock must be restored to match `ci/pyproject.toml`. `--check` and
   `--install` refuse it before installing.
 - If `uv sync --locked` fails for a missing or incompatible offline cache, or uv leaves a partial
@@ -188,6 +212,22 @@ Recovery rules:
 
 These are the commands the setup enables. Run them from the repository root.
 
+Go quality, using the prepared tools and shared local/CI entry point:
+
+```sh
+scripts/check-go.sh
+```
+
+It runs tracked Go formatting, CLI build, `go vet -tags integration ./...
+./internal/adapters/analysis/typescript/testdata/collector`, `golangci-lint
+config verify` and `golangci-lint run`, production deadcode, tests, race tests
+and the existing Go example smoke checks. Production deadcode uses
+`CGO_ENABLED=0`, no `-test`, the exact module filter
+`^github\.com/soulcodex/valado($|/)`, and `./cmd/... ./internal/... ./schemas`
+sequentially for `darwin_amd64`, `darwin_arm64`, `linux_amd64` and
+`linux_arm64`. It preserves a failed deadcode command's exit status and fails on
+non-empty native output.
+
 Shell scripts, including nested and hidden tracked files:
 
 ```sh
@@ -200,15 +240,9 @@ If `--install` provisioned the project-local binary, use
 version must report `0.11.0`. CI runs the same discovery with the runner's
 preinstalled binary.
 
-Go and Markdown:
+Markdown and workflows:
 
 ```sh
-GOTOOLCHAIN=local go version
-GOTOOLCHAIN=local go test ./...
-go vet -tags integration ./... ./internal/adapters/analysis/typescript/testdata/collector
-git ls-files -z '*.go' | xargs -0 -r gofmt -l
-golangci-lint config verify
-golangci-lint run --build-tags integration ./... ./internal/adapters/analysis/typescript/testdata/collector
 actionlint .github/workflows/*.yml
 rumdl check .
 rumdl fmt --check .

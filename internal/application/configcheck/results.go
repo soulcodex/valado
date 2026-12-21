@@ -8,19 +8,19 @@ import (
 	"github.com/soulcodex/valado/internal/domain/policy"
 )
 
-func (c *ConfigCheck) resultForFailure(failure Failure) (Result, error) {
+func (c *ConfigCheck) resultForFailure(failure port.Failure) (Result, error) {
 	class := failure.Class()
 	switch class {
-	case FailureInvalidInvocation:
-		return Result{}, fmt.Errorf("resolve configuration target: %w", ErrInvalidInvocation)
-	case FailureIncomplete, FailureInvalidPolicy:
+	case port.FailureInvalidInvocation:
+		return Result{}, fmt.Errorf("resolve configuration target: %w", port.ErrInvalidInvocation)
+	case port.FailureIncomplete, port.FailureInvalidPolicy:
 	default:
-		class = FailureIncomplete
+		class = port.FailureIncomplete
 	}
 
 	state := domainanalysis.StateIncomplete
 	counts := domainanalysis.ResultCounts{Incomplete: 1}
-	if class == FailureInvalidPolicy {
+	if class == port.FailureInvalidPolicy {
 		state = domainanalysis.StateInvalidPolicy
 		counts = domainanalysis.ResultCounts{InvalidPolicy: 1}
 	}

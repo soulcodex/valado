@@ -35,7 +35,7 @@ because the PR files API cannot report truncation.
 | --- | --- | --- |
 | Markdown quality | `shared.quality-markdown.yml` | Always; every tracked `.md` and `.mdx` file |
 | Static quality | `shared.quality-static.yml` | Shell/config and workflow/Action metadata |
-| Go quality | `shared.quality-go.yml` | Go/core/schema/module/workspace files, tests, Go examples, GolangCI config |
+| Go quality | `shared.quality-go.yml` | Go/core/schema/module/workspace files, tests, Go examples, GolangCI config, setup/check scripts |
 | Python quality | `shared.quality-python.yml` | Python source/stubs, support pyproject and uv lock |
 | Go Action integration | `shared.integration-go-action.yml` | Core/module/schema inputs and policy-guard Action/support |
 | Release verifier integration | `shared.integration-release-verifier.yml` | Core, collector, release support/config/cohort, installer, certificate, notices and generator config/template |
@@ -56,7 +56,9 @@ Each shared workflow owns its pinned tools and commands under `.github/workflows
 - Go quality reports a no-op only for a same-repository `pull_request` from
   `release-please--branches--main` by `github-actions[bot]`, after Markdown quality and input
   detection succeed. Human and fork PRs gain no exception, reruns retain the initial actor, and
-  this narrows noise not security. Other checks have no identity exception.
+  this narrows noise not security. Other checks have no identity exception. Selected Go quality
+  installs pinned GolangCI-Lint and deadcode, then invokes `scripts/check-go.sh`, the same local
+  entry point.
 - Static and Python quality validate shell, config and workflow inputs and the `policy-guard`,
   `release` and `markdown` scopes without Go/Rust/GPG setup.
 - Go Action integration needs no Rust or GPG. Release verifier integration prepares Rust and real
@@ -93,7 +95,27 @@ The manifest tracks one Go root release cohort and records the latest release.
 `force-tag-creation: true` and `initial-version: 0.1.0`. Conventional Commits drive SemVer. Before
 `1.0.0` a breaking change proposes `1.0.0` unless the owner adopts a pre-1.0 policy, and no
 `release-as` override exists. Non-breaking `chore`, `docs`, `style`, `refactor`, `test`, `build`
-and `ci` commits do not release, with no force-release workaround.
+and `ci` commits do not release, with no force-release workaround. Non-breaking `feat` or `feature`
+commits propose a minor release. Non-breaking `fix`, `perf` or `revert` commits propose a patch
+release.
+
+This repository permits squash merges only, using the PR title as the commit
+subject and a blank body. Release Please normally classifies that `main` commit.
+Constituent commit messages and ordinary PR-body footers do not supply its type
+or breaking signal.
+
+Before publishing a commit or PR:
+
+- Choose the type from the observable outcome, not the size or shape of the diff.
+  A shipped defect correction is `fix`, even inside cleanup. Use `refactor` only
+  when behavior is unchanged, and `ci` for CI-only work.
+- Put the accurate type in the PR title. Mixed changes must not hide a shipped
+  fix behind a refactor-only squash title.
+- Put `!` in the PR title for a breaking change and explain the migration in the
+  PR body. Do not rely on a body-only `BREAKING CHANGE:` footer.
+- State the expected release effect in the PR body: none, patch, minor or major.
+  Verify that the final squash subject preserves that intent.
+- Do not relabel changes or add empty `fix` commits merely to force a release.
 
 Root `extra-files` update the private collector `Cargo.toml`/`Cargo.lock` root entry
 (`publish = false`) and release-pinned schema modelines. A JSONPath matching nothing only warns
@@ -302,7 +324,8 @@ extends the gap until completion or revert.
 
 Run the repository gates from a clean checkout. Authoritative commands, ordering and pins are in
 [`validate.yml`](../../.github/workflows/validate.yml), [setup](LOCAL_QUALITY_SETUP.md) and
-[style guide](CODE_STYLE_AND_GUIDES.md). Snapshot, bundle and recipient commands are in
+[style guide](CODE_STYLE_AND_GUIDES.md). Go quality uses `scripts/check-go.sh` locally and in CI.
+Snapshot, bundle and recipient commands are in
 [release verification](RELEASE_VERIFICATION.md); CLI black-box tests are truth for intentional
 example assertions.
 

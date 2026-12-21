@@ -4,7 +4,6 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/soulcodex/valado/internal/application/configcheck"
 	"github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
 )
@@ -31,7 +30,7 @@ limits: {max_findings: 10}
 	}{
 		{
 			name:         "invalid base and incomplete candidate",
-			base:         sidePolicy{failure: failureFor(t, configcheck.FailureInvalidPolicy, "invalid-selector")},
+			base:         sidePolicy{failure: failureFor(t, port.FailureInvalidPolicy, "invalid-selector")},
 			candidate:    sidePolicy{plan: valid},
 			adapter:      &passAdapter{analyzeErr: errors.New("source unavailable")},
 			wantState:    domainanalysis.StateInvalidPolicy,
@@ -41,7 +40,7 @@ limits: {max_findings: 10}
 		{
 			name:         "incomplete base and invalid candidate",
 			base:         sidePolicy{plan: valid},
-			candidate:    sidePolicy{failure: failureFor(t, configcheck.FailureInvalidPolicy, "invalid-selector")},
+			candidate:    sidePolicy{failure: failureFor(t, port.FailureInvalidPolicy, "invalid-selector")},
 			adapter:      &passAdapter{analyzeErr: errors.New("source unavailable")},
 			wantState:    domainanalysis.StateInvalidPolicy,
 			wantFindings: 2,

@@ -39,7 +39,7 @@ func compilePolicy(t *testing.T, source string) policy.PolicyPlan {
 
 type sidePolicy struct {
 	plan    policy.PolicyPlan
-	failure *configcheck.Failure
+	failure *port.Failure
 	at      time.Time
 }
 
@@ -67,7 +67,7 @@ func (c sideManifestCompiler) Compile(
 	_ context.Context,
 	target policy.RepositoryTarget,
 	at time.Time,
-) (policy.PolicyPlan, *configcheck.Failure) {
+) (policy.PolicyPlan, *port.Failure) {
 	entry, ok := c.policies[target.Root()]
 	if !ok {
 		return policy.PolicyPlan{}, nil
@@ -177,13 +177,13 @@ func configcheckForPlansWithSeen(t *testing.T, policies map[string]sidePolicy, a
 	return check, seen, targetRoots
 }
 
-func failureFor(t *testing.T, state configcheck.FailureClass, code string) *configcheck.Failure {
+func failureFor(t *testing.T, state port.FailureClass, code string) *port.Failure {
 	t.Helper()
 	parsed, err := domainanalysis.NewCode(code)
 	if err != nil {
 		t.Fatalf("NewCode: %v", err)
 	}
-	failure := configcheck.NewFailure(state, parsed, policy.LogicalPath{}, 0, 0)
+	failure := port.NewFailure(state, parsed, policy.LogicalPath{}, 0, 0)
 	return &failure
 }
 
@@ -195,7 +195,7 @@ func (c recordingManifestCompiler) Compile(
 	ctx context.Context,
 	target policy.RepositoryTarget,
 	at time.Time,
-) (policy.PolicyPlan, *configcheck.Failure) {
+) (policy.PolicyPlan, *port.Failure) {
 	c.seen[target.Root()] = at
 	return (manifest.ConfigCompiler{}).Compile(ctx, target, at)
 }

@@ -4,7 +4,6 @@ import (
 	"context"
 	"testing"
 
-	"github.com/soulcodex/valado/internal/application/configcheck"
 	"github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
 )
@@ -31,7 +30,7 @@ func TestCheckRunsCapabilityAwareAdapterWithTypedRequests(t *testing.T) {
 	}
 	check := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, adapter)
 
-	result, err := check.Check(t.Context(), configcheck.Request{})
+	result, err := check.Check(t.Context(), port.Request{})
 	if err != nil {
 		t.Fatalf("Check: %v", err)
 	}

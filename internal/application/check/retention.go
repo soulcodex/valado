@@ -55,7 +55,7 @@ func (r *retainedFindings) final() ([]Finding, bool) {
 	})
 	findings := make([]Finding, 0, len(retained))
 	for _, finding := range retained {
-		findings = append(findings, findingFromDomain(finding))
+		findings = append(findings, NewFinding(finding))
 	}
 	return findings, r.truncated
 }

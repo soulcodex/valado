@@ -59,24 +59,11 @@ const (
 
 // SetupResult is one completed setup outcome.
 type SetupResult struct {
-	state   SetupState
-	receipt Receipt
+	state SetupState
 }
 
 // State returns the completed setup state.
 func (r SetupResult) State() SetupState { return r.state }
-
-// Base returns the frozen baseline commit.
-func (r SetupResult) Base() string { return r.receipt.Base }
-
-// Policy returns the repository-relative policy path.
-func (r SetupResult) Policy() string { return r.receipt.Policy }
-
-// Controls returns the explicit trusted controls.
-func (r SetupResult) Controls() []string { return append([]string{}, r.receipt.Controls...) }
-
-// Context returns the frozen native context.
-func (r SetupResult) Context() changeguard.ExpectedContext { return r.receipt.Context }
 
 // PreparedRemoval is immutable trusted data validated before consent and before
 // any removal.

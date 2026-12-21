@@ -4,7 +4,6 @@ import (
 	"context"
 	"testing"
 
-	"github.com/soulcodex/valado/internal/application/configcheck"
 	"github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
 	"github.com/soulcodex/valado/internal/domain/policy"
@@ -48,7 +47,7 @@ func TestCheckPassUsesOnlyVerifiedSummary(t *testing.T) {
 	}}
 	check := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, adapter)
 
-	result, err := check.Check(t.Context(), configcheck.Request{})
+	result, err := check.Check(t.Context(), port.Request{})
 	if err != nil {
 		t.Fatalf("Check: %v", err)
 	}
@@ -79,7 +78,7 @@ func TestCheckRetainsBoundedDiagnosticsAndExactCount(t *testing.T) {
 	}}
 	check := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, adapter)
 
-	result, err := check.Check(t.Context(), configcheck.Request{})
+	result, err := check.Check(t.Context(), port.Request{})
 	if err != nil {
 		t.Fatalf("Check: %v", err)
 	}
@@ -116,7 +115,7 @@ func TestCheckSortsVerifiedDiagnostics(t *testing.T) {
 	}}
 	check := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, adapter)
 
-	result, err := check.Check(t.Context(), configcheck.Request{})
+	result, err := check.Check(t.Context(), port.Request{})
 	if err != nil {
 		t.Fatalf("Check: %v", err)
 	}
@@ -151,7 +150,7 @@ func TestCheckDiscardsPartialStreamAfterVerificationFailure(t *testing.T) {
 	}}
 	check := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, adapter)
 
-	result, err := check.Check(t.Context(), configcheck.Request{})
+	result, err := check.Check(t.Context(), port.Request{})
 	if err != nil {
 		t.Fatalf("Check: %v", err)
 	}

@@ -30,7 +30,7 @@ func TestValidateAtReturnsTheExactValidatedPlanOnlyForPass(t *testing.T) {
 	check := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, adapter)
 	at := time.Date(2026, 11, 24, 12, 0, 0, 0, time.UTC)
 
-	validation, err := check.ValidateAt(t.Context(), configcheck.Request{}, at)
+	validation, err := check.ValidateAt(t.Context(), port.Request{}, at)
 	if err != nil {
 		t.Fatalf("ValidateAt: %v", err)
 	}
@@ -46,9 +46,9 @@ func TestValidateAtReturnsTheExactValidatedPlanOnlyForPass(t *testing.T) {
 	}
 
 	code := mustCode(t, "invalid-selector")
-	failure := configcheck.NewFailure(configcheck.FailureInvalidPolicy, code, policy.LogicalPath{}, 0, 0)
+	failure := port.NewFailure(port.FailureInvalidPolicy, code, policy.LogicalPath{}, 0, 0)
 	failing := newCheck(t, targetStub{target: target}, manifestStub{failure: &failure}, &adapterStub{})
-	validation, err = failing.ValidateAt(t.Context(), configcheck.Request{}, at)
+	validation, err = failing.ValidateAt(t.Context(), port.Request{}, at)
 	if err != nil {
 		t.Fatalf("ValidateAt failure: %v", err)
 	}
@@ -62,12 +62,12 @@ func TestValidateAtReturnsTheExactValidatedPlanOnlyForPass(t *testing.T) {
 
 func TestCheckMapsTargetFailureToSafeCompletedResult(t *testing.T) {
 	code := mustCode(t, "root-missing")
-	targets := targetStub{failure: failurePointer(configcheck.NewFailure(
-		configcheck.FailureIncomplete, code, policy.LogicalPath{}, 0, 0,
+	targets := targetStub{failure: failurePointer(port.NewFailure(
+		port.FailureIncomplete, code, policy.LogicalPath{}, 0, 0,
 	))}
 	check := newCheck(t, targets, manifestStub{}, &adapterStub{})
 
-	result, err := check.Check(t.Context(), configcheck.Request{})
+	result, err := check.Check(t.Context(), port.Request{})
 	if err != nil {
 		t.Fatalf("Check: %v", err)
 	}
@@ -101,12 +101,12 @@ func TestCheckMapsManifestFailureWithSafeLocation(t *testing.T) {
 	code := mustCode(t, "invalid-selector")
 	location := mustLogicalPath(t, "valado.yaml")
 	targets := targetStub{target: target}
-	manifests := manifestStub{failure: failurePointer(configcheck.NewFailure(
-		configcheck.FailureInvalidPolicy, code, location, 4, 12,
+	manifests := manifestStub{failure: failurePointer(port.NewFailure(
+		port.FailureInvalidPolicy, code, location, 4, 12,
 	))}
 	check := newCheck(t, targets, manifests, &adapterStub{})
 
-	result, err := check.Check(t.Context(), configcheck.Request{})
+	result, err := check.Check(t.Context(), port.Request{})
 	if err != nil {
 		t.Fatalf("Check: %v", err)
 	}
@@ -145,12 +145,12 @@ func TestCheckMapsCancelledManifestToIncomplete(t *testing.T) {
 	target := repositoryTarget(t)
 	code := mustCode(t, "cancelled")
 	targets := targetStub{target: target}
-	manifests := manifestStub{failure: failurePointer(configcheck.NewFailure(
-		configcheck.FailureIncomplete, code, target.ConfigProvenance(), 0, 0,
+	manifests := manifestStub{failure: failurePointer(port.NewFailure(
+		port.FailureIncomplete, code, target.ConfigProvenance(), 0, 0,
 	))}
 	check := newCheck(t, targets, manifests, &adapterStub{})
 
-	result, err := check.Check(t.Context(), configcheck.Request{})
+	result, err := check.Check(t.Context(), port.Request{})
 	if err != nil {
 		t.Fatalf("Check: %v", err)
 	}
@@ -164,13 +164,13 @@ func TestCheckMapsCancelledManifestToIncomplete(t *testing.T) {
 
 func TestCheckMapsTargetInvalidInvocationToError(t *testing.T) {
 	code := mustCode(t, "invalid-destination")
-	targets := targetStub{failure: failurePointer(configcheck.NewFailure(
-		configcheck.FailureInvalidInvocation, code, policy.LogicalPath{}, 0, 0,
+	targets := targetStub{failure: failurePointer(port.NewFailure(
+		port.FailureInvalidInvocation, code, policy.LogicalPath{}, 0, 0,
 	))}
 	check := newCheck(t, targets, manifestStub{}, &adapterStub{})
 
-	_, err := check.Check(t.Context(), configcheck.Request{})
-	if !errors.Is(err, configcheck.ErrInvalidInvocation) {
+	_, err := check.Check(t.Context(), port.Request{})
+	if !errors.Is(err, port.ErrInvalidInvocation) {
 		t.Fatalf("Check error = %v, want ErrInvalidInvocation", err)
 	}
 }

@@ -63,12 +63,16 @@ growing files.
 
 ## Required checks
 
-Once Go code exists, a functional slice MUST pass its focused package tests, a zero-output
-`gofmt -l` over tracked Go files, `go vet ./...`, `golangci-lint config verify`,
-`golangci-lint run`, and `go test ./...`. Concurrency, cancellation, and bounded-queue changes MUST
-also pass `go test -race ./...`. These checks complement behavioral evidence. They do not replace
-it. Use the direct commands and pinned tool versions in
-[local quality setup](LOCAL_QUALITY_SETUP.md).
+Once Go code exists, a functional slice MUST pass its focused package tests and the shared
+`scripts/check-go.sh` entry point. That script runs tracked Go formatting, CLI build, vet,
+GolangCI-Lint config verify/run, production deadcode, tests, race tests and the example smoke
+checks. Production deadcode covers darwin and linux amd64/arm64 and MUST report no unreachable
+production functions. Concurrency, cancellation, and bounded-queue changes MUST also pass race
+tests. These checks complement behavioral evidence. They do not replace it. Use the direct commands
+and pinned tool versions in [local quality setup](LOCAL_QUALITY_SETUP.md).
+
+The pinned deadcode binary is installed with `go install` into ignored local tool state by
+`scripts/setup.sh --install` and is not shipped.
 
 GolangCI-Lint is an externally installed development and CI binary under the approved GPL-3.0
 boundary. It MUST remain outside `go.mod`, `go.sum`, Go tool directives, `vendor/`, the repository,

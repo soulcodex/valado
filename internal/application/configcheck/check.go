@@ -16,16 +16,16 @@ const verifierQueueLimit = 4096
 // Dependencies are the application-owned ports consumed by a configuration
 // check.
 type Dependencies struct {
-	Targets   TargetResolver
-	Manifests ManifestCompiler
+	Targets   port.TargetResolver
+	Manifests port.ManifestCompiler
 	Adapter   port.Adapter
 }
 
 // ConfigCheck orchestrates baseline policy compilation and stream-verified
 // analysis without evaluating ordinary dependency policy.
 type ConfigCheck struct {
-	targets   TargetResolver
-	manifests ManifestCompiler
+	targets   port.TargetResolver
+	manifests port.ManifestCompiler
 	adapter   port.Adapter
 }
 
@@ -49,7 +49,7 @@ func New(dependencies Dependencies) (*ConfigCheck, error) {
 
 // Check completes one read-only baseline policy and adapter-compatibility
 // check. Ordinary dependency permissions are never evaluated.
-func (c *ConfigCheck) Check(ctx context.Context, request Request) (Result, error) {
+func (c *ConfigCheck) Check(ctx context.Context, request port.Request) (Result, error) {
 	validation, err := c.ValidateAt(ctx, request, time.Now())
 	if err != nil {
 		return Result{}, err
@@ -75,8 +75,8 @@ func (v Validation) Plan() (policy.PolicyPlan, bool) {
 // ValidateAt completes the baseline pipeline once at the supplied evaluation
 // instant. It is the single operation that owns target, manifest, adapter, and
 // applicability validation for a baseline result.
-func (c *ConfigCheck) ValidateAt(ctx context.Context, request Request, at time.Time) (Validation, error) {
-	target, failure := c.targets.ResolveRead(ctx, Request{
+func (c *ConfigCheck) ValidateAt(ctx context.Context, request port.Request, at time.Time) (Validation, error) {
+	target, failure := c.targets.ResolveRead(ctx, port.Request{
 		Root:   request.Root,
 		Config: request.Config,
 	})

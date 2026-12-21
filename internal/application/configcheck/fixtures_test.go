@@ -14,26 +14,26 @@ import (
 
 type targetStub struct {
 	target  policy.RepositoryTarget
-	failure *configcheck.Failure
+	failure *port.Failure
 }
 
 func (s targetStub) ResolveRead(
 	context.Context,
-	configcheck.TargetRequest,
-) (policy.RepositoryTarget, *configcheck.Failure) {
+	port.TargetRequest,
+) (policy.RepositoryTarget, *port.Failure) {
 	return s.target, s.failure
 }
 
 type manifestStub struct {
 	plan    policy.PolicyPlan
-	failure *configcheck.Failure
+	failure *port.Failure
 }
 
 func (s manifestStub) Compile(
 	context.Context,
 	policy.RepositoryTarget,
 	time.Time,
-) (policy.PolicyPlan, *configcheck.Failure) {
+) (policy.PolicyPlan, *port.Failure) {
 	return s.plan, s.failure
 }
 
@@ -170,11 +170,11 @@ func testPlan(t *testing.T, maxFindings int, withCapability bool) policy.PolicyP
 	return plan
 }
 
-func failurePointer(failure configcheck.Failure) *configcheck.Failure {
+func failurePointer(failure port.Failure) *port.Failure {
 	return &failure
 }
 
-func newCheck(t *testing.T, targets configcheck.TargetResolver, manifests configcheck.ManifestCompiler, adapter port.Adapter) *configcheck.ConfigCheck {
+func newCheck(t *testing.T, targets port.TargetResolver, manifests port.ManifestCompiler, adapter port.Adapter) *configcheck.ConfigCheck {
 	t.Helper()
 	check, err := configcheck.New(configcheck.Dependencies{
 		Targets:   targets,
@@ -207,7 +207,7 @@ func runConfigCheckWithPlan(
 		return writeVerifiedStream(ctx, sink, body)
 	}
 	check := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, adapter)
-	result, err := check.Check(t.Context(), configcheck.Request{})
+	result, err := check.Check(t.Context(), port.Request{})
 	if err != nil {
 		t.Fatalf("Check: %v", err)
 	}

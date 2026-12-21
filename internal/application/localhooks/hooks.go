@@ -128,7 +128,7 @@ func (h *Hooks) Install(ctx context.Context, prepared PreparedSetup) (SetupResul
 		return SetupResult{}, err
 	}
 	if prepared.already {
-		return SetupResult{state: SetupAlreadyInstalled, receipt: prepared.receipt}, nil
+		return SetupResult{state: SetupAlreadyInstalled}, nil
 	}
 	wrote, err := h.store.Install(ctx, prepared.layout, prepared.receipt)
 	if err != nil {
@@ -138,7 +138,7 @@ func (h *Hooks) Install(ctx context.Context, prepared PreparedSetup) (SetupResul
 	if !wrote {
 		state = SetupAlreadyInstalled
 	}
-	return SetupResult{state: state, receipt: prepared.receipt}, nil
+	return SetupResult{state: state}, nil
 }
 
 // PrepareRemoval inspects the existing owned state without removing anything.

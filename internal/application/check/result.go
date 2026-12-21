@@ -81,7 +81,21 @@ func (f Finding) Subject() domainanalysis.Subject { return f.subject }
 // NewFinding converts one validated domain finding into its CheckResult
 // presentation form.
 func NewFinding(finding domainanalysis.Finding) Finding {
-	return findingFromDomain(finding)
+	converted := Finding{
+		id:      finding.ID(),
+		state:   finding.State(),
+		code:    finding.Code(),
+		subject: finding.Subject(),
+	}
+	if message, ok := finding.Message(); ok {
+		converted.message = message
+	}
+	if location, ok := finding.Location(); ok {
+		if value, err := NewLocation(location.Path(), location.Line(), 0); err == nil {
+			converted.location = &value
+		}
+	}
+	return converted
 }
 
 // ResultInput describes one check result.
@@ -229,22 +243,4 @@ func findingLocationKey(finding Finding) (string, int, int) {
 		return "", 0, 0
 	}
 	return location.Path().String(), location.Line(), location.Column()
-}
-
-func findingFromDomain(finding domainanalysis.Finding) Finding {
-	converted := Finding{
-		id:      finding.ID(),
-		state:   finding.State(),
-		code:    finding.Code(),
-		subject: finding.Subject(),
-	}
-	if message, ok := finding.Message(); ok {
-		converted.message = message
-	}
-	if location, ok := finding.Location(); ok {
-		if value, err := NewLocation(location.Path(), location.Line(), 0); err == nil {
-			converted.location = &value
-		}
-	}
-	return converted
 }
