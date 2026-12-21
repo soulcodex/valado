@@ -17,13 +17,13 @@ func TestTamperedOrPartialInstallationShouldBePreserved(t *testing.T) {
 		name   string
 		tamper func(*testing.T, string)
 	}{
-		{name: "should-preserve-tampered-launcher", tamper: func(t *testing.T, root string) {
+		{name: "should preserve a tampered launcher", tamper: func(t *testing.T, root string) {
 			appendBytes(t, filepath.Join(root, "pre-commit"), []byte("# changed\n"))
 		}},
-		{name: "should-preserve-tampered-receipt", tamper: func(t *testing.T, root string) {
+		{name: "should preserve a tampered receipt", tamper: func(t *testing.T, root string) {
 			appendBytes(t, filepath.Join(root, "valado-pre-commit.json"), []byte(" \n"))
 		}},
-		{name: "should-preserve-orphan", tamper: func(t *testing.T, root string) {
+		{name: "should preserve an orphaned receipt", tamper: func(t *testing.T, root string) {
 			require.NoError(t, os.Remove(filepath.Join(root, "pre-commit")))
 		}},
 	} {
@@ -54,7 +54,7 @@ func TestInstallShouldPreserveUnownedPreCommit(t *testing.T) {
 		verify func(*testing.T, string)
 	}{
 		{
-			name: "should-preserve-unowned-file",
+			name: "should preserve an unowned file",
 			create: func(t *testing.T, hook string) {
 				write(t, hook, "#!/bin/sh\nexit 0\n")
 			},
@@ -65,7 +65,7 @@ func TestInstallShouldPreserveUnownedPreCommit(t *testing.T) {
 			},
 		},
 		{
-			name: "should-preserve-unowned-directory",
+			name: "should preserve an unowned directory",
 			create: func(t *testing.T, hook string) {
 				require.NoError(t, os.Mkdir(hook, 0o755))
 				write(t, filepath.Join(hook, "keep"), "keep\n")
@@ -80,7 +80,7 @@ func TestInstallShouldPreserveUnownedPreCommit(t *testing.T) {
 			},
 		},
 		{
-			name: "should-preserve-unowned-symlink",
+			name: "should preserve an unowned symlink",
 			create: func(t *testing.T, hook string) {
 				require.NoError(t, os.Symlink("missing-hook", hook))
 			},

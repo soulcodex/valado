@@ -181,10 +181,10 @@ func TestProcessShouldRequireExplicitInputs(t *testing.T) {
 		name   string
 		mutate func(*ProcessInput)
 	}{
-		{"should-reject-missing-executable", func(input *ProcessInput) { input.Executable = "" }},
-		{"should-reject-relative-executable", func(input *ProcessInput) { input.Executable = "collector" }},
-		{"should-reject-nil-environment", func(input *ProcessInput) { input.Environment = nil }},
-		{"should-reject-zero-request-bound", func(input *ProcessInput) { input.MaxRequestBytes = 0 }},
+		{"should reject a missing executable", func(input *ProcessInput) { input.Executable = "" }},
+		{"should reject a relative executable", func(input *ProcessInput) { input.Executable = "collector" }},
+		{"should reject a nil environment", func(input *ProcessInput) { input.Environment = nil }},
+		{"should reject a zero request bound", func(input *ProcessInput) { input.MaxRequestBytes = 0 }},
 	}
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
@@ -237,7 +237,7 @@ func terminateHelper(t *testing.T, child *Process) {
 }
 
 func TestProcessShouldReadBoundedLines(t *testing.T) {
-	t.Run("should-read-newline-framed-lines-through-eof", func(t *testing.T) {
+	t.Run("should read newline framed lines through EOF", func(t *testing.T) {
 		child := startHelper(t, "lines")
 		first, err := child.NextLine(64)
 		if err != nil || string(first) != "alpha" {
@@ -255,7 +255,7 @@ func TestProcessShouldReadBoundedLines(t *testing.T) {
 		}
 	})
 
-	t.Run("should-read-long-line-across-buffer", func(t *testing.T) {
+	t.Run("should read a long line across the buffer", func(t *testing.T) {
 		child := startHelper(t, "long")
 		line, err := child.NextLine(6000)
 		if err != nil || string(line) != strings.Repeat("x", 5000) {
@@ -269,7 +269,7 @@ func TestProcessShouldReadBoundedLines(t *testing.T) {
 		}
 	})
 
-	t.Run("should-reject-truncated-line", func(t *testing.T) {
+	t.Run("should reject a truncated line", func(t *testing.T) {
 		child := startHelper(t, "partial")
 		line, err := child.NextLine(64)
 		if err != nil || string(line) != "alpha" {
@@ -281,7 +281,7 @@ func TestProcessShouldReadBoundedLines(t *testing.T) {
 		terminateHelper(t, child)
 	})
 
-	t.Run("should-reject-oversized-line", func(t *testing.T) {
+	t.Run("should reject an oversized line", func(t *testing.T) {
 		child := startHelper(t, "overflow")
 		if _, err := child.NextLine(4); err == nil {
 			t.Fatal("NextLine accepted a line beyond its limit")

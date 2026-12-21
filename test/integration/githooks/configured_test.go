@@ -35,7 +35,7 @@ func TestDiscoverShouldNotTreatPlainHookdirLabelAsConfigured(t *testing.T) {
 }
 
 func TestInstallShouldRejectConfiguredAndCustomHooks(t *testing.T) {
-	t.Run("should-reject-configured-hooks-path", func(t *testing.T) {
+	t.Run("should reject installation when a hooks path is configured", func(t *testing.T) {
 		repo := newRepository(t)
 		customHook := filepath.Join(repo.root, ".githooks", "pre-commit")
 		write(t, customHook, "#!/bin/sh\nexit 0\n")
@@ -58,7 +58,7 @@ func TestInstallShouldRejectConfiguredAndCustomHooks(t *testing.T) {
 		}
 	})
 
-	t.Run("should-reject-configured-native-hook", func(t *testing.T) {
+	t.Run("should reject installation when a native hook is configured", func(t *testing.T) {
 		repo := newRepository(t)
 		gitRun(t, repo.root, "config", "hook.managed.command", "true")
 		gitRun(t, repo.root, "config", "hook.managed.event", "pre-commit")

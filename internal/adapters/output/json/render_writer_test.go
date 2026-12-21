@@ -39,13 +39,13 @@ func TestRendererShouldPropagateWriterFailures(t *testing.T) {
 		name   string
 		render func(io.Writer) error
 	}{
-		{"config-check", func(writer io.Writer) error {
+		{"config check", func(writer io.Writer) error {
 			return renderer.Render(writer, configcheck.Result{})
 		}},
 		{"check", func(writer io.Writer) error {
 			return renderer.RenderCheck(writer, check.Result{})
 		}},
-		{"policy-diff", func(writer io.Writer) error {
+		{"policy diff", func(writer io.Writer) error {
 			return renderer.RenderDiff(writer, policydiff.Result{})
 		}},
 		{"explain", func(writer io.Writer) error {
@@ -56,10 +56,10 @@ func TestRendererShouldPropagateWriterFailures(t *testing.T) {
 		}},
 	}
 	for _, test := range cases {
-		t.Run(test.name+"/should-propagate-write-error", func(t *testing.T) {
+		t.Run("should propagate writer errors for "+test.name, func(t *testing.T) {
 			require.ErrorIs(t, test.render(failingWriter{err: sentinel}), sentinel)
 		})
-		t.Run(test.name+"/should-reject-short-write", func(t *testing.T) {
+		t.Run("should reject short writes for "+test.name, func(t *testing.T) {
 			require.ErrorIs(t, test.render(shortWriter{}), io.ErrShortWrite)
 		})
 	}
