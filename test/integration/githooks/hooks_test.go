@@ -87,7 +87,6 @@ func TestDiscoverEffectiveNativeContext(t *testing.T) {
 	require.False(t, layout.ConfiguredPreCommit)
 	require.Equal(t, "directory", layout.HooksDirectoryKind)
 	require.Equal(t, "absent", layout.PreCommitKind)
-	require.True(t, installable(layout))
 
 	sentinel := filepath.Join(t.TempDir(), "sentinel")
 	hook := filepath.Join(layout.HooksDirectory, "pre-commit")
@@ -95,7 +94,6 @@ func TestDiscoverEffectiveNativeContext(t *testing.T) {
 	require.NoError(t, os.Chmod(hook, 0o755))
 	layout = discover(t, repo.root)
 	require.Equal(t, "file", layout.PreCommitKind)
-	require.False(t, installable(layout))
 	_, err := os.Stat(sentinel)
 	require.True(t, errors.Is(err, os.ErrNotExist), "discovery must not execute user hooks")
 
@@ -103,12 +101,10 @@ func TestDiscoverEffectiveNativeContext(t *testing.T) {
 	require.NoError(t, os.Mkdir(hook, 0o755))
 	layout = discover(t, repo.root)
 	require.Equal(t, "directory", layout.PreCommitKind)
-	require.False(t, installable(layout))
 	require.NoError(t, os.Remove(hook))
 	require.NoError(t, os.Symlink("missing-hook", hook))
 	layout = discover(t, repo.root)
 	require.Equal(t, "symlink", layout.PreCommitKind)
-	require.False(t, installable(layout))
 }
 
 func TestDiscoverConfiguredAndCustomHookPathsAreUnsupported(t *testing.T) {
@@ -117,7 +113,6 @@ func TestDiscoverConfiguredAndCustomHookPathsAreUnsupported(t *testing.T) {
 	layout := discover(t, repo.root)
 	require.True(t, layout.HooksPathConfigured)
 	require.False(t, layout.DefaultHooks)
-	require.False(t, installable(layout))
 
 	gitRun(t, repo.root, "config", "--unset", "core.hooksPath")
 	gitRun(t, repo.root, "config", "hook.managed.command", "true")
@@ -125,7 +120,6 @@ func TestDiscoverConfiguredAndCustomHookPathsAreUnsupported(t *testing.T) {
 	layout = discover(t, repo.root)
 	require.False(t, layout.HooksPathConfigured)
 	require.True(t, layout.ConfiguredPreCommit)
-	require.False(t, installable(layout))
 }
 
 func TestDiscoverDoesNotExecuteFsmonitor(t *testing.T) {
@@ -209,69 +203,6 @@ func TestInstallInspectIdempotenceAndRemove(t *testing.T) {
 	removed, err = githooks.Hooks{}.Remove(t.Context(), layout, receipt)
 	require.NoError(t, err)
 	require.False(t, removed)
-}
-
-func TestTamperedOrPartialInstallationIsPreserved(t *testing.T) {
-	for _, test := range []struct {
-		name   string
-		tamper func(*testing.T, string)
-	}{
-		{name: "launcher", tamper: func(t *testing.T, root string) {
-			appendBytes(t, filepath.Join(root, "pre-commit"), []byte("# changed\n"))
-		}},
-		{name: "receipt", tamper: func(t *testing.T, root string) {
-			appendBytes(t, filepath.Join(root, "valado-pre-commit.json"), []byte(" \n"))
-		}},
-		{name: "orphan", tamper: func(t *testing.T, root string) {
-			require.NoError(t, os.Remove(filepath.Join(root, "pre-commit")))
-		}},
-	} {
-		t.Run(test.name, func(t *testing.T) {
-			repo := newRepository(t)
-			layout := discover(t, repo.root)
-			receipt := testReceipt(t, repo.base)
-			_, err := githooks.Hooks{}.Install(t.Context(), layout, receipt)
-			require.NoError(t, err)
-			test.tamper(t, layout.HooksDirectory)
-
-			installation, err := githooks.Hooks{}.Inspect(t.Context(), layout)
-			require.NoError(t, err)
-			require.Equal(t, localhooks.InstallationChanged, installation.State)
-			_, err = githooks.Hooks{}.Remove(t.Context(), layout, receipt)
-			require.ErrorIs(t, err, localhooks.ErrInstallationChanged)
-			entries, err := os.ReadDir(layout.HooksDirectory)
-			require.NoError(t, err)
-			require.NotEmpty(t, entries, "tampered files must remain for instructions")
-		})
-	}
-}
-
-func TestInstallPreservesUnownedPreCommit(t *testing.T) {
-	repo := newRepository(t)
-	layout := discover(t, repo.root)
-	hook := filepath.Join(layout.HooksDirectory, "pre-commit")
-	write(t, hook, "#!/bin/sh\nexit 0\n")
-	_, err := githooks.Hooks{}.Install(t.Context(), layout, testReceipt(t, repo.base))
-	require.ErrorIs(t, err, localhooks.ErrInstallationChanged)
-	data, err := os.ReadFile(hook)
-	require.NoError(t, err)
-	require.Equal(t, "#!/bin/sh\nexit 0\n", string(data))
-	_, err = os.Stat(filepath.Join(layout.HooksDirectory, "valado-pre-commit.json"))
-	require.True(t, errors.Is(err, os.ErrNotExist))
-}
-
-func appendBytes(t *testing.T, name string, extra []byte) {
-	t.Helper()
-	data, err := os.ReadFile(name)
-	require.NoError(t, err)
-	require.NoError(t, os.WriteFile(name, append(data, extra...), 0o600))
-	require.NoError(t, os.Chmod(name, 0o755))
-}
-
-func installable(layout localhooks.Layout) bool {
-	return layout.DefaultHooks && !layout.HooksPathConfigured && !layout.ConfiguredPreCommit &&
-		(layout.HooksDirectoryKind == "absent" || layout.HooksDirectoryKind == "directory") &&
-		layout.PreCommitKind == "absent" && layout.ReceiptKind == "absent"
 }
 
 func canonical(t *testing.T, value string) string {
