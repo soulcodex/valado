@@ -4,15 +4,15 @@ import (
 	"context"
 	"testing"
 
-	"github.com/soulcodex/valado/internal/application/port"
+	applicationpolicy "github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 func TestCheckPassUsesOnlyVerifiedSummary(t *testing.T) {
 	target := repositoryTarget(t)
 	plan := testPlan(t, 10, false)
-	adapter := &adapterStub{analyze: func(ctx context.Context, _ domainanalysis.AnalysisRequest, sink port.AnalysisRecordSink) (domainanalysis.AnalysisSummary, error) {
+	adapter := &adapterStub{analyze: func(ctx context.Context, _ domainanalysis.AnalysisRequest, sink applicationpolicy.AnalysisRecordSink) (domainanalysis.AnalysisSummary, error) {
 		unit, err := domainanalysis.NewUnit(mustLogicalPath(t, "internal/app"))
 		if err != nil {
 			return domainanalysis.AnalysisSummary{}, err
@@ -25,7 +25,7 @@ func TestCheckPassUsesOnlyVerifiedSummary(t *testing.T) {
 		edge, err := domainanalysis.NewDependencyEdge(
 			unit.LogicalPath(),
 			dependency,
-			policy.LogicalPath{},
+			domainpolicy.LogicalPath{},
 			location,
 		)
 		if err != nil {
@@ -47,7 +47,7 @@ func TestCheckPassUsesOnlyVerifiedSummary(t *testing.T) {
 	}}
 	check := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, adapter)
 
-	result, err := check.Check(t.Context(), port.Request{})
+	result, err := check.Check(t.Context(), applicationpolicy.Request{})
 	if err != nil {
 		t.Fatalf("Check: %v", err)
 	}
@@ -67,7 +67,7 @@ func TestCheckPassUsesOnlyVerifiedSummary(t *testing.T) {
 func TestCheckRetainsBoundedDiagnosticsAndExactCount(t *testing.T) {
 	target := repositoryTarget(t)
 	plan := testPlan(t, 1, false)
-	adapter := &adapterStub{analyze: func(ctx context.Context, _ domainanalysis.AnalysisRequest, sink port.AnalysisRecordSink) (domainanalysis.AnalysisSummary, error) {
+	adapter := &adapterStub{analyze: func(ctx context.Context, _ domainanalysis.AnalysisRequest, sink applicationpolicy.AnalysisRecordSink) (domainanalysis.AnalysisSummary, error) {
 		first := mustDiagnosticRecord(t, 1, "first-code", "First diagnostic.", "internal/app/app.go", 3)
 		second := mustDiagnosticRecord(t, 2, "second-code", "Second diagnostic.", "internal/app/app.go", 4)
 		return writeVerifiedStream(ctx, sink, []domainanalysis.AnalysisRecord{
@@ -78,7 +78,7 @@ func TestCheckRetainsBoundedDiagnosticsAndExactCount(t *testing.T) {
 	}}
 	check := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, adapter)
 
-	result, err := check.Check(t.Context(), port.Request{})
+	result, err := check.Check(t.Context(), applicationpolicy.Request{})
 	if err != nil {
 		t.Fatalf("Check: %v", err)
 	}
@@ -104,7 +104,7 @@ func TestCheckRetainsBoundedDiagnosticsAndExactCount(t *testing.T) {
 func TestCheckSortsVerifiedDiagnostics(t *testing.T) {
 	target := repositoryTarget(t)
 	plan := testPlan(t, 10, false)
-	adapter := &adapterStub{analyze: func(ctx context.Context, _ domainanalysis.AnalysisRequest, sink port.AnalysisRecordSink) (domainanalysis.AnalysisSummary, error) {
+	adapter := &adapterStub{analyze: func(ctx context.Context, _ domainanalysis.AnalysisRequest, sink applicationpolicy.AnalysisRecordSink) (domainanalysis.AnalysisSummary, error) {
 		first := mustDiagnosticRecord(t, 1, "z-code", "Zulu.", "internal/app/app.go", 3)
 		second := mustDiagnosticRecord(t, 2, "a-code", "Alpha.", "internal/app/app.go", 4)
 		return writeVerifiedStream(ctx, sink, []domainanalysis.AnalysisRecord{
@@ -115,7 +115,7 @@ func TestCheckSortsVerifiedDiagnostics(t *testing.T) {
 	}}
 	check := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, adapter)
 
-	result, err := check.Check(t.Context(), port.Request{})
+	result, err := check.Check(t.Context(), applicationpolicy.Request{})
 	if err != nil {
 		t.Fatalf("Check: %v", err)
 	}
@@ -128,7 +128,7 @@ func TestCheckSortsVerifiedDiagnostics(t *testing.T) {
 func TestCheckDiscardsPartialStreamAfterVerificationFailure(t *testing.T) {
 	target := repositoryTarget(t)
 	plan := testPlan(t, 10, false)
-	adapter := &adapterStub{analyze: func(ctx context.Context, _ domainanalysis.AnalysisRequest, sink port.AnalysisRecordSink) (domainanalysis.AnalysisSummary, error) {
+	adapter := &adapterStub{analyze: func(ctx context.Context, _ domainanalysis.AnalysisRequest, sink applicationpolicy.AnalysisRecordSink) (domainanalysis.AnalysisSummary, error) {
 		unit, err := domainanalysis.NewUnit(mustLogicalPath(t, "internal/app"))
 		if err != nil {
 			return domainanalysis.AnalysisSummary{}, err
@@ -150,7 +150,7 @@ func TestCheckDiscardsPartialStreamAfterVerificationFailure(t *testing.T) {
 	}}
 	check := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, adapter)
 
-	result, err := check.Check(t.Context(), port.Request{})
+	result, err := check.Check(t.Context(), applicationpolicy.Request{})
 	if err != nil {
 		t.Fatalf("Check: %v", err)
 	}

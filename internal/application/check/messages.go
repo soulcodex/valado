@@ -2,7 +2,7 @@ package check
 
 import (
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 const (
@@ -87,7 +87,7 @@ func baselineFinding(
 
 func semanticFinding(
 	identity domainanalysis.AdapterIdentity,
-	policyHash policy.PolicyHash,
+	policyHash domainpolicy.PolicyHash,
 	state domainanalysis.ResultState,
 	codeValue, messageValue string,
 	subject domainanalysis.Subject,

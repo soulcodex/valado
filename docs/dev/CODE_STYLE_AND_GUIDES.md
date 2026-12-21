@@ -23,6 +23,16 @@ These rules are specific to Valado. Use ordinary Go style for everything they do
 - `init` MUST NOT perform I/O, construct clients, read the environment, register global state, or
   set policy defaults. Prefer an explicit constructor invoked by `cmd/di`.
 
+## Imports and ownership
+
+- Use explicit layer-and-responsibility aliases when a short import name hides its owner or purpose.
+  Examples include `applicationpolicy`, `applicationanalysis`, `domainpolicy` and `domainanalysis`.
+  Prefer these to generic qualifiers such as `port` or `applicationport`.
+- Apply naming corrections to the files in the current change. Keep repository-wide import migration
+  and automated lint enforcement separate.
+- Organize packages by role and responsibility. A shared architectural label such as `port` does not
+  justify grouping unrelated contracts. Import aliases do not replace cohesive package boundaries.
+
 ## Interfaces
 
 - An interface belongs to the package that consumes it. Application packages own their ports.

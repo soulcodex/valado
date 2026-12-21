@@ -6,41 +6,41 @@ import (
 	"testing"
 	"time"
 
-	"github.com/soulcodex/valado/internal/application/configcheck"
-	"github.com/soulcodex/valado/internal/application/port"
+	applicationconfigcheck "github.com/soulcodex/valado/internal/application/configcheck"
+	applicationpolicy "github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 type targetStub struct {
-	target  policy.RepositoryTarget
-	failure *port.Failure
+	target  domainpolicy.RepositoryTarget
+	failure *applicationpolicy.Failure
 }
 
 func (s targetStub) ResolveRead(
 	context.Context,
-	port.TargetRequest,
-) (policy.RepositoryTarget, *port.Failure) {
+	applicationpolicy.TargetRequest,
+) (domainpolicy.RepositoryTarget, *applicationpolicy.Failure) {
 	return s.target, s.failure
 }
 
 type manifestStub struct {
-	plan    policy.PolicyPlan
-	failure *port.Failure
+	plan    domainpolicy.PolicyPlan
+	failure *applicationpolicy.Failure
 }
 
 func (s manifestStub) Compile(
 	context.Context,
-	policy.RepositoryTarget,
+	domainpolicy.RepositoryTarget,
 	time.Time,
-) (policy.PolicyPlan, *port.Failure) {
+) (domainpolicy.PolicyPlan, *applicationpolicy.Failure) {
 	return s.plan, s.failure
 }
 
 type adapterStub struct {
 	capabilityResolution bool
 	calls                int
-	analyze              func(context.Context, domainanalysis.AnalysisRequest, port.AnalysisRecordSink) (domainanalysis.AnalysisSummary, error)
+	analyze              func(context.Context, domainanalysis.AnalysisRequest, applicationpolicy.AnalysisRecordSink) (domainanalysis.AnalysisSummary, error)
 }
 
 func (a *adapterStub) Describe(context.Context) (domainanalysis.AdapterCapabilities, error) {
@@ -54,7 +54,7 @@ func (a *adapterStub) Describe(context.Context) (domainanalysis.AdapterCapabilit
 func (a *adapterStub) Analyze(
 	ctx context.Context,
 	request domainanalysis.AnalysisRequest,
-	sink port.AnalysisRecordSink,
+	sink applicationpolicy.AnalysisRecordSink,
 ) (domainanalysis.AnalysisSummary, error) {
 	a.calls++
 	return a.analyze(ctx, request, sink)
@@ -69,9 +69,9 @@ func mustCode(t *testing.T, value string) domainanalysis.Code {
 	return code
 }
 
-func mustLogicalPath(t *testing.T, value string) policy.LogicalPath {
+func mustLogicalPath(t *testing.T, value string) domainpolicy.LogicalPath {
 	t.Helper()
-	logical, err := policy.NewLogicalPath(value)
+	logical, err := domainpolicy.NewLogicalPath(value)
 	if err != nil {
 		t.Fatalf("NewLogicalPath(%q): %v", value, err)
 	}
@@ -91,10 +91,10 @@ func mustDependency(t *testing.T, idValue string, kind domainanalysis.Dependency
 	return dependency
 }
 
-func repositoryTarget(t *testing.T) policy.RepositoryTarget {
+func repositoryTarget(t *testing.T) domainpolicy.RepositoryTarget {
 	t.Helper()
 	root := t.TempDir()
-	target, err := policy.NewRepositoryTarget(
+	target, err := domainpolicy.NewRepositoryTarget(
 		root,
 		filepath.Join(root, "valado.yaml"),
 		"valado.yaml",
@@ -105,51 +105,51 @@ func repositoryTarget(t *testing.T) policy.RepositoryTarget {
 	return target
 }
 
-func testPlan(t *testing.T, maxFindings int, withCapability bool) policy.PolicyPlan {
+func testPlan(t *testing.T, maxFindings int, withCapability bool) domainpolicy.PolicyPlan {
 	t.Helper()
-	selector, err := policy.ParseSelector("internal/**")
+	selector, err := domainpolicy.ParseSelector("internal/**")
 	if err != nil {
 		t.Fatalf("ParseSelector: %v", err)
 	}
-	componentName, err := policy.NewComponentName("application")
+	componentName, err := domainpolicy.NewComponentName("application")
 	if err != nil {
 		t.Fatalf("NewComponentName: %v", err)
 	}
-	component, err := policy.NewPathComponent(componentName, []policy.Selector{selector})
+	component, err := domainpolicy.NewPathComponent(componentName, []domainpolicy.Selector{selector})
 	if err != nil {
 		t.Fatalf("NewPathComponent: %v", err)
 	}
-	limits, err := policy.NewLimits(maxFindings)
+	limits, err := domainpolicy.NewLimits(maxFindings)
 	if err != nil {
 		t.Fatalf("NewLimits: %v", err)
 	}
-	ruleID, err := policy.NewRuleID("application-deps")
+	ruleID, err := domainpolicy.NewRuleID("application-deps")
 	if err != nil {
 		t.Fatalf("NewRuleID: %v", err)
 	}
-	allow, err := policy.NewAllow(nil, nil, nil)
+	allow, err := domainpolicy.NewAllow(nil, nil, nil)
 	if err != nil {
 		t.Fatalf("NewAllow: %v", err)
 	}
-	rule, err := policy.NewRule(ruleID, componentName, policy.RuleKindStandard, allow)
+	rule, err := domainpolicy.NewRule(ruleID, componentName, domainpolicy.RuleKindStandard, allow)
 	if err != nil {
 		t.Fatalf("NewRule: %v", err)
 	}
-	input := policy.PolicyPlanInput{
-		Components: []policy.Component{component},
-		Rules:      []policy.Rule{rule},
+	input := domainpolicy.PolicyPlanInput{
+		Components: []domainpolicy.Component{component},
+		Rules:      []domainpolicy.Rule{rule},
 		Limits:     limits,
 	}
 	if withCapability {
-		capabilityName, err := policy.NewCapabilityName("run-entrypoint")
+		capabilityName, err := domainpolicy.NewCapabilityName("run-entrypoint")
 		if err != nil {
 			t.Fatalf("NewCapabilityName: %v", err)
 		}
-		packagePath, err := policy.NewDependencyRef("example.com/app/internal/app")
+		packagePath, err := domainpolicy.NewDependencyRef("example.com/app/internal/app")
 		if err != nil {
 			t.Fatalf("NewDependencyRef: %v", err)
 		}
-		capability, err := policy.NewCapability(
+		capability, err := domainpolicy.NewCapability(
 			capabilityName,
 			componentName,
 			packagePath,
@@ -161,22 +161,22 @@ func testPlan(t *testing.T, maxFindings int, withCapability bool) policy.PolicyP
 		if err != nil {
 			t.Fatalf("NewCapability: %v", err)
 		}
-		input.Capabilities = []policy.Capability{capability}
+		input.Capabilities = []domainpolicy.Capability{capability}
 	}
-	plan, err := policy.NewPolicyPlan(input)
+	plan, err := domainpolicy.NewPolicyPlan(input)
 	if err != nil {
 		t.Fatalf("NewPolicyPlan: %v", err)
 	}
 	return plan
 }
 
-func failurePointer(failure port.Failure) *port.Failure {
+func failurePointer(failure applicationpolicy.Failure) *applicationpolicy.Failure {
 	return &failure
 }
 
-func newCheck(t *testing.T, targets port.TargetResolver, manifests port.ManifestCompiler, adapter port.Adapter) *configcheck.ConfigCheck {
+func newCheck(t *testing.T, targets applicationpolicy.TargetResolver, manifests applicationpolicy.ManifestCompiler, adapter applicationpolicy.Adapter) *applicationconfigcheck.ConfigCheck {
 	t.Helper()
-	check, err := configcheck.New(configcheck.Dependencies{
+	check, err := applicationconfigcheck.New(applicationconfigcheck.Dependencies{
 		Targets:   targets,
 		Manifests: manifests,
 		Adapter:   adapter,
@@ -189,16 +189,16 @@ func newCheck(t *testing.T, targets port.TargetResolver, manifests port.Manifest
 
 func runConfigCheckWithPlan(
 	t *testing.T,
-	plan policy.PolicyPlan,
+	plan domainpolicy.PolicyPlan,
 	records ...domainanalysis.AnalysisRecord,
-) configcheck.Result {
+) applicationconfigcheck.Result {
 	t.Helper()
 	target := repositoryTarget(t)
 	adapter := &adapterStub{capabilityResolution: true}
 	adapter.analyze = func(
 		ctx context.Context,
 		_ domainanalysis.AnalysisRequest,
-		sink port.AnalysisRecordSink,
+		sink applicationpolicy.AnalysisRecordSink,
 	) (domainanalysis.AnalysisSummary, error) {
 		body := append(
 			[]domainanalysis.AnalysisRecord{domainanalysis.NewAnalysisStartRecord(0)},
@@ -207,7 +207,7 @@ func runConfigCheckWithPlan(
 		return writeVerifiedStream(ctx, sink, body)
 	}
 	check := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, adapter)
-	result, err := check.Check(t.Context(), port.Request{})
+	result, err := check.Check(t.Context(), applicationpolicy.Request{})
 	if err != nil {
 		t.Fatalf("Check: %v", err)
 	}

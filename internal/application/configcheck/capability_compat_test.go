@@ -4,38 +4,38 @@ import (
 	"context"
 	"testing"
 
-	"github.com/soulcodex/valado/internal/application/port"
+	applicationpolicy "github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 func mustConfigCapabilityRule(
 	t *testing.T,
 	id, from string,
 	capabilities []string,
-	kinds []policy.AllowedKind,
-) policy.Rule {
+	kinds []domainpolicy.AllowedKind,
+) domainpolicy.Rule {
 	t.Helper()
-	names := make([]policy.CapabilityName, 0, len(capabilities))
+	names := make([]domainpolicy.CapabilityName, 0, len(capabilities))
 	for _, value := range capabilities {
-		name, err := policy.NewCapabilityName(value)
+		name, err := domainpolicy.NewCapabilityName(value)
 		if err != nil {
 			t.Fatalf("NewCapabilityName(%q): %v", value, err)
 		}
 		names = append(names, name)
 	}
-	allow, err := policy.NewAllow(nil, names, kinds)
+	allow, err := domainpolicy.NewAllow(nil, names, kinds)
 	if err != nil {
 		t.Fatalf("NewAllow: %v", err)
 	}
-	ruleID, err := policy.NewRuleID(id)
+	ruleID, err := domainpolicy.NewRuleID(id)
 	if err != nil {
 		t.Fatalf("NewRuleID(%q): %v", id, err)
 	}
-	rule, err := policy.NewRule(
+	rule, err := domainpolicy.NewRule(
 		ruleID,
 		mustComponentName(t, from),
-		policy.RuleKindStandard,
+		domainpolicy.RuleKindStandard,
 		allow,
 	)
 	if err != nil {
@@ -48,17 +48,17 @@ func mustConfigCapability(
 	t *testing.T,
 	name, target, packagePath string,
 	functions []string,
-) policy.Capability {
+) domainpolicy.Capability {
 	t.Helper()
-	capabilityName, err := policy.NewCapabilityName(name)
+	capabilityName, err := domainpolicy.NewCapabilityName(name)
 	if err != nil {
 		t.Fatalf("NewCapabilityName(%q): %v", name, err)
 	}
-	dependency, err := policy.NewDependencyRef(packagePath)
+	dependency, err := domainpolicy.NewDependencyRef(packagePath)
 	if err != nil {
 		t.Fatalf("NewDependencyRef(%q): %v", packagePath, err)
 	}
-	capability, err := policy.NewCapability(
+	capability, err := domainpolicy.NewCapability(
 		capabilityName,
 		mustComponentName(t, target),
 		dependency,
@@ -78,23 +78,23 @@ func mixedCapabilityConfigPlan(
 	maxFindings int,
 	packagePath string,
 	functions []string,
-) policy.PolicyPlan {
+) domainpolicy.PolicyPlan {
 	t.Helper()
 	return mustConfigPlan(t, maxFindings,
-		[]policy.Component{
+		[]domainpolicy.Component{
 			mustConfigComponent(t, "backend", "backend/**"),
 			mustConfigComponent(t, "frontend", "frontend/**"),
 			mustConfigComponent(t, "shared", "frontend/shared/**"),
 		},
-		[]policy.Rule{
+		[]domainpolicy.Rule{
 			mustConfigCapabilityRule(t, "backend-run", "backend",
-				[]string{"backend-api"}, []policy.AllowedKind{policy.AllowedKindProject}),
+				[]string{"backend-api"}, []domainpolicy.AllowedKind{domainpolicy.AllowedKindProject}),
 			mustConfigRule(t, "frontend-deps", "frontend",
-				[]policy.TargetRef{policy.NewComponentTargetRef(mustComponentName(t, "shared"))},
-				[]policy.AllowedKind{policy.AllowedKindProject}),
+				[]domainpolicy.TargetRef{domainpolicy.NewComponentTargetRef(mustComponentName(t, "shared"))},
+				[]domainpolicy.AllowedKind{domainpolicy.AllowedKindProject}),
 		},
 		nil,
-		[]policy.Capability{
+		[]domainpolicy.Capability{
 			mustConfigCapability(t, "backend-api", "backend", packagePath, functions),
 		},
 	)
@@ -108,7 +108,7 @@ func staticCapabilityConfigAdapter(
 		analyze: func(
 			ctx context.Context,
 			request domainanalysis.AnalysisRequest,
-			sink port.AnalysisRecordSink,
+			sink applicationpolicy.AnalysisRecordSink,
 		) (domainanalysis.AnalysisSummary, error) {
 			if requests != nil {
 				*requests = append(*requests, request.Capabilities())
@@ -131,7 +131,7 @@ func TestCheckAcceptsDormantGoCapabilityWithUnsupportedAdapter(t *testing.T) {
 	)
 	check := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, adapter)
 
-	result, err := check.Check(t.Context(), port.Request{})
+	result, err := check.Check(t.Context(), applicationpolicy.Request{})
 	if err != nil {
 		t.Fatalf("Check: %v", err)
 	}
@@ -177,7 +177,7 @@ func TestCheckRejectsObservedCapabilityRuleWithUnsupportedAdapter(t *testing.T) 
 			)
 			check := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, adapter)
 
-			result, err := check.Check(t.Context(), port.Request{})
+			result, err := check.Check(t.Context(), applicationpolicy.Request{})
 			if err != nil {
 				t.Fatalf("Check: %v", err)
 			}
@@ -208,19 +208,19 @@ func TestCheckRejectsObservedCapabilityRuleWithUnsupportedAdapter(t *testing.T) 
 func TestCheckRejectsLateCapabilityRuleBeyondBoundedReport(t *testing.T) {
 	target := repositoryTarget(t)
 	plan := mustConfigPlan(t, 1,
-		[]policy.Component{
+		[]domainpolicy.Component{
 			mustConfigComponent(t, "backend", "backend/**"),
 			mustConfigComponent(t, "frontend", "frontend/**"),
 			mustConfigComponent(t, "frontend-alias", "frontend/**"),
 		},
-		[]policy.Rule{
+		[]domainpolicy.Rule{
 			mustConfigCapabilityRule(t, "backend-run", "backend",
-				[]string{"backend-api"}, []policy.AllowedKind{policy.AllowedKindProject}),
+				[]string{"backend-api"}, []domainpolicy.AllowedKind{domainpolicy.AllowedKindProject}),
 			mustConfigRule(t, "frontend-deps", "frontend", nil,
-				[]policy.AllowedKind{policy.AllowedKindProject}),
+				[]domainpolicy.AllowedKind{domainpolicy.AllowedKindProject}),
 		},
 		nil,
-		[]policy.Capability{
+		[]domainpolicy.Capability{
 			mustConfigCapability(t, "backend-api", "backend", "example.com/mixed/backend", []string{"Run"}),
 		},
 	)
@@ -232,7 +232,7 @@ func TestCheckRejectsLateCapabilityRuleBeyondBoundedReport(t *testing.T) {
 	)
 	check := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, adapter)
 
-	result, err := check.Check(t.Context(), port.Request{})
+	result, err := check.Check(t.Context(), applicationpolicy.Request{})
 	if err != nil {
 		t.Fatalf("Check: %v", err)
 	}
@@ -262,7 +262,7 @@ func TestCheckDormantCapabilityWithDiagnosticRemainsIncomplete(t *testing.T) {
 	)
 	check := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, adapter)
 
-	result, err := check.Check(t.Context(), port.Request{})
+	result, err := check.Check(t.Context(), applicationpolicy.Request{})
 	if err != nil {
 		t.Fatalf("Check: %v", err)
 	}

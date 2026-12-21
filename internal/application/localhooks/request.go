@@ -1,8 +1,8 @@
 package localhooks
 
 import (
-	"github.com/soulcodex/valado/internal/application/changeguard"
-	"github.com/soulcodex/valado/internal/application/port"
+	applicationchangeguard "github.com/soulcodex/valado/internal/application/changeguard"
+	applicationpolicy "github.com/soulcodex/valado/internal/application/port"
 )
 
 // SetupRequest identifies one explicit existing-policy hook enrollment.
@@ -11,7 +11,7 @@ type SetupRequest struct {
 	Base      string
 	Config    string
 	Controls  []string
-	Selection port.AnalysisSelection
+	Selection applicationpolicy.AnalysisSelection
 }
 
 // RemovalRequest identifies one managed hook removal.
@@ -43,7 +43,7 @@ func (p PreparedSetup) Policy() string { return p.receipt.Policy }
 func (p PreparedSetup) Controls() []string { return append([]string{}, p.receipt.Controls...) }
 
 // Context returns the frozen trusted native context.
-func (p PreparedSetup) Context() changeguard.ExpectedContext { return p.receipt.Context }
+func (p PreparedSetup) Context() applicationchangeguard.ExpectedContext { return p.receipt.Context }
 
 // AlreadyInstalled reports an identical unchanged installation that needs no
 // consent or write.
@@ -94,11 +94,11 @@ func (r RemovalResult) State() RemovalState { return r.state }
 
 // CheckResult carries the shared typed guard result for local submission.
 type CheckResult struct {
-	result changeguard.Result
+	result applicationchangeguard.Result
 }
 
 // Guard returns the complete typed guard result for existing rendering.
-func (r CheckResult) Guard() changeguard.Result { return r.result }
+func (r CheckResult) Guard() applicationchangeguard.Result { return r.result }
 
 // Permitted reports the domain-owned local submission decision.
 func (r CheckResult) Permitted() bool { return r.result.LocalSubmissionPermitted() }

@@ -3,24 +3,24 @@ package configcheck
 import (
 	"fmt"
 
-	"github.com/soulcodex/valado/internal/application/port"
+	applicationpolicy "github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
-func (c *ConfigCheck) resultForFailure(failure port.Failure) (Result, error) {
+func (c *ConfigCheck) resultForFailure(failure applicationpolicy.Failure) (Result, error) {
 	class := failure.Class()
 	switch class {
-	case port.FailureInvalidInvocation:
-		return Result{}, fmt.Errorf("resolve configuration target: %w", port.ErrInvalidInvocation)
-	case port.FailureIncomplete, port.FailureInvalidPolicy:
+	case applicationpolicy.FailureInvalidInvocation:
+		return Result{}, fmt.Errorf("resolve configuration target: %w", applicationpolicy.ErrInvalidInvocation)
+	case applicationpolicy.FailureIncomplete, applicationpolicy.FailureInvalidPolicy:
 	default:
-		class = port.FailureIncomplete
+		class = applicationpolicy.FailureIncomplete
 	}
 
 	state := domainanalysis.StateIncomplete
 	counts := domainanalysis.ResultCounts{Incomplete: 1}
-	if class == port.FailureInvalidPolicy {
+	if class == applicationpolicy.FailureInvalidPolicy {
 		state = domainanalysis.StateInvalidPolicy
 		counts = domainanalysis.ResultCounts{InvalidPolicy: 1}
 	}
@@ -37,7 +37,7 @@ func (c *ConfigCheck) resultForFailure(failure port.Failure) (Result, error) {
 		}
 		location = &value
 	}
-	finding, err := safeFinding(state, failure.Code().String(), port.FailureMessage(failure), location)
+	finding, err := safeFinding(state, failure.Code().String(), applicationpolicy.FailureMessage(failure), location)
 	if err != nil {
 		return Result{}, err
 	}
@@ -53,7 +53,7 @@ func (c *ConfigCheck) resultForFailure(failure port.Failure) (Result, error) {
 	})
 }
 
-func (c *ConfigCheck) analysisIncomplete(target policy.RepositoryTarget, plan policy.PolicyPlan) (Result, error) {
+func (c *ConfigCheck) analysisIncomplete(target domainpolicy.RepositoryTarget, plan domainpolicy.PolicyPlan) (Result, error) {
 	finding, err := safeFinding(
 		domainanalysis.StateIncomplete,
 		"analysis-incomplete",
@@ -80,8 +80,8 @@ func (c *ConfigCheck) analysisIncomplete(target policy.RepositoryTarget, plan po
 }
 
 func (c *ConfigCheck) verifiedResult(
-	target policy.RepositoryTarget,
-	plan policy.PolicyPlan,
+	target domainpolicy.RepositoryTarget,
+	plan domainpolicy.PolicyPlan,
 	summary domainanalysis.AnalysisSummary,
 	evaluator *domainanalysis.Evaluator,
 	collector *evidenceCollector,
@@ -147,8 +147,8 @@ func (c *ConfigCheck) verifiedResult(
 }
 
 func (c *ConfigCheck) diagnosticsResult(
-	target policy.RepositoryTarget,
-	plan policy.PolicyPlan,
+	target domainpolicy.RepositoryTarget,
+	plan domainpolicy.PolicyPlan,
 	summary domainanalysis.AnalysisSummary,
 	diagnostics []domainanalysis.Diagnostic,
 ) (Result, error) {

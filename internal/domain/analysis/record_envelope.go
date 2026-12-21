@@ -3,7 +3,7 @@ package analysis
 import (
 	"fmt"
 
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 type RecordKind string
@@ -46,4 +46,4 @@ func (d RecordDigest) IsZero() bool { return d.value == "" }
 
 type AnalysisStart struct{}
 
-func (AnalysisStart) APIVersion() string { return policy.APIVersion }
+func (AnalysisStart) APIVersion() string { return domainpolicy.APIVersion }

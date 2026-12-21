@@ -4,13 +4,13 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/soulcodex/valado/internal/application/changeguard"
+	applicationchangeguard "github.com/soulcodex/valado/internal/application/changeguard"
 )
 
 // Dependencies are the application-owned ports consumed by managed hooks.
 type Dependencies struct {
 	Repository Repository
-	Snapshots  changeguard.Snapshotter
+	Snapshots  applicationchangeguard.Snapshotter
 	Selector   Selector
 	Store      Store
 	Executable Executable
@@ -19,7 +19,7 @@ type Dependencies struct {
 // Hooks owns explicit managed local hook setup, removal and runtime checking.
 type Hooks struct {
 	repository Repository
-	snapshots  changeguard.Snapshotter
+	snapshots  applicationchangeguard.Snapshotter
 	selector   Selector
 	store      Store
 	executable Executable
@@ -67,7 +67,7 @@ func (h *Hooks) PrepareSetup(ctx context.Context, input SetupRequest) (PreparedS
 	if err != nil {
 		return PreparedSetup{}, ErrBaselineInvalid
 	}
-	shape, err := changeguard.NewRequest(changeguard.RequestInput{
+	shape, err := applicationchangeguard.NewRequest(applicationchangeguard.RequestInput{
 		Root:     layout.Root,
 		Base:     input.Base,
 		Staged:   true,
@@ -82,7 +82,7 @@ func (h *Hooks) PrepareSetup(ctx context.Context, input SetupRequest) (PreparedS
 	if err != nil {
 		return PreparedSetup{}, err
 	}
-	request, err := changeguard.NewRequest(changeguard.RequestInput{
+	request, err := applicationchangeguard.NewRequest(applicationchangeguard.RequestInput{
 		Root:     shape.Root(),
 		Base:     shape.Base(),
 		Staged:   true,
@@ -223,7 +223,7 @@ func (h *Hooks) Check(ctx context.Context, request CheckRequest) (CheckResult, e
 	if err != nil {
 		return CheckResult{}, ErrCheckFailed
 	}
-	guardRequest, err := changeguard.NewRequest(changeguard.RequestInput{
+	guardRequest, err := applicationchangeguard.NewRequest(applicationchangeguard.RequestInput{
 		Root:     layout.Root,
 		Base:     receipt.Base,
 		Staged:   true,
