@@ -35,7 +35,7 @@ because the PR files API cannot report truncation.
 | --- | --- | --- |
 | Markdown quality | `shared.quality-markdown.yml` | Always; every tracked `.md` and `.mdx` file |
 | Static quality | `shared.quality-static.yml` | Shell/config and workflow/Action metadata |
-| Go quality | `shared.quality-go.yml` | Go/core/schema/module/workspace files, tests, Go examples, GolangCI config |
+| Go quality | `shared.quality-go.yml` | Go/core/schema/module/workspace files, tests, Go examples, GolangCI config, `scripts/setup.sh`, `ci/deadcode/**` |
 | Python quality | `shared.quality-python.yml` | Python source/stubs, support pyproject and uv lock |
 | Go Action integration | `shared.integration-go-action.yml` | Core/module/schema inputs and policy-guard Action/support |
 | Release verifier integration | `shared.integration-release-verifier.yml` | Core, collector, release support/config/cohort, installer, certificate, notices and generator config/template |
@@ -55,8 +55,15 @@ Each shared workflow owns its pinned tools and commands under `.github/workflows
   physical-line limit in [local quality setup](LOCAL_QUALITY_SETUP.md#direct-commands).
 - Go quality reports a no-op only for a same-repository `pull_request` from
   `release-please--branches--main` by `github-actions[bot]`, after Markdown quality and input
-  detection succeed. Human and fork PRs gain no exception, reruns retain the initial actor, and
-  this narrows noise not security. Other checks have no identity exception.
+  detection succeed. Human and fork PRs gain no exception, reruns retain the initial actor, and this
+  narrows noise not security. Other checks have no identity exception. After Go setup it prepares an
+  owned telemetry-off HOME/config context, installs and metadata-verifies
+  `golang.org/x/tools/cmd/deadcode@v0.54.0`, and prepares product modules in owned caches. It runs
+  real-tool fixtures then the fixed four-target production gate through `ci/deadcode/check.sh`
+  before behavioral tests. The gate reports only native text findings and treats analyzer or state
+  failures as exit `2`, never a clean result.
+  [Local quality setup](LOCAL_QUALITY_SETUP.md#deadcode-gate) owns acquisition, commands, roots,
+  exit meanings and reachability limits.
 - Static and Python quality validate shell, config and workflow inputs and the `policy-guard`,
   `release` and `markdown` scopes without Go/Rust/GPG setup.
 - Go Action integration needs no Rust or GPG. Release verifier integration prepares Rust and real

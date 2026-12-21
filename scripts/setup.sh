@@ -7,6 +7,9 @@ set -eu
 
 GO_VERSION="1.27.4"
 GOLANGCI_LINT_VERSION="2.15.0"
+DEADCODE_VERSION="0.54.0"
+DEADCODE_COMMAND_PATH="golang.org/x/tools/cmd/deadcode"
+DEADCODE_MODULE_PATH="golang.org/x/tools"
 RUMDL_VERSION="0.3.5"
 SHELLCHECK_VERSION="0.11.0"
 SHELLCHECK_DARWIN_ARM64_SHA256="56affdd8de5527894dca6dc3d7e0a99a873b0f004d7aabc30ae407d3f48b0a79"
@@ -38,6 +41,25 @@ PYREFLY_BIN="$PYREFLY_DIR/pyrefly"
 LOCAL_SHELLCHECK="$STATE/shellcheck/$SHELLCHECK_VERSION/shellcheck"
 SHELLCHECK_TMP=""
 PYREFLY_TMP=""
+DEADCODE_ROOT="$STATE/deadcode"
+DEADCODE_VERSION_DIR="$DEADCODE_ROOT/v$DEADCODE_VERSION"
+DEADCODE_BIN="$DEADCODE_VERSION_DIR/deadcode"
+DEADCODE_PREFLIGHT_TMP=""
+DEADCODE_INSTALL_TMP=""
+DEADCODE_NEW_ROOT="no"
+DEADCODE_VERSION_DIR_CREATED="no"
+DEADCODE_PUBLISHED="no"
+DEADCODE_INSTALL_COMPLETE="no"
+DEADCODE_CONTEXT_CREATED="no"
+DEADCODE_CACHE_CREATED="no"
+GO_STATE_ROOT="$DEADCODE_ROOT"
+GO_CONTEXT_HOME=""
+GO_CONTEXT_CONFIG=""
+GO_CONTEXT_GOCACHE=""
+GO_CONTEXT_GOMODCACHE=""
+GO_CONTEXT_GOPATH=""
+GO_CONTEXT_TMP=""
+GO_CONTEXT_READY="no"
 
 MODE="check"
 MODE_SET="no"
@@ -54,9 +76,11 @@ Usage: scripts/setup.sh [--check | --install]
   --check    Verify required local quality tools without network access or
              installation (default).
   --install  Provision the checkout-local ShellCheck (when the system copy
-             is missing or incompatible), Pyrefly native checker, and the
-             uv-locked Python quality environment. Other external tools must
-             already be installed.
+             is missing or incompatible), Pyrefly native checker, the
+             uv-locked Python quality environment, and pinned deadcode
+             analyzer. Other external tools must already be installed.
+             Go metadata and deadcode analysis use an owned telemetry-off
+             HOME/config context and checkout-local caches.
 
 Supported hosts: macOS and Linux. See docs/dev/LOCAL_QUALITY_SETUP.md.
 EOF
@@ -142,8 +166,43 @@ cleanup_pyrefly_tmp() {
   fi
 }
 
-trap 'cleanup_shellcheck_tmp; cleanup_pyrefly_tmp' 0
-trap 'cleanup_shellcheck_tmp; cleanup_pyrefly_tmp; exit 1' 1 2 15
+remove_deadcode_tree() {
+  deadcode_remove_target=$1
+  if [ -d "$deadcode_remove_target" ] && [ ! -L "$deadcode_remove_target" ]; then
+    chmod -R u+w "$deadcode_remove_target" 2>/dev/null || true
+  fi
+  rm -rf "$deadcode_remove_target"
+}
+
+cleanup_deadcode_preflight_tmp() {
+  if [ -n "$DEADCODE_PREFLIGHT_TMP" ] && [ -d "$DEADCODE_PREFLIGHT_TMP" ]; then
+    remove_deadcode_tree "$DEADCODE_PREFLIGHT_TMP"
+  fi
+}
+
+cleanup_deadcode_install_state() {
+  if [ -n "$DEADCODE_INSTALL_TMP" ] && [ -d "$DEADCODE_INSTALL_TMP" ]; then
+    remove_deadcode_tree "$DEADCODE_INSTALL_TMP"
+  fi
+  if [ "$DEADCODE_INSTALL_COMPLETE" != "yes" ]; then
+    if [ "$DEADCODE_VERSION_DIR_CREATED" = "yes" ] && [ "$DEADCODE_PUBLISHED" != "yes" ]; then
+      remove_deadcode_tree "$DEADCODE_VERSION_DIR"
+    fi
+    if [ "$DEADCODE_NEW_ROOT" = "yes" ]; then
+      remove_deadcode_tree "$DEADCODE_ROOT"
+    else
+      if [ "$DEADCODE_CONTEXT_CREATED" = "yes" ]; then
+        remove_deadcode_tree "$DEADCODE_ROOT/context"
+      fi
+      if [ "$DEADCODE_CACHE_CREATED" = "yes" ]; then
+        remove_deadcode_tree "$DEADCODE_ROOT/cache"
+      fi
+    fi
+  fi
+}
+
+trap 'cleanup_shellcheck_tmp; cleanup_pyrefly_tmp; cleanup_deadcode_preflight_tmp; cleanup_deadcode_install_state' 0
+trap 'cleanup_shellcheck_tmp; cleanup_pyrefly_tmp; cleanup_deadcode_preflight_tmp; cleanup_deadcode_install_state; exit 1' 1 2 15
 
 local_shellcheck_ok() {
   [ -x "$LOCAL_SHELLCHECK" ] || return 1
@@ -383,15 +442,167 @@ prepare_pyrefly_state() {
 }
 
 # ---------------------------------------------------------------------------
+# Owned Go context and deadcode provisioning
+# ---------------------------------------------------------------------------
+
+use_go_state_root() {
+  GO_STATE_ROOT=$1
+  GO_CONTEXT_HOME="$GO_STATE_ROOT/context/home"
+  GO_CONTEXT_CONFIG="$GO_STATE_ROOT/context/config"
+  GO_CONTEXT_GOCACHE="$GO_STATE_ROOT/cache/build"
+  GO_CONTEXT_GOMODCACHE="$GO_STATE_ROOT/cache/mod"
+  GO_CONTEXT_GOPATH="$GO_STATE_ROOT/cache/path"
+  GO_CONTEXT_TMP="$GO_STATE_ROOT/cache/tmp"
+}
+
+go_context_env() {
+  env -u GOENV -u GOTELEMETRY -u GOFLAGS -u GOOS -u GOARCH -u CGO_ENABLED \
+    HOME="$GO_CONTEXT_HOME" \
+    XDG_CONFIG_HOME="$GO_CONTEXT_CONFIG" \
+    GOPATH="$GO_CONTEXT_GOPATH" \
+    GOMODCACHE="$GO_CONTEXT_GOMODCACHE" \
+    GOCACHE="$GO_CONTEXT_GOCACHE" \
+    TMPDIR="$GO_CONTEXT_TMP" \
+    GOTOOLCHAIN=local \
+    GOWORK=off \
+    "$@"
+}
+
+go_telemetry_mode_file() {
+  case "$(uname -s)" in
+    Darwin) printf '%s/Library/Application Support/go/telemetry/mode' "$GO_CONTEXT_HOME" ;;
+    Linux) printf '%s/go/telemetry/mode' "$GO_CONTEXT_CONFIG" ;;
+  esac
+}
+
+go_context_prepared() {
+  [ -d "$GO_CONTEXT_HOME" ] || return 1
+  [ -d "$GO_CONTEXT_CONFIG" ] || return 1
+  [ -d "$GO_CONTEXT_GOCACHE" ] || return 1
+  [ -d "$GO_CONTEXT_GOMODCACHE" ] || return 1
+  [ -d "$GO_CONTEXT_GOPATH" ] || return 1
+  [ -d "$GO_CONTEXT_TMP" ] || return 1
+  go_mode_file=$(go_telemetry_mode_file)
+  [ -f "$go_mode_file" ] || return 1
+  go_mode=$(awk 'NR == 1 { print $1; exit }' "$go_mode_file" 2>/dev/null) || return 1
+  [ "$go_mode" = "off" ]
+}
+
+prepare_go_context() {
+  if go_context_prepared; then
+    return 0
+  fi
+  if ! command -v go >/dev/null 2>&1; then
+    die "Go: not found on PATH. Install go$GO_VERSION separately"
+  fi
+  mkdir -p "$GO_CONTEXT_HOME" "$GO_CONTEXT_CONFIG" "$GO_CONTEXT_GOCACHE" \
+    "$GO_CONTEXT_GOMODCACHE" "$GO_CONTEXT_GOPATH" "$GO_CONTEXT_TMP"
+  if ! go_context_env go telemetry off >/dev/null 2>&1; then
+    die "could not prepare the owned Go telemetry-off context at $(show_path "$GO_STATE_ROOT/context"). Ensure go$GO_VERSION is installed and retry"
+  fi
+  if ! go_context_prepared; then
+    die "owned Go telemetry-off context at $(show_path "$GO_STATE_ROOT/context") was not prepared correctly"
+  fi
+}
+
+prepare_installation_preflight_context() {
+  DEADCODE_PREFLIGHT_TMP=$(mktemp -d "${TMPDIR:-/tmp}/valado-deadcode-preflight.XXXXXX") || die "could not create a private temporary directory for Go preflight"
+  use_go_state_root "$DEADCODE_PREFLIGHT_TMP"
+  if command -v go >/dev/null 2>&1; then
+    prepare_go_context
+  fi
+}
+
+deadcode_binary_matches() {
+  deadcode_candidate=$1
+  [ -f "$deadcode_candidate" ] && [ -x "$deadcode_candidate" ] || return 1
+  deadcode_metadata=$(go_context_env go version -m "$deadcode_candidate" 2>/dev/null) || return 1
+  printf '%s\n' "$deadcode_metadata" | awk \
+    -v command_path="$DEADCODE_COMMAND_PATH" \
+    -v module_path="$DEADCODE_MODULE_PATH" \
+    -v module_version="v$DEADCODE_VERSION" '
+      $1 == "path" && $2 == command_path { command_ok = 1 }
+      $1 == "mod" && $2 == module_path && $3 == module_version { module_ok = 1 }
+      END { exit !(command_ok && module_ok) }
+    '
+}
+
+provision_deadcode() {
+  DEADCODE_INSTALL_TMP=$(mktemp -d "${TMPDIR:-/tmp}/valado-deadcode.XXXXXX") || die "could not create a private temporary directory for deadcode"
+  mkdir -p "$DEADCODE_INSTALL_TMP/bin"
+  if ! go_context_env env GOBIN="$DEADCODE_INSTALL_TMP/bin" \
+    go install "$DEADCODE_COMMAND_PATH@v$DEADCODE_VERSION"; then
+    die "could not install deadcode v$DEADCODE_VERSION. Check network access and retry"
+  fi
+  staged_deadcode="$DEADCODE_INSTALL_TMP/bin/deadcode"
+  if ! deadcode_binary_matches "$staged_deadcode"; then
+    die "installed deadcode metadata does not match $DEADCODE_COMMAND_PATH from $DEADCODE_MODULE_PATH v$DEADCODE_VERSION. Nothing was published"
+  fi
+  if [ -e "$DEADCODE_VERSION_DIR" ] || [ -L "$DEADCODE_VERSION_DIR" ]; then
+    die "refusing to overwrite existing $(show_path "$DEADCODE_VERSION_DIR"). Preserve it and remove only that version directory before retrying"
+  fi
+  mkdir -p "$DEADCODE_ROOT"
+  mkdir "$DEADCODE_VERSION_DIR"
+  DEADCODE_VERSION_DIR_CREATED="yes"
+  if ! mv "$staged_deadcode" "$DEADCODE_BIN"; then
+    die "could not publish deadcode v$DEADCODE_VERSION at $(show_path "$DEADCODE_BIN")"
+  fi
+  DEADCODE_PUBLISHED="yes"
+  rm -rf "$DEADCODE_INSTALL_TMP"
+  DEADCODE_INSTALL_TMP=""
+  printf 'Installed deadcode %s at %s\n' "$DEADCODE_VERSION" "$(show_path "$DEADCODE_BIN")"
+}
+
+prepare_deadcode_modules() {
+  if ! (cd "$ROOT" && go_context_env env GOFLAGS=-mod=readonly go mod download); then
+    die "could not prepare Go modules in the owned deadcode cache. Check network access and go.sum integrity, then retry --install"
+  fi
+}
+
+prepare_deadcode_state() {
+  if [ ! -e "$DEADCODE_ROOT" ] && [ ! -L "$DEADCODE_ROOT" ]; then
+    DEADCODE_NEW_ROOT="yes"
+  fi
+  if [ ! -e "$DEADCODE_ROOT/context" ] && [ ! -L "$DEADCODE_ROOT/context" ]; then
+    DEADCODE_CONTEXT_CREATED="yes"
+  fi
+  if [ ! -e "$DEADCODE_ROOT/cache" ] && [ ! -L "$DEADCODE_ROOT/cache" ]; then
+    DEADCODE_CACHE_CREATED="yes"
+  fi
+  prepare_go_context
+  if [ -e "$DEADCODE_VERSION_DIR" ] || [ -L "$DEADCODE_VERSION_DIR" ]; then
+    if ! deadcode_binary_matches "$DEADCODE_BIN"; then
+      printf 'error: existing project-local deadcode at %s does not match %s from %s v%s.\n' \
+        "$(show_path "$DEADCODE_BIN")" "$DEADCODE_COMMAND_PATH" "$DEADCODE_MODULE_PATH" "$DEADCODE_VERSION" >&2
+      printf 'Preserve it as needed, then remove only that version directory and rerun --install: rm -rf %s\n' \
+        "$(show_path "$DEADCODE_VERSION_DIR")" >&2
+      exit 1
+    fi
+    printf 'Deadcode state already prepared at %s\n' "$(show_path "$DEADCODE_BIN")"
+  else
+    provision_deadcode
+  fi
+  prepare_deadcode_modules
+  DEADCODE_INSTALL_COMPLETE="yes"
+}
+
+# ---------------------------------------------------------------------------
 # External tool checks
 # ---------------------------------------------------------------------------
 
 check_go() {
   if ! command -v go >/dev/null 2>&1; then
+    GO_CONTEXT_READY="no"
     fail "Go: not found on PATH. Install go$GO_VERSION separately"
     return
   fi
-  go_actual=$(GOTOOLCHAIN=local go version 2>/dev/null | awk '{ print $3 }') || go_actual=""
+  if ! go_context_prepared; then
+    GO_CONTEXT_READY="no"
+    fail "Go: owned telemetry-off context is missing at $(show_path "$GO_STATE_ROOT/context"). Run scripts/setup.sh --install (no Go command was run)"
+    return
+  fi
+  GO_CONTEXT_READY="yes"
+  go_actual=$(go_context_env go version 2>/dev/null | awk '{ print $3 }') || go_actual=""
   if [ "$go_actual" = "go$GO_VERSION" ]; then
     ok "Go go$GO_VERSION"
   else
@@ -560,19 +771,40 @@ check_pyrefly() {
   fi
 }
 
+check_deadcode() {
+  if [ ! -x "$DEADCODE_BIN" ]; then
+    if [ -e "$DEADCODE_VERSION_DIR" ] || [ -L "$DEADCODE_VERSION_DIR" ]; then
+      fail "Deadcode: invalid project-local state at $(show_path "$DEADCODE_VERSION_DIR"). Remove that directory and rerun --install"
+    else
+      fail "Deadcode $DEADCODE_VERSION: missing at $(show_path "$DEADCODE_BIN"). Run scripts/setup.sh --install"
+    fi
+    return
+  fi
+  if [ "$GO_CONTEXT_READY" != "yes" ]; then
+    return
+  fi
+  if deadcode_binary_matches "$DEADCODE_BIN"; then
+    ok "Deadcode $DEADCODE_VERSION (project-local)"
+  else
+    fail "Deadcode: $(show_path "$DEADCODE_BIN") does not match $DEADCODE_COMMAND_PATH from $DEADCODE_MODULE_PATH v$DEADCODE_VERSION. Remove $(show_path "$DEADCODE_VERSION_DIR") and rerun --install"
+  fi
+}
+
 run_checks() {
   FAILURES=0
+  GO_CONTEXT_READY="no"
   printf 'Checking required local quality tools (offline, read-only).\n'
   check_external_tools yes
   printf '\nProject-local tools\n'
   check_python_environment
   check_pyrefly
+  check_deadcode
   if [ "$FAILURES" -eq 0 ]; then
     printf '\nAll required local quality tools are ready.\n'
     return 0
   fi
   printf '\n%d required check(s) failed.\n' "$FAILURES" >&2
-  printf 'Provision project-local ShellCheck, Pyrefly, and Python tools with scripts/setup.sh --install. Install other missing external tools separately.\n' >&2
+  printf 'Provision project-local ShellCheck, Pyrefly, Python tools, and deadcode with scripts/setup.sh --install. Install other missing external tools separately.\n' >&2
   printf 'Commands and recovery are documented in docs/dev/LOCAL_QUALITY_SETUP.md.\n' >&2
   return 1
 }
@@ -583,6 +815,7 @@ run_checks() {
 
 preflight_external_tools() {
   FAILURES=0
+  GO_CONTEXT_READY="no"
   check_external_tools no
   [ "$FAILURES" -eq 0 ]
 }
@@ -647,13 +880,18 @@ prepare_python_state() {
 
 install_tools() {
   printf 'Installing project-local quality tools under %s\n' "$(show_path "$STATE")"
+  prepare_installation_preflight_context
   if ! preflight_external_tools; then
     printf '\nerror: external prerequisites are missing or incompatible. Nothing was installed.\n' >&2
     exit 1
   fi
+  cleanup_deadcode_preflight_tmp
+  DEADCODE_PREFLIGHT_TMP=""
+  use_go_state_root "$DEADCODE_ROOT"
   prepare_shellcheck_state
   prepare_pyrefly_state
   prepare_python_state
+  prepare_deadcode_state
   printf '\nVerifying the prepared tools...\n'
   run_checks
 }
@@ -717,6 +955,8 @@ done
 # ---------------------------------------------------------------------------
 # Execution
 # ---------------------------------------------------------------------------
+
+use_go_state_root "$DEADCODE_ROOT"
 
 if [ "$MODE" = "install" ]; then
   install_tools

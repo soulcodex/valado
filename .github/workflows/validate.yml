@@ -70,6 +70,8 @@ jobs:
               - 'test/**'
               - 'examples/go/**'
               - '.golangci.yml'
+              - 'scripts/setup.sh'
+              - 'ci/deadcode/**'
             python:
               - '**/*.py'
               - '**/*.pyi'

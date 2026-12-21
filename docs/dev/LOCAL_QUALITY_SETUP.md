@@ -21,8 +21,8 @@ scripts/setup.sh
 scripts/setup.sh --check
 ```
 
-Prepare the checkout-local ShellCheck, uv-locked Python quality, and Pyrefly
-environments when the tools are missing or incompatible:
+Prepare the checkout-local ShellCheck, uv-locked Python quality, Pyrefly, and
+pinned deadcode environments when the tools are missing or incompatible:
 
 ```sh
 scripts/setup.sh --install
@@ -30,11 +30,14 @@ scripts/setup.sh --install
 
 The default and `--check` modes are identical. `--install` requires network
 access to the official ShellCheck release assets when no matching system binary
-exists, the official Pyrefly release archive, the Python package index, and the
-uv-managed Python download when no host Python 3.12 exists. The Python quality
-environment is synchronized from `ci/uv.lock` by uv `0.13.9`. It
-installs only the pinned development tools and their locked transitives, never
-the Valado product. Neither mode accesses release credentials.
+exists, the official Pyrefly release archive, the Python package index, the
+uv-managed Python download when no host Python 3.12 exists, and the Go module
+proxy and checksum database for the pinned deadcode command and prepared product
+modules. The Python quality environment is synchronized from `ci/uv.lock` by uv
+`0.13.9`. It installs only the pinned development tools and their locked
+transitives, never the Valado product. Deadcode acquisition keeps normal Go
+checksum verification enabled and publishes only a metadata-verified binary.
+Neither mode accesses release credentials.
 
 ## Required tools
 
@@ -42,6 +45,7 @@ the Valado product. Neither mode accesses release credentials.
 | --- | --- | --- | --- |
 | Go | `1.27.4` | External, install separately | Build, tests, vet, example smoke |
 | GolangCI-Lint | `2.15.0` | External, install separately | Go lint |
+| Deadcode | `golang.org/x/tools/cmd/deadcode@v0.54.0` | Managed by `scripts/setup.sh --install` | Go production reachability gate |
 | rumdl | `0.3.5` | External, install separately | Markdown check and format |
 | ShellCheck | `0.11.0` | External or project-local | Shell script lint |
 | GnuPG | 2.x, reported version | External, install separately | Release-verifier tests, no credentials read |
@@ -67,9 +71,10 @@ release archives.
 
 The script never installs or changes Go, GolangCI-Lint, rumdl, GnuPG, or uv. It
 reports the required version and stops when one is missing or incompatible.
-ShellCheck and Pyrefly are exceptions: install mode provisions the pinned
-official binaries. Go commands run with `GOTOOLCHAIN=local`, so the check cannot
-download another Go toolchain.
+ShellCheck, Pyrefly, and deadcode are exceptions: install mode provisions the
+pinned ShellCheck and Pyrefly binaries and the pinned official deadcode command.
+Go commands run with `GOTOOLCHAIN=local`, so the check cannot download another
+Go toolchain.
 
 ## Optional tools
 
@@ -153,26 +158,37 @@ Contents:
 | `shellcheck/0.11.0/` | Pinned ShellCheck binary when no matching system copy exists |
 | `pyrefly/1.5.3/` | Pinned native Pyrefly binary |
 | `python/` | Locked Python 3.12 environment with Ruff, Pylint, and pymaxlines |
+| `deadcode/v0.54.0/deadcode` | Pinned deadcode analyzer |
+| `deadcode/context/{home,config}/` | Owned Go HOME and XDG config with telemetry off |
+| `deadcode/cache/` | Owned Go build, module, path, and temporary caches |
 | `uv-cache/`, `uv-python/` | Install caches and any uv-managed Python |
 
 Each checkout or worktree has its own state. Remove the whole directory to free
-space or reset the environment:
+space or reset the environment. Go module cache directories are read-only, so
+restore owner write permission first:
 
 ```sh
+chmod -R u+w .venv-quality
 rm -rf .venv-quality
 ```
 
 Recovery rules:
 
 - A wrong external tool version is not changed automatically. Install the pinned version with its
-  official package manager, then rerun the check. `--install` provisions ShellCheck and Pyrefly.
-- If install reports incompatible project-local ShellCheck, Pyrefly or other project state, remove
-  only the reported version directory or generated environment and rerun `--install`, for example
-  `.venv-quality/shellcheck/0.11.0` or `.venv-quality/pyrefly/1.5.3`. Preserve
-  `.venv-quality/python` if it may still be needed. Never remove a user-level tool binary.
+  official package manager, then rerun the check. `--install` provisions ShellCheck, Pyrefly, and
+  deadcode.
+- If install reports incompatible project-local ShellCheck, Pyrefly, deadcode or other project
+  state, remove only the reported version directory or generated environment and rerun `--install`,
+  for example `.venv-quality/shellcheck/0.11.0`, `.venv-quality/pyrefly/1.5.3` or
+  `.venv-quality/deadcode/v0.54.0`. Preserve `.venv-quality/python` if it may still be needed. Never
+  remove a user-level tool binary.
 - If a ShellCheck or Pyrefly download, checksum, extraction or version check fails, private
   temporary files are removed and nothing moves into state. Check network access and the `curl`,
   `tar` and SHA-256 prerequisites.
+- A failed or interrupted deadcode install removes newly owned staging and verified binary state.
+  An incompatible existing `.venv-quality/deadcode/v0.54.0` is preserved and reported. Check mode
+  refuses missing or non-off owned Go context before any Go subprocess and never changes user Go
+  configuration.
 - A missing, corrupt or stale lock must be restored to match `ci/pyproject.toml`. `--check` and
   `--install` refuse it before installing.
 - If `uv sync --locked` fails for a missing or incompatible offline cache, or uv leaves a partial
@@ -209,12 +225,45 @@ go vet -tags integration ./... ./internal/adapters/analysis/typescript/testdata/
 git ls-files -z '*.go' | xargs -0 -r gofmt -l
 golangci-lint config verify
 golangci-lint run --build-tags integration ./... ./internal/adapters/analysis/typescript/testdata/collector
+ci/deadcode/test.sh .venv-quality/deadcode/v0.54.0/deadcode
+ci/deadcode/check.sh .venv-quality/deadcode/v0.54.0/deadcode
 actionlint .github/workflows/*.yml
 rumdl check .
 rumdl fmt --check .
 git ls-files -z -- '*.md' '*.mdx' | \
   xargs -0 -r .venv-quality/python/bin/python ci/markdown/check.py
 ```
+
+### Deadcode gate
+
+The Go quality gate pins `golang.org/x/tools/cmd/deadcode@v0.54.0` and verifies
+`go version -m` command path `golang.org/x/tools/cmd/deadcode` and module identity
+`golang.org/x/tools v0.54.0`. Local `--install` publishes
+`.venv-quality/deadcode/v0.54.0/deadcode` from an owned staging directory using
+the pinned host Go and explicit `GOBIN`. It prepares the owned telemetry-off
+HOME/XDG context under `.venv-quality/deadcode/context/` with `go telemetry off`,
+then prepares product modules in `.venv-quality/deadcode/cache/` with normal
+checksum verification. Check mode uses that context for Go metadata and refuses
+missing or non-off state before any Go subprocess. It never creates state or
+changes user or global Go configuration.
+
+`ci/deadcode/check.sh <path>` owns the fixed production gate. It runs the
+prepared host tool sequentially for `darwin_amd64`, `darwin_arm64`,
+`linux_amd64`, and `linux_arm64` with `CGO_ENABLED=0`, `-test=false`, no extra
+tags, `-generated=true`, report filter `^github\.com/soulcodex/valado($|/)`, and
+production roots `./cmd/... ./internal/... ./schemas`. Analysis uses read-only
+module mode offline and only prepared owned caches and cleanup-scoped reports.
+Output is configuration-labelled native text findings. Exit `0` requires all four
+invocations to succeed with empty stdout. Exit `1` reports findings. Exit `2`
+reports a missing tool, load, analyzer, or prepared-state failure. Do not use JSON,
+intersect reports, or add test roots to satisfy production.
+
+Deadcode checks function and method reachability only. It does not find unused
+types, constants, or variables, conservative reflection can retain dead methods,
+and tests are excluded from production reachability. `ci/deadcode/test.sh <path>`
+runs the real pinned analyzer against small fixture modules for reachable
+interface use, orphan exported constructors, test-only callers, Darwin-only dead
+functions, invalid Go source, and missing analyzer or context failures.
 
 The Markdown physical-line checker enforces the 350-line maximum over every
 tracked `.md` and `.mdx` file through rumdl's pinned experimental export/report

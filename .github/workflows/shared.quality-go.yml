@@ -45,6 +45,42 @@ jobs:
           GO_VERSION: ${{ inputs.go_version }}
         run: test "$(go env GOVERSION)" = "go$GO_VERSION"
 
+      - name: Install and verify deadcode v0.54.0
+        if: ${{ inputs.selected }}
+        env:
+          DEADCODE_STATE: ${{ runner.temp }}/valado-deadcode
+          HOME: ${{ runner.temp }}/valado-deadcode/context/home
+          XDG_CONFIG_HOME: ${{ runner.temp }}/valado-deadcode/context/config
+          GOPATH: ${{ runner.temp }}/valado-deadcode/cache/path
+          GOMODCACHE: ${{ runner.temp }}/valado-deadcode/cache/mod
+          GOCACHE: ${{ runner.temp }}/valado-deadcode/cache/build
+          TMPDIR: ${{ runner.temp }}/valado-deadcode/cache/tmp
+          GOTOOLCHAIN: local
+          GOWORK: off
+        run: |
+          mkdir -p "$HOME" "$XDG_CONFIG_HOME" \
+            "$DEADCODE_STATE/cache/build" "$DEADCODE_STATE/cache/mod" \
+            "$DEADCODE_STATE/cache/path" "$DEADCODE_STATE/cache/tmp" \
+            "$DEADCODE_STATE/v0.54.0"
+          go telemetry off
+          GOBIN="$DEADCODE_STATE/v0.54.0" go install golang.org/x/tools/cmd/deadcode@v0.54.0
+          go version -m "$DEADCODE_STATE/v0.54.0/deadcode" > "$RUNNER_TEMP/deadcode-metadata.txt"
+          cat "$RUNNER_TEMP/deadcode-metadata.txt"
+          awk '
+            $1 == "path" && $2 == "golang.org/x/tools/cmd/deadcode" { command_ok = 1 }
+            $1 == "mod" && $2 == "golang.org/x/tools" && $3 == "v0.54.0" { module_ok = 1 }
+            END { exit !(command_ok && module_ok) }
+          ' "$RUNNER_TEMP/deadcode-metadata.txt"
+          GOFLAGS=-mod=readonly go mod download
+
+      - name: Run deadcode gate fixtures
+        if: ${{ inputs.selected }}
+        run: ci/deadcode/test.sh "$RUNNER_TEMP/valado-deadcode/v0.54.0/deadcode"
+
+      - name: Run deadcode production gate
+        if: ${{ inputs.selected }}
+        run: ci/deadcode/check.sh "$RUNNER_TEMP/valado-deadcode/v0.54.0/deadcode"
+
       - name: Verify Go formatting
         if: ${{ inputs.selected }}
         run: |

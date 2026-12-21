@@ -65,10 +65,16 @@ growing files.
 
 Once Go code exists, a functional slice MUST pass its focused package tests, a zero-output
 `gofmt -l` over tracked Go files, `go vet ./...`, `golangci-lint config verify`,
-`golangci-lint run`, and `go test ./...`. Concurrency, cancellation, and bounded-queue changes MUST
-also pass `go test -race ./...`. These checks complement behavioral evidence. They do not replace
-it. Use the direct commands and pinned tool versions in
-[local quality setup](LOCAL_QUALITY_SETUP.md).
+`golangci-lint run`, `go test ./...`, and the pinned deadcode production gate. Concurrency,
+cancellation, and bounded-queue changes MUST also pass `go test -race ./...`. These checks
+complement behavioral evidence. They do not replace it. Use the direct commands and pinned tool
+versions in [local quality setup](LOCAL_QUALITY_SETUP.md).
+
+The deadcode gate complements `unused`. It must run through `ci/deadcode/check.sh` with the
+prepared host binary. It checks function and method reachability from production roots across
+all four release targets, excludes tests, and reports configuration-labelled native text. Exit
+`0` is clean, `1` reports findings, and `2` is a tool, state, load, or analyzer failure. Do not use
+JSON, intersect per-target reports, or add baselines or dummy consumers.
 
 GolangCI-Lint is an externally installed development and CI binary under the approved GPL-3.0
 boundary. It MUST remain outside `go.mod`, `go.sum`, Go tool directives, `vendor/`, the repository,
