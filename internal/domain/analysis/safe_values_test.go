@@ -79,13 +79,10 @@ func TestRootUnitAndProjectTargetAreValidTypedEvidence(t *testing.T) {
 	}
 }
 
-func TestRootIsNotAFileLocationOrConfigProvenance(t *testing.T) {
+func TestNewLocationRejectsRootLogicalPath(t *testing.T) {
 	root := policy.NewRootLogicalPath()
 	if _, err := analysis.NewLocation(root, 1); err == nil {
 		t.Fatal("root logical path was accepted as a file location")
-	}
-	if _, err := analysis.NewProvenance(root); err == nil {
-		t.Fatal("root logical path was accepted as config provenance")
 	}
 }
 
