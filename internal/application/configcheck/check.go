@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"time"
 
-	appanalysis "github.com/soulcodex/valado/internal/application/analysis"
-	"github.com/soulcodex/valado/internal/application/port"
+	applicationanalysis "github.com/soulcodex/valado/internal/application/analysis"
+	applicationpolicy "github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 const verifierQueueLimit = 4096
@@ -16,17 +16,17 @@ const verifierQueueLimit = 4096
 // Dependencies are the application-owned ports consumed by a configuration
 // check.
 type Dependencies struct {
-	Targets   TargetResolver
-	Manifests ManifestCompiler
-	Adapter   port.Adapter
+	Targets   applicationpolicy.TargetResolver
+	Manifests applicationpolicy.ManifestCompiler
+	Adapter   applicationpolicy.Adapter
 }
 
 // ConfigCheck orchestrates baseline policy compilation and stream-verified
 // analysis without evaluating ordinary dependency policy.
 type ConfigCheck struct {
-	targets   TargetResolver
-	manifests ManifestCompiler
-	adapter   port.Adapter
+	targets   applicationpolicy.TargetResolver
+	manifests applicationpolicy.ManifestCompiler
+	adapter   applicationpolicy.Adapter
 }
 
 // New constructs the baseline configuration-check use case.
@@ -49,7 +49,7 @@ func New(dependencies Dependencies) (*ConfigCheck, error) {
 
 // Check completes one read-only baseline policy and adapter-compatibility
 // check. Ordinary dependency permissions are never evaluated.
-func (c *ConfigCheck) Check(ctx context.Context, request Request) (Result, error) {
+func (c *ConfigCheck) Check(ctx context.Context, request applicationpolicy.Request) (Result, error) {
 	validation, err := c.ValidateAt(ctx, request, time.Now())
 	if err != nil {
 		return Result{}, err
@@ -61,22 +61,22 @@ func (c *ConfigCheck) Check(ctx context.Context, request Request) (Result, error
 // pipeline with its result. The plan is absent unless the result is a pass.
 type Validation struct {
 	result Result
-	plan   policy.PolicyPlan
+	plan   domainpolicy.PolicyPlan
 }
 
 // Result returns the completed baseline result.
 func (v Validation) Result() Result { return v.result }
 
 // Plan returns the exact validated plan when the baseline result passed.
-func (v Validation) Plan() (policy.PolicyPlan, bool) {
+func (v Validation) Plan() (domainpolicy.PolicyPlan, bool) {
 	return v.plan, !v.plan.Hash().IsZero()
 }
 
 // ValidateAt completes the baseline pipeline once at the supplied evaluation
 // instant. It is the single operation that owns target, manifest, adapter, and
 // applicability validation for a baseline result.
-func (c *ConfigCheck) ValidateAt(ctx context.Context, request Request, at time.Time) (Validation, error) {
-	target, failure := c.targets.ResolveRead(ctx, Request{
+func (c *ConfigCheck) ValidateAt(ctx context.Context, request applicationpolicy.Request, at time.Time) (Validation, error) {
+	target, failure := c.targets.ResolveRead(ctx, applicationpolicy.Request{
 		Root:   request.Root,
 		Config: request.Config,
 	})
@@ -120,12 +120,12 @@ func (c *ConfigCheck) ValidateAt(ctx context.Context, request Request, at time.T
 	}
 	collector := &evidenceCollector{
 		limit:       plan.Limits().MaxFindings(),
-		sourceUnits: make(map[string]policy.LogicalPath),
-		targetUnits: make(map[string]policy.LogicalPath),
+		sourceUnits: make(map[string]domainpolicy.LogicalPath),
+		targetUnits: make(map[string]domainpolicy.LogicalPath),
 		imports:     make(map[string]domainanalysis.DependencyID),
 	}
-	verifier, err := appanalysis.NewVerifier(
-		appanalysis.Options{QueueLimit: verifierQueueLimit},
+	verifier, err := applicationanalysis.NewVerifier(
+		applicationanalysis.Options{QueueLimit: verifierQueueLimit},
 		collector.consume,
 	)
 	if err != nil {
@@ -172,7 +172,7 @@ type capabilityAssessment struct {
 // even when report bounds omit that unit. Unclassified and ambiguous selections
 // reference no capability-bearing rule.
 func assessCapabilities(
-	plan policy.PolicyPlan,
+	plan domainpolicy.PolicyPlan,
 	evaluator *domainanalysis.Evaluator,
 	collector *evidenceCollector,
 	capabilityResolution bool,

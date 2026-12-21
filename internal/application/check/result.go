@@ -5,19 +5,19 @@ import (
 	"sort"
 
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 // Location is safe repository-relative provenance for a check finding. The
 // line is one-based. The column is one-based when known and zero otherwise.
 type Location struct {
-	path   policy.LogicalPath
+	path   domainpolicy.LogicalPath
 	line   int
 	column int
 }
 
 // NewLocation constructs safe finding provenance.
-func NewLocation(path policy.LogicalPath, line, column int) (Location, error) {
+func NewLocation(path domainpolicy.LogicalPath, line, column int) (Location, error) {
 	if path.IsZero() {
 		return Location{}, fmt.Errorf("finding location path must not be zero")
 	}
@@ -34,7 +34,7 @@ func NewLocation(path policy.LogicalPath, line, column int) (Location, error) {
 }
 
 // Path returns the repository-relative logical location path.
-func (l Location) Path() policy.LogicalPath { return l.path }
+func (l Location) Path() domainpolicy.LogicalPath { return l.path }
 
 // Line returns the one-based logical location line.
 func (l Location) Line() int { return l.line }
@@ -81,14 +81,28 @@ func (f Finding) Subject() domainanalysis.Subject { return f.subject }
 // NewFinding converts one validated domain finding into its CheckResult
 // presentation form.
 func NewFinding(finding domainanalysis.Finding) Finding {
-	return findingFromDomain(finding)
+	converted := Finding{
+		id:      finding.ID(),
+		state:   finding.State(),
+		code:    finding.Code(),
+		subject: finding.Subject(),
+	}
+	if message, ok := finding.Message(); ok {
+		converted.message = message
+	}
+	if location, ok := finding.Location(); ok {
+		if value, err := NewLocation(location.Path(), location.Line(), 0); err == nil {
+			converted.location = &value
+		}
+	}
+	return converted
 }
 
 // ResultInput describes one check result.
 type ResultInput struct {
 	State      domainanalysis.ResultState
-	PolicyHash policy.PolicyHash
-	Config     policy.LogicalPath
+	PolicyHash domainpolicy.PolicyHash
+	Config     domainpolicy.LogicalPath
 	Summary    domainanalysis.ResultSummary
 	Findings   []Finding
 }
@@ -96,8 +110,8 @@ type ResultInput struct {
 // Result is the typed CheckResult envelope.
 type Result struct {
 	state      domainanalysis.ResultState
-	policyHash policy.PolicyHash
-	config     policy.LogicalPath
+	policyHash domainpolicy.PolicyHash
+	config     domainpolicy.LogicalPath
 	summary    domainanalysis.ResultSummary
 	findings   []Finding
 }
@@ -174,12 +188,12 @@ func newResult(input ResultInput, compiled bool) (Result, error) {
 func (r Result) State() domainanalysis.ResultState { return r.state }
 
 // PolicyHash returns the policy hash when the policy compiled.
-func (r Result) PolicyHash() (policy.PolicyHash, bool) {
+func (r Result) PolicyHash() (domainpolicy.PolicyHash, bool) {
 	return r.policyHash, !r.policyHash.IsZero()
 }
 
 // Config returns safe repository-relative config provenance when known.
-func (r Result) Config() (policy.LogicalPath, bool) {
+func (r Result) Config() (domainpolicy.LogicalPath, bool) {
 	return r.config, !r.config.IsZero()
 }
 
@@ -229,22 +243,4 @@ func findingLocationKey(finding Finding) (string, int, int) {
 		return "", 0, 0
 	}
 	return location.Path().String(), location.Line(), location.Column()
-}
-
-func findingFromDomain(finding domainanalysis.Finding) Finding {
-	converted := Finding{
-		id:      finding.ID(),
-		state:   finding.State(),
-		code:    finding.Code(),
-		subject: finding.Subject(),
-	}
-	if message, ok := finding.Message(); ok {
-		converted.message = message
-	}
-	if location, ok := finding.Location(); ok {
-		if value, err := NewLocation(location.Path(), location.Line(), 0); err == nil {
-			converted.location = &value
-		}
-	}
-	return converted
 }

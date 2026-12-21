@@ -1,8 +1,8 @@
 package localhooks
 
 import (
-	"github.com/soulcodex/valado/internal/application/changeguard"
-	"github.com/soulcodex/valado/internal/application/port"
+	applicationchangeguard "github.com/soulcodex/valado/internal/application/changeguard"
+	applicationpolicy "github.com/soulcodex/valado/internal/application/port"
 )
 
 // SetupRequest identifies one explicit existing-policy hook enrollment.
@@ -11,7 +11,7 @@ type SetupRequest struct {
 	Base      string
 	Config    string
 	Controls  []string
-	Selection port.AnalysisSelection
+	Selection applicationpolicy.AnalysisSelection
 }
 
 // RemovalRequest identifies one managed hook removal.
@@ -43,7 +43,7 @@ func (p PreparedSetup) Policy() string { return p.receipt.Policy }
 func (p PreparedSetup) Controls() []string { return append([]string{}, p.receipt.Controls...) }
 
 // Context returns the frozen trusted native context.
-func (p PreparedSetup) Context() changeguard.ExpectedContext { return p.receipt.Context }
+func (p PreparedSetup) Context() applicationchangeguard.ExpectedContext { return p.receipt.Context }
 
 // AlreadyInstalled reports an identical unchanged installation that needs no
 // consent or write.
@@ -59,24 +59,11 @@ const (
 
 // SetupResult is one completed setup outcome.
 type SetupResult struct {
-	state   SetupState
-	receipt Receipt
+	state SetupState
 }
 
 // State returns the completed setup state.
 func (r SetupResult) State() SetupState { return r.state }
-
-// Base returns the frozen baseline commit.
-func (r SetupResult) Base() string { return r.receipt.Base }
-
-// Policy returns the repository-relative policy path.
-func (r SetupResult) Policy() string { return r.receipt.Policy }
-
-// Controls returns the explicit trusted controls.
-func (r SetupResult) Controls() []string { return append([]string{}, r.receipt.Controls...) }
-
-// Context returns the frozen native context.
-func (r SetupResult) Context() changeguard.ExpectedContext { return r.receipt.Context }
 
 // PreparedRemoval is immutable trusted data validated before consent and before
 // any removal.
@@ -107,11 +94,11 @@ func (r RemovalResult) State() RemovalState { return r.state }
 
 // CheckResult carries the shared typed guard result for local submission.
 type CheckResult struct {
-	result changeguard.Result
+	result applicationchangeguard.Result
 }
 
 // Guard returns the complete typed guard result for existing rendering.
-func (r CheckResult) Guard() changeguard.Result { return r.result }
+func (r CheckResult) Guard() applicationchangeguard.Result { return r.result }
 
 // Permitted reports the domain-owned local submission decision.
 func (r CheckResult) Permitted() bool { return r.result.LocalSubmissionPermitted() }

@@ -4,8 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/soulcodex/valado/internal/application/configcheck"
-	"github.com/soulcodex/valado/internal/application/port"
+	applicationpolicy "github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
 )
 
@@ -23,7 +22,7 @@ limits: {max_findings: 10}
 		name         string
 		base         sidePolicy
 		candidate    sidePolicy
-		adapter      port.Adapter
+		adapter      applicationpolicy.Adapter
 		wantState    domainanalysis.ResultState
 		wantFindings int
 		wantBaseHash bool
@@ -31,7 +30,7 @@ limits: {max_findings: 10}
 	}{
 		{
 			name:         "invalid base and incomplete candidate",
-			base:         sidePolicy{failure: failureFor(t, configcheck.FailureInvalidPolicy, "invalid-selector")},
+			base:         sidePolicy{failure: failureFor(t, applicationpolicy.FailureInvalidPolicy, "invalid-selector")},
 			candidate:    sidePolicy{plan: valid},
 			adapter:      &passAdapter{analyzeErr: errors.New("source unavailable")},
 			wantState:    domainanalysis.StateInvalidPolicy,
@@ -41,7 +40,7 @@ limits: {max_findings: 10}
 		{
 			name:         "incomplete base and invalid candidate",
 			base:         sidePolicy{plan: valid},
-			candidate:    sidePolicy{failure: failureFor(t, configcheck.FailureInvalidPolicy, "invalid-selector")},
+			candidate:    sidePolicy{failure: failureFor(t, applicationpolicy.FailureInvalidPolicy, "invalid-selector")},
 			adapter:      &passAdapter{analyzeErr: errors.New("source unavailable")},
 			wantState:    domainanalysis.StateInvalidPolicy,
 			wantFindings: 2,
@@ -98,7 +97,7 @@ func TestCompareInvalidInvocation(t *testing.T) {
 		t.Fatalf("New: %v", err)
 	}
 	_, err = diff.CompareAt(t.Context(), Request{BaseRoot: "", CandidateRoot: "candidate"}, testEvaluationTime)
-	if !errors.Is(err, port.ErrInvalidInvocation) {
+	if !errors.Is(err, applicationpolicy.ErrInvalidInvocation) {
 		t.Fatalf("error = %v, want invalid invocation", err)
 	}
 }

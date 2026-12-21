@@ -7,6 +7,9 @@ set -eu
 
 GO_VERSION="1.27.4"
 GOLANGCI_LINT_VERSION="2.15.0"
+DEADCODE_CLI_VERSION="v0.54.0"
+DEADCODE_MODULE="golang.org/x/tools"
+DEADCODE_COMMAND="golang.org/x/tools/cmd/deadcode"
 RUMDL_VERSION="0.3.5"
 SHELLCHECK_VERSION="0.11.0"
 SHELLCHECK_DARWIN_ARM64_SHA256="56affdd8de5527894dca6dc3d7e0a99a873b0f004d7aabc30ae407d3f48b0a79"
@@ -32,6 +35,8 @@ SUPPORT_DIR="$ROOT/ci"
 LOCK_FILE="$SUPPORT_DIR/uv.lock"
 # The .venv* name keeps pymaxlines discovery out, and .gitignore covers Ruff.
 STATE="$ROOT/.venv-quality"
+LOCAL_BIN="$STATE/bin"
+DEADCODE_BIN="$LOCAL_BIN/deadcode"
 VENV_DIR="$STATE/python"
 PYREFLY_DIR="$STATE/pyrefly/$PYREFLY_VERSION"
 PYREFLY_BIN="$PYREFLY_DIR/pyrefly"
@@ -54,9 +59,9 @@ Usage: scripts/setup.sh [--check | --install]
   --check    Verify required local quality tools without network access or
              installation (default).
   --install  Provision the checkout-local ShellCheck (when the system copy
-             is missing or incompatible), Pyrefly native checker, and the
-             uv-locked Python quality environment. Other external tools must
-             already be installed.
+             is missing or incompatible), Pyrefly native checker, pinned
+             deadcode binary, and the uv-locked Python quality environment.
+             Other external tools must already be installed.
 
 Supported hosts: macOS and Linux. See docs/dev/LOCAL_QUALITY_SETUP.md.
 EOF
@@ -560,6 +565,30 @@ check_pyrefly() {
   fi
 }
 
+deadcode_binary_ok() {
+  [ -f "$DEADCODE_BIN" ] && [ -x "$DEADCODE_BIN" ] || return 1
+  GOTOOLCHAIN=local go version -m "$DEADCODE_BIN" 2>/dev/null | awk \
+    -v command="$DEADCODE_COMMAND" \
+    -v module="$DEADCODE_MODULE" \
+    -v version="$DEADCODE_CLI_VERSION" '
+      $1 == "path" && $2 == command { command_ok = 1 }
+      $1 == "mod" && $2 == module && $3 == version { module_ok = 1 }
+      END { exit !(command_ok && module_ok) }
+    '
+}
+
+check_deadcode() {
+  if deadcode_binary_ok; then
+    ok "deadcode $DEADCODE_CLI_VERSION"
+    return
+  fi
+  if [ ! -f "$DEADCODE_BIN" ] || [ ! -x "$DEADCODE_BIN" ]; then
+    fail "deadcode $DEADCODE_CLI_VERSION: not found at $(show_path "$DEADCODE_BIN"). Run scripts/setup.sh --install"
+    return
+  fi
+  fail "deadcode: $(show_path "$DEADCODE_BIN") does not report $DEADCODE_COMMAND from $DEADCODE_MODULE $DEADCODE_CLI_VERSION. Remove it and rerun --install"
+}
+
 run_checks() {
   FAILURES=0
   printf 'Checking required local quality tools (offline, read-only).\n'
@@ -567,12 +596,13 @@ run_checks() {
   printf '\nProject-local tools\n'
   check_python_environment
   check_pyrefly
+  check_deadcode
   if [ "$FAILURES" -eq 0 ]; then
     printf '\nAll required local quality tools are ready.\n'
     return 0
   fi
   printf '\n%d required check(s) failed.\n' "$FAILURES" >&2
-  printf 'Provision project-local ShellCheck, Pyrefly, and Python tools with scripts/setup.sh --install. Install other missing external tools separately.\n' >&2
+  printf 'Provision project-local ShellCheck, Pyrefly, deadcode, and Python tools with scripts/setup.sh --install. Install other missing external tools separately.\n' >&2
   printf 'Commands and recovery are documented in docs/dev/LOCAL_QUALITY_SETUP.md.\n' >&2
   return 1
 }
@@ -645,6 +675,22 @@ prepare_python_state() {
   fi
 }
 
+prepare_deadcode_state() {
+  if deadcode_binary_ok; then
+    printf 'deadcode state already prepared at %s\n' "$(show_path "$DEADCODE_BIN")"
+    return 0
+  fi
+  mkdir -p "$LOCAL_BIN"
+  printf 'Installing deadcode %s into %s...\n' "$DEADCODE_CLI_VERSION" "$(show_path "$LOCAL_BIN")"
+  if ! GOTOOLCHAIN=local GOBIN="$LOCAL_BIN" go install "$DEADCODE_COMMAND@$DEADCODE_CLI_VERSION"; then
+    die "could not install deadcode $DEADCODE_CLI_VERSION with go install. Check Go module access and caches, then rerun --install"
+  fi
+  if ! deadcode_binary_ok; then
+    die "installed deadcode at $(show_path "$DEADCODE_BIN") does not match $DEADCODE_COMMAND from $DEADCODE_MODULE $DEADCODE_CLI_VERSION"
+  fi
+  printf 'Installed deadcode %s at %s\n' "$DEADCODE_CLI_VERSION" "$(show_path "$DEADCODE_BIN")"
+}
+
 install_tools() {
   printf 'Installing project-local quality tools under %s\n' "$(show_path "$STATE")"
   if ! preflight_external_tools; then
@@ -653,6 +699,7 @@ install_tools() {
   fi
   prepare_shellcheck_state
   prepare_pyrefly_state
+  prepare_deadcode_state
   prepare_python_state
   printf '\nVerifying the prepared tools...\n'
   run_checks

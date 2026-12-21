@@ -6,14 +6,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/soulcodex/valado/internal/application/configcheck"
+	applicationconfigcheck "github.com/soulcodex/valado/internal/application/configcheck"
+	applicationpolicy "github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 func TestCompareAtUsesOneEvaluationInstantForBothSides(t *testing.T) {
-	base := sidePolicy{failure: failureFor(t, configcheck.FailureInvalidPolicy, "invalid-selector")}
-	candidate := sidePolicy{failure: failureFor(t, configcheck.FailureIncomplete, "cancelled")}
+	base := sidePolicy{failure: failureFor(t, applicationpolicy.FailureInvalidPolicy, "invalid-selector")}
+	candidate := sidePolicy{failure: failureFor(t, applicationpolicy.FailureIncomplete, "cancelled")}
 	policies := map[string]sidePolicy{"base": base, "candidate": candidate}
 	check, seen, targetRoots := configcheckForPlansWithSeen(t, policies, &passAdapter{})
 	diff, err := New(Dependencies{Checks: check})
@@ -57,21 +58,21 @@ exceptions:
     expires_on: "2026-11-24"
 limits: {max_findings: 10}
 `
-	targets := make(map[string]policy.RepositoryTarget, 2)
+	targets := make(map[string]domainpolicy.RepositoryTarget, 2)
 	for _, root := range []string{"base", "candidate"} {
 		dir := t.TempDir()
 		config := filepath.Join(dir, "valado.yaml")
 		if err := os.WriteFile(config, []byte(expiringPolicy), 0o600); err != nil {
 			t.Fatalf("write policy: %v", err)
 		}
-		target, err := policy.NewRepositoryTarget(dir, config, "valado.yaml")
+		target, err := domainpolicy.NewRepositoryTarget(dir, config, "valado.yaml")
 		if err != nil {
 			t.Fatalf("NewRepositoryTarget: %v", err)
 		}
 		targets[root] = target
 	}
 	seen := make(map[string]time.Time, 2)
-	check, err := configcheck.New(configcheck.Dependencies{
+	check, err := applicationconfigcheck.New(applicationconfigcheck.Dependencies{
 		Targets:   sideTargetResolver{targets: targets},
 		Manifests: recordingManifestCompiler{seen: seen},
 		Adapter:   &passAdapter{},

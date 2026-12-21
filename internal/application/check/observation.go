@@ -41,11 +41,11 @@ func (e *evaluation) observe(finding domainanalysis.Finding, explanation Explana
 		return
 	}
 	if e.observation == nil {
-		converted := findingFromDomain(finding)
+		converted := NewFinding(finding)
 		e.observation = &Observation{finding: converted, explanation: explanation}
 		return
 	}
-	candidate := findingFromDomain(finding)
+	candidate := NewFinding(finding)
 	if observationLess(candidate, e.observation.finding) {
 		e.observation.finding = candidate
 		e.observation.explanation = explanation

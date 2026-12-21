@@ -3,7 +3,7 @@ package analysis
 import (
 	"fmt"
 
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 type RecordKind string
@@ -17,17 +17,6 @@ const (
 	RecordDiagnostic        RecordKind = "Diagnostic"
 	RecordAnalysisEnd       RecordKind = "AnalysisEnd"
 )
-
-func ParseRecordKind(value string) (RecordKind, error) {
-	kind := RecordKind(value)
-	switch kind {
-	case RecordAnalysisStart, RecordUnit, RecordDependencyEdge, RecordCapabilityPackage,
-		RecordCapabilityUse, RecordDiagnostic, RecordAnalysisEnd:
-		return kind, nil
-	default:
-		return "", fmt.Errorf("unsupported record kind %q", value)
-	}
-}
 
 func (k RecordKind) String() string { return string(k) }
 
@@ -57,4 +46,4 @@ func (d RecordDigest) IsZero() bool { return d.value == "" }
 
 type AnalysisStart struct{}
 
-func (AnalysisStart) APIVersion() string { return policy.APIVersion }
+func (AnalysisStart) APIVersion() string { return domainpolicy.APIVersion }

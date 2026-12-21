@@ -4,8 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/soulcodex/valado/internal/application/configcheck"
-	"github.com/soulcodex/valado/internal/application/port"
+	applicationpolicy "github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
 )
 
@@ -14,7 +13,7 @@ func TestCheckRunsCapabilityAwareAdapterWithTypedRequests(t *testing.T) {
 	plan := testPlan(t, 10, true)
 	adapter := &adapterStub{capabilityResolution: true}
 	var requests []domainanalysis.CapabilityRequest
-	adapter.analyze = func(ctx context.Context, request domainanalysis.AnalysisRequest, sink port.AnalysisRecordSink) (domainanalysis.AnalysisSummary, error) {
+	adapter.analyze = func(ctx context.Context, request domainanalysis.AnalysisRequest, sink applicationpolicy.AnalysisRecordSink) (domainanalysis.AnalysisSummary, error) {
 		requests = request.Capabilities()
 		capability := capabilityPackageRecord(
 			t,
@@ -31,7 +30,7 @@ func TestCheckRunsCapabilityAwareAdapterWithTypedRequests(t *testing.T) {
 	}
 	check := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, adapter)
 
-	result, err := check.Check(t.Context(), configcheck.Request{})
+	result, err := check.Check(t.Context(), applicationpolicy.Request{})
 	if err != nil {
 		t.Fatalf("Check: %v", err)
 	}
