@@ -66,7 +66,7 @@ request and wire semantics, freshness policy and mapping into domain records.
 
 | Shared API | Owns | Stays with the language adapter |
 | --- | --- | --- |
-| `ProcessInput`, `Start`, `Process` | One child with explicit executable, argv, cwd, complete environment and request, plus positive byte bounds, bounded lines and stderr, context-bound cancellation and reaping | Request DTO/marshaling, argv values, numeric limits, frame meaning and incomplete-result policy |
+| `ProcessInput`, `Start`, `Process` | One child with explicit executable, argv, cwd, complete environment and request, positive request and frame bounds, discarded stderr, context-bound cancellation and reaping | Request DTO/marshaling, argv values, numeric limits, frame meaning and incomplete-result policy |
 | `OpenContainedRoot`, `ContainedRoot` | Held root access, containment, bounded regular-file reads, ordered NFC directory observation, missing probes and contained links | Wire entries, source/config roster meaning and freshness decisions |
 | `NewSubjectRoots`, `SubjectRoots` | Effective lexical and symlink subject roots and overlap rejection against caller-supplied candidates | Family/profile/executable candidate selection and admission/start timing |
 | `TrustedDirectory`, `RegularFileSHA256` | Absolute directory admission and actual-byte file digest | Expected digest policy, compatibility and installed-family precedence |

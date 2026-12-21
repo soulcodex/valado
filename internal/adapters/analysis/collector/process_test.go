@@ -15,9 +15,11 @@ import (
 )
 
 const (
-	helperGuard     = "VALADO_COLLECTOR_PROCESS_HELPER"
-	helperModeEnv   = "VALADO_COLLECTOR_MODE"
-	helperMarkerEnv = "VALADO_COLLECTOR_MARKER"
+	helperGuard         = "VALADO_COLLECTOR_PROCESS_HELPER"
+	helperModeEnv       = "VALADO_COLLECTOR_MODE"
+	helperMarkerEnv     = "VALADO_COLLECTOR_MARKER"
+	helperStderrSecret  = "collector-private-stderr-"
+	helperStderrRepeats = 1 << 16
 )
 
 func TestProcessHelper(_ *testing.T) {
@@ -41,6 +43,13 @@ func TestProcessHelper(_ *testing.T) {
 		helperWrite(strings.Repeat("x", 10000) + "\n")
 	case "partial":
 		helperWrite("alpha\nbeta")
+	case "stderr-success":
+		helperWriteStderr(strings.Repeat(helperStderrSecret, helperStderrRepeats))
+		helperWrite("marker\n")
+	case "stderr-failure":
+		helperWriteStderr(strings.Repeat(helperStderrSecret, helperStderrRepeats))
+		helperWrite("marker\n")
+		os.Exit(5)
 	case "ready":
 		helperWrite(fmt.Sprintf("pid:%d\n", os.Getpid()))
 		time.Sleep(time.Hour)
@@ -80,6 +89,12 @@ func helperWrite(text string) {
 	}
 }
 
+func helperWriteStderr(text string) {
+	if _, err := io.WriteString(os.Stderr, text); err != nil {
+		os.Exit(2)
+	}
+}
+
 func helperExecutable(t *testing.T) string {
 	t.Helper()
 	executable, err := os.Executable()
@@ -108,7 +123,6 @@ func TestProcessExposesExplicitInputs(t *testing.T) {
 		Environment:     []string{helperGuard + "=1", helperModeEnv + "=observe", "VALADO_COLLECTOR_VALUE=exact"},
 		Request:         request,
 		MaxRequestBytes: 64,
-		MaxStderrBytes:  1024,
 	})
 	if err != nil {
 		t.Fatalf("start helper: %v", err)
@@ -146,7 +160,6 @@ func TestProcessRejectsOversizedRequestBeforeStart(t *testing.T) {
 		Environment:     []string{helperGuard + "=1", helperModeEnv + "=marker", helperMarkerEnv + "=" + marker},
 		Request:         bytes.Repeat([]byte("x"), 64),
 		MaxRequestBytes: 63,
-		MaxStderrBytes:  1024,
 	})
 	if err == nil {
 		t.Fatal("Start accepted an oversized request")
@@ -163,7 +176,6 @@ func TestProcessRequiresExplicitInputs(t *testing.T) {
 		Directory:       t.TempDir(),
 		Environment:     []string{},
 		MaxRequestBytes: 16,
-		MaxStderrBytes:  16,
 	}
 	cases := []struct {
 		name   string
@@ -173,7 +185,6 @@ func TestProcessRequiresExplicitInputs(t *testing.T) {
 		{"relative-executable", func(input *ProcessInput) { input.Executable = "collector" }},
 		{"nil-environment", func(input *ProcessInput) { input.Environment = nil }},
 		{"zero-request-bound", func(input *ProcessInput) { input.MaxRequestBytes = 0 }},
-		{"negative-stderr-bound", func(input *ProcessInput) { input.MaxStderrBytes = -1 }},
 	}
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
@@ -198,7 +209,6 @@ func TestProcessCanceledStartReturnsContextError(t *testing.T) {
 		Arguments:       []string{"-test.run=^TestProcessHelper$", "--"},
 		Environment:     []string{helperGuard + "=1", helperModeEnv + "=ready"},
 		MaxRequestBytes: 16,
-		MaxStderrBytes:  1024,
 	})
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("Start error = %v, want cancellation", err)
@@ -212,7 +222,6 @@ func startHelper(t *testing.T, mode string) *Process {
 		Arguments:       []string{"-test.run=^TestProcessHelper$", "--"},
 		Environment:     []string{helperGuard + "=1", helperModeEnv + "=" + mode},
 		MaxRequestBytes: 64,
-		MaxStderrBytes:  1024,
 	})
 	if err != nil {
 		t.Fatalf("start helper: %v", err)

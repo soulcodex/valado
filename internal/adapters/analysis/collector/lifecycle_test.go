@@ -16,7 +16,6 @@ func startBlockingHelper(t *testing.T, ctx context.Context) (*Process, int) {
 		Arguments:       []string{"-test.run=^TestProcessHelper$", "--"},
 		Environment:     []string{helperGuard + "=1", helperModeEnv + "=ready"},
 		MaxRequestBytes: 64,
-		MaxStderrBytes:  1024,
 	})
 	if err != nil {
 		t.Fatalf("start helper: %v", err)
