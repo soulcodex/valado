@@ -10,7 +10,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"sync"
 )
 
 // ProcessInput describes one admitted collector child and its bounded exchange.
@@ -21,13 +20,11 @@ type ProcessInput struct {
 	Environment     []string
 	Request         []byte
 	MaxRequestBytes int
-	MaxStderrBytes  int
 }
 
 type Process struct {
-	cmd     *exec.Cmd
-	stdout  *bufio.Reader
-	waitErr error
+	cmd    *exec.Cmd
+	stdout *bufio.Reader
 }
 
 // Start launches one collector child bound to ctx for its lifetime.
@@ -40,9 +37,6 @@ func Start(ctx context.Context, input ProcessInput) (*Process, error) {
 	}
 	if input.MaxRequestBytes <= 0 {
 		return nil, fmt.Errorf("collector request bound must be positive")
-	}
-	if input.MaxStderrBytes <= 0 {
-		return nil, fmt.Errorf("collector stderr bound must be positive")
 	}
 	if len(input.Request) > input.MaxRequestBytes {
 		return nil, fmt.Errorf("collector request exceeds the admitted limit")
@@ -58,7 +52,7 @@ func Start(ctx context.Context, input ProcessInput) (*Process, error) {
 	if err != nil {
 		return nil, fmt.Errorf("open collector stdout: %w", err)
 	}
-	cmd.Stderr = &boundedBuffer{limit: input.MaxStderrBytes}
+	// Raw collector stderr is private and discarded. Only stdout frames are admitted.
 	if err := cmd.Start(); err != nil {
 		return nil, fmt.Errorf("start collector: %w", err)
 	}
@@ -90,8 +84,7 @@ func (p *Process) NextLine(limit int) ([]byte, error) {
 }
 
 func (p *Process) Wait() error {
-	p.waitErr = p.cmd.Wait()
-	return p.waitErr
+	return p.cmd.Wait()
 }
 
 func (p *Process) Terminate() error {
@@ -106,22 +99,4 @@ func (p *Process) Terminate() error {
 		return fmt.Errorf("stop collector: %w", killErr)
 	}
 	return nil
-}
-
-type boundedBuffer struct {
-	mu    sync.Mutex
-	limit int
-	buf   bytes.Buffer
-}
-
-func (b *boundedBuffer) Write(chunk []byte) (int, error) {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	if remaining := b.limit - b.buf.Len(); remaining > 0 {
-		if len(chunk) < remaining {
-			remaining = len(chunk)
-		}
-		b.buf.Write(chunk[:remaining])
-	}
-	return len(chunk), nil
 }

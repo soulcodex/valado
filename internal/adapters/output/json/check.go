@@ -5,10 +5,11 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/gowebpki/jcs"
 	"github.com/soulcodex/valado/internal/application/check"
 	"github.com/soulcodex/valado/internal/domain/policy"
 )
+
+const checkOperation = "check result"
 
 type checkResultDTO struct {
 	APIVersion string            `json:"apiVersion"`
@@ -49,7 +50,7 @@ func (Renderer) RenderCheck(writer io.Writer, result check.Result) error {
 		APIVersion: policy.APIVersion,
 		Kind:       checkResultKind,
 		Result:     result.State().String(),
-		Summary:    checkSummaryFor(result),
+		Summary:    summaryFor(result.Summary()),
 		Findings:   make([]checkFindingDTO, 0, len(result.Findings())),
 	}
 	if hash, ok := result.PolicyHash(); ok {
@@ -64,34 +65,9 @@ func (Renderer) RenderCheck(writer io.Writer, result check.Result) error {
 
 	encoded, err := json.Marshal(dto)
 	if err != nil {
-		return fmt.Errorf("marshal check result: %w", err)
+		return fmt.Errorf("marshal %s: %w", checkOperation, err)
 	}
-	canonical, err := jcs.Transform(encoded)
-	if err != nil {
-		return fmt.Errorf("canonicalize check result: %w", err)
-	}
-	output := append(canonical, '\n')
-	written, err := writer.Write(output)
-	if err != nil {
-		return fmt.Errorf("write check result: %w", err)
-	}
-	if written != len(output) {
-		return fmt.Errorf("write check result: %w", io.ErrShortWrite)
-	}
-	return nil
-}
-
-func checkSummaryFor(result check.Result) summaryDTO {
-	summary := result.Summary()
-	counts := summary.Counts()
-	return summaryDTO{
-		Units:         counts.Units,
-		Edges:         counts.Edges,
-		Violations:    counts.Violations,
-		Incomplete:    counts.Incomplete,
-		InvalidPolicy: counts.InvalidPolicy,
-		Truncated:     summary.Truncated(),
-	}
+	return writeCanonical(writer, encoded, checkOperation)
 }
 
 func checkFindingFor(finding check.Finding) checkFindingDTO {

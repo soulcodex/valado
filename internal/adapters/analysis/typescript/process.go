@@ -9,7 +9,6 @@ import (
 )
 
 const (
-	maxStderrBytes  = 64 * 1024
 	maxRequestBytes = 1024 * 1024
 )
 
@@ -41,6 +40,5 @@ func (a *Adapter) startChild(ctx context.Context, root string) (*collector.Proce
 		Environment:     []string{},
 		Request:         request,
 		MaxRequestBytes: maxRequestBytes,
-		MaxStderrBytes:  maxStderrBytes,
 	})
 }

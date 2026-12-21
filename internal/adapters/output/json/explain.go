@@ -5,11 +5,12 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/gowebpki/jcs"
 	"github.com/soulcodex/valado/internal/application/check"
 	"github.com/soulcodex/valado/internal/application/explain"
 	"github.com/soulcodex/valado/internal/domain/policy"
 )
+
+const explainOperation = "explain result"
 
 type explainResultDTO struct {
 	APIVersion  string            `json:"apiVersion"`
@@ -79,7 +80,7 @@ func (Renderer) RenderExplain(writer io.Writer, result explain.Result) error {
 		APIVersion: policy.APIVersion,
 		Kind:       explainResultKind,
 		Result:     result.State().String(),
-		Summary:    explainSummaryFor(result),
+		Summary:    summaryFor(result.Summary()),
 		Findings:   make([]checkFindingDTO, 0, len(result.Findings())),
 	}
 	if hash, ok := result.PolicyHash(); ok {
@@ -97,34 +98,9 @@ func (Renderer) RenderExplain(writer io.Writer, result explain.Result) error {
 
 	encoded, err := json.Marshal(dto)
 	if err != nil {
-		return fmt.Errorf("marshal explain result: %w", err)
+		return fmt.Errorf("marshal %s: %w", explainOperation, err)
 	}
-	canonical, err := jcs.Transform(encoded)
-	if err != nil {
-		return fmt.Errorf("canonicalize explain result: %w", err)
-	}
-	output := append(canonical, '\n')
-	written, err := writer.Write(output)
-	if err != nil {
-		return fmt.Errorf("write explain result: %w", err)
-	}
-	if written != len(output) {
-		return fmt.Errorf("write explain result: %w", io.ErrShortWrite)
-	}
-	return nil
-}
-
-func explainSummaryFor(result explain.Result) summaryDTO {
-	summary := result.Summary()
-	counts := summary.Counts()
-	return summaryDTO{
-		Units:         counts.Units,
-		Edges:         counts.Edges,
-		Violations:    counts.Violations,
-		Incomplete:    counts.Incomplete,
-		InvalidPolicy: counts.InvalidPolicy,
-		Truncated:     summary.Truncated(),
-	}
+	return writeCanonical(writer, encoded, explainOperation)
 }
 
 func explanationFor(explanation check.Explanation) *explanationDTO {

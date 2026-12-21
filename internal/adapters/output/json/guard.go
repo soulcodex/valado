@@ -5,14 +5,14 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/gowebpki/jcs"
 	"github.com/soulcodex/valado/internal/application/changeguard"
 	"github.com/soulcodex/valado/internal/application/configcheck"
-	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
 	"github.com/soulcodex/valado/internal/domain/policy"
 )
 
 const guardResultKind = "GuardResult"
+
+const guardOperation = "guard result"
 
 type GuardResult struct {
 	APIVersion         string         `json:"apiVersion"`
@@ -118,21 +118,9 @@ func (Renderer) RenderGuard(writer io.Writer, result changeguard.Result) error {
 	}
 	encoded, err := json.Marshal(dto)
 	if err != nil {
-		return fmt.Errorf("marshal guard result: %w", err)
+		return fmt.Errorf("marshal %s: %w", guardOperation, err)
 	}
-	canonical, err := jcs.Transform(encoded)
-	if err != nil {
-		return fmt.Errorf("canonicalize guard result: %w", err)
-	}
-	output := append(canonical, '\n')
-	written, err := writer.Write(output)
-	if err != nil {
-		return fmt.Errorf("write guard result: %w", err)
-	}
-	if written != len(output) {
-		return fmt.Errorf("write guard result: %w", io.ErrShortWrite)
-	}
-	return nil
+	return writeCanonical(writer, encoded, guardOperation)
 }
 
 func guardRevision(revision changeguard.Revision) GuardRevision {
@@ -216,7 +204,7 @@ func guardImpact(impact changeguard.Impact) *GuardImpact {
 		}
 		dto.Config = &GuardConfigImpact{
 			State:    impact.ConfigState.String(),
-			Summary:  summaryFromCounts(impact.ConfigSummary),
+			Summary:  summaryFor(impact.ConfigSummary),
 			Findings: configFindings,
 		}
 	}
@@ -227,7 +215,7 @@ func guardImpact(impact changeguard.Impact) *GuardImpact {
 		}
 		dto.Check = &GuardCheckImpact{
 			State:    impact.CheckState.String(),
-			Summary:  summaryFromCounts(impact.CheckSummary),
+			Summary:  summaryFor(impact.CheckSummary),
 			Findings: checkFindings,
 		}
 	}
@@ -248,16 +236,4 @@ func configFindingFor(finding configcheck.Finding) findingDTO {
 		}
 	}
 	return entry
-}
-
-func summaryFromCounts(summary domainanalysis.ResultSummary) summaryDTO {
-	counts := summary.Counts()
-	return summaryDTO{
-		Units:         counts.Units,
-		Edges:         counts.Edges,
-		Violations:    counts.Violations,
-		Incomplete:    counts.Incomplete,
-		InvalidPolicy: counts.InvalidPolicy,
-		Truncated:     summary.Truncated(),
-	}
 }

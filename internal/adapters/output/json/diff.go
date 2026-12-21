@@ -5,10 +5,11 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/gowebpki/jcs"
 	"github.com/soulcodex/valado/internal/application/policydiff"
 	"github.com/soulcodex/valado/internal/domain/policy"
 )
+
+const policyDiffOperation = "policy diff result"
 
 type diffResultDTO struct {
 	APIVersion string           `json:"apiVersion"`
@@ -163,21 +164,9 @@ func (Renderer) RenderDiff(writer io.Writer, result policydiff.Result) error {
 
 	encoded, err := json.Marshal(dto)
 	if err != nil {
-		return fmt.Errorf("marshal policy diff result: %w", err)
+		return fmt.Errorf("marshal %s: %w", policyDiffOperation, err)
 	}
-	canonical, err := jcs.Transform(encoded)
-	if err != nil {
-		return fmt.Errorf("canonicalize policy diff result: %w", err)
-	}
-	output := append(canonical, '\n')
-	written, err := writer.Write(output)
-	if err != nil {
-		return fmt.Errorf("write policy diff result: %w", err)
-	}
-	if written != len(output) {
-		return fmt.Errorf("write policy diff result: %w", io.ErrShortWrite)
-	}
-	return nil
+	return writeCanonical(writer, encoded, policyDiffOperation)
 }
 
 func diffFragment(fragment *policydiff.Fragment) *diffFragmentDTO {

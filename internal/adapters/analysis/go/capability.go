@@ -95,7 +95,8 @@ func (c *collector) addCapabilityEvidence(
 		return
 	}
 
-	sorted := sortedPackages(roots)
+	sorted := append([]*packages.Package(nil), roots...)
+	sortPackages(sorted)
 	candidates := make(map[string]*capabilityCandidate)
 	for _, pkg := range sorted {
 		if err := ctx.Err(); err != nil {
@@ -202,24 +203,6 @@ func (c *collector) addCapabilityEvidence(
 			c.addCapabilityFileUses(pkg, unit, file, declared)
 		}
 	}
-}
-
-func sortedPackages(roots []*packages.Package) []*packages.Package {
-	all := append([]*packages.Package(nil), roots...)
-	sort.Slice(all, func(i, j int) bool {
-		left, right := all[i], all[j]
-		if left.PkgPath != right.PkgPath {
-			return left.PkgPath < right.PkgPath
-		}
-		if left.ForTest != right.ForTest {
-			return left.ForTest < right.ForTest
-		}
-		if left.ID != right.ID {
-			return left.ID < right.ID
-		}
-		return left.Dir < right.Dir
-	})
-	return all
 }
 
 func capabilityMembers(

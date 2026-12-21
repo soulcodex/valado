@@ -51,19 +51,7 @@ func (c *collector) addPackages(ctx context.Context, roots []*packages.Package) 
 	packages.Visit(roots, nil, func(pkg *packages.Package) {
 		all = append(all, pkg)
 	})
-	sort.Slice(all, func(i, j int) bool {
-		left, right := all[i], all[j]
-		if left.PkgPath != right.PkgPath {
-			return left.PkgPath < right.PkgPath
-		}
-		if left.ForTest != right.ForTest {
-			return left.ForTest < right.ForTest
-		}
-		if left.ID != right.ID {
-			return left.ID < right.ID
-		}
-		return left.Dir < right.Dir
-	})
+	sortPackages(all)
 
 	for _, pkg := range all {
 		if err := ctx.Err(); err != nil {
@@ -111,6 +99,22 @@ func (c *collector) addPackages(ctx context.Context, roots []*packages.Package) 
 		c.addPackageImports(pkg, unit)
 	}
 	return nil
+}
+
+func sortPackages(all []*packages.Package) {
+	sort.Slice(all, func(i, j int) bool {
+		left, right := all[i], all[j]
+		if left.PkgPath != right.PkgPath {
+			return left.PkgPath < right.PkgPath
+		}
+		if left.ForTest != right.ForTest {
+			return left.ForTest < right.ForTest
+		}
+		if left.ID != right.ID {
+			return left.ID < right.ID
+		}
+		return left.Dir < right.Dir
+	})
 }
 
 func syntheticTestBinary(pkg *packages.Package) bool {
