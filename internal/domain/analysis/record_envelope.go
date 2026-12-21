@@ -18,17 +18,6 @@ const (
 	RecordAnalysisEnd       RecordKind = "AnalysisEnd"
 )
 
-func ParseRecordKind(value string) (RecordKind, error) {
-	kind := RecordKind(value)
-	switch kind {
-	case RecordAnalysisStart, RecordUnit, RecordDependencyEdge, RecordCapabilityPackage,
-		RecordCapabilityUse, RecordDiagnostic, RecordAnalysisEnd:
-		return kind, nil
-	default:
-		return "", fmt.Errorf("unsupported record kind %q", value)
-	}
-}
-
 func (k RecordKind) String() string { return string(k) }
 
 type RecordSequence uint64

@@ -183,7 +183,7 @@ func failureFor(t *testing.T, state configcheck.FailureClass, code string) *conf
 	if err != nil {
 		t.Fatalf("NewCode: %v", err)
 	}
-	failure := configcheck.NewFailure(state, parsed, policy.LogicalPath{}, 0, 0)
+	failure := port.NewFailure(state, parsed, policy.LogicalPath{}, 0, 0)
 	return &failure
 }
 

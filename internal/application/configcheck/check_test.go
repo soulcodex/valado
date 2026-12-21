@@ -46,7 +46,7 @@ func TestValidateAtReturnsTheExactValidatedPlanOnlyForPass(t *testing.T) {
 	}
 
 	code := mustCode(t, "invalid-selector")
-	failure := configcheck.NewFailure(configcheck.FailureInvalidPolicy, code, policy.LogicalPath{}, 0, 0)
+	failure := port.NewFailure(configcheck.FailureInvalidPolicy, code, policy.LogicalPath{}, 0, 0)
 	failing := newCheck(t, targetStub{target: target}, manifestStub{failure: &failure}, &adapterStub{})
 	validation, err = failing.ValidateAt(t.Context(), configcheck.Request{}, at)
 	if err != nil {
@@ -62,7 +62,7 @@ func TestValidateAtReturnsTheExactValidatedPlanOnlyForPass(t *testing.T) {
 
 func TestCheckMapsTargetFailureToSafeCompletedResult(t *testing.T) {
 	code := mustCode(t, "root-missing")
-	targets := targetStub{failure: failurePointer(configcheck.NewFailure(
+	targets := targetStub{failure: failurePointer(port.NewFailure(
 		configcheck.FailureIncomplete, code, policy.LogicalPath{}, 0, 0,
 	))}
 	check := newCheck(t, targets, manifestStub{}, &adapterStub{})
@@ -101,7 +101,7 @@ func TestCheckMapsManifestFailureWithSafeLocation(t *testing.T) {
 	code := mustCode(t, "invalid-selector")
 	location := mustLogicalPath(t, "valado.yaml")
 	targets := targetStub{target: target}
-	manifests := manifestStub{failure: failurePointer(configcheck.NewFailure(
+	manifests := manifestStub{failure: failurePointer(port.NewFailure(
 		configcheck.FailureInvalidPolicy, code, location, 4, 12,
 	))}
 	check := newCheck(t, targets, manifests, &adapterStub{})
@@ -145,7 +145,7 @@ func TestCheckMapsCancelledManifestToIncomplete(t *testing.T) {
 	target := repositoryTarget(t)
 	code := mustCode(t, "cancelled")
 	targets := targetStub{target: target}
-	manifests := manifestStub{failure: failurePointer(configcheck.NewFailure(
+	manifests := manifestStub{failure: failurePointer(port.NewFailure(
 		configcheck.FailureIncomplete, code, target.ConfigProvenance(), 0, 0,
 	))}
 	check := newCheck(t, targets, manifests, &adapterStub{})
@@ -164,7 +164,7 @@ func TestCheckMapsCancelledManifestToIncomplete(t *testing.T) {
 
 func TestCheckMapsTargetInvalidInvocationToError(t *testing.T) {
 	code := mustCode(t, "invalid-destination")
-	targets := targetStub{failure: failurePointer(configcheck.NewFailure(
+	targets := targetStub{failure: failurePointer(port.NewFailure(
 		configcheck.FailureInvalidInvocation, code, policy.LogicalPath{}, 0, 0,
 	))}
 	check := newCheck(t, targets, manifestStub{}, &adapterStub{})

@@ -121,7 +121,7 @@ func semanticFinding(
 	if err != nil {
 		return Finding{}, err
 	}
-	return findingFromDomain(finding), nil
+	return NewFinding(finding), nil
 }
 
 func copyLocation(location *Location) *Location {

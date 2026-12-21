@@ -2,8 +2,6 @@ package configcheck
 
 import (
 	"github.com/soulcodex/valado/internal/application/port"
-	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
 )
 
 // Request identifies the optional repository root and config override for one
@@ -25,16 +23,6 @@ const (
 
 // Failure carries only safe stable failure data across an adapter boundary.
 type Failure = port.Failure
-
-// NewFailure constructs a safe adapter failure.
-func NewFailure(
-	class FailureClass,
-	code domainanalysis.Code,
-	configPath policy.LogicalPath,
-	line, column int,
-) Failure {
-	return port.NewFailure(class, code, configPath, line, column)
-}
 
 // TargetResolver resolves a contained read target.
 type TargetResolver = port.TargetResolver
