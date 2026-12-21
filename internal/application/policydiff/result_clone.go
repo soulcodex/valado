@@ -1,6 +1,7 @@
 package policydiff
 
-func cloneChanges(changes []Change) []Change {
+// CloneChanges returns independent copies of changes, their fragments and nested slices.
+func CloneChanges(changes []Change) []Change {
 	cloned := make([]Change, 0, len(changes))
 	for _, change := range changes {
 		entry := change

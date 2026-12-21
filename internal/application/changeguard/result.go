@@ -204,7 +204,7 @@ func (r Result) ContextVerified() bool { return r.contextVerified }
 
 func (r Result) Policy() PolicyComparison {
 	comparison := r.policy
-	comparison.Changes = append([]policydiff.Change{}, r.policy.Changes...)
+	comparison.Changes = policydiff.CloneChanges(r.policy.Changes)
 	return comparison
 }
 

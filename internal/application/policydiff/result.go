@@ -176,7 +176,7 @@ func NewResult(input ResultInput) (Result, error) {
 	if input.ChangeCount < len(input.Changes) {
 		return Result{}, fmt.Errorf("policy diff change count is smaller than retained changes")
 	}
-	changes := cloneChanges(input.Changes)
+	changes := CloneChanges(input.Changes)
 	if err := validateChanges(changes); err != nil {
 		return Result{}, err
 	}
@@ -252,6 +252,6 @@ func (r Result) CandidatePolicyHash() (policy.PolicyHash, bool) {
 
 func (r Result) Summary() Summary { return r.summary }
 
-func (r Result) Changes() []Change { return cloneChanges(r.changes) }
+func (r Result) Changes() []Change { return CloneChanges(r.changes) }
 
 func (r Result) Findings() []Finding { return cloneFindings(r.findings) }
