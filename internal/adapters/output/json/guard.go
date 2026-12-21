@@ -12,6 +12,8 @@ import (
 
 const guardResultKind = "GuardResult"
 
+const guardOperation = "guard result"
+
 type GuardResult struct {
 	APIVersion         string         `json:"apiVersion"`
 	Kind               string         `json:"kind"`
@@ -116,9 +118,9 @@ func (Renderer) RenderGuard(writer io.Writer, result changeguard.Result) error {
 	}
 	encoded, err := json.Marshal(dto)
 	if err != nil {
-		return fmt.Errorf("marshal guard result: %w", err)
+		return fmt.Errorf("marshal %s: %w", guardOperation, err)
 	}
-	return writeCanonical(writer, encoded, "guard result")
+	return writeCanonical(writer, encoded, guardOperation)
 }
 
 func guardRevision(revision changeguard.Revision) GuardRevision {

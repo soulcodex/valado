@@ -20,6 +20,8 @@ const (
 // Renderer writes the canonical machine ConfigCheckResult contract.
 type Renderer struct{}
 
+const configCheckOperation = "config check result"
+
 type resultDTO struct {
 	APIVersion string       `json:"apiVersion"`
 	Kind       string       `json:"kind"`
@@ -143,9 +145,9 @@ func (Renderer) Render(writer io.Writer, result configcheck.Result) error {
 
 	encoded, err := json.Marshal(dto)
 	if err != nil {
-		return fmt.Errorf("marshal config check result: %w", err)
+		return fmt.Errorf("marshal %s: %w", configCheckOperation, err)
 	}
-	return writeCanonical(writer, encoded, "config check result")
+	return writeCanonical(writer, encoded, configCheckOperation)
 }
 
 func summaryFor(summary domainanalysis.ResultSummary) summaryDTO {

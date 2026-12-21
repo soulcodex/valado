@@ -9,6 +9,8 @@ import (
 	"github.com/soulcodex/valado/internal/domain/policy"
 )
 
+const checkOperation = "check result"
+
 type checkResultDTO struct {
 	APIVersion string            `json:"apiVersion"`
 	Kind       string            `json:"kind"`
@@ -63,9 +65,9 @@ func (Renderer) RenderCheck(writer io.Writer, result check.Result) error {
 
 	encoded, err := json.Marshal(dto)
 	if err != nil {
-		return fmt.Errorf("marshal check result: %w", err)
+		return fmt.Errorf("marshal %s: %w", checkOperation, err)
 	}
-	return writeCanonical(writer, encoded, "check result")
+	return writeCanonical(writer, encoded, checkOperation)
 }
 
 func checkFindingFor(finding check.Finding) checkFindingDTO {

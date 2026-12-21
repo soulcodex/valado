@@ -10,6 +10,8 @@ import (
 	"github.com/soulcodex/valado/internal/domain/policy"
 )
 
+const explainOperation = "explain result"
+
 type explainResultDTO struct {
 	APIVersion  string            `json:"apiVersion"`
 	Kind        string            `json:"kind"`
@@ -96,9 +98,9 @@ func (Renderer) RenderExplain(writer io.Writer, result explain.Result) error {
 
 	encoded, err := json.Marshal(dto)
 	if err != nil {
-		return fmt.Errorf("marshal explain result: %w", err)
+		return fmt.Errorf("marshal %s: %w", explainOperation, err)
 	}
-	return writeCanonical(writer, encoded, "explain result")
+	return writeCanonical(writer, encoded, explainOperation)
 }
 
 func explanationFor(explanation check.Explanation) *explanationDTO {

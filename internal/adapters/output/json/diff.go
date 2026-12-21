@@ -9,6 +9,8 @@ import (
 	"github.com/soulcodex/valado/internal/domain/policy"
 )
 
+const policyDiffOperation = "policy diff result"
+
 type diffResultDTO struct {
 	APIVersion string           `json:"apiVersion"`
 	Kind       string           `json:"kind"`
@@ -162,9 +164,9 @@ func (Renderer) RenderDiff(writer io.Writer, result policydiff.Result) error {
 
 	encoded, err := json.Marshal(dto)
 	if err != nil {
-		return fmt.Errorf("marshal policy diff result: %w", err)
+		return fmt.Errorf("marshal %s: %w", policyDiffOperation, err)
 	}
-	return writeCanonical(writer, encoded, "policy diff result")
+	return writeCanonical(writer, encoded, policyDiffOperation)
 }
 
 func diffFragment(fragment *policydiff.Fragment) *diffFragmentDTO {
