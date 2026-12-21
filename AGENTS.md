@@ -23,6 +23,7 @@ agent guidance stays under `website/docs/`. Neither is public website content.
 | CLI commands, result envelopes, findings, or exit behavior | [CLI and result reference](website/documentation/src/content/docs/reference/cli.md) and CLI architecture. |
 | Managed hook enrollment, receipt compatibility, launcher or staged replay | [Local hooks](docs/dev/LOCAL_HOOKS.md) and [guard contract](docs/dev/POLICY_GUARD.md). |
 | CI, release publication, or release verification | [CI and release](docs/dev/CI_AND_RELEASE.md) and [release verification](docs/dev/RELEASE_VERIFICATION.md). |
+| Commit messages, PR titles or release classification | [Release Please](docs/dev/CI_AND_RELEASE.md#release-please). |
 | Performance budgets, benchmarks, or verifier resource limits | [Performance](docs/dev/PERFORMANCE.md) and the affected CLI contracts. |
 
 ## Code and website alignment
