@@ -5,13 +5,11 @@ from __future__ import annotations
 import contextlib
 import io
 import json
-import shutil
-import tempfile
 import unittest
-from pathlib import Path
 from typing import cast
 
 import homebrew_release
+from test_release_support import temporary_root
 
 TAG = "v0.1.0"
 VERSION = "0.1.0"
@@ -29,12 +27,6 @@ BODY = f"Release: {TAG}\nSource: {SHA}\nRun: {RUN_URL}\n"
 TARGETS = ("darwin_amd64", "darwin_arm64", "linux_amd64", "linux_arm64")
 FORMULAS = ("valado", "valado-typescript")
 MERGED_AT = "2026-12-15T00:00:00Z"
-
-
-def temporary_root(test: unittest.TestCase) -> Path:
-    root = Path(tempfile.mkdtemp())
-    test.addCleanup(shutil.rmtree, root, ignore_errors=True)
-    return root
 
 
 def formula_text(formula: str, version: str) -> str:
@@ -115,10 +107,8 @@ class HomebrewPullRequestTests(unittest.TestCase):
             path.write_text(formula_text(formula, version) + suffix, encoding="utf-8")
 
     def tap_args(self, mode: str, *extra: str) -> list[str]:
-        arguments = ["--mode", mode, "--tag", TAG, "--sha", SHA, "--app-slug", APP_SLUG]
-        arguments.extend(["--captures", str(self.captures)])
-        arguments.extend(extra)
-        return arguments
+        base = ["--mode", mode, "--tag", TAG, "--sha", SHA, "--app-slug", APP_SLUG]
+        return [*base, "--captures", str(self.captures), *extra]
 
     def admission_args(self) -> list[str]:
         return self.tap_args(
@@ -199,7 +189,7 @@ class HomebrewPullRequestTests(unittest.TestCase):
 
     def test_preflight_reuses_create_and_refuses_invalid_pull_states(self) -> None:
         self.prepare_preflight([pull_record()], HEAD_SHA)
-        result = self.run_cli(*self.tap_args("pr-resolve"))
+        result = self.run_cli(*self.tap_args("pr-preflight"))
         self.assert_succeeded(result, "inspect 7")
         self.prepare_preflight([], None)
         result = self.run_cli(*self.tap_args("pr-preflight"))
@@ -211,6 +201,18 @@ class HomebrewPullRequestTests(unittest.TestCase):
         closed = pull_record(state="closed", merged=False, merged_at=None)
         self.prepare_preflight([closed], HEAD_SHA)
         self.assert_failed(self.run_cli(*self.tap_args("pr-preflight")), "closed without being")
+
+    def test_creation_response_number_routes_without_list_discovery(self) -> None:
+        creation = pull_record()
+        del creation["draft"]
+        self.write_json("create.json", creation)
+        self.prepare_preflight([], HEAD_SHA)
+        self.assert_succeeded(self.run_cli(*self.tap_args("pr-creation")), "created 7")
+        self.write_json("create.json", pull_record(number=0))
+        self.assert_failed(
+            self.run_cli(*self.tap_args("pr-creation")),
+            "creation response has no positive integer number",
+        )
 
     def test_identity_mismatches_are_refused(self) -> None:
         cases: list[tuple[dict[str, object], str]] = []

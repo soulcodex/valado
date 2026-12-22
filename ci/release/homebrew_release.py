@@ -23,7 +23,7 @@ from verification_support import VerificationError, fail
 
 PRERELEASE_TAG_PATTERN = re.compile(rf"^v{VERSION_TEXT}-[0-9A-Za-z.-]+$")
 MIN_RELEASE_ID = 1
-MODES = ("release", "pr-preflight", "pr-resolve", "pr-admit", "merge-response", "readback")
+MODES = ("release", "pr-preflight", "pr-creation", "pr-admit", "merge-response", "readback")
 
 
 class ReleaseArguments:
@@ -151,12 +151,14 @@ def run_release(args: ReleaseArguments) -> str:
     return f"release {args.tag} is current. The latest published stable release is {latest}"
 
 
-def run_preflight(args: ReleaseArguments, *, require_pull: bool) -> str:
+def run_preflight(args: ReleaseArguments) -> str:
     captures = require_path(args.captures, "captures")
-    result = homebrew_pr.preflight(tap_expectation(args), captures)
-    if require_pull and result == "create":
-        fail("expected a matching release pull request for the release branch")
-    return result
+    return homebrew_pr.preflight(tap_expectation(args), captures)
+
+
+def run_creation(args: ReleaseArguments) -> str:
+    captures = require_path(args.captures, "captures")
+    return f"created {homebrew_pr.creation_number(captures)}"
 
 
 def run_admit(args: ReleaseArguments) -> str:
@@ -194,9 +196,9 @@ def run_mode(args: ReleaseArguments) -> str:
     if mode == "release":
         return run_release(args)
     if mode == "pr-preflight":
-        return run_preflight(args, require_pull=False)
-    if mode == "pr-resolve":
-        return run_preflight(args, require_pull=True)
+        return run_preflight(args)
+    if mode == "pr-creation":
+        return run_creation(args)
     if mode == "pr-admit":
         return run_admit(args)
     if mode == "merge-response":

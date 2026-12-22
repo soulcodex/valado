@@ -6,6 +6,7 @@ from __future__ import annotations
 import sys
 import unittest
 
+from test_homebrew_pr import HomebrewPullRequestTests
 from test_homebrew_release import HomebrewReleaseTests
 from test_homebrew_tap import HomebrewTapTests
 from test_homebrew_typescript import HomebrewTypeScriptTapTests
@@ -50,6 +51,7 @@ TEST_CASES = (
     TypeScriptArchiveInstallTests,
     TypeScriptPreservationInstallTests,
     SignatureInstallTests,
+    HomebrewPullRequestTests,
     HomebrewReleaseTests,
     HomebrewTypeScriptTapTests,
     HomebrewTapTests,
