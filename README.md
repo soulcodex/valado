@@ -9,9 +9,15 @@
 </h1>
 
 <p align="center">
-  <a href="go.mod"><img
-    src="https://img.shields.io/badge/Go-1.27.4-00ADD8"
-    alt="Go 1.27.4"></a>
+  <img src="website/shared/assets/languages/go.svg"
+       alt="" height="16"> Go (available) ·
+  <img src="website/shared/assets/languages/typescript.svg"
+       alt="" height="16"> JavaScript / TypeScript with Vue scripts (available) ·
+  <img src="website/shared/assets/languages/python.svg"
+       alt="" height="16"> Python (WIP)
+</p>
+
+<p align="center">
   <a href="LICENSE"><img
     src="https://img.shields.io/badge/License-Apache--2.0-blue"
     alt="License: Apache-2.0"></a>
@@ -33,9 +39,14 @@ Valado checks developer-declared architectural boundaries through declarative
 fitness functions. It reports direct dependencies that cross a declared boundary
 and leaves enforcement to your CI or repository protection.
 
-## Install
+## Get started
 
-Install with the version-pinned installer:
+<!-- markdownlint-disable MD033 -->
+<details>
+<summary>Go</summary>
+<!-- markdownlint-enable MD033 -->
+
+Install with cURL + Bash:
 
 <!-- x-release-please-start-version -->
 ```sh
@@ -49,15 +60,8 @@ Or install with Homebrew:
 brew install soulcodex/tap/valado
 ```
 
-The installer checks the selected archive against the release `SHA256SUMS`, which
-detects corruption but does not authenticate the publisher. For signature
-verification, download and inspect the script, then run
-`sh install.sh --strict-signature`. The script and pinned key are the trust root.
-Source-checkout builds are in [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## Quick start
-
-Create a starter policy, then validate and check it:
+Create a starter policy, then edit `valado.yaml` to declare your components and rules
+before validating and checking:
 
 ```sh
 valado init .
@@ -65,7 +69,45 @@ valado config check .
 valado check .
 ```
 
-An empty repository passes both commands after `init`. Add components and rules to `valado.yaml`.
+</details>
+
+<!-- markdownlint-disable MD033 -->
+<details>
+<summary>JavaScript / TypeScript with Vue scripts</summary>
+<!-- markdownlint-enable MD033 -->
+
+Install with cURL + Bash (requires `gpg`):
+
+<!-- x-release-please-start-version -->
+```sh
+curl -fsSL https://raw.githubusercontent.com/soulcodex/valado/v0.3.1/install.sh | bash -s -- --adapter typescript
+```
+<!-- x-release-please-end -->
+
+Or install with Homebrew:
+
+```sh
+brew install soulcodex/tap/valado-typescript
+```
+
+Create a starter policy, then edit `valado.yaml` to declare your components and rules.
+The checks use the root `tsconfig.json` by default. Use repeatable `--project` for other
+supported configurations. See [TypeScript support](docs/adapters/TYPESCRIPT.md) for
+profile and context details.
+
+```sh
+valado init .
+valado config check . --adapter typescript
+valado check . --adapter typescript
+```
+
+</details>
+
+The installer checks the selected archive against the release `SHA256SUMS`, which
+detects corruption but does not authenticate the publisher. For signature
+verification, download and inspect the script, then run
+`sh install.sh --strict-signature`. The script and pinned key are the trust root.
+Source-checkout builds are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Documentation
 
