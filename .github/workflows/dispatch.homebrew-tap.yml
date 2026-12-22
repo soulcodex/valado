@@ -249,9 +249,11 @@ jobs:
           result="$(python3 ci/release/homebrew_release.py \
             --mode pr-preflight --tag "$RELEASE_TAG" --sha "$RELEASE_SHA" \
             --app-slug "$APP_SLUG" --captures "$CAPTURES")"
-          action="${result%% *}"
-          echo "action=$action" >> "$GITHUB_OUTPUT"
-          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          read -r action number <<< "$result"
+          printf 'action=%s\nbranch=%s\n' "$action" "$branch" >> "$GITHUB_OUTPUT"
+          if [ "$action" = inspect ]; then
+            echo "number=$number" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Push the deterministic release branch
         if: steps.formula.outputs.changed == 'true' && steps.pr-preflight.outputs.action == 'create'
@@ -285,27 +287,19 @@ jobs:
             -f base="main" \
             -f body="$body" > "$CAPTURES/create.json"
 
-      - name: Resolve the owned release pull request
-        id: pr-resolve
-        if: steps.formula.outputs.changed == 'true'
+      - name: Validate the created release pull request
+        id: pr-creation
+        if: steps.formula.outputs.changed == 'true' && steps.pr-preflight.outputs.action == 'create'
         env:
-          GH_TOKEN: ${{ steps.tap-token.outputs.token }}
-          APP_SLUG: ${{ steps.tap-token.outputs.app-slug }}
           RELEASE_SHA: ${{ steps.release.outputs.source_sha }}
           CAPTURES: ${{ runner.temp }}/tap-captures
         run: |
           set -euo pipefail
-          branch="valado-release-$RELEASE_TAG"
-          git ls-remote --heads https://github.com/soulcodex/homebrew-tap.git \
-            "refs/heads/$branch" > "$CAPTURES/branch-refs.txt"
-          gh api --paginate --slurp -H "X-GitHub-Api-Version: 2022-11-28" \
-            "repos/soulcodex/homebrew-tap/pulls?state=all&head=soulcodex:$branch&base=main&per_page=100" \
-            > "$CAPTURES/pulls.json"
           result="$(python3 ci/release/homebrew_release.py \
-            --mode pr-resolve --tag "$RELEASE_TAG" --sha "$RELEASE_SHA" \
-            --app-slug "$APP_SLUG" --captures "$CAPTURES")"
+            --mode pr-creation --tag "$RELEASE_TAG" --sha "$RELEASE_SHA" \
+            --captures "$CAPTURES")"
           read -r action number <<< "$result"
-          test "$action" = inspect
+          test "$action" = created
           echo "number=$number" >> "$GITHUB_OUTPUT"
 
       - name: Capture pull request and current tap state
@@ -315,9 +309,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CAPTURES: ${{ runner.temp }}/tap-captures
           MAIN_TAP: ${{ runner.temp }}/tap-main
-          PR_NUMBER: ${{ steps.pr-resolve.outputs.number }}
+          PR_NUMBER: ${{ steps.pr-preflight.outputs.action == 'create' && steps.pr-creation.outputs.number || steps.pr-preflight.outputs.number }}
         run: |
           set -euo pipefail
+          branch="valado-release-$RELEASE_TAG"
+          git ls-remote --heads https://github.com/soulcodex/homebrew-tap.git \
+            "refs/heads/$branch" > "$CAPTURES/branch-refs.txt"
           GH_TOKEN="$TAP_TOKEN" gh api -H "X-GitHub-Api-Version: 2022-11-28" \
             "repos/soulcodex/homebrew-tap/pulls/$PR_NUMBER" > "$CAPTURES/pr.json"
           head_sha="$(jq -r '.head.sha // empty' "$CAPTURES/pr.json")"

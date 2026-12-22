@@ -220,20 +220,22 @@ both candidates under canonical local `soulcodex/tap` identity without reusing o
 pre-existing tap path. It creates one commit whose nonempty change set is a subset of exactly the
 two Valado formula paths, and compares both files with committed bytes.
 
-The workflow pushes only deterministic branch `valado-release-<tag>` without force. It finds one
-App-authored PR by head and base across all states, and refuses ambiguity, closed-unmerged or wrong
-repository/base/ref/head/author/title/body evidence. An open matching PR is reused only when branch
-head equals PR head and both head formulas equal the fresh validated render. An existing branch
-without a matching PR fails instead of being overwritten. Matching merged state with identical
-current formulas is a no-op. New PRs carry release tag, source SHA and run URL audit lines. Titles
-and labels never authorize merge.
+The workflow pushes only deterministic branch `valado-release-<tag>` without force. Preflight
+finds one App-authored PR by head and base across all states, reuses its validated number, and
+refuses ambiguity, closed-unmerged, orphan-branch or wrong repository, base, ref, head, author,
+title or body evidence. Creation validates the positive response number and routes it to fresh
+detail capture without list rediscovery. An open matching PR is reused only when branch head
+equals PR head and both head formulas equal the fresh validated render. Orphan branches fail
+instead of being overwritten. Merged state with matching formulas is a no-op. New PRs carry
+release tag, source SHA and run URL audit lines. Titles and labels never authorize merge.
 
 Before merge, the workflow re-reads tap main formulas and latest published releases, reapplies
-same-version/no-downgrade checks, and validates PR detail, paginated cumulative paths, branch head
-and both head formula blobs. Unrelated tap-main formula changes stay allowed, and native squash
-preserves them. No tap-wide base equality is required. Direct `PUT .../pulls/{n}/merge` uses
-`merge_method: squash` with admitted expected head `sha`, no admin/queue/auto-merge/main fallback,
-and requires a merged response with squash commit, closed PR and formula-blob readback.
+same-version/no-downgrade checks, and validates fresh PR detail identity and state, paginated
+cumulative paths, branch head and both head formula blobs. Unrelated tap-main formula changes
+stay allowed, and native squash preserves them. No tap-wide base equality is required. Direct
+`PUT .../pulls/{n}/merge` uses `merge_method: squash` with admitted expected head `sha`, no
+admin/queue/auto-merge/main fallback, and requires a merged response with squash commit, closed
+PR and formula-blob readback.
 
 `Formula/valado-typescript.rb` depends on `soulcodex/tap/valado` and installs the verified archive
 root under `libexec`. It links no collector into `bin`, adds no Node/Python/Rust runtime dependency,

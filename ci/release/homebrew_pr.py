@@ -232,6 +232,11 @@ def validate_branch_position(branch_head: str | None, pull: PullRequest) -> None
         fail("merged release branch points to an unexpected commit")
 
 
+def creation_number(captures: Path) -> int:
+    created = cast(JsonObject, load_json_object(captures / "create.json", "creation response"))
+    return require_count(created, "number", "pull request creation response")
+
+
 def preflight(expectation: PullExpectation, captures: Path) -> str:
     pulls = flatten_pages(load_json_value(captures / "pulls.json", "pull request list"))
     branch_head = read_branch_ref(captures / "branch-refs.txt", expectation.branch)
@@ -277,8 +282,7 @@ def admit(expectation: PullExpectation, captures: Path, candidate_tap: Path, tap
 def validate_merge_response(captures: Path) -> str:
     response = load_json_object(captures / "merge.json", "captured pull request merge response")
     if response.get("merged") is not True:
-        message = response.get("message")
-        fail(f"pull request merge was not accepted: {message!r}")
+        fail(f"pull request merge was not accepted: {response.get('message')!r}")
     return require_sha(response.get("sha"), "merge response squash commit")
 
 
