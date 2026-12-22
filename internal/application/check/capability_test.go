@@ -3,7 +3,7 @@ package check_test
 import (
 	"testing"
 
-	"github.com/soulcodex/valado/internal/application/port"
+	applicationpolicy "github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
 )
 
@@ -13,7 +13,7 @@ func TestCheckAllowsExactCapabilityFunctionUse(t *testing.T) {
 	body := capabilityPassBody(t)
 	checker := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, staticAdapter(body))
 
-	result, err := checker.Check(t.Context(), port.Request{})
+	result, err := checker.Check(t.Context(), applicationpolicy.Request{})
 	if err != nil {
 		t.Fatalf("Check: %v", err)
 	}
@@ -72,7 +72,7 @@ func TestCheckRejectsNonGrantableCapabilityReferences(t *testing.T) {
 			}
 			checker := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, staticAdapter(body))
 
-			result, err := checker.Check(t.Context(), port.Request{})
+			result, err := checker.Check(t.Context(), applicationpolicy.Request{})
 			if err != nil {
 				t.Fatalf("Check: %v", err)
 			}
@@ -126,7 +126,7 @@ func TestCheckRejectsSiblingAndSameNamePackages(t *testing.T) {
 			}
 			checker := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, staticAdapter(body))
 
-			result, err := checker.Check(t.Context(), port.Request{})
+			result, err := checker.Check(t.Context(), applicationpolicy.Request{})
 			if err != nil {
 				t.Fatalf("Check: %v", err)
 			}
@@ -205,7 +205,7 @@ func TestCheckRejectsInvalidCapabilityDeclarations(t *testing.T) {
 			checker := newCheck(t, targetStub{target: target}, manifestStub{plan: plan},
 				staticAdapter(testCase.body(t)))
 
-			result, err := checker.Check(t.Context(), port.Request{})
+			result, err := checker.Check(t.Context(), applicationpolicy.Request{})
 			if err != nil {
 				t.Fatalf("Check: %v", err)
 			}
@@ -229,7 +229,7 @@ func TestCheckCapabilityResolutionFailureRemainsIncomplete(t *testing.T) {
 	}
 	checker := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, staticAdapter(body))
 
-	result, err := checker.Check(t.Context(), port.Request{})
+	result, err := checker.Check(t.Context(), applicationpolicy.Request{})
 	if err != nil {
 		t.Fatalf("Check: %v", err)
 	}

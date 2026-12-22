@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	domain "github.com/soulcodex/valado/internal/domain/changeguard"
+	domainchangeguard "github.com/soulcodex/valado/internal/domain/changeguard"
 )
 
 func TestEvidenceDecision(t *testing.T) {
@@ -22,12 +22,12 @@ func TestEvidenceDecision(t *testing.T) {
 	tests := []struct {
 		name               string
 		mutate             func(*evidenceSpec)
-		wantClassification domain.Classification
+		wantClassification domainchangeguard.Classification
 		wantState          domainanalysis.ResultState
 		wantTechnical      bool
 		wantReviewable     bool
 		wantReview         bool
-		wantKinds          []domain.IssueKind
+		wantKinds          []domainchangeguard.IssueKind
 		wantStates         []domainanalysis.ResultState
 	}{
 		{
@@ -35,9 +35,9 @@ func TestEvidenceDecision(t *testing.T) {
 			mutate: func(spec *evidenceSpec) {
 				spec.baseline = domainanalysis.StateInvalidPolicy
 			},
-			wantClassification: domain.Unknown,
+			wantClassification: domainchangeguard.Unknown,
 			wantState:          domainanalysis.StateInvalidPolicy,
-			wantKinds:          []domain.IssueKind{domain.IssueBaselineNotReady},
+			wantKinds:          []domainchangeguard.IssueKind{domainchangeguard.IssueBaselineNotReady},
 			wantStates:         []domainanalysis.ResultState{domainanalysis.StateInvalidPolicy},
 		},
 		{
@@ -45,9 +45,9 @@ func TestEvidenceDecision(t *testing.T) {
 			mutate: func(spec *evidenceSpec) {
 				spec.baseline = domainanalysis.StateIncomplete
 			},
-			wantClassification: domain.Unknown,
+			wantClassification: domainchangeguard.Unknown,
 			wantState:          domainanalysis.StateIncomplete,
-			wantKinds:          []domain.IssueKind{domain.IssueBaselineNotReady},
+			wantKinds:          []domainchangeguard.IssueKind{domainchangeguard.IssueBaselineNotReady},
 			wantStates:         []domainanalysis.ResultState{domainanalysis.StateIncomplete},
 		},
 		{
@@ -57,9 +57,9 @@ func TestEvidenceDecision(t *testing.T) {
 				spec.impactComplete = false
 				spec.impact = domainanalysis.StateIncomplete
 			},
-			wantClassification: domain.Unknown,
+			wantClassification: domainchangeguard.Unknown,
 			wantState:          domainanalysis.StateInvalidPolicy,
-			wantKinds:          []domain.IssueKind{domain.IssueBaselineNotReady, domain.IssueCandidateIncomplete},
+			wantKinds:          []domainchangeguard.IssueKind{domainchangeguard.IssueBaselineNotReady, domainchangeguard.IssueCandidateIncomplete},
 			wantStates:         []domainanalysis.ResultState{domainanalysis.StateInvalidPolicy, domainanalysis.StateIncomplete},
 		},
 		{
@@ -69,11 +69,11 @@ func TestEvidenceDecision(t *testing.T) {
 				spec.compiled = false
 				spec.impact = domainanalysis.StateInvalidPolicy
 			},
-			wantClassification: domain.Unknown,
+			wantClassification: domainchangeguard.Unknown,
 			wantState:          domainanalysis.StateInvalidPolicy,
-			wantKinds: []domain.IssueKind{
-				domain.IssueBaselineNotReady,
-				domain.IssueCandidatePolicyInvalid,
+			wantKinds: []domainchangeguard.IssueKind{
+				domainchangeguard.IssueBaselineNotReady,
+				domainchangeguard.IssueCandidatePolicyInvalid,
 			},
 			wantStates: []domainanalysis.ResultState{domainanalysis.StateInvalidPolicy, domainanalysis.StateInvalidPolicy},
 		},
@@ -83,9 +83,9 @@ func TestEvidenceDecision(t *testing.T) {
 				spec.compiled = false
 				spec.impact = domainanalysis.StateInvalidPolicy
 			},
-			wantClassification: domain.Unknown,
+			wantClassification: domainchangeguard.Unknown,
 			wantState:          domainanalysis.StateInvalidPolicy,
-			wantKinds:          []domain.IssueKind{domain.IssueCandidatePolicyInvalid},
+			wantKinds:          []domainchangeguard.IssueKind{domainchangeguard.IssueCandidatePolicyInvalid},
 			wantStates:         []domainanalysis.ResultState{domainanalysis.StateInvalidPolicy},
 		},
 		{
@@ -95,9 +95,9 @@ func TestEvidenceDecision(t *testing.T) {
 				spec.impact = domainanalysis.StateInvalidPolicy
 				spec.impactComplete = false
 			},
-			wantClassification: domain.Unknown,
+			wantClassification: domainchangeguard.Unknown,
 			wantState:          domainanalysis.StateInvalidPolicy,
-			wantKinds:          []domain.IssueKind{domain.IssueCandidatePolicyInvalid, domain.IssueCandidateIncomplete},
+			wantKinds:          []domainchangeguard.IssueKind{domainchangeguard.IssueCandidatePolicyInvalid, domainchangeguard.IssueCandidateIncomplete},
 			wantStates:         []domainanalysis.ResultState{domainanalysis.StateInvalidPolicy, domainanalysis.StateIncomplete},
 		},
 		{
@@ -107,10 +107,10 @@ func TestEvidenceDecision(t *testing.T) {
 				spec.impact = domainanalysis.StateIncomplete
 				spec.impactComplete = false
 			},
-			wantClassification: domain.PolicyProposal,
+			wantClassification: domainchangeguard.PolicyProposal,
 			wantState:          domainanalysis.StateIncomplete,
 			wantReview:         true,
-			wantKinds:          []domain.IssueKind{domain.IssueCandidateIncomplete},
+			wantKinds:          []domainchangeguard.IssueKind{domainchangeguard.IssueCandidateIncomplete},
 			wantStates:         []domainanalysis.ResultState{domainanalysis.StateIncomplete},
 		},
 		{
@@ -119,10 +119,10 @@ func TestEvidenceDecision(t *testing.T) {
 				spec.change = mustChange(t, true, 0, 0)
 				spec.contextVerified = false
 			},
-			wantClassification: domain.PolicyProposal,
+			wantClassification: domainchangeguard.PolicyProposal,
 			wantState:          domainanalysis.StateIncomplete,
 			wantReview:         true,
-			wantKinds:          []domain.IssueKind{domain.IssueContextUnverified},
+			wantKinds:          []domainchangeguard.IssueKind{domainchangeguard.IssueContextUnverified},
 			wantStates:         []domainanalysis.ResultState{domainanalysis.StateIncomplete},
 		},
 		{
@@ -131,10 +131,10 @@ func TestEvidenceDecision(t *testing.T) {
 				spec.change = mustChange(t, true, 0, 0)
 				spec.controlsComplete = false
 			},
-			wantClassification: domain.PolicyProposal,
+			wantClassification: domainchangeguard.PolicyProposal,
 			wantState:          domainanalysis.StateIncomplete,
 			wantReview:         true,
-			wantKinds:          []domain.IssueKind{domain.IssueControlsIncomplete},
+			wantKinds:          []domainchangeguard.IssueKind{domainchangeguard.IssueControlsIncomplete},
 			wantStates:         []domainanalysis.ResultState{domainanalysis.StateIncomplete},
 		},
 		{
@@ -142,9 +142,9 @@ func TestEvidenceDecision(t *testing.T) {
 			mutate: func(spec *evidenceSpec) {
 				spec.change = mustChange(t, true, 1, 0)
 			},
-			wantClassification: domain.MixedChange,
+			wantClassification: domainchangeguard.MixedChange,
 			wantState:          domainanalysis.StateViolation,
-			wantKinds:          []domain.IssueKind{domain.IssueMixedChange},
+			wantKinds:          []domainchangeguard.IssueKind{domainchangeguard.IssueMixedChange},
 			wantStates:         []domainanalysis.ResultState{domainanalysis.StateViolation},
 		},
 		{
@@ -154,9 +154,9 @@ func TestEvidenceDecision(t *testing.T) {
 				spec.impact = domainanalysis.StateIncomplete
 				spec.impactComplete = false
 			},
-			wantClassification: domain.MixedChange,
+			wantClassification: domainchangeguard.MixedChange,
 			wantState:          domainanalysis.StateIncomplete,
-			wantKinds:          []domain.IssueKind{domain.IssueCandidateIncomplete, domain.IssueMixedChange},
+			wantKinds:          []domainchangeguard.IssueKind{domainchangeguard.IssueCandidateIncomplete, domainchangeguard.IssueMixedChange},
 			wantStates:         []domainanalysis.ResultState{domainanalysis.StateIncomplete, domainanalysis.StateViolation},
 		},
 		{
@@ -164,7 +164,7 @@ func TestEvidenceDecision(t *testing.T) {
 			mutate: func(spec *evidenceSpec) {
 				spec.change = mustChange(t, true, 0, 0)
 			},
-			wantClassification: domain.PolicyProposal,
+			wantClassification: domainchangeguard.PolicyProposal,
 			wantState:          domainanalysis.StatePass,
 			wantTechnical:      true,
 			wantReviewable:     true,
@@ -176,11 +176,11 @@ func TestEvidenceDecision(t *testing.T) {
 				spec.change = mustChange(t, true, 0, 0)
 				spec.impact = domainanalysis.StateViolation
 			},
-			wantClassification: domain.PolicyProposal,
+			wantClassification: domainchangeguard.PolicyProposal,
 			wantState:          domainanalysis.StateViolation,
 			wantReviewable:     true,
 			wantReview:         true,
-			wantKinds:          []domain.IssueKind{domain.IssuePolicyProposalNotReady},
+			wantKinds:          []domainchangeguard.IssueKind{domainchangeguard.IssuePolicyProposalNotReady},
 			wantStates:         []domainanalysis.ResultState{domainanalysis.StateViolation},
 		},
 		{
@@ -189,11 +189,11 @@ func TestEvidenceDecision(t *testing.T) {
 				spec.change = mustChange(t, true, 0, 0)
 				spec.impact = domainanalysis.StateInvalidPolicy
 			},
-			wantClassification: domain.PolicyProposal,
+			wantClassification: domainchangeguard.PolicyProposal,
 			wantState:          domainanalysis.StateInvalidPolicy,
 			wantReviewable:     true,
 			wantReview:         true,
-			wantKinds:          []domain.IssueKind{domain.IssuePolicyProposalNotReady},
+			wantKinds:          []domainchangeguard.IssueKind{domainchangeguard.IssuePolicyProposalNotReady},
 			wantStates:         []domainanalysis.ResultState{domainanalysis.StateInvalidPolicy},
 		},
 		{
@@ -201,7 +201,7 @@ func TestEvidenceDecision(t *testing.T) {
 			mutate: func(spec *evidenceSpec) {
 				spec.change = mustChange(t, false, 0, 1)
 			},
-			wantClassification: domain.ControlChange,
+			wantClassification: domainchangeguard.ControlChange,
 			wantState:          domainanalysis.StatePass,
 			wantTechnical:      true,
 			wantReview:         true,
@@ -212,15 +212,15 @@ func TestEvidenceDecision(t *testing.T) {
 				spec.change = mustChange(t, false, 0, 1)
 				spec.impact = domainanalysis.StateViolation
 			},
-			wantClassification: domain.ControlChange,
+			wantClassification: domainchangeguard.ControlChange,
 			wantState:          domainanalysis.StateViolation,
 			wantReview:         true,
-			wantKinds:          []domain.IssueKind{domain.IssueControlChangeNotReady},
+			wantKinds:          []domainchangeguard.IssueKind{domainchangeguard.IssueControlChangeNotReady},
 			wantStates:         []domainanalysis.ResultState{domainanalysis.StateViolation},
 		},
 		{
 			name:               "implementation ready",
-			wantClassification: domain.Implementation,
+			wantClassification: domainchangeguard.Implementation,
 			wantState:          domainanalysis.StatePass,
 			wantTechnical:      true,
 		},
@@ -229,9 +229,9 @@ func TestEvidenceDecision(t *testing.T) {
 			mutate: func(spec *evidenceSpec) {
 				spec.impact = domainanalysis.StateViolation
 			},
-			wantClassification: domain.Implementation,
+			wantClassification: domainchangeguard.Implementation,
 			wantState:          domainanalysis.StateViolation,
-			wantKinds:          []domain.IssueKind{domain.IssueImplementationNotReady},
+			wantKinds:          []domainchangeguard.IssueKind{domainchangeguard.IssueImplementationNotReady},
 			wantStates:         []domainanalysis.ResultState{domainanalysis.StateViolation},
 		},
 	}

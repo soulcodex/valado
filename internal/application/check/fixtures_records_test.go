@@ -6,11 +6,11 @@ import (
 	"encoding/hex"
 	"testing"
 
-	appanalysis "github.com/soulcodex/valado/internal/application/analysis"
-	"github.com/soulcodex/valado/internal/application/check"
-	"github.com/soulcodex/valado/internal/application/port"
+	applicationanalysis "github.com/soulcodex/valado/internal/application/analysis"
+	applicationcheck "github.com/soulcodex/valado/internal/application/check"
+	applicationanalysisport "github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 func mustUnitRecord(t *testing.T, sequence domainanalysis.RecordSequence, path string) domainanalysis.AnalysisRecord {
@@ -48,7 +48,7 @@ func edgeRecord(
 ) domainanalysis.AnalysisRecord {
 	t.Helper()
 	dependency := mustDependency(t, dependencyID, kind)
-	targetUnit := policy.LogicalPath{}
+	targetUnit := domainpolicy.LogicalPath{}
 	if target != "" {
 		targetUnit = mustLogicalPath(t, target)
 	}
@@ -94,11 +94,11 @@ func capabilityPackageRecord(
 ) domainanalysis.AnalysisRecord {
 	t.Helper()
 	dependency := mustDependency(t, packagePath, domainanalysis.DependencyProject)
-	parsed, err := policy.NewDependencyRef(packagePath)
+	parsed, err := domainpolicy.NewDependencyRef(packagePath)
 	if err != nil {
 		t.Fatalf("NewDependencyRef(%q): %v", packagePath, err)
 	}
-	targetUnit := policy.LogicalPath{}
+	targetUnit := domainpolicy.LogicalPath{}
 	if target != "" {
 		targetUnit = mustLogicalPath(t, target)
 	}
@@ -121,11 +121,11 @@ func capabilityExternalPackageRecord(
 ) domainanalysis.AnalysisRecord {
 	t.Helper()
 	dependency := mustDependency(t, packagePath, domainanalysis.DependencyExternal)
-	parsed, err := policy.NewDependencyRef(packagePath)
+	parsed, err := domainpolicy.NewDependencyRef(packagePath)
 	if err != nil {
 		t.Fatalf("NewDependencyRef(%q): %v", packagePath, err)
 	}
-	capabilityPackage, err := domainanalysis.NewCapabilityPackage(parsed, dependency, policy.LogicalPath{}, members)
+	capabilityPackage, err := domainanalysis.NewCapabilityPackage(parsed, dependency, domainpolicy.LogicalPath{}, members)
 	if err != nil {
 		t.Fatalf("NewCapabilityPackage: %v", err)
 	}
@@ -145,7 +145,7 @@ func capabilityUseRecord(
 	kind domainanalysis.CapabilityObjectKind,
 ) domainanalysis.AnalysisRecord {
 	t.Helper()
-	dependency, err := policy.NewDependencyRef(packagePath)
+	dependency, err := domainpolicy.NewDependencyRef(packagePath)
 	if err != nil {
 		t.Fatalf("NewDependencyRef(%q): %v", packagePath, err)
 	}
@@ -193,14 +193,14 @@ func diagnosticRecord(
 
 func writeVerifiedStream(
 	ctx context.Context,
-	sink port.AnalysisRecordSink,
+	sink applicationanalysisport.AnalysisRecordSink,
 	body []domainanalysis.AnalysisRecord,
 ) (domainanalysis.AnalysisSummary, error) {
 	hasher := sha256.New()
 	units, edges, diagnostics := 0, 0, 0
 	capabilityPackages, capabilityUses := 0, 0
 	for _, record := range body {
-		frame, err := appanalysis.CanonicalFrame(record)
+		frame, err := applicationanalysis.CanonicalFrame(record)
 		if err != nil {
 			return domainanalysis.AnalysisSummary{}, err
 		}
@@ -249,13 +249,13 @@ func writeVerifiedStream(
 func staticAdapter(body []domainanalysis.AnalysisRecord) *adapterStub {
 	return &adapterStub{
 		capabilityResolution: true,
-		analyze: func(ctx context.Context, _ domainanalysis.AnalysisRequest, sink port.AnalysisRecordSink) (domainanalysis.AnalysisSummary, error) {
+		analyze: func(ctx context.Context, _ domainanalysis.AnalysisRequest, sink applicationanalysisport.AnalysisRecordSink) (domainanalysis.AnalysisSummary, error) {
 			return writeVerifiedStream(ctx, sink, body)
 		},
 	}
 }
 
-func findingID(t *testing.T, finding check.Finding) domainanalysis.FindingID {
+func findingID(t *testing.T, finding applicationcheck.Finding) domainanalysis.FindingID {
 	t.Helper()
 	id, ok := finding.ID()
 	if !ok {

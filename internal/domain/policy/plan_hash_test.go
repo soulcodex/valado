@@ -4,21 +4,21 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 func TestPolicyHashKnownAnswer(t *testing.T) {
-	component, err := policy.NewPathComponent(mustComponentName(t, "application"),
-		[]policy.Selector{mustSelector(t, "internal/**")})
+	component, err := domainpolicy.NewPathComponent(mustComponentName(t, "application"),
+		[]domainpolicy.Selector{mustSelector(t, "internal/**")})
 	if err != nil {
 		t.Fatalf("NewPathComponent: %v", err)
 	}
-	limits, err := policy.NewLimits(100)
+	limits, err := domainpolicy.NewLimits(100)
 	if err != nil {
 		t.Fatalf("NewLimits: %v", err)
 	}
-	plan := mustPlan(t, policy.PolicyPlanInput{
-		Components: []policy.Component{component},
+	plan := mustPlan(t, domainpolicy.PolicyPlanInput{
+		Components: []domainpolicy.Component{component},
 		Limits:     limits,
 	})
 	const want = "887ebe56e0f74b349a3cfdb76c9ecc464fde8dd3f95987a3745ef94d5d07a2cd"
@@ -36,26 +36,26 @@ func TestPolicyHashKnownAnswerWithRule(t *testing.T) {
 }
 
 func TestPolicyHashRepresentsRootSelectorExplicitly(t *testing.T) {
-	limits, err := policy.NewLimits(100)
+	limits, err := domainpolicy.NewLimits(100)
 	if err != nil {
 		t.Fatalf("NewLimits: %v", err)
 	}
-	rootComponent, err := policy.NewPathComponent(mustComponentName(t, "root"),
-		[]policy.Selector{mustSelector(t, ".")})
+	rootComponent, err := domainpolicy.NewPathComponent(mustComponentName(t, "root"),
+		[]domainpolicy.Selector{mustSelector(t, ".")})
 	if err != nil {
 		t.Fatalf("NewPathComponent(root): %v", err)
 	}
-	globstarComponent, err := policy.NewPathComponent(mustComponentName(t, "root"),
-		[]policy.Selector{mustSelector(t, "**")})
+	globstarComponent, err := domainpolicy.NewPathComponent(mustComponentName(t, "root"),
+		[]domainpolicy.Selector{mustSelector(t, "**")})
 	if err != nil {
 		t.Fatalf("NewPathComponent(globstar): %v", err)
 	}
-	rootPlan := mustPlan(t, policy.PolicyPlanInput{
-		Components: []policy.Component{rootComponent},
+	rootPlan := mustPlan(t, domainpolicy.PolicyPlanInput{
+		Components: []domainpolicy.Component{rootComponent},
 		Limits:     limits,
 	})
-	globstarPlan := mustPlan(t, policy.PolicyPlanInput{
-		Components: []policy.Component{globstarComponent},
+	globstarPlan := mustPlan(t, domainpolicy.PolicyPlanInput{
+		Components: []domainpolicy.Component{globstarComponent},
 		Limits:     limits,
 	})
 	if rootPlan.Hash().IsZero() || globstarPlan.Hash().IsZero() {
@@ -102,33 +102,33 @@ func TestPolicyHashIncludesSemanticPolicyFields(t *testing.T) {
 	capabilityName := mustCapabilityName(t, "shared-utilities")
 	app := mustComponentName(t, "application")
 
-	mutations := map[string]func(*policy.PolicyPlanInput){
-		"capability reason": func(input *policy.PolicyPlanInput) {
+	mutations := map[string]func(*domainpolicy.PolicyPlanInput){
+		"capability reason": func(input *domainpolicy.PolicyPlanInput) {
 			input.Capabilities[0] = mustCapability(t, capabilityName, shared,
 				"example.com/service/pkg/shared", []string{"IsAlphaNumeric", "MillisToTime"},
 				"Changed reason.", "platform-team", "ARCH-123")
 		},
-		"capability owner": func(input *policy.PolicyPlanInput) {
+		"capability owner": func(input *domainpolicy.PolicyPlanInput) {
 			input.Capabilities[0] = mustCapability(t, capabilityName, shared,
 				"example.com/service/pkg/shared", []string{"IsAlphaNumeric", "MillisToTime"},
 				"Deterministic value transformations.", "other-team", "ARCH-123")
 		},
-		"capability reference": func(input *policy.PolicyPlanInput) {
+		"capability reference": func(input *domainpolicy.PolicyPlanInput) {
 			input.Capabilities[0] = mustCapability(t, capabilityName, shared,
 				"example.com/service/pkg/shared", []string{"IsAlphaNumeric", "MillisToTime"},
 				"Deterministic value transformations.", "platform-team", "ARCH-456")
 		},
-		"capability functions": func(input *policy.PolicyPlanInput) {
+		"capability functions": func(input *domainpolicy.PolicyPlanInput) {
 			input.Capabilities[0] = mustCapability(t, capabilityName, shared,
 				"example.com/service/pkg/shared", []string{"IsAlphaNumeric"},
 				"Deterministic value transformations.", "platform-team", "ARCH-123")
 		},
-		"exception expiry": func(input *policy.PolicyPlanInput) {
+		"exception expiry": func(input *domainpolicy.PolicyPlanInput) {
 			input.Exceptions[0] = mustException(t, mustExceptionID(t, "legacy-import"), app,
 				mustDependencyRef(t, "example.com/legacy"), "2027-02-01")
 		},
-		"contexts": func(input *policy.PolicyPlanInput) {
-			contexts, err := policy.DeclareContexts([]policy.ContextName{
+		"contexts": func(input *domainpolicy.PolicyPlanInput) {
+			contexts, err := domainpolicy.DeclareContexts([]domainpolicy.ContextName{
 				mustContextName(t, "accounts"),
 				mustContextName(t, "billing"),
 			})
@@ -137,16 +137,16 @@ func TestPolicyHashIncludesSemanticPolicyFields(t *testing.T) {
 			}
 			input.Contexts = contexts
 		},
-		"max findings": func(input *policy.PolicyPlanInput) {
-			limits, err := policy.NewLimits(101)
+		"max findings": func(input *domainpolicy.PolicyPlanInput) {
+			limits, err := domainpolicy.NewLimits(101)
 			if err != nil {
 				t.Fatalf("NewLimits: %v", err)
 			}
 			input.Limits = limits
 		},
-		"rule kind": func(input *policy.PolicyPlanInput) {
+		"rule kind": func(input *domainpolicy.PolicyPlanInput) {
 			input.Rules[0] = mustRule(t, input.Rules[0].ID(), input.Rules[0].From(),
-				policy.RuleKindComposition, input.Rules[0].Allow())
+				domainpolicy.RuleKindComposition, input.Rules[0].Allow())
 		},
 	}
 

@@ -4,10 +4,10 @@ import (
 	"sort"
 
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
-func boundUnits(units []policy.LogicalPath, limit int) (UnitList, bool) {
+func boundUnits(units []domainpolicy.LogicalPath, limit int) (UnitList, bool) {
 	sort.Slice(units, func(i, j int) bool {
 		return units[i].String() < units[j].String()
 	})
@@ -16,7 +16,7 @@ func boundUnits(units []policy.LogicalPath, limit int) (UnitList, bool) {
 	if truncated {
 		units = units[:limit]
 	}
-	return UnitList{Count: total, Units: append([]policy.LogicalPath{}, units...)}, truncated
+	return UnitList{Count: total, Units: append([]domainpolicy.LogicalPath{}, units...)}, truncated
 }
 
 func boundOverlaps(overlaps []OverlapUnit, limit int) ([]OverlapUnit, bool) {
@@ -31,16 +31,16 @@ func boundOverlaps(overlaps []OverlapUnit, limit int) ([]OverlapUnit, bool) {
 	for _, overlap := range overlaps {
 		bounded = append(bounded, OverlapUnit{
 			Unit:       overlap.Unit,
-			Components: append([]policy.ComponentName{}, overlap.Components...),
+			Components: append([]domainpolicy.ComponentName{}, overlap.Components...),
 		})
 	}
 	return bounded, truncated
 }
 
 func boundContextValues(
-	values []policy.ContextValue,
+	values []domainpolicy.ContextValue,
 	limit int,
-) (int, []policy.ContextValue, bool) {
+) (int, []domainpolicy.ContextValue, bool) {
 	sort.Slice(values, func(i, j int) bool {
 		return values[i].String() < values[j].String()
 	})
@@ -49,13 +49,13 @@ func boundContextValues(
 	if truncated {
 		values = values[:limit]
 	}
-	return total, append([]policy.ContextValue{}, values...), truncated
+	return total, append([]domainpolicy.ContextValue{}, values...), truncated
 }
 
 func boundContextNames(
-	values []policy.ContextName,
+	values []domainpolicy.ContextName,
 	limit int,
-) (int, []policy.ContextName, bool) {
+) (int, []domainpolicy.ContextName, bool) {
 	sort.Slice(values, func(i, j int) bool {
 		return values[i].String() < values[j].String()
 	})
@@ -64,28 +64,28 @@ func boundContextNames(
 	if truncated {
 		values = values[:limit]
 	}
-	return total, append([]policy.ContextName{}, values...), truncated
+	return total, append([]domainpolicy.ContextName{}, values...), truncated
 }
 
-func sortedContextValues(values map[string]policy.ContextValue) []policy.ContextValue {
+func sortedContextValues(values map[string]domainpolicy.ContextValue) []domainpolicy.ContextValue {
 	keys := make([]string, 0, len(values))
 	for key := range values {
 		keys = append(keys, key)
 	}
 	sort.Strings(keys)
-	sorted := make([]policy.ContextValue, 0, len(keys))
+	sorted := make([]domainpolicy.ContextValue, 0, len(keys))
 	for _, key := range keys {
 		sorted = append(sorted, values[key])
 	}
 	return sorted
 }
 
-func dormantContexts(contexts policy.Contexts, observed []policy.ContextValue) []policy.ContextName {
+func dormantContexts(contexts domainpolicy.Contexts, observed []domainpolicy.ContextValue) []domainpolicy.ContextName {
 	observedValues := make(map[string]struct{}, len(observed))
 	for _, value := range observed {
 		observedValues[value.String()] = struct{}{}
 	}
-	dormant := make([]policy.ContextName, 0)
+	dormant := make([]domainpolicy.ContextName, 0)
 	for _, declared := range contexts.Values() {
 		if _, ok := observedValues[declared.String()]; !ok {
 			dormant = append(dormant, declared)
@@ -94,8 +94,8 @@ func dormantContexts(contexts policy.Contexts, observed []policy.ContextValue) [
 	return dormant
 }
 
-func undeclaredContexts(contexts policy.Contexts, observed []policy.ContextValue) []policy.ContextValue {
-	undeclared := make([]policy.ContextValue, 0)
+func undeclaredContexts(contexts domainpolicy.Contexts, observed []domainpolicy.ContextValue) []domainpolicy.ContextValue {
+	undeclared := make([]domainpolicy.ContextValue, 0)
 	for _, value := range observed {
 		if !contexts.Declares(value) {
 			undeclared = append(undeclared, value)
@@ -104,13 +104,13 @@ func undeclaredContexts(contexts policy.Contexts, observed []policy.ContextValue
 	return undeclared
 }
 
-func sortedSourceUnits(units map[string]policy.LogicalPath) []policy.LogicalPath {
+func sortedSourceUnits(units map[string]domainpolicy.LogicalPath) []domainpolicy.LogicalPath {
 	keys := make([]string, 0, len(units))
 	for key := range units {
 		keys = append(keys, key)
 	}
 	sort.Strings(keys)
-	sorted := make([]policy.LogicalPath, 0, len(keys))
+	sorted := make([]domainpolicy.LogicalPath, 0, len(keys))
 	for _, key := range keys {
 		sorted = append(sorted, units[key])
 	}

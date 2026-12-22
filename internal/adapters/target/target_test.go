@@ -4,7 +4,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/soulcodex/valado/internal/adapters/target"
+	adaptertarget "github.com/soulcodex/valado/internal/adapters/target"
 )
 
 func TestReadTargetExplicitNestedRootDoesNotWiden(t *testing.T) {
@@ -14,7 +14,7 @@ func TestReadTargetExplicitNestedRootDoesNotWiden(t *testing.T) {
 	writeFile(t, filepath.Join(nested, "valado.yaml"), "apiVersion: test\n")
 	t.Setenv("PATH", "")
 
-	got := mustReadTarget(t, target.Request{Root: nested})
+	got := mustReadTarget(t, adaptertarget.Request{Root: nested})
 
 	requireSamePath(t, got.Root(), nested)
 	requireSamePath(t, got.Config(), filepath.Join(nested, "valado.yaml"))
@@ -31,7 +31,7 @@ func TestReadTargetOmittedRootDiscoversContainingWorktree(t *testing.T) {
 	sub := mkdirAll(t, repo, "services", "api")
 	t.Chdir(sub)
 
-	got := mustReadTarget(t, target.Request{})
+	got := mustReadTarget(t, adaptertarget.Request{})
 
 	requireSamePath(t, got.Root(), repo)
 	requireSamePath(t, got.Config(), filepath.Join(repo, "valado.yaml"))
@@ -51,7 +51,7 @@ func TestReadTargetOmittedRootUsesConfigParentAsDiscoveryStart(t *testing.T) {
 	writeFile(t, filepath.Join(service, "policy.yaml"), "apiVersion: test\n")
 	t.Chdir(working)
 
-	got := mustReadTarget(t, target.Request{Config: "../other/service/policy.yaml"})
+	got := mustReadTarget(t, adaptertarget.Request{Config: "../other/service/policy.yaml"})
 
 	requireSamePath(t, got.Root(), other)
 	requireSamePath(t, got.Config(), filepath.Join(service, "policy.yaml"))
@@ -67,7 +67,7 @@ func TestReadTargetOmittedRootFallsBackOnlyToStart(t *testing.T) {
 	requireNoGitMarkerAbove(t, sub)
 	t.Chdir(sub)
 
-	got := mustReadTarget(t, target.Request{})
+	got := mustReadTarget(t, adaptertarget.Request{})
 
 	requireSamePath(t, got.Root(), sub)
 	requireSamePath(t, got.Config(), filepath.Join(sub, "valado.yaml"))
@@ -83,8 +83,8 @@ func TestReadTargetGitMarkerWithFailedDiscoveryIsIncomplete(t *testing.T) {
 	writeFile(t, filepath.Join(dir, "valado.yaml"), "apiVersion: test\n")
 	t.Chdir(dir)
 
-	_, err := target.ReadTarget(t.Context(), target.Request{})
-	requireFailure(t, err, target.ClassIncomplete, "git-discovery-failed")
+	_, err := adaptertarget.ReadTarget(t.Context(), adaptertarget.Request{})
+	requireFailure(t, err, adaptertarget.ClassIncomplete, "git-discovery-failed")
 }
 
 func TestReadTargetGitMarkerWithoutGitIsIncomplete(t *testing.T) {
@@ -95,8 +95,8 @@ func TestReadTargetGitMarkerWithoutGitIsIncomplete(t *testing.T) {
 	t.Chdir(dir)
 	t.Setenv("PATH", "")
 
-	_, err := target.ReadTarget(t.Context(), target.Request{})
-	requireFailure(t, err, target.ClassIncomplete, "git-discovery-failed")
+	_, err := adaptertarget.ReadTarget(t.Context(), adaptertarget.Request{})
+	requireFailure(t, err, adaptertarget.ClassIncomplete, "git-discovery-failed")
 }
 
 func TestReadTargetClearsInheritedGitDiscoveryContext(t *testing.T) {
@@ -112,7 +112,7 @@ func TestReadTargetClearsInheritedGitDiscoveryContext(t *testing.T) {
 	t.Setenv("GIT_WORK_TREE", other)
 	t.Chdir(sub)
 
-	got := mustReadTarget(t, target.Request{})
+	got := mustReadTarget(t, adaptertarget.Request{})
 
 	requireSamePath(t, got.Root(), actual)
 	requireSamePath(t, got.Config(), filepath.Join(actual, "valado.yaml"))
@@ -130,6 +130,6 @@ func TestReadTargetRejectsNonContainingGitRoot(t *testing.T) {
 	writeFile(t, filepath.Join(sub, "valado.yaml"), "apiVersion: test\n")
 	t.Chdir(sub)
 
-	_, err := target.ReadTarget(t.Context(), target.Request{})
-	requireFailure(t, err, target.ClassIncomplete, "git-root-outside-start")
+	_, err := adaptertarget.ReadTarget(t.Context(), adaptertarget.Request{})
+	requireFailure(t, err, adaptertarget.ClassIncomplete, "git-root-outside-start")
 }

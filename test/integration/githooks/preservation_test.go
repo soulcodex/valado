@@ -8,8 +8,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/soulcodex/valado/internal/adapters/hooks/git"
-	"github.com/soulcodex/valado/internal/application/localhooks"
+	adaptergithooks "github.com/soulcodex/valado/internal/adapters/hooks/git"
+	applicationlocalhooks "github.com/soulcodex/valado/internal/application/localhooks"
 )
 
 func TestTamperedOrPartialInstallationShouldBePreserved(t *testing.T) {
@@ -31,15 +31,15 @@ func TestTamperedOrPartialInstallationShouldBePreserved(t *testing.T) {
 			repo := newRepository(t)
 			layout := discover(t, repo.root)
 			receipt := testReceipt(t, repo.base)
-			_, err := githooks.Hooks{}.Install(t.Context(), layout, receipt)
+			_, err := adaptergithooks.Hooks{}.Install(t.Context(), layout, receipt)
 			require.NoError(t, err)
 			test.tamper(t, layout.HooksDirectory)
 
-			installation, err := githooks.Hooks{}.Inspect(t.Context(), layout)
+			installation, err := adaptergithooks.Hooks{}.Inspect(t.Context(), layout)
 			require.NoError(t, err)
-			require.Equal(t, localhooks.InstallationChanged, installation.State)
-			_, err = githooks.Hooks{}.Remove(t.Context(), layout, receipt)
-			require.ErrorIs(t, err, localhooks.ErrInstallationChanged)
+			require.Equal(t, applicationlocalhooks.InstallationChanged, installation.State)
+			_, err = adaptergithooks.Hooks{}.Remove(t.Context(), layout, receipt)
+			require.ErrorIs(t, err, applicationlocalhooks.ErrInstallationChanged)
 			entries, err := os.ReadDir(layout.HooksDirectory)
 			require.NoError(t, err)
 			require.NotEmpty(t, entries, "tampered files must remain for instructions")
@@ -96,9 +96,9 @@ func TestInstallShouldPreserveUnownedPreCommit(t *testing.T) {
 			layout := discover(t, repo.root)
 			hook := filepath.Join(layout.HooksDirectory, "pre-commit")
 			test.create(t, hook)
-			wrote, err := githooks.Hooks{}.Install(t.Context(), layout, testReceipt(t, repo.base))
+			wrote, err := adaptergithooks.Hooks{}.Install(t.Context(), layout, testReceipt(t, repo.base))
 			require.False(t, wrote)
-			require.ErrorIs(t, err, localhooks.ErrInstallationChanged)
+			require.ErrorIs(t, err, applicationlocalhooks.ErrInstallationChanged)
 			test.verify(t, hook)
 			_, err = os.Lstat(filepath.Join(layout.HooksDirectory, "valado-pre-commit.json"))
 			require.True(t, errors.Is(err, os.ErrNotExist))

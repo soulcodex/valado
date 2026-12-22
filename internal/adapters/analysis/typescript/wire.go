@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/soulcodex/valado/internal/adapters/analysis/collector"
+	adaptercollector "github.com/soulcodex/valado/internal/adapters/analysis/collector"
 )
 
 const (
@@ -33,7 +33,7 @@ func kindRank(kind string) (int, error) {
 }
 
 func decodeStream(
-	child *collector.Process,
+	child *adaptercollector.Process,
 	admission profileAdmission,
 	projects []string,
 	writer *recordWriter,
@@ -57,7 +57,7 @@ func decodeStream(
 			return nil, fmt.Errorf("typescript collector emitted output after the terminal frame")
 		}
 		frame := collectorFrame{}
-		if err := collector.DecodeExactObject(
+		if err := adaptercollector.DecodeExactObject(
 			line,
 			[]string{"sequence", "kind", "payload"},
 			[]string{"sequence", "kind", "payload"},
@@ -153,7 +153,7 @@ func (s *collectorStream) acceptStart(
 	projects []string,
 	writer *recordWriter,
 ) error {
-	if err := collector.DecodeExactObject(
+	if err := adaptercollector.DecodeExactObject(
 		payload,
 		[]string{"schema", "profile", "buildID", "lockSHA256", "target", "projects", "requiredSources", "contextCount"},
 		[]string{"schema", "profile", "buildID", "lockSHA256", "target", "projects", "requiredSources", "contextCount"},
@@ -161,7 +161,7 @@ func (s *collectorStream) acceptStart(
 	); err != nil {
 		return err
 	}
-	if err := collector.DecodeExactObject(
+	if err := adaptercollector.DecodeExactObject(
 		s.start.Target, []string{"os", "arch"}, []string{"os", "arch"}, &s.start.target,
 	); err != nil {
 		return fmt.Errorf("start target: %w", err)

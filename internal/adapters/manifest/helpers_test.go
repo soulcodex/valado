@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/soulcodex/valado/internal/adapters/manifest"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	adaptermanifest "github.com/soulcodex/valado/internal/adapters/manifest"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 var evaluationTime = time.Date(2026, 11, 24, 12, 0, 0, 0, time.UTC)
@@ -58,26 +58,26 @@ limits:
   max_findings: 100
 `
 
-func writeTarget(t *testing.T, contents string) policy.RepositoryTarget {
+func writeTarget(t *testing.T, contents string) domainpolicy.RepositoryTarget {
 	t.Helper()
 	root := t.TempDir()
 	config := filepath.Join(root, "valado.yaml")
 	if err := os.WriteFile(config, []byte(contents), 0o600); err != nil {
 		t.Fatalf("write config: %v", err)
 	}
-	target, err := policy.NewRepositoryTarget(root, config, "valado.yaml")
+	target, err := domainpolicy.NewRepositoryTarget(root, config, "valado.yaml")
 	if err != nil {
 		t.Fatalf("NewRepositoryTarget: %v", err)
 	}
 	return target
 }
 
-func compile(t *testing.T, contents string) (policy.PolicyPlan, error) {
+func compile(t *testing.T, contents string) (domainpolicy.PolicyPlan, error) {
 	t.Helper()
-	return manifest.Compile(t.Context(), writeTarget(t, contents), evaluationTime)
+	return adaptermanifest.Compile(t.Context(), writeTarget(t, contents), evaluationTime)
 }
 
-func mustCompile(t *testing.T, contents string) policy.PolicyPlan {
+func mustCompile(t *testing.T, contents string) domainpolicy.PolicyPlan {
 	t.Helper()
 	plan, err := compile(t, contents)
 	if err != nil {
@@ -86,12 +86,12 @@ func mustCompile(t *testing.T, contents string) policy.PolicyPlan {
 	return plan
 }
 
-func requireFailure(t *testing.T, err error, code string) manifest.Diagnostic {
+func requireFailure(t *testing.T, err error, code string) adaptermanifest.Diagnostic {
 	t.Helper()
 	if err == nil {
 		t.Fatal("Compile succeeded")
 	}
-	var failure *manifest.Failure
+	var failure *adaptermanifest.Failure
 	if !errors.As(err, &failure) {
 		t.Fatalf("error type = %T, want *manifest.Failure: %v", err, err)
 	}

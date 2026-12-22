@@ -8,8 +8,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/soulcodex/valado/internal/adapters/hooks/git"
-	"github.com/soulcodex/valado/internal/application/localhooks"
+	adaptergithooks "github.com/soulcodex/valado/internal/adapters/hooks/git"
+	applicationlocalhooks "github.com/soulcodex/valado/internal/application/localhooks"
 )
 
 func TestDiscoverShouldReportConfiguredHookNameCollidingWithHookdirLabel(t *testing.T) {
@@ -44,9 +44,9 @@ func TestInstallShouldRejectConfiguredAndCustomHooks(t *testing.T) {
 		require.True(t, layout.HooksPathConfigured)
 		require.False(t, layout.DefaultHooks)
 
-		wrote, err := githooks.Hooks{}.Install(t.Context(), layout, testReceipt(t, repo.base))
+		wrote, err := adaptergithooks.Hooks{}.Install(t.Context(), layout, testReceipt(t, repo.base))
 		require.False(t, wrote)
-		require.ErrorIs(t, err, localhooks.ErrHooksUnsupported)
+		require.ErrorIs(t, err, applicationlocalhooks.ErrHooksUnsupported)
 
 		data, err := os.ReadFile(customHook)
 		require.NoError(t, err)
@@ -67,9 +67,9 @@ func TestInstallShouldRejectConfiguredAndCustomHooks(t *testing.T) {
 		unrelated := filepath.Join(layout.HooksDirectory, "post-commit")
 		write(t, unrelated, "keep\n")
 
-		wrote, err := githooks.Hooks{}.Install(t.Context(), layout, testReceipt(t, repo.base))
+		wrote, err := adaptergithooks.Hooks{}.Install(t.Context(), layout, testReceipt(t, repo.base))
 		require.False(t, wrote)
-		require.ErrorIs(t, err, localhooks.ErrHooksUnsupported)
+		require.ErrorIs(t, err, applicationlocalhooks.ErrHooksUnsupported)
 
 		data, err := os.ReadFile(unrelated)
 		require.NoError(t, err)

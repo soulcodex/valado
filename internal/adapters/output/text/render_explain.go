@@ -4,13 +4,13 @@ import (
 	"io"
 	"strings"
 
-	"github.com/soulcodex/valado/internal/application/check"
-	"github.com/soulcodex/valado/internal/application/explain"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	applicationcheck "github.com/soulcodex/valado/internal/application/check"
+	applicationexplain "github.com/soulcodex/valado/internal/application/explain"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 // RenderExplain writes the human-readable form of the typed ExplainResult.
-func (Renderer) RenderExplain(writer io.Writer, result explain.Result) error {
+func (Renderer) RenderExplain(writer io.Writer, result applicationexplain.Result) error {
 	if err := writef(writer, "explain: %s\n", result.State()); err != nil {
 		return err
 	}
@@ -60,7 +60,7 @@ func (Renderer) RenderExplain(writer io.Writer, result explain.Result) error {
 	return writeExplanation(writer, explanation)
 }
 
-func writeExplainFinding(writer io.Writer, finding check.Finding) error {
+func writeExplainFinding(writer io.Writer, finding applicationcheck.Finding) error {
 	if err := writef(
 		writer,
 		"- %s %s: %s\n",
@@ -88,7 +88,7 @@ func writeExplainFinding(writer io.Writer, finding check.Finding) error {
 	return writef(writer, "  at %s:%d\n", location.Path(), location.Line())
 }
 
-func writeExplanation(writer io.Writer, explanation check.Explanation) error {
+func writeExplanation(writer io.Writer, explanation applicationcheck.Explanation) error {
 	if err := writef(writer, "explanation:\n"); err != nil {
 		return err
 	}
@@ -189,14 +189,14 @@ func writeExplanation(writer io.Writer, explanation check.Explanation) error {
 	return nil
 }
 
-func contextMode(context check.ContextExplanation) string {
+func contextMode(context applicationcheck.ContextExplanation) string {
 	if context.DeclaredMode() {
 		return "declared"
 	}
 	return "inferred"
 }
 
-func formatComponents(components []policy.ComponentName) string {
+func formatComponents(components []domainpolicy.ComponentName) string {
 	rendered := make([]string, 0, len(components))
 	for _, component := range components {
 		rendered = append(rendered, component.String())

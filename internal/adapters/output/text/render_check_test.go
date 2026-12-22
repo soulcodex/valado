@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	textoutput "github.com/soulcodex/valado/internal/adapters/output/text"
-	"github.com/soulcodex/valado/internal/application/check"
+	adaptertextoutput "github.com/soulcodex/valado/internal/adapters/output/text"
+	applicationcheck "github.com/soulcodex/valado/internal/application/check"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 func TestRenderCheckUndeclaredContextText(t *testing.T) {
@@ -39,18 +39,18 @@ func TestRenderCheckUndeclaredContextText(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewResultSummary: %v", err)
 	}
-	result, err := check.NewResult(check.ResultInput{
+	result, err := applicationcheck.NewResult(applicationcheck.ResultInput{
 		State:      domainanalysis.StateViolation,
 		PolicyHash: hash,
 		Config:     mustLogicalPath(t, "valado.yaml"),
 		Summary:    summary,
-		Findings:   []check.Finding{check.NewFinding(domainFinding)},
+		Findings:   []applicationcheck.Finding{applicationcheck.NewFinding(domainFinding)},
 	})
 	if err != nil {
 		t.Fatalf("check.NewResult: %v", err)
 	}
 	var output bytes.Buffer
-	if err := (textoutput.Renderer{}).RenderCheck(&output, result); err != nil {
+	if err := (adaptertextoutput.Renderer{}).RenderCheck(&output, result); err != nil {
 		t.Fatalf("RenderCheck: %v", err)
 	}
 	if !strings.Contains(output.String(), "- violation undeclared-context: the observed context is not declared\n") ||
@@ -59,14 +59,14 @@ func TestRenderCheckUndeclaredContextText(t *testing.T) {
 	}
 }
 
-func semanticCheckResult(t *testing.T) check.Result {
+func semanticCheckResult(t *testing.T) applicationcheck.Result {
 	t.Helper()
 	identity, err := domainanalysis.NewAdapterIdentity("go", "v1")
 	if err != nil {
 		t.Fatalf("NewAdapterIdentity: %v", err)
 	}
 	sourceUnit := mustLogicalPath(t, "internal/app/service")
-	sourceComponent, err := policy.NewComponentName("app")
+	sourceComponent, err := domainpolicy.NewComponentName("app")
 	if err != nil {
 		t.Fatalf("NewComponentName: %v", err)
 	}
@@ -78,7 +78,7 @@ func semanticCheckResult(t *testing.T) check.Result {
 	if err != nil {
 		t.Fatalf("NewDependency: %v", err)
 	}
-	ruleID, err := policy.NewRuleID("app-deps")
+	ruleID, err := domainpolicy.NewRuleID("app-deps")
 	if err != nil {
 		t.Fatalf("NewRuleID: %v", err)
 	}
@@ -114,12 +114,12 @@ func semanticCheckResult(t *testing.T) check.Result {
 	if err != nil {
 		t.Fatalf("NewResultSummary: %v", err)
 	}
-	result, err := check.NewResult(check.ResultInput{
+	result, err := applicationcheck.NewResult(applicationcheck.ResultInput{
 		State:      domainanalysis.StateViolation,
 		PolicyHash: hash,
 		Config:     mustLogicalPath(t, "valado.yaml"),
 		Summary:    summary,
-		Findings:   []check.Finding{check.NewFinding(domainFinding)},
+		Findings:   []applicationcheck.Finding{applicationcheck.NewFinding(domainFinding)},
 	})
 	if err != nil {
 		t.Fatalf("check.NewResult: %v", err)
@@ -130,7 +130,7 @@ func semanticCheckResult(t *testing.T) check.Result {
 func TestRenderCheckText(t *testing.T) {
 	result := semanticCheckResult(t)
 	var output bytes.Buffer
-	if err := (textoutput.Renderer{}).RenderCheck(&output, result); err != nil {
+	if err := (adaptertextoutput.Renderer{}).RenderCheck(&output, result); err != nil {
 		t.Fatalf("RenderCheck: %v", err)
 	}
 	hash, _ := result.PolicyHash()
@@ -153,11 +153,11 @@ findings:
 }
 
 func TestRenderCheckBaselineText(t *testing.T) {
-	location, err := check.NewLocation(mustLogicalPath(t, "policy/valado.yaml"), 4, 12)
+	location, err := applicationcheck.NewLocation(mustLogicalPath(t, "policy/valado.yaml"), 4, 12)
 	if err != nil {
 		t.Fatalf("NewLocation: %v", err)
 	}
-	finding, err := check.NewBaselineFinding(check.BaselineFindingInput{
+	finding, err := applicationcheck.NewBaselineFinding(applicationcheck.BaselineFindingInput{
 		State:    domainanalysis.StateInvalidPolicy,
 		Code:     "invalid-selector",
 		Message:  "a policy selector is invalid",
@@ -170,17 +170,17 @@ func TestRenderCheckBaselineText(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewResultSummary: %v", err)
 	}
-	result, err := check.NewBaselineResult(check.ResultInput{
+	result, err := applicationcheck.NewBaselineResult(applicationcheck.ResultInput{
 		State:    domainanalysis.StateInvalidPolicy,
 		Config:   mustLogicalPath(t, "policy/valado.yaml"),
 		Summary:  summary,
-		Findings: []check.Finding{finding},
+		Findings: []applicationcheck.Finding{finding},
 	})
 	if err != nil {
 		t.Fatalf("NewBaselineResult: %v", err)
 	}
 	var output bytes.Buffer
-	if err := (textoutput.Renderer{}).RenderCheck(&output, result); err != nil {
+	if err := (adaptertextoutput.Renderer{}).RenderCheck(&output, result); err != nil {
 		t.Fatalf("RenderCheck: %v", err)
 	}
 	want := `check: invalid-policy

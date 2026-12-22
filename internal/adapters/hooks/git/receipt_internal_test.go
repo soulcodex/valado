@@ -7,17 +7,17 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/soulcodex/valado/internal/application/changeguard"
-	"github.com/soulcodex/valado/internal/application/localhooks"
+	applicationchangeguard "github.com/soulcodex/valado/internal/application/changeguard"
+	applicationlocalhooks "github.com/soulcodex/valado/internal/application/localhooks"
 )
 
 func TestV1ReceiptBytesAreUnchanged(t *testing.T) {
-	receipt, err := localhooks.NewReceipt(
+	receipt, err := applicationlocalhooks.NewReceipt(
 		"/opt/valado/bin/valado",
 		strings.Repeat("a", 40),
 		"valado.yaml",
 		[]string{"controls/tool.txt"},
-		changeguard.NewGoExpectedContext(changeguard.GoContext{
+		applicationchangeguard.NewGoExpectedContext(applicationchangeguard.GoContext{
 			GoVersion: "go1.27.4", GOOS: "linux", GOARCH: "amd64", CGO: true,
 		}),
 	)
@@ -34,9 +34,9 @@ func TestV1ReceiptBytesAreUnchanged(t *testing.T) {
 }
 
 func TestV2ReceiptRoundTripsAndRejectsIncompleteCompatibility(t *testing.T) {
-	context, err := changeguard.NewTypeScriptExpectedContext(changeguard.TypeScriptContext{
-		Protocol:         changeguard.TypeScriptProtocol,
-		Profile:          changeguard.TypeScriptProfile,
+	context, err := applicationchangeguard.NewTypeScriptExpectedContext(applicationchangeguard.TypeScriptContext{
+		Protocol:         applicationchangeguard.TypeScriptProtocol,
+		Profile:          applicationchangeguard.TypeScriptProfile,
 		Projects:         []string{"packages/a/tsconfig.json", "tsconfig.json"},
 		BuildID:          "valado-typescript-collector/0.1.0",
 		LockSHA256:       strings.Repeat("a", 64),
@@ -44,11 +44,11 @@ func TestV2ReceiptRoundTripsAndRejectsIncompleteCompatibility(t *testing.T) {
 		ExecutableSHA256: strings.Repeat("b", 64),
 	})
 	require.NoError(t, err)
-	receipt, err := localhooks.NewReceipt(
+	receipt, err := applicationlocalhooks.NewReceipt(
 		"/opt/valado/bin/valado", strings.Repeat("c", 40), "valado.yaml", nil, context,
 	)
 	require.NoError(t, err)
-	require.Equal(t, localhooks.ReceiptSchemaV2, receipt.Schema())
+	require.Equal(t, applicationlocalhooks.ReceiptSchemaV2, receipt.Schema())
 	encoded := encodeReceipt(receipt)
 	decoded, err := decodeReceipt(encoded)
 	require.NoError(t, err)
@@ -60,19 +60,19 @@ func TestV2ReceiptRoundTripsAndRejectsIncompleteCompatibility(t *testing.T) {
 	broken, err := json.Marshal(fields)
 	require.NoError(t, err)
 	_, err = decodeReceipt(broken)
-	require.ErrorIs(t, err, localhooks.ErrInstallationInvalid)
+	require.ErrorIs(t, err, applicationlocalhooks.ErrInstallationInvalid)
 
-	_, err = localhooks.NewReceipt(
+	_, err = applicationlocalhooks.NewReceipt(
 		"/opt/valado/bin/valado", strings.Repeat("c", 40), "valado.yaml", nil,
-		changeguard.NewGoExpectedContext(changeguard.GoContext{}),
+		applicationchangeguard.NewGoExpectedContext(applicationchangeguard.GoContext{}),
 	)
-	require.ErrorIs(t, err, localhooks.ErrInstallationInvalid)
+	require.ErrorIs(t, err, applicationlocalhooks.ErrInstallationInvalid)
 }
 
 func TestV2ReceiptRejectsUnknownOrDuplicateCompatibility(t *testing.T) {
-	context, err := changeguard.NewTypeScriptExpectedContext(changeguard.TypeScriptContext{
-		Protocol:         changeguard.TypeScriptProtocol,
-		Profile:          changeguard.TypeScriptProfile,
+	context, err := applicationchangeguard.NewTypeScriptExpectedContext(applicationchangeguard.TypeScriptContext{
+		Protocol:         applicationchangeguard.TypeScriptProtocol,
+		Profile:          applicationchangeguard.TypeScriptProfile,
 		Projects:         []string{"tsconfig.json"},
 		BuildID:          "valado-typescript-collector/0.1.0",
 		LockSHA256:       strings.Repeat("a", 64),
@@ -80,7 +80,7 @@ func TestV2ReceiptRejectsUnknownOrDuplicateCompatibility(t *testing.T) {
 		ExecutableSHA256: strings.Repeat("b", 64),
 	})
 	require.NoError(t, err)
-	receipt, err := localhooks.NewReceipt(
+	receipt, err := applicationlocalhooks.NewReceipt(
 		"/opt/valado/bin/valado", strings.Repeat("c", 40), "valado.yaml", nil, context,
 	)
 	require.NoError(t, err)
@@ -88,22 +88,22 @@ func TestV2ReceiptRejectsUnknownOrDuplicateCompatibility(t *testing.T) {
 
 	unknown := strings.Replace(encoded, `"context":{`, `"context":{"unknown":"x",`, 1)
 	_, err = decodeReceipt([]byte(unknown))
-	require.ErrorIs(t, err, localhooks.ErrInstallationInvalid)
+	require.ErrorIs(t, err, applicationlocalhooks.ErrInstallationInvalid)
 
 	duplicate := strings.Replace(encoded, `"profile":"oxc-static"`,
 		`"profile":"oxc-static","profile":"oxc-static"`, 1)
 	_, err = decodeReceipt([]byte(duplicate))
-	require.ErrorIs(t, err, localhooks.ErrInstallationInvalid)
+	require.ErrorIs(t, err, applicationlocalhooks.ErrInstallationInvalid)
 
 	incomplete := strings.Replace(encoded, `"buildId":"valado-typescript-collector/0.1.0"`, `"buildId":""`, 1)
 	_, err = decodeReceipt([]byte(incomplete))
-	require.ErrorIs(t, err, localhooks.ErrInstallationInvalid)
+	require.ErrorIs(t, err, applicationlocalhooks.ErrInstallationInvalid)
 }
 
 func TestV2ReceiptRejectsPreviousProfileLabel(t *testing.T) {
-	context, err := changeguard.NewTypeScriptExpectedContext(changeguard.TypeScriptContext{
-		Protocol:         changeguard.TypeScriptProtocol,
-		Profile:          changeguard.TypeScriptProfile,
+	context, err := applicationchangeguard.NewTypeScriptExpectedContext(applicationchangeguard.TypeScriptContext{
+		Protocol:         applicationchangeguard.TypeScriptProtocol,
+		Profile:          applicationchangeguard.TypeScriptProfile,
 		Projects:         []string{"tsconfig.json"},
 		BuildID:          "valado-typescript-collector/0.1.0",
 		LockSHA256:       strings.Repeat("a", 64),
@@ -111,7 +111,7 @@ func TestV2ReceiptRejectsPreviousProfileLabel(t *testing.T) {
 		ExecutableSHA256: strings.Repeat("b", 64),
 	})
 	require.NoError(t, err)
-	receipt, err := localhooks.NewReceipt(
+	receipt, err := applicationlocalhooks.NewReceipt(
 		"/opt/valado/bin/valado", strings.Repeat("c", 40), "valado.yaml", nil, context,
 	)
 	require.NoError(t, err)
@@ -119,5 +119,5 @@ func TestV2ReceiptRejectsPreviousProfileLabel(t *testing.T) {
 	previous := strings.Replace(encoded, `"profile":"oxc-static"`, `"profile":"oxc-static-v2"`, 1)
 	require.NotEqual(t, encoded, previous)
 	_, err = decodeReceipt([]byte(previous))
-	require.ErrorIs(t, err, localhooks.ErrInstallationInvalid)
+	require.ErrorIs(t, err, applicationlocalhooks.ErrInstallationInvalid)
 }

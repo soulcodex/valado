@@ -3,7 +3,7 @@ package configcheck
 import (
 	"sort"
 
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 // ComponentKind identifies how a component selects units.
@@ -35,12 +35,12 @@ type Report struct {
 // ComponentReport carries deterministic match counts for one declared
 // component.
 type ComponentReport struct {
-	Name          policy.ComponentName
+	Name          domainpolicy.ComponentName
 	Kind          ComponentKind
 	SourceUnits   int
 	TargetUnits   int
 	ImportMatches int
-	SelectedRule  *policy.RuleID
+	SelectedRule  *domainpolicy.RuleID
 }
 
 // OverlapReport carries source units that match more than one path component.
@@ -51,8 +51,8 @@ type OverlapReport struct {
 
 // OverlapUnit names one overlapping source unit and its matching components.
 type OverlapUnit struct {
-	Unit       policy.LogicalPath
-	Components []policy.ComponentName
+	Unit       domainpolicy.LogicalPath
+	Components []domainpolicy.ComponentName
 }
 
 // ContextReport carries observed context values and their declaration status.
@@ -60,15 +60,15 @@ type OverlapUnit struct {
 type ContextReport struct {
 	Mode            ContextMode
 	InferredCount   int
-	Inferred        []policy.ContextValue
+	Inferred        []domainpolicy.ContextValue
 	DeclaredCount   int
-	Declared        []policy.ContextName
+	Declared        []domainpolicy.ContextName
 	ObservedCount   int
-	Observed        []policy.ContextValue
+	Observed        []domainpolicy.ContextValue
 	DormantCount    int
-	Dormant         []policy.ContextName
+	Dormant         []domainpolicy.ContextName
 	UndeclaredCount int
-	Undeclared      []policy.ContextValue
+	Undeclared      []domainpolicy.ContextValue
 }
 
 // CoverageReport carries bounded source and target coverage gaps.
@@ -81,7 +81,7 @@ type CoverageReport struct {
 // UnitList carries an exact count and a deterministic, bounded unit subset.
 type UnitList struct {
 	Count int
-	Units []policy.LogicalPath
+	Units []domainpolicy.LogicalPath
 }
 
 func cloneReport(report *Report) *Report {
@@ -97,15 +97,15 @@ func cloneReport(report *Report) *Report {
 		Contexts: ContextReport{
 			Mode:            report.Contexts.Mode,
 			InferredCount:   report.Contexts.InferredCount,
-			Inferred:        append([]policy.ContextValue{}, report.Contexts.Inferred...),
+			Inferred:        append([]domainpolicy.ContextValue{}, report.Contexts.Inferred...),
 			DeclaredCount:   report.Contexts.DeclaredCount,
-			Declared:        append([]policy.ContextName{}, report.Contexts.Declared...),
+			Declared:        append([]domainpolicy.ContextName{}, report.Contexts.Declared...),
 			ObservedCount:   report.Contexts.ObservedCount,
-			Observed:        append([]policy.ContextValue{}, report.Contexts.Observed...),
+			Observed:        append([]domainpolicy.ContextValue{}, report.Contexts.Observed...),
 			DormantCount:    report.Contexts.DormantCount,
-			Dormant:         append([]policy.ContextName{}, report.Contexts.Dormant...),
+			Dormant:         append([]domainpolicy.ContextName{}, report.Contexts.Dormant...),
 			UndeclaredCount: report.Contexts.UndeclaredCount,
-			Undeclared:      append([]policy.ContextValue{}, report.Contexts.Undeclared...),
+			Undeclared:      append([]domainpolicy.ContextValue{}, report.Contexts.Undeclared...),
 		},
 		Coverage: CoverageReport{
 			UnclassifiedSourceUnits: cloneUnitList(report.Coverage.UnclassifiedSourceUnits),
@@ -123,7 +123,7 @@ func cloneReport(report *Report) *Report {
 	for index, overlap := range report.Overlaps.Units {
 		cloned.Overlaps.Units[index] = OverlapUnit{
 			Unit:       overlap.Unit,
-			Components: append([]policy.ComponentName{}, overlap.Components...),
+			Components: append([]domainpolicy.ComponentName{}, overlap.Components...),
 		}
 	}
 	sortReport(cloned)
@@ -173,5 +173,5 @@ func sortReport(report *Report) {
 }
 
 func cloneUnitList(list UnitList) UnitList {
-	return UnitList{Count: list.Count, Units: append([]policy.LogicalPath{}, list.Units...)}
+	return UnitList{Count: list.Count, Units: append([]domainpolicy.LogicalPath{}, list.Units...)}
 }

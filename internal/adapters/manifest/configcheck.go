@@ -5,9 +5,9 @@ import (
 	"errors"
 	"time"
 
-	"github.com/soulcodex/valado/internal/application/port"
+	applicationpolicy "github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 // ConfigCompiler adapts strict manifest compilation to the shared read
@@ -16,38 +16,38 @@ type ConfigCompiler struct{}
 
 func (ConfigCompiler) Compile(
 	ctx context.Context,
-	target policy.RepositoryTarget,
+	target domainpolicy.RepositoryTarget,
 	at time.Time,
-) (policy.PolicyPlan, *port.Failure) {
+) (domainpolicy.PolicyPlan, *applicationpolicy.Failure) {
 	plan, err := Compile(ctx, target, at)
 	if err == nil {
 		return plan, nil
 	}
 	var failure *Failure
 	if !errors.As(err, &failure) {
-		value := port.NewFailure(
-			port.FailureIncomplete,
+		value := applicationpolicy.NewFailure(
+			applicationpolicy.FailureIncomplete,
 			safeManifestCode("manifest-unavailable", "manifest-unavailable"),
 			target.ConfigProvenance(),
 			0,
 			0,
 		)
-		return policy.PolicyPlan{}, &value
+		return domainpolicy.PolicyPlan{}, &value
 	}
 	diagnostic := failure.Diagnostic()
-	class := port.FailureInvalidPolicy
+	class := applicationpolicy.FailureInvalidPolicy
 	switch diagnostic.Code {
 	case "cancelled", "schema-unavailable":
-		class = port.FailureIncomplete
+		class = applicationpolicy.FailureIncomplete
 	}
-	value := port.NewFailure(
+	value := applicationpolicy.NewFailure(
 		class,
 		safeManifestCode(diagnostic.Code, "manifest-unavailable"),
 		diagnostic.Provenance,
 		diagnostic.Line,
 		diagnostic.Column,
 	)
-	return policy.PolicyPlan{}, &value
+	return domainpolicy.PolicyPlan{}, &value
 }
 
 func safeManifestCode(value, fallback string) domainanalysis.Code {

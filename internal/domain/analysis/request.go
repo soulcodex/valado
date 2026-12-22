@@ -3,20 +3,20 @@ package analysis
 import (
 	"fmt"
 
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 type CapabilityRequest struct {
-	name      policy.CapabilityName
-	target    policy.ComponentName
-	pkg       policy.DependencyRef
+	name      domainpolicy.CapabilityName
+	target    domainpolicy.ComponentName
+	pkg       domainpolicy.DependencyRef
 	functions []string
 }
 
 func NewCapabilityRequest(
-	name policy.CapabilityName,
-	target policy.ComponentName,
-	pkg policy.DependencyRef,
+	name domainpolicy.CapabilityName,
+	target domainpolicy.ComponentName,
+	pkg domainpolicy.DependencyRef,
 	functions []string,
 ) (CapabilityRequest, error) {
 	if name.IsZero() {
@@ -39,25 +39,25 @@ func NewCapabilityRequest(
 	}, nil
 }
 
-func (r CapabilityRequest) Name() policy.CapabilityName { return r.name }
+func (r CapabilityRequest) Name() domainpolicy.CapabilityName { return r.name }
 
-func (r CapabilityRequest) Target() policy.ComponentName { return r.target }
+func (r CapabilityRequest) Target() domainpolicy.ComponentName { return r.target }
 
-func (r CapabilityRequest) Package() policy.DependencyRef { return r.pkg }
+func (r CapabilityRequest) Package() domainpolicy.DependencyRef { return r.pkg }
 
 func (r CapabilityRequest) Functions() []string {
 	return append([]string(nil), r.functions...)
 }
 
 type AnalysisRequest struct {
-	target       policy.RepositoryTarget
-	policyHash   policy.PolicyHash
+	target       domainpolicy.RepositoryTarget
+	policyHash   domainpolicy.PolicyHash
 	capabilities []CapabilityRequest
 }
 
 func NewAnalysisRequest(
-	target policy.RepositoryTarget,
-	policyHash policy.PolicyHash,
+	target domainpolicy.RepositoryTarget,
+	policyHash domainpolicy.PolicyHash,
 	capabilities []CapabilityRequest,
 ) (AnalysisRequest, error) {
 	if target.IsZero() {
@@ -73,9 +73,9 @@ func NewAnalysisRequest(
 	}, nil
 }
 
-func (r AnalysisRequest) Target() policy.RepositoryTarget { return r.target }
+func (r AnalysisRequest) Target() domainpolicy.RepositoryTarget { return r.target }
 
-func (r AnalysisRequest) PolicyHash() policy.PolicyHash { return r.policyHash }
+func (r AnalysisRequest) PolicyHash() domainpolicy.PolicyHash { return r.policyHash }
 
 func (r AnalysisRequest) Capabilities() []CapabilityRequest {
 	return append([]CapabilityRequest(nil), r.capabilities...)

@@ -5,16 +5,16 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/soulcodex/valado/internal/application/configcheck"
-	"github.com/soulcodex/valado/internal/application/port"
+	applicationconfigcheck "github.com/soulcodex/valado/internal/application/configcheck"
+	applicationpolicy "github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 // Dependencies are the application-owned capabilities consumed by a policy
 // comparison.
 type Dependencies struct {
-	Checks *configcheck.ConfigCheck
+	Checks *applicationconfigcheck.ConfigCheck
 }
 
 // Request identifies two explicit repository roots and their optional config
@@ -28,7 +28,7 @@ type Request struct {
 
 // Diff validates and compares two semantic policies.
 type Diff struct {
-	checks *configcheck.ConfigCheck
+	checks *applicationconfigcheck.ConfigCheck
 }
 
 // New constructs the policy-diff use case.
@@ -49,16 +49,16 @@ func (d *Diff) Compare(ctx context.Context, request Request) (Result, error) {
 // exception expiry cannot depend on validation order.
 func (d *Diff) CompareAt(ctx context.Context, request Request, at time.Time) (Result, error) {
 	if request.BaseRoot == "" || request.CandidateRoot == "" {
-		return Result{}, fmt.Errorf("compare policy targets: %w", port.ErrInvalidInvocation)
+		return Result{}, fmt.Errorf("compare policy targets: %w", applicationpolicy.ErrInvalidInvocation)
 	}
-	base, err := d.checks.ValidateAt(ctx, port.Request{
+	base, err := d.checks.ValidateAt(ctx, applicationpolicy.Request{
 		Root:   request.BaseRoot,
 		Config: request.BaseConfig,
 	}, at)
 	if err != nil {
 		return Result{}, fmt.Errorf("validate base policy: %w", err)
 	}
-	candidate, err := d.checks.ValidateAt(ctx, port.Request{
+	candidate, err := d.checks.ValidateAt(ctx, applicationpolicy.Request{
 		Root:   request.CandidateRoot,
 		Config: request.CandidateConfig,
 	}, at)
@@ -68,7 +68,7 @@ func (d *Diff) CompareAt(ctx context.Context, request Request, at time.Time) (Re
 	return buildResult(base, candidate)
 }
 
-func buildResult(base, candidate configcheck.Validation) (Result, error) {
+func buildResult(base, candidate applicationconfigcheck.Validation) (Result, error) {
 	baseResult := base.Result()
 	candidateResult := candidate.Result()
 	baseHash, baseHasHash := baseResult.PolicyHash()
@@ -110,7 +110,7 @@ func aggregateState(base, candidate domainanalysis.ResultState) domainanalysis.R
 	return domainanalysis.StateIncomplete
 }
 
-func findingsFor(side Side, result configcheck.Result) []Finding {
+func findingsFor(side Side, result applicationconfigcheck.Result) []Finding {
 	if result.State() == domainanalysis.StatePass {
 		return nil
 	}
@@ -135,7 +135,7 @@ func findingsFor(side Side, result configcheck.Result) []Finding {
 	return converted
 }
 
-func comparisonLimit(base, candidate policy.PolicyPlan) int {
+func comparisonLimit(base, candidate domainpolicy.PolicyPlan) int {
 	limit := base.Limits().MaxFindings()
 	if candidateLimit := candidate.Limits().MaxFindings(); candidateLimit < limit {
 		return candidateLimit

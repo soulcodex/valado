@@ -6,7 +6,7 @@ import (
 	"time"
 
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 // ErrInvalidInvocation reports a command invocation that cannot be represented
@@ -38,7 +38,7 @@ const (
 type Failure struct {
 	class      FailureClass
 	code       domainanalysis.Code
-	configPath policy.LogicalPath
+	configPath domainpolicy.LogicalPath
 	line       int
 	column     int
 }
@@ -48,7 +48,7 @@ type Failure struct {
 func NewFailure(
 	class FailureClass,
 	code domainanalysis.Code,
-	configPath policy.LogicalPath,
+	configPath domainpolicy.LogicalPath,
 	line, column int,
 ) Failure {
 	return Failure{
@@ -67,7 +67,7 @@ func (f Failure) Class() FailureClass { return f.class }
 func (f Failure) Code() domainanalysis.Code { return f.code }
 
 // ConfigPath returns the repository-relative config provenance when known.
-func (f Failure) ConfigPath() policy.LogicalPath { return f.configPath }
+func (f Failure) ConfigPath() domainpolicy.LogicalPath { return f.configPath }
 
 // Line returns the one-based logical config line when known.
 func (f Failure) Line() int { return f.line }
@@ -78,17 +78,17 @@ func (f Failure) Column() int { return f.column }
 // TargetResolver resolves a contained read target without exposing target
 // adapter failures.
 type TargetResolver interface {
-	ResolveRead(context.Context, TargetRequest) (policy.RepositoryTarget, *Failure)
+	ResolveRead(context.Context, TargetRequest) (domainpolicy.RepositoryTarget, *Failure)
 }
 
 // PolicyCreator resolves a contained create target and exclusively writes its
 // policy file without exposing target adapter failures.
 type PolicyCreator interface {
-	Create(context.Context, TargetRequest, []byte) (policy.RepositoryTarget, *Failure)
+	Create(context.Context, TargetRequest, []byte) (domainpolicy.RepositoryTarget, *Failure)
 }
 
 // ManifestCompiler compiles a resolved target at one explicit evaluation
 // instant without exposing manifest adapter failures or messages.
 type ManifestCompiler interface {
-	Compile(context.Context, policy.RepositoryTarget, time.Time) (policy.PolicyPlan, *Failure)
+	Compile(context.Context, domainpolicy.RepositoryTarget, time.Time) (domainpolicy.PolicyPlan, *Failure)
 }

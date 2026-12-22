@@ -10,15 +10,15 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	goadapter "github.com/soulcodex/valado/internal/adapters/analysis/go"
-	"github.com/soulcodex/valado/internal/adapters/manifest"
-	"github.com/soulcodex/valado/internal/adapters/target"
-	"github.com/soulcodex/valado/internal/application/changeguard"
-	"github.com/soulcodex/valado/internal/application/check"
-	"github.com/soulcodex/valado/internal/application/configcheck"
-	"github.com/soulcodex/valado/internal/application/port"
+	adaptergoanalysis "github.com/soulcodex/valado/internal/adapters/analysis/go"
+	adaptermanifest "github.com/soulcodex/valado/internal/adapters/manifest"
+	adaptertarget "github.com/soulcodex/valado/internal/adapters/target"
+	applicationchangeguard "github.com/soulcodex/valado/internal/application/changeguard"
+	applicationcheck "github.com/soulcodex/valado/internal/application/check"
+	applicationconfigcheck "github.com/soulcodex/valado/internal/application/configcheck"
+	applicationanalysisport "github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	changeguarddomain "github.com/soulcodex/valado/internal/domain/changeguard"
+	domainchangeguard "github.com/soulcodex/valado/internal/domain/changeguard"
 )
 
 const proposalManifest = `apiVersion: valado.soulcodex.link/v1alpha1
@@ -37,7 +37,7 @@ limits: { max_findings: 10 }
 
 type conditionalAdapter struct {
 	candidate string
-	real      goadapter.Adapter
+	real      adaptergoanalysis.Adapter
 }
 
 func (a conditionalAdapter) Describe(ctx context.Context) (domainanalysis.AdapterCapabilities, error) {
@@ -47,7 +47,7 @@ func (a conditionalAdapter) Describe(ctx context.Context) (domainanalysis.Adapte
 func (a conditionalAdapter) Analyze(
 	ctx context.Context,
 	request domainanalysis.AnalysisRequest,
-	sink port.AnalysisRecordSink,
+	sink applicationanalysisport.AnalysisRecordSink,
 ) (domainanalysis.AnalysisSummary, error) {
 	if request.Target().Root() == a.candidate {
 		return domainanalysis.AnalysisSummary{}, errors.New("candidate analysis unavailable")
@@ -56,18 +56,18 @@ func (a conditionalAdapter) Analyze(
 }
 
 type fakeSnapshots struct {
-	pair changeguard.SnapshotPair
+	pair applicationchangeguard.SnapshotPair
 }
 
-func (f fakeSnapshots) Snapshots(context.Context, changeguard.SnapshotRequest) (changeguard.SnapshotPair, error) {
+func (f fakeSnapshots) Snapshots(context.Context, applicationchangeguard.SnapshotRequest) (applicationchangeguard.SnapshotPair, error) {
 	return f.pair, nil
 }
 
 type fakeContext struct {
-	value changeguard.ObservedContext
+	value applicationchangeguard.ObservedContext
 }
 
-func (f fakeContext) ObserveContext(context.Context, string, string) (changeguard.ObservedContext, error) {
+func (f fakeContext) ObserveContext(context.Context, string, string) (applicationchangeguard.ObservedContext, error) {
 	return f.value, nil
 }
 
@@ -84,41 +84,41 @@ func TestGuardIncompleteCandidateImpactIsNotReviewable(t *testing.T) {
 	candidateCanonical, err := filepath.EvalSymlinks(candidateDir)
 	require.NoError(t, err)
 
-	adapter := conditionalAdapter{candidate: candidateCanonical, real: goadapter.Adapter{}}
-	configChecker, err := configcheck.New(configcheck.Dependencies{
-		Targets:   target.ConfigResolver{},
-		Manifests: manifest.ConfigCompiler{},
+	adapter := conditionalAdapter{candidate: candidateCanonical, real: adaptergoanalysis.Adapter{}}
+	configChecker, err := applicationconfigcheck.New(applicationconfigcheck.Dependencies{
+		Targets:   adaptertarget.ConfigResolver{},
+		Manifests: adaptermanifest.ConfigCompiler{},
 		Adapter:   adapter,
 	})
 	require.NoError(t, err)
-	checker, err := check.New(check.Dependencies{
-		Targets:   target.ConfigResolver{},
-		Manifests: manifest.ConfigCompiler{},
+	checker, err := applicationcheck.New(applicationcheck.Dependencies{
+		Targets:   adaptertarget.ConfigResolver{},
+		Manifests: adaptermanifest.ConfigCompiler{},
 		Adapter:   adapter,
 	})
 	require.NoError(t, err)
-	expected := changeguard.NewGoExpectedContext(changeguard.GoContext{
+	expected := applicationchangeguard.NewGoExpectedContext(applicationchangeguard.GoContext{
 		GoVersion: "go1.27.4", GOOS: "darwin", GOARCH: "arm64", CGO: true,
 	})
-	guard, err := changeguard.New(changeguard.Dependencies{
-		Snapshots: fakeSnapshots{pair: changeguard.SnapshotPair{
-			Base:            changeguard.Snapshot{Directory: baseDir, Files: policyFiles("a")},
-			Candidate:       changeguard.Snapshot{Directory: candidateDir, Files: policyFiles("b")},
+	guard, err := applicationchangeguard.New(applicationchangeguard.Dependencies{
+		Snapshots: fakeSnapshots{pair: applicationchangeguard.SnapshotPair{
+			Base:            applicationchangeguard.Snapshot{Directory: baseDir, Files: policyFiles("a")},
+			Candidate:       applicationchangeguard.Snapshot{Directory: candidateDir, Files: policyFiles("b")},
 			BaseCommit:      strings.Repeat("a", 40),
 			CandidateCommit: strings.Repeat("b", 40),
 		}},
-		Context: fakeContext{value: changeguard.NewGoObservedContext(changeguard.GoContext{
+		Context: fakeContext{value: applicationchangeguard.NewGoObservedContext(applicationchangeguard.GoContext{
 			GoVersion: "go1.27.4", GOOS: "darwin", GOARCH: "arm64", CGO: true,
 		})},
 		Controls:     fakeControls{},
 		ConfigChecks: configChecker,
 		Checks:       checker,
-		Targets:      target.ConfigResolver{},
-		Manifests:    manifest.ConfigCompiler{},
+		Targets:      adaptertarget.ConfigResolver{},
+		Manifests:    adaptermanifest.ConfigCompiler{},
 	})
 	require.NoError(t, err)
 
-	request, err := changeguard.NewRequest(changeguard.RequestInput{
+	request, err := applicationchangeguard.NewRequest(applicationchangeguard.RequestInput{
 		Base:      strings.Repeat("a", 40),
 		Candidate: strings.Repeat("b", 40),
 		Config:    "valado.yaml",
@@ -127,7 +127,7 @@ func TestGuardIncompleteCandidateImpactIsNotReviewable(t *testing.T) {
 	require.NoError(t, err)
 	result, err := guard.Guard(context.Background(), request)
 	require.NoError(t, err)
-	require.Equal(t, changeguarddomain.PolicyProposal, result.Classification())
+	require.Equal(t, domainchangeguard.PolicyProposal, result.Classification())
 	require.Equal(t, "incomplete", result.State().String())
 	require.False(t, result.TechnicalReady())
 	require.False(t, result.ProposalReviewable(), "incomplete candidate impact must not be review-ready")
@@ -157,8 +157,8 @@ func proposalRepository(t *testing.T, manifestText string) string {
 	return root
 }
 
-func policyFiles(policyOID string) []changeguard.SnapshotFile {
-	return []changeguard.SnapshotFile{
+func policyFiles(policyOID string) []applicationchangeguard.SnapshotFile {
+	return []applicationchangeguard.SnapshotFile{
 		{Path: "go.mod", Mode: "100644", OID: strings.Repeat("1", 40)},
 		{Path: "valado.yaml", Mode: "100644", OID: policyOID},
 	}

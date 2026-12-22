@@ -4,21 +4,21 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 func compileRules(
 	source *sourceDocument,
 	definitions []ruleDocument,
-	components map[string]policy.Component,
-	capabilities map[string]policy.Capability,
-) ([]policy.Rule, *Failure) {
-	rules := make([]policy.Rule, 0, len(definitions))
+	components map[string]domainpolicy.Component,
+	capabilities map[string]domainpolicy.Capability,
+) ([]domainpolicy.Rule, *Failure) {
+	rules := make([]domainpolicy.Rule, 0, len(definitions))
 	ruleIDs := make(map[string]struct{}, len(definitions))
 
 	for index, definition := range definitions {
 		path := []string{"rules", strconv.Itoa(index)}
-		id, err := policy.NewRuleID(definition.ID)
+		id, err := domainpolicy.NewRuleID(definition.ID)
 		if err != nil {
 			return nil, source.failure(append(path, "id"), "invalid-policy", err.Error(), err)
 		}
@@ -27,34 +27,34 @@ func compileRules(
 				fmt.Sprintf("duplicate rule %q", id), nil)
 		}
 		ruleIDs[id.String()] = struct{}{}
-		from, err := policy.NewComponentName(definition.From)
+		from, err := domainpolicy.NewComponentName(definition.From)
 		if err != nil {
 			return nil, source.failure(append(path, "from"), "invalid-policy", err.Error(), err)
 		}
-		kind := policy.RuleKindStandard
+		kind := domainpolicy.RuleKindStandard
 		if definition.Kind != "" {
-			kind, err = policy.ParseRuleKind(definition.Kind)
+			kind, err = domainpolicy.ParseRuleKind(definition.Kind)
 			if err != nil {
 				return nil, source.failure(append(path, "kind"), "invalid-policy", err.Error(), err)
 			}
 		}
 
-		targets := make([]policy.TargetRef, 0, len(definition.Allow.Components))
+		targets := make([]domainpolicy.TargetRef, 0, len(definition.Allow.Components))
 		for targetIndex, targetDefinition := range definition.Allow.Components {
 			targetPath := append(append([]string(nil), path...), "allow", "components", strconv.Itoa(targetIndex))
 			target, failure := compileTargetRef(source, targetDefinition, targetPath)
 			if failure != nil {
 				return nil, failure
 			}
-			if target.IsAllFirstParty() && kind != policy.RuleKindComposition && kind != policy.RuleKindTechnical {
+			if target.IsAllFirstParty() && kind != domainpolicy.RuleKindComposition && kind != domainpolicy.RuleKindTechnical {
 				return nil, source.failure(targetPath, "wildcard-rule-kind",
 					`"*" is allowed only in a composition or technical rule`, nil)
 			}
 			targets = append(targets, target)
 		}
-		capabilityNames := make([]policy.CapabilityName, 0, len(definition.Allow.Capabilities))
+		capabilityNames := make([]domainpolicy.CapabilityName, 0, len(definition.Allow.Capabilities))
 		for capabilityIndex, value := range definition.Allow.Capabilities {
-			name, err := policy.NewCapabilityName(value)
+			name, err := domainpolicy.NewCapabilityName(value)
 			if err != nil {
 				return nil, source.failure(
 					append(append([]string(nil), path...), "allow", "capabilities", strconv.Itoa(capabilityIndex)),
@@ -62,9 +62,9 @@ func compileRules(
 			}
 			capabilityNames = append(capabilityNames, name)
 		}
-		kinds := make([]policy.AllowedKind, 0, len(definition.Allow.Kinds))
+		kinds := make([]domainpolicy.AllowedKind, 0, len(definition.Allow.Kinds))
 		for kindIndex, value := range definition.Allow.Kinds {
-			allowedKind, err := policy.ParseAllowedKind(value)
+			allowedKind, err := domainpolicy.ParseAllowedKind(value)
 			if err != nil {
 				return nil, source.failure(
 					append(append([]string(nil), path...), "allow", "kinds", strconv.Itoa(kindIndex)),
@@ -72,11 +72,11 @@ func compileRules(
 			}
 			kinds = append(kinds, allowedKind)
 		}
-		allow, err := policy.NewAllow(targets, capabilityNames, kinds)
+		allow, err := domainpolicy.NewAllow(targets, capabilityNames, kinds)
 		if err != nil {
 			return nil, source.failure(append(path, "allow"), "invalid-policy", err.Error(), err)
 		}
-		rule, err := policy.NewRule(id, from, kind, allow)
+		rule, err := domainpolicy.NewRule(id, from, kind, allow)
 		if err != nil {
 			return nil, source.failure(path, "invalid-policy", err.Error(), err)
 		}
@@ -92,32 +92,32 @@ func compileRules(
 	return rules, nil
 }
 
-func compileTargetRef(source *sourceDocument, definition targetDocument, path []string) (policy.TargetRef, *Failure) {
+func compileTargetRef(source *sourceDocument, definition targetDocument, path []string) (domainpolicy.TargetRef, *Failure) {
 	switch {
 	case definition.wildcard:
-		return policy.NewAllFirstPartyTargetRef(), nil
+		return domainpolicy.NewAllFirstPartyTargetRef(), nil
 	case definition.same != "":
-		name, err := policy.NewComponentName(definition.same)
+		name, err := domainpolicy.NewComponentName(definition.same)
 		if err != nil {
-			return policy.TargetRef{}, source.failure(path, "invalid-policy", err.Error(), err)
+			return domainpolicy.TargetRef{}, source.failure(path, "invalid-policy", err.Error(), err)
 		}
-		return policy.NewSameTargetRef(name), nil
+		return domainpolicy.NewSameTargetRef(name), nil
 	default:
-		name, err := policy.NewComponentName(definition.component)
+		name, err := domainpolicy.NewComponentName(definition.component)
 		if err != nil {
-			return policy.TargetRef{}, source.failure(path, "invalid-policy", err.Error(), err)
+			return domainpolicy.TargetRef{}, source.failure(path, "invalid-policy", err.Error(), err)
 		}
-		return policy.NewComponentTargetRef(name), nil
+		return domainpolicy.NewComponentTargetRef(name), nil
 	}
 }
 
 func checkCapabilityShadowing(
 	source *sourceDocument,
 	path []string,
-	rule policy.Rule,
-	allow policy.Allow,
-	components map[string]policy.Component,
-	capabilities map[string]policy.Capability,
+	rule domainpolicy.Rule,
+	allow domainpolicy.Allow,
+	components map[string]domainpolicy.Component,
+	capabilities map[string]domainpolicy.Capability,
 ) *Failure {
 	for _, name := range allow.Capabilities() {
 		capability, exists := capabilities[name.String()]
@@ -134,7 +134,7 @@ func checkCapabilityShadowing(
 	return nil
 }
 
-func broadlyAllows(allow policy.Allow, from, target policy.ComponentName, components map[string]policy.Component) bool {
+func broadlyAllows(allow domainpolicy.Allow, from, target domainpolicy.ComponentName, components map[string]domainpolicy.Component) bool {
 	for _, ref := range allow.Components() {
 		if ref.IsAllFirstParty() {
 			component, exists := components[target.String()]
@@ -154,7 +154,7 @@ func broadlyAllows(allow policy.Allow, from, target policy.ComponentName, compon
 	return false
 }
 
-func checkDuplicateSourceRules(source *sourceDocument, rules []policy.Rule) *Failure {
+func checkDuplicateSourceRules(source *sourceDocument, rules []domainpolicy.Rule) *Failure {
 	sources := make(map[string]struct{}, len(rules))
 	for index, rule := range rules {
 		from := rule.From().String()

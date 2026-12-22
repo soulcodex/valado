@@ -4,9 +4,9 @@ import (
 	"context"
 	"testing"
 
-	"github.com/soulcodex/valado/internal/application/port"
+	applicationpolicy "github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 func mixedCapabilityCheckPlan(
@@ -14,22 +14,22 @@ func mixedCapabilityCheckPlan(
 	maxFindings int,
 	packagePath string,
 	functions []string,
-) policy.PolicyPlan {
+) domainpolicy.PolicyPlan {
 	t.Helper()
 	return mustPlan(t, maxFindings,
-		[]policy.Component{
+		[]domainpolicy.Component{
 			mustPathComponent(t, "backend", "backend/**"),
 			mustPathComponent(t, "frontend", "frontend/**"),
 			mustPathComponent(t, "shared", "frontend/shared/**"),
 		},
-		[]policy.Rule{
+		[]domainpolicy.Rule{
 			mustCapabilityRule(t, "backend-run", "backend",
-				[]string{"backend-api"}, []policy.AllowedKind{policy.AllowedKindProject}),
+				[]string{"backend-api"}, []domainpolicy.AllowedKind{domainpolicy.AllowedKindProject}),
 			mustRule(t, "frontend-deps", "frontend",
-				[]policy.TargetRef{policy.NewComponentTargetRef(mustComponentName(t, "shared"))},
-				[]policy.AllowedKind{policy.AllowedKindProject}),
+				[]domainpolicy.TargetRef{domainpolicy.NewComponentTargetRef(mustComponentName(t, "shared"))},
+				[]domainpolicy.AllowedKind{domainpolicy.AllowedKindProject}),
 		},
-		[]policy.Capability{
+		[]domainpolicy.Capability{
 			mustCapability(t, "backend-api", "backend", packagePath, functions),
 		},
 	)
@@ -45,7 +45,7 @@ func staticCheckAdapter(
 		analyze: func(
 			ctx context.Context,
 			request domainanalysis.AnalysisRequest,
-			sink port.AnalysisRecordSink,
+			sink applicationpolicy.AnalysisRecordSink,
 		) (domainanalysis.AnalysisSummary, error) {
 			if requests != nil {
 				*requests = append(*requests, request.Capabilities())
@@ -67,7 +67,7 @@ func TestCheckAcceptsDormantCapabilityWithoutForeignEvidence(t *testing.T) {
 		staticCheckAdapter(false, &requests, mustUnitRecord(t, 1, "frontend/main.ts")),
 	)
 
-	result, err := checker.Check(t.Context(), port.Request{})
+	result, err := checker.Check(t.Context(), applicationpolicy.Request{})
 	if err != nil {
 		t.Fatalf("Check: %v", err)
 	}
@@ -102,7 +102,7 @@ func TestCheckEnforcesOrdinaryRulesWithDormantCapabilities(t *testing.T) {
 		staticCheckAdapter(false, nil, denied...),
 	)
 
-	result, err := checker.Check(t.Context(), port.Request{})
+	result, err := checker.Check(t.Context(), applicationpolicy.Request{})
 	if err != nil {
 		t.Fatalf("Check: %v", err)
 	}
@@ -121,7 +121,7 @@ func TestCheckEnforcesOrdinaryRulesWithDormantCapabilities(t *testing.T) {
 	repaired := newCheck(t, targetStub{target: target}, manifestStub{plan: plan},
 		staticCheckAdapter(false, nil, mustUnitRecord(t, 1, "frontend/main.ts")),
 	)
-	passed, err := repaired.Check(t.Context(), port.Request{})
+	passed, err := repaired.Check(t.Context(), applicationpolicy.Request{})
 	if err != nil {
 		t.Fatalf("repaired Check: %v", err)
 	}
@@ -156,7 +156,7 @@ func TestCheckRejectsObservedCapabilityRuleWithUnsupportedAdapter(t *testing.T) 
 				staticCheckAdapter(false, &requests, records...),
 			)
 
-			result, err := checker.Check(t.Context(), port.Request{})
+			result, err := checker.Check(t.Context(), applicationpolicy.Request{})
 			if err != nil {
 				t.Fatalf("Check: %v", err)
 			}
@@ -200,7 +200,7 @@ func TestCheckRejectsLateCapabilityRuleBeyondRetention(t *testing.T) {
 		staticCheckAdapter(false, nil, records...),
 	)
 
-	result, err := checker.Check(t.Context(), port.Request{})
+	result, err := checker.Check(t.Context(), applicationpolicy.Request{})
 	if err != nil {
 		t.Fatalf("Check: %v", err)
 	}
@@ -227,7 +227,7 @@ func TestCheckDormantCapabilityWithDiagnosticRemainsIncomplete(t *testing.T) {
 		),
 	)
 
-	result, err := checker.Check(t.Context(), port.Request{})
+	result, err := checker.Check(t.Context(), applicationpolicy.Request{})
 	if err != nil {
 		t.Fatalf("Check: %v", err)
 	}

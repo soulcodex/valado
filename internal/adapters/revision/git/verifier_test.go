@@ -10,8 +10,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	gitrevision "github.com/soulcodex/valado/internal/adapters/revision/git"
-	"github.com/soulcodex/valado/internal/application/changeguard"
+	adaptergitrevision "github.com/soulcodex/valado/internal/adapters/revision/git"
+	applicationchangeguard "github.com/soulcodex/valado/internal/application/changeguard"
 )
 
 func TestSnapshotVerifierAcceptsUnchangedPair(t *testing.T) {
@@ -29,7 +29,7 @@ func TestSnapshotVerifierRejectsOriginalIndexDrift(t *testing.T) {
 
 	writeFile(t, filepath.Join(root, "internal", "a", "second.go"), "package a\n")
 	git(t, root, "add", "internal/a/second.go")
-	require.ErrorIs(t, pair.Verify(), changeguard.ErrSnapshotUnsafe)
+	require.ErrorIs(t, pair.Verify(), applicationchangeguard.ErrSnapshotUnsafe)
 }
 
 func TestSnapshotVerifierRejectsOriginalHEADDrift(t *testing.T) {
@@ -41,7 +41,7 @@ func TestSnapshotVerifierRejectsOriginalHEADDrift(t *testing.T) {
 	tree := git(t, root, "rev-parse", "HEAD^{tree}")
 	advanced := git(t, root, "commit-tree", tree, "-p", "HEAD", "-m", "advance")
 	git(t, root, "update-ref", "HEAD", advanced)
-	require.ErrorIs(t, pair.Verify(), changeguard.ErrSnapshotUnsafe)
+	require.ErrorIs(t, pair.Verify(), applicationchangeguard.ErrSnapshotUnsafe)
 }
 
 func TestSnapshotVerifierRejectsSharedIndexRemoval(t *testing.T) {
@@ -54,7 +54,7 @@ func TestSnapshotVerifierRejectsSharedIndexRemoval(t *testing.T) {
 	require.NoError(t, pair.Verify())
 
 	require.NoError(t, os.Remove(shared[0]))
-	require.ErrorIs(t, pair.Verify(), changeguard.ErrSnapshotUnsafe)
+	require.ErrorIs(t, pair.Verify(), applicationchangeguard.ErrSnapshotUnsafe)
 }
 
 func TestSnapshotVerifierRejectsSharedIndexChange(t *testing.T) {
@@ -67,7 +67,7 @@ func TestSnapshotVerifierRejectsSharedIndexChange(t *testing.T) {
 	require.NoError(t, pair.Verify())
 
 	require.NoError(t, os.WriteFile(shared[0], []byte("changed shared payload"), 0o600))
-	require.ErrorIs(t, pair.Verify(), changeguard.ErrSnapshotUnsafe)
+	require.ErrorIs(t, pair.Verify(), applicationchangeguard.ErrSnapshotUnsafe)
 }
 
 func TestCommittedSnapshotIgnoresCallerIndexEnvironment(t *testing.T) {
@@ -81,7 +81,7 @@ func TestCommittedSnapshotIgnoresCallerIndexEnvironment(t *testing.T) {
 	git(t, root, "add", "internal/a/a.go")
 	t.Setenv("GIT_INDEX_FILE", filepath.Join(root, ".git", "index"))
 
-	pair, err := (gitrevision.Snapshotter{}).Snapshots(context.Background(), changeguard.SnapshotRequest{
+	pair, err := (adaptergitrevision.Snapshotter{}).Snapshots(context.Background(), applicationchangeguard.SnapshotRequest{
 		Root:      root,
 		Base:      base,
 		Candidate: candidate,
@@ -101,25 +101,25 @@ func TestCommittedSnapshotIgnoresCallerIndexEnvironment(t *testing.T) {
 func TestSnapshotVerifierRejectsMaterializedMutation(t *testing.T) {
 	tests := []struct {
 		name   string
-		mutate func(*testing.T, changeguard.SnapshotPair)
+		mutate func(*testing.T, applicationchangeguard.SnapshotPair)
 	}{
 		{
 			name: "bytes",
-			mutate: func(t *testing.T, pair changeguard.SnapshotPair) {
+			mutate: func(t *testing.T, pair applicationchangeguard.SnapshotPair) {
 				target := filepath.Join(pair.Candidate.Directory, "internal", "a", "a.go")
 				require.NoError(t, os.WriteFile(target, []byte("package a\n"), 0o644))
 			},
 		},
 		{
 			name: "mode",
-			mutate: func(t *testing.T, pair changeguard.SnapshotPair) {
+			mutate: func(t *testing.T, pair applicationchangeguard.SnapshotPair) {
 				target := filepath.Join(pair.Candidate.Directory, "internal", "a", "a.go")
 				require.NoError(t, os.Chmod(target, 0o600))
 			},
 		},
 		{
 			name: "addition",
-			mutate: func(t *testing.T, pair changeguard.SnapshotPair) {
+			mutate: func(t *testing.T, pair applicationchangeguard.SnapshotPair) {
 				target := filepath.Join(pair.Candidate.Directory, "extra.go")
 				require.NoError(t, os.WriteFile(target, []byte("package extra\n"), 0o644))
 			},
@@ -132,7 +132,7 @@ func TestSnapshotVerifierRejectsMaterializedMutation(t *testing.T) {
 			pair := nativePair(t, root, base)
 			require.NoError(t, pair.Verify())
 			test.mutate(t, pair)
-			require.ErrorIs(t, pair.Verify(), changeguard.ErrSnapshotUnsafe)
+			require.ErrorIs(t, pair.Verify(), applicationchangeguard.ErrSnapshotUnsafe)
 		})
 	}
 }
@@ -156,9 +156,9 @@ func stageChange(t *testing.T, root string) {
 	git(t, root, "add", "internal/a/a.go")
 }
 
-func nativePair(t *testing.T, root, base string) changeguard.SnapshotPair {
+func nativePair(t *testing.T, root, base string) applicationchangeguard.SnapshotPair {
 	t.Helper()
-	pair, err := (gitrevision.Snapshotter{}).Snapshots(context.Background(), changeguard.SnapshotRequest{
+	pair, err := (adaptergitrevision.Snapshotter{}).Snapshots(context.Background(), applicationchangeguard.SnapshotRequest{
 		Root:   root,
 		Base:   base,
 		Staged: true,

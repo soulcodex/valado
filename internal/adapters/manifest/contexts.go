@@ -5,26 +5,26 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
-func compileExceptions(source *sourceDocument, definitions []exceptionDocument, now time.Time) ([]policy.Exception, *Failure) {
-	exceptions := make([]policy.Exception, 0, len(definitions))
+func compileExceptions(source *sourceDocument, definitions []exceptionDocument, now time.Time) ([]domainpolicy.Exception, *Failure) {
+	exceptions := make([]domainpolicy.Exception, 0, len(definitions))
 	for index, definition := range definitions {
 		path := []string{"exceptions", strconv.Itoa(index)}
-		id, err := policy.NewExceptionID(definition.ID)
+		id, err := domainpolicy.NewExceptionID(definition.ID)
 		if err != nil {
 			return nil, source.failure(append(path, "id"), "invalid-exception", err.Error(), err)
 		}
-		sourceName, err := policy.NewComponentName(definition.Source)
+		sourceName, err := domainpolicy.NewComponentName(definition.Source)
 		if err != nil {
 			return nil, source.failure(append(path, "source"), "invalid-exception", err.Error(), err)
 		}
-		dependency, err := policy.NewDependencyRef(definition.Dependency)
+		dependency, err := domainpolicy.NewDependencyRef(definition.Dependency)
 		if err != nil {
 			return nil, source.failure(append(path, "dependency"), "invalid-exception", err.Error(), err)
 		}
-		exception, err := policy.NewException(id, sourceName, dependency,
+		exception, err := domainpolicy.NewException(id, sourceName, dependency,
 			definition.Reason, definition.Owner, definition.Reference, definition.ExpiresOn)
 		if err != nil {
 			return nil, source.failure(path, "invalid-exception", err.Error(), err)
@@ -38,31 +38,31 @@ func compileExceptions(source *sourceDocument, definitions []exceptionDocument, 
 	return exceptions, nil
 }
 
-func compileContexts(source *sourceDocument, values *[]string, components []policy.Component) (policy.Contexts, *Failure) {
+func compileContexts(source *sourceDocument, values *[]string, components []domainpolicy.Component) (domainpolicy.Contexts, *Failure) {
 	if values == nil {
-		return policy.InferContexts(), nil
+		return domainpolicy.InferContexts(), nil
 	}
-	contexts := make([]policy.ContextName, 0, len(*values))
+	contexts := make([]domainpolicy.ContextName, 0, len(*values))
 	for index, value := range *values {
-		name, err := policy.NewContextName(value)
+		name, err := domainpolicy.NewContextName(value)
 		if err != nil {
-			return policy.Contexts{}, source.failure([]string{"contexts", strconv.Itoa(index)},
+			return domainpolicy.Contexts{}, source.failure([]string{"contexts", strconv.Itoa(index)},
 				"invalid-contexts", err.Error(), err)
 		}
 		contexts = append(contexts, name)
 	}
-	declared, err := policy.DeclareContexts(contexts)
+	declared, err := domainpolicy.DeclareContexts(contexts)
 	if err != nil {
-		return policy.Contexts{}, source.failure([]string{"contexts"}, "invalid-contexts", err.Error(), err)
+		return domainpolicy.Contexts{}, source.failure([]string{"contexts"}, "invalid-contexts", err.Error(), err)
 	}
 	if !hasContextCapture(components) {
-		return policy.Contexts{}, source.failure([]string{"contexts"}, "invalid-contexts",
+		return domainpolicy.Contexts{}, source.failure([]string{"contexts"}, "invalid-contexts",
 			"declared contexts require a path selector with a context capture", nil)
 	}
 	return declared, nil
 }
 
-func hasContextCapture(components []policy.Component) bool {
+func hasContextCapture(components []domainpolicy.Component) bool {
 	for _, component := range components {
 		if component.IsExactImport() {
 			continue

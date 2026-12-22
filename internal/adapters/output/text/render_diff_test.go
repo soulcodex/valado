@@ -5,38 +5,38 @@ import (
 	"fmt"
 	"testing"
 
-	textoutput "github.com/soulcodex/valado/internal/adapters/output/text"
-	"github.com/soulcodex/valado/internal/application/policydiff"
+	adaptertextoutput "github.com/soulcodex/valado/internal/adapters/output/text"
+	applicationpolicydiff "github.com/soulcodex/valado/internal/application/policydiff"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
 )
 
 func TestRenderPolicyDiffFromTypedResult(t *testing.T) {
 	equivalent := false
-	result, err := policydiff.NewResult(policydiff.ResultInput{
+	result, err := applicationpolicydiff.NewResult(applicationpolicydiff.ResultInput{
 		State:         domainanalysis.StatePass,
 		BaseHash:      testPolicyHash(t),
 		CandidateHash: testPolicyHash(t),
 		Equivalent:    &equivalent,
 		ChangeCount:   3,
-		Changes: []policydiff.Change{{
-			Action:   policydiff.ActionChanged,
-			Entity:   policydiff.EntityLimits,
+		Changes: []applicationpolicydiff.Change{{
+			Action:   applicationpolicydiff.ActionChanged,
+			Entity:   applicationpolicydiff.EntityLimits,
 			Identity: "limits",
-			Before:   &policydiff.Fragment{Limits: &policydiff.LimitsFragment{MaxFindings: 10}},
-			After:    &policydiff.Fragment{Limits: &policydiff.LimitsFragment{MaxFindings: 11}},
+			Before:   &applicationpolicydiff.Fragment{Limits: &applicationpolicydiff.LimitsFragment{MaxFindings: 10}},
+			After:    &applicationpolicydiff.Fragment{Limits: &applicationpolicydiff.LimitsFragment{MaxFindings: 11}},
 		}, {
-			Action:   policydiff.ActionChanged,
-			Entity:   policydiff.EntityContexts,
+			Action:   applicationpolicydiff.ActionChanged,
+			Entity:   applicationpolicydiff.EntityContexts,
 			Identity: "contexts",
-			Before:   &policydiff.Fragment{Contexts: &policydiff.ContextsFragment{Mode: "inferred", Values: []string{}}},
-			After:    &policydiff.Fragment{Contexts: &policydiff.ContextsFragment{Mode: "declared", Values: []string{"accounts"}}},
+			Before:   &applicationpolicydiff.Fragment{Contexts: &applicationpolicydiff.ContextsFragment{Mode: "inferred", Values: []string{}}},
+			After:    &applicationpolicydiff.Fragment{Contexts: &applicationpolicydiff.ContextsFragment{Mode: "declared", Values: []string{"accounts"}}},
 		}},
 	})
 	if err != nil {
 		t.Fatalf("NewResult: %v", err)
 	}
 	var output bytes.Buffer
-	if err := (textoutput.Renderer{}).RenderDiff(&output, result); err != nil {
+	if err := (adaptertextoutput.Renderer{}).RenderDiff(&output, result); err != nil {
 		t.Fatalf("RenderDiff: %v", err)
 	}
 	want := "policy diff: pass\n" +
@@ -58,14 +58,14 @@ func TestRenderPolicyDiffFromTypedResult(t *testing.T) {
 }
 
 func TestRenderPolicyDiffNonPassFromTypedResult(t *testing.T) {
-	result, err := policydiff.NewResult(policydiff.ResultInput{
+	result, err := applicationpolicydiff.NewResult(applicationpolicydiff.ResultInput{
 		State: domainanalysis.StateIncomplete,
-		Findings: []policydiff.Finding{{
-			Side:    policydiff.SideCandidate,
+		Findings: []applicationpolicydiff.Finding{{
+			Side:    applicationpolicydiff.SideCandidate,
 			State:   domainanalysis.StateIncomplete,
 			Code:    mustCode(t, "root-module-missing"),
 			Message: mustMessage(t, "the root module is unavailable"),
-			Location: &policydiff.Location{
+			Location: &applicationpolicydiff.Location{
 				Path: mustLogicalPath(t, "valado.yaml"),
 				Line: 1,
 			},
@@ -75,7 +75,7 @@ func TestRenderPolicyDiffNonPassFromTypedResult(t *testing.T) {
 		t.Fatalf("NewResult: %v", err)
 	}
 	var output bytes.Buffer
-	if err := (textoutput.Renderer{}).RenderDiff(&output, result); err != nil {
+	if err := (adaptertextoutput.Renderer{}).RenderDiff(&output, result); err != nil {
 		t.Fatalf("RenderDiff: %v", err)
 	}
 	want := "policy diff: incomplete\n" +

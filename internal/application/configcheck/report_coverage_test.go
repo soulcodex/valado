@@ -3,15 +3,15 @@ package configcheck_test
 import (
 	"testing"
 
-	"github.com/soulcodex/valado/internal/application/configcheck"
+	applicationconfigcheck "github.com/soulcodex/valado/internal/application/configcheck"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 func TestConfigCheckReportsSourceAndTargetCoverage(t *testing.T) {
 	plan := mustConfigPlan(t, 10,
-		[]policy.Component{mustConfigComponent(t, "app", "internal/app/**")},
-		[]policy.Rule{mustConfigRule(t, "app-deps", "app", nil, nil)},
+		[]domainpolicy.Component{mustConfigComponent(t, "app", "internal/app/**")},
+		[]domainpolicy.Rule{mustConfigRule(t, "app-deps", "app", nil, nil)},
 		nil,
 		nil,
 	)
@@ -49,11 +49,11 @@ func TestConfigCheckReportsSourceAndTargetCoverage(t *testing.T) {
 
 func TestConfigCheckReportsCrossComponentAmbiguity(t *testing.T) {
 	plan := mustConfigPlan(t, 10,
-		[]policy.Component{
+		[]domainpolicy.Component{
 			mustConfigComponent(t, "app", "internal/{context}/app/**"),
 			mustConfigComponent(t, "infra", "internal/infra/**"),
 		},
-		[]policy.Rule{
+		[]domainpolicy.Rule{
 			mustConfigRule(t, "app-deps", "app", nil, nil),
 			mustConfigRule(t, "infra-deps", "infra", nil, nil),
 		},
@@ -81,12 +81,12 @@ func TestConfigCheckReportsCrossComponentAmbiguity(t *testing.T) {
 
 func TestConfigCheckReportsComponentCountsOverlapAndImportMatches(t *testing.T) {
 	plan := mustConfigPlan(t, 10,
-		[]policy.Component{
+		[]domainpolicy.Component{
 			mustConfigComponent(t, "app", "internal/**"),
 			mustConfigComponent(t, "infra", "internal/app/**"),
 			mustConfigExactComponent(t, "library", "example.com/library"),
 		},
-		[]policy.Rule{
+		[]domainpolicy.Rule{
 			mustConfigRule(t, "app-deps", "app", nil, nil),
 		},
 		nil,
@@ -106,12 +106,12 @@ func TestConfigCheckReportsComponentCountsOverlapAndImportMatches(t *testing.T) 
 	if len(report.Components) != 3 {
 		t.Fatalf("components = %+v, want three", report.Components)
 	}
-	byName := make(map[string]configcheck.ComponentReport)
+	byName := make(map[string]applicationconfigcheck.ComponentReport)
 	for _, component := range report.Components {
 		byName[component.Name.String()] = component
 	}
 	app := byName["app"]
-	if app.Kind != configcheck.ComponentKindPaths || app.SourceUnits != 1 ||
+	if app.Kind != applicationconfigcheck.ComponentKindPaths || app.SourceUnits != 1 ||
 		app.TargetUnits != 1 || app.ImportMatches != 0 || app.SelectedRule == nil ||
 		app.SelectedRule.String() != "app-deps" {
 		t.Fatalf("app component = %+v", app)
@@ -121,7 +121,7 @@ func TestConfigCheckReportsComponentCountsOverlapAndImportMatches(t *testing.T) 
 		t.Fatalf("infra component = %+v", infra)
 	}
 	library := byName["library"]
-	if library.Kind != configcheck.ComponentKindImportsExact || library.ImportMatches != 1 ||
+	if library.Kind != applicationconfigcheck.ComponentKindImportsExact || library.ImportMatches != 1 ||
 		library.SourceUnits != 0 || library.TargetUnits != 0 || library.SelectedRule != nil {
 		t.Fatalf("library component = %+v", library)
 	}
@@ -136,11 +136,11 @@ func TestConfigCheckReportsComponentCountsOverlapAndImportMatches(t *testing.T) 
 
 func TestConfigCheckDoesNotEvaluateOrdinaryDeniedEdges(t *testing.T) {
 	plan := mustConfigPlan(t, 10,
-		[]policy.Component{
+		[]domainpolicy.Component{
 			mustConfigComponent(t, "app", "internal/app/**"),
 			mustConfigComponent(t, "domain", "internal/domain/**"),
 		},
-		[]policy.Rule{mustConfigRule(t, "app-deps", "app", nil, nil)},
+		[]domainpolicy.Rule{mustConfigRule(t, "app-deps", "app", nil, nil)},
 		nil,
 		nil,
 	)

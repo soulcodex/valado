@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	changeguarddomain "github.com/soulcodex/valado/internal/domain/changeguard"
+	domainchangeguard "github.com/soulcodex/valado/internal/domain/changeguard"
 )
 
 const (
@@ -38,21 +38,21 @@ type issueContent struct {
 	message string
 }
 
-var issueCatalog = map[changeguarddomain.IssueKind]issueContent{
-	changeguarddomain.IssueBaselineNotReady:       {codeBaselineNotReady, messageBaselineNotReady},
-	changeguarddomain.IssueCandidatePolicyInvalid: {codeCandidateNotReady, messageCandidateNotReady},
-	changeguarddomain.IssueContextUnverified:      {codeContextMismatch, messageContextMismatch},
-	changeguarddomain.IssueControlsIncomplete:     {codeControlIncomplete, messageControlIncomplete},
-	changeguarddomain.IssueCandidateIncomplete:    {codeCandidateIncomplete, messageCandidateIncomplete},
-	changeguarddomain.IssueMixedChange:            {codeMixedChange, messageMixedChange},
-	changeguarddomain.IssuePolicyProposalNotReady: {codeProposalImpact, messageProposalImpact},
-	changeguarddomain.IssueControlChangeNotReady:  {codeControlChangeNotReady, messageControlChangeNotReady},
-	changeguarddomain.IssueImplementationNotReady: {codeCandidateNotReady, messageCandidateNotReady},
-	changeguarddomain.IssueEvidenceUnavailable:    {codeSnapshotUnavailable, messageSnapshotUnavailable},
-	changeguarddomain.IssueEvidenceRejected:       {codeSnapshotRejected, messageSnapshotRejected},
+var issueCatalog = map[domainchangeguard.IssueKind]issueContent{
+	domainchangeguard.IssueBaselineNotReady:       {codeBaselineNotReady, messageBaselineNotReady},
+	domainchangeguard.IssueCandidatePolicyInvalid: {codeCandidateNotReady, messageCandidateNotReady},
+	domainchangeguard.IssueContextUnverified:      {codeContextMismatch, messageContextMismatch},
+	domainchangeguard.IssueControlsIncomplete:     {codeControlIncomplete, messageControlIncomplete},
+	domainchangeguard.IssueCandidateIncomplete:    {codeCandidateIncomplete, messageCandidateIncomplete},
+	domainchangeguard.IssueMixedChange:            {codeMixedChange, messageMixedChange},
+	domainchangeguard.IssuePolicyProposalNotReady: {codeProposalImpact, messageProposalImpact},
+	domainchangeguard.IssueControlChangeNotReady:  {codeControlChangeNotReady, messageControlChangeNotReady},
+	domainchangeguard.IssueImplementationNotReady: {codeCandidateNotReady, messageCandidateNotReady},
+	domainchangeguard.IssueEvidenceUnavailable:    {codeSnapshotUnavailable, messageSnapshotUnavailable},
+	domainchangeguard.IssueEvidenceRejected:       {codeSnapshotRejected, messageSnapshotRejected},
 }
 
-func findingsFor(issues []changeguarddomain.Issue) ([]Finding, error) {
+func findingsFor(issues []domainchangeguard.Issue) ([]Finding, error) {
 	findings := make([]Finding, 0, len(issues))
 	for _, issue := range issues {
 		content, ok := issueCatalog[issue.Kind()]

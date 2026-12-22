@@ -3,7 +3,7 @@ package manifest
 import (
 	"fmt"
 
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 // Diagnostic describes one policy compilation problem in logical config terms.
@@ -12,7 +12,7 @@ import (
 type Diagnostic struct {
 	Code       string
 	Message    string
-	Provenance policy.LogicalPath
+	Provenance domainpolicy.LogicalPath
 	Line       int
 	Column     int
 }

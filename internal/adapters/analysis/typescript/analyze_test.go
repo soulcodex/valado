@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	appanalysis "github.com/soulcodex/valado/internal/application/analysis"
+	applicationanalysis "github.com/soulcodex/valado/internal/application/analysis"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
 )
 
@@ -32,8 +32,8 @@ func TestAnalyzeMapsValidatedFactsThroughCanonicalVerifier(t *testing.T) {
 	adapter := newSyntheticAdapter(t, executable, lock, buildID)
 
 	records := make([]domainanalysis.AnalysisRecord, 0)
-	verifier, err := appanalysis.NewVerifier(
-		appanalysis.Options{QueueLimit: 4096},
+	verifier, err := applicationanalysis.NewVerifier(
+		applicationanalysis.Options{QueueLimit: 4096},
 		func(_ context.Context, record domainanalysis.AnalysisRecord) error {
 			records = append(records, record)
 			return nil

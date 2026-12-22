@@ -3,16 +3,16 @@ package policydiff
 import (
 	"sort"
 
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 // ComparePlans returns the deterministic semantic changes between two compiled
 // policies. It performs no source or applicability work.
-func ComparePlans(base, candidate policy.PolicyPlan) []Change {
+func ComparePlans(base, candidate domainpolicy.PolicyPlan) []Change {
 	return comparePlans(base, candidate)
 }
 
-func comparePlans(base, candidate policy.PolicyPlan) []Change {
+func comparePlans(base, candidate domainpolicy.PolicyPlan) []Change {
 	baseSemantic := base.Semantic()
 	candidateSemantic := candidate.Semantic()
 	changes := make([]Change, 0)
@@ -48,12 +48,12 @@ func comparePlans(base, candidate policy.PolicyPlan) []Change {
 	return changes
 }
 
-func compareComponents(base, candidate []policy.SemanticComponent) []Change {
-	baseByName := make(map[string]policy.SemanticComponent, len(base))
+func compareComponents(base, candidate []domainpolicy.SemanticComponent) []Change {
+	baseByName := make(map[string]domainpolicy.SemanticComponent, len(base))
 	for _, component := range base {
 		baseByName[component.Name] = component
 	}
-	candidateByName := make(map[string]policy.SemanticComponent, len(candidate))
+	candidateByName := make(map[string]domainpolicy.SemanticComponent, len(candidate))
 	for _, component := range candidate {
 		candidateByName[component.Name] = component
 	}
@@ -92,12 +92,12 @@ func compareComponents(base, candidate []policy.SemanticComponent) []Change {
 	return changes
 }
 
-func compareRules(base, candidate []policy.SemanticRule) []Change {
-	baseByID := make(map[string]policy.SemanticRule, len(base))
+func compareRules(base, candidate []domainpolicy.SemanticRule) []Change {
+	baseByID := make(map[string]domainpolicy.SemanticRule, len(base))
 	for _, rule := range base {
 		baseByID[rule.ID] = rule
 	}
-	candidateByID := make(map[string]policy.SemanticRule, len(candidate))
+	candidateByID := make(map[string]domainpolicy.SemanticRule, len(candidate))
 	for _, rule := range candidate {
 		candidateByID[rule.ID] = rule
 	}
@@ -136,7 +136,7 @@ func compareRules(base, candidate []policy.SemanticRule) []Change {
 	return changes
 }
 
-func compareAllowEntries(base, candidate []policy.SemanticRule) []Change {
+func compareAllowEntries(base, candidate []domainpolicy.SemanticRule) []Change {
 	baseEntries := allowEntries(base)
 	candidateEntries := allowEntries(candidate)
 	changes := make([]Change, 0)
@@ -174,7 +174,7 @@ func compareAllowEntries(base, candidate []policy.SemanticRule) []Change {
 	return changes
 }
 
-func allowEntries(rules []policy.SemanticRule) map[string]*AllowEntryFragment {
+func allowEntries(rules []domainpolicy.SemanticRule) map[string]*AllowEntryFragment {
 	entries := make(map[string]*AllowEntryFragment)
 	for _, rule := range rules {
 		for _, target := range rule.Allow.Components {
@@ -205,7 +205,7 @@ func equalAllowEntry(left, right *AllowEntryFragment) bool {
 	return *left.Target == *right.Target
 }
 
-func allowTargetIdentity(ruleID string, target policy.SemanticTarget) string {
+func allowTargetIdentity(ruleID string, target domainpolicy.SemanticTarget) string {
 	switch {
 	case target.AllFirstParty:
 		return ruleID + "/all-first-party"

@@ -11,9 +11,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/soulcodex/valado/internal/adapters/hooks/git"
-	"github.com/soulcodex/valado/internal/application/changeguard"
-	"github.com/soulcodex/valado/internal/application/localhooks"
+	adaptergithooks "github.com/soulcodex/valado/internal/adapters/hooks/git"
+	applicationchangeguard "github.com/soulcodex/valado/internal/application/changeguard"
+	applicationlocalhooks "github.com/soulcodex/valado/internal/application/localhooks"
 )
 
 type repository struct {
@@ -55,15 +55,15 @@ func write(t *testing.T, name, content string) {
 	require.NoError(t, os.WriteFile(name, []byte(content), 0o600))
 }
 
-func testReceipt(t *testing.T, base string) localhooks.Receipt {
+func testReceipt(t *testing.T, base string) applicationlocalhooks.Receipt {
 	t.Helper()
 	executable, err := os.Executable()
 	require.NoError(t, err)
 	resolved, err := filepath.EvalSymlinks(executable)
 	require.NoError(t, err)
-	receipt, err := localhooks.NewReceipt(
+	receipt, err := applicationlocalhooks.NewReceipt(
 		resolved, base, "valado.yaml", nil,
-		changeguard.NewGoExpectedContext(changeguard.GoContext{
+		applicationchangeguard.NewGoExpectedContext(applicationchangeguard.GoContext{
 			GoVersion: "go1.27.4", GOOS: "darwin", GOARCH: "arm64", CGO: true,
 		}),
 	)
@@ -71,9 +71,9 @@ func testReceipt(t *testing.T, base string) localhooks.Receipt {
 	return receipt
 }
 
-func discover(t *testing.T, root string) localhooks.Layout {
+func discover(t *testing.T, root string) applicationlocalhooks.Layout {
 	t.Helper()
-	layout, err := githooks.Hooks{}.Discover(t.Context(), root)
+	layout, err := adaptergithooks.Hooks{}.Discover(t.Context(), root)
 	require.NoError(t, err)
 	return layout
 }
@@ -153,7 +153,7 @@ func TestInstallShouldBeIdempotentAndRemoveShouldPreserveUnrelatedHooks(t *testi
 	unrelated := filepath.Join(layout.HooksDirectory, "post-commit")
 	write(t, unrelated, "keep\n")
 
-	wrote, err := githooks.Hooks{}.Install(t.Context(), layout, receipt)
+	wrote, err := adaptergithooks.Hooks{}.Install(t.Context(), layout, receipt)
 	require.NoError(t, err)
 	require.True(t, wrote)
 	receiptPath := filepath.Join(layout.HooksDirectory, "valado-pre-commit.json")
@@ -171,13 +171,13 @@ func TestInstallShouldBeIdempotentAndRemoveShouldPreserveUnrelatedHooks(t *testi
 	require.Contains(t, string(launcherBytes), "hooks check --receipt-sha256")
 	require.Contains(t, string(launcherBytes), "valado-managed-hook/v1")
 
-	installation, err := githooks.Hooks{}.Inspect(t.Context(), layout)
+	installation, err := adaptergithooks.Hooks{}.Inspect(t.Context(), layout)
 	require.NoError(t, err)
-	require.Equal(t, localhooks.InstallationOwned, installation.State)
+	require.Equal(t, applicationlocalhooks.InstallationOwned, installation.State)
 	require.True(t, installation.Receipt.Equal(receipt))
 	require.Len(t, installation.Digest, 64)
 
-	wrote, err = githooks.Hooks{}.Install(t.Context(), layout, receipt)
+	wrote, err = adaptergithooks.Hooks{}.Install(t.Context(), layout, receipt)
 	require.NoError(t, err)
 	require.False(t, wrote)
 	after, err := os.ReadFile(receiptPath)
@@ -188,10 +188,10 @@ func TestInstallShouldBeIdempotentAndRemoveShouldPreserveUnrelatedHooks(t *testi
 	require.Equal(t, launcherBytes, after)
 
 	changed := testReceipt(t, strings.Repeat("a", 40))
-	_, err = githooks.Hooks{}.Install(t.Context(), layout, changed)
-	require.ErrorIs(t, err, localhooks.ErrInstallationChanged)
+	_, err = adaptergithooks.Hooks{}.Install(t.Context(), layout, changed)
+	require.ErrorIs(t, err, applicationlocalhooks.ErrInstallationChanged)
 
-	removed, err := githooks.Hooks{}.Remove(t.Context(), layout, receipt)
+	removed, err := adaptergithooks.Hooks{}.Remove(t.Context(), layout, receipt)
 	require.NoError(t, err)
 	require.True(t, removed)
 	_, err = os.Lstat(receiptPath)
@@ -200,7 +200,7 @@ func TestInstallShouldBeIdempotentAndRemoveShouldPreserveUnrelatedHooks(t *testi
 	require.True(t, errors.Is(err, os.ErrNotExist))
 	_, err = os.Stat(unrelated)
 	require.NoError(t, err, "unrelated hooks must be preserved")
-	removed, err = githooks.Hooks{}.Remove(t.Context(), layout, receipt)
+	removed, err = adaptergithooks.Hooks{}.Remove(t.Context(), layout, receipt)
 	require.NoError(t, err)
 	require.False(t, removed)
 }

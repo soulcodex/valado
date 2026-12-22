@@ -4,10 +4,10 @@ import (
 	"sort"
 
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
-func ruleExplanation(rule policy.Rule) RuleExplanation {
+func ruleExplanation(rule domainpolicy.Rule) RuleExplanation {
 	allow := rule.Allow()
 	components := allow.Components()
 	targets := make([]string, 0, len(components))
@@ -24,7 +24,7 @@ func ruleExplanation(rule policy.Rule) RuleExplanation {
 	}
 }
 
-func targetRefText(ref policy.TargetRef) string {
+func targetRefText(ref domainpolicy.TargetRef) string {
 	switch {
 	case ref.IsAllFirstParty():
 		return "*"
@@ -35,7 +35,7 @@ func targetRefText(ref policy.TargetRef) string {
 	}
 }
 
-func capabilityExplanation(capability policy.Capability) CapabilityExplanation {
+func capabilityExplanation(capability domainpolicy.Capability) CapabilityExplanation {
 	return CapabilityExplanation{
 		name:      capability.Name(),
 		target:    capability.Target(),
@@ -44,11 +44,11 @@ func capabilityExplanation(capability policy.Capability) CapabilityExplanation {
 	}
 }
 
-func exceptionExplanation(exception policy.Exception) ExceptionExplanation {
+func exceptionExplanation(exception domainpolicy.Exception) ExceptionExplanation {
 	return ExceptionExplanation{id: exception.ID(), expiresOn: exception.ExpiresOn()}
 }
 
-func contextExplanation(plan policy.PolicyPlan, value policy.ContextValue) ContextExplanation {
+func contextExplanation(plan domainpolicy.PolicyPlan, value domainpolicy.ContextValue) ContextExplanation {
 	contexts := plan.Contexts()
 	return ContextExplanation{
 		value:        value,
@@ -59,7 +59,7 @@ func contextExplanation(plan policy.PolicyPlan, value policy.ContextValue) Conte
 
 func (e *evaluation) sourceExplanation(
 	evaluator *domainanalysis.Evaluator,
-	unit policy.LogicalPath,
+	unit domainpolicy.LogicalPath,
 	decision domainanalysis.SourceDecision,
 ) Explanation {
 	explanation := Explanation{

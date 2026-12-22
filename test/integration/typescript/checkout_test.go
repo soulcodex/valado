@@ -8,21 +8,21 @@ import (
 	"path/filepath"
 	"testing"
 
-	typescript "github.com/soulcodex/valado/internal/adapters/analysis/typescript"
-	appanalysis "github.com/soulcodex/valado/internal/application/analysis"
-	"github.com/soulcodex/valado/internal/application/port"
+	adaptertypescriptanalysis "github.com/soulcodex/valado/internal/adapters/analysis/typescript"
+	applicationanalysis "github.com/soulcodex/valado/internal/application/analysis"
+	applicationanalysisport "github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
-func newDevAdapter(t *testing.T, projects ...string) (*typescript.Adapter, devFamily) {
+func newDevAdapter(t *testing.T, projects ...string) (*adaptertypescriptanalysis.Adapter, devFamily) {
 	t.Helper()
 	family := prepareDevFamily(t)
-	selection, err := port.NewAnalysisSelection(port.AnalysisLanguageTypeScript, projects)
+	selection, err := applicationanalysisport.NewAnalysisSelection(applicationanalysisport.AnalysisLanguageTypeScript, projects)
 	if err != nil {
 		t.Fatalf("analysis selection: %v", err)
 	}
-	adapter, err := typescript.NewInstalled(family.family, devCoreVersion(t), selection)
+	adapter, err := adaptertypescriptanalysis.NewInstalled(family.family, devCoreVersion(t), selection)
 	if err != nil {
 		t.Fatalf("NewInstalled: %v", err)
 	}
@@ -33,8 +33,8 @@ func TestCollectorFactsFlowThroughTheVerifier(t *testing.T) {
 	adapter, _ := newDevAdapter(t)
 	root := fixtureRepository(t)
 	records := make([]domainanalysis.AnalysisRecord, 0)
-	verifier, err := appanalysis.NewVerifier(
-		appanalysis.Options{QueueLimit: 4096},
+	verifier, err := applicationanalysis.NewVerifier(
+		applicationanalysis.Options{QueueLimit: 4096},
 		func(_ context.Context, record domainanalysis.AnalysisRecord) error {
 			records = append(records, record)
 			return nil
@@ -120,27 +120,27 @@ func write(t *testing.T, path, body string) {
 
 func request(t *testing.T, root string) domainanalysis.AnalysisRequest {
 	t.Helper()
-	target, err := policy.NewRepositoryTarget(root, filepath.Join(root, "valado.yaml"), "valado.yaml")
+	target, err := domainpolicy.NewRepositoryTarget(root, filepath.Join(root, "valado.yaml"), "valado.yaml")
 	if err != nil {
 		t.Fatalf("new repository target: %v", err)
 	}
-	selector, err := policy.ParseSelector("src/**")
+	selector, err := domainpolicy.ParseSelector("src/**")
 	if err != nil {
 		t.Fatalf("parse selector: %v", err)
 	}
-	name, err := policy.NewComponentName("source")
+	name, err := domainpolicy.NewComponentName("source")
 	if err != nil {
 		t.Fatalf("component name: %v", err)
 	}
-	component, err := policy.NewPathComponent(name, []policy.Selector{selector})
+	component, err := domainpolicy.NewPathComponent(name, []domainpolicy.Selector{selector})
 	if err != nil {
 		t.Fatalf("path component: %v", err)
 	}
-	limits, err := policy.NewLimits(100)
+	limits, err := domainpolicy.NewLimits(100)
 	if err != nil {
 		t.Fatalf("limits: %v", err)
 	}
-	plan, err := policy.NewPolicyPlan(policy.PolicyPlanInput{Components: []policy.Component{component}, Limits: limits})
+	plan, err := domainpolicy.NewPolicyPlan(domainpolicy.PolicyPlanInput{Components: []domainpolicy.Component{component}, Limits: limits})
 	if err != nil {
 		t.Fatalf("policy plan: %v", err)
 	}
@@ -159,8 +159,8 @@ func TestCollectorEmitsMultipleContextsInOrder(t *testing.T) {
 			"{\"compilerOptions\":{\"module\":\"node16\",\"moduleResolution\":\"node16\"},\"include\":[\"src/**/*.ts\"]}\n")
 		write(t, filepath.Join(root, name, "src", "main.ts"), "export const value = 1;\n")
 	}
-	verifier, err := appanalysis.NewVerifier(
-		appanalysis.Options{QueueLimit: 4096},
+	verifier, err := applicationanalysis.NewVerifier(
+		applicationanalysis.Options{QueueLimit: 4096},
 		func(context.Context, domainanalysis.AnalysisRecord) error { return nil },
 	)
 	if err != nil {

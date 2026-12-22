@@ -4,63 +4,63 @@ import (
 	"testing"
 
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 func externalCapabilityPlan(
 	t *testing.T,
 	targetComponent, packagePath string,
-) policy.PolicyPlan {
+) domainpolicy.PolicyPlan {
 	t.Helper()
-	selector, err := policy.ParseSelector("internal/**")
+	selector, err := domainpolicy.ParseSelector("internal/**")
 	if err != nil {
 		t.Fatalf("ParseSelector: %v", err)
 	}
-	applicationName, err := policy.NewComponentName("application")
+	applicationName, err := domainpolicy.NewComponentName("application")
 	if err != nil {
 		t.Fatalf("NewComponentName: %v", err)
 	}
-	application, err := policy.NewPathComponent(applicationName, []policy.Selector{selector})
+	application, err := domainpolicy.NewPathComponent(applicationName, []domainpolicy.Selector{selector})
 	if err != nil {
 		t.Fatalf("NewPathComponent: %v", err)
 	}
-	libraryName, err := policy.NewComponentName("library")
+	libraryName, err := domainpolicy.NewComponentName("library")
 	if err != nil {
 		t.Fatalf("NewComponentName: %v", err)
 	}
-	libraryImport, err := policy.NewDependencyRef("example.com/library")
+	libraryImport, err := domainpolicy.NewDependencyRef("example.com/library")
 	if err != nil {
 		t.Fatalf("NewDependencyRef: %v", err)
 	}
-	library, err := policy.NewExactImportComponent(libraryName, libraryImport)
+	library, err := domainpolicy.NewExactImportComponent(libraryName, libraryImport)
 	if err != nil {
 		t.Fatalf("NewExactImportComponent: %v", err)
 	}
-	otherName, err := policy.NewComponentName("other")
+	otherName, err := domainpolicy.NewComponentName("other")
 	if err != nil {
 		t.Fatalf("NewComponentName: %v", err)
 	}
-	otherImport, err := policy.NewDependencyRef("example.com/other")
+	otherImport, err := domainpolicy.NewDependencyRef("example.com/other")
 	if err != nil {
 		t.Fatalf("NewDependencyRef: %v", err)
 	}
-	other, err := policy.NewExactImportComponent(otherName, otherImport)
+	other, err := domainpolicy.NewExactImportComponent(otherName, otherImport)
 	if err != nil {
 		t.Fatalf("NewExactImportComponent: %v", err)
 	}
-	capabilityName, err := policy.NewCapabilityName("library-functions")
+	capabilityName, err := domainpolicy.NewCapabilityName("library-functions")
 	if err != nil {
 		t.Fatalf("NewCapabilityName: %v", err)
 	}
-	target, err := policy.NewComponentName(targetComponent)
+	target, err := domainpolicy.NewComponentName(targetComponent)
 	if err != nil {
 		t.Fatalf("NewComponentName: %v", err)
 	}
-	capabilityPackage, err := policy.NewDependencyRef(packagePath)
+	capabilityPackage, err := domainpolicy.NewDependencyRef(packagePath)
 	if err != nil {
 		t.Fatalf("NewDependencyRef: %v", err)
 	}
-	capability, err := policy.NewCapability(
+	capability, err := domainpolicy.NewCapability(
 		capabilityName,
 		target,
 		capabilityPackage,
@@ -72,13 +72,13 @@ func externalCapabilityPlan(
 	if err != nil {
 		t.Fatalf("NewCapability: %v", err)
 	}
-	limits, err := policy.NewLimits(10)
+	limits, err := domainpolicy.NewLimits(10)
 	if err != nil {
 		t.Fatalf("NewLimits: %v", err)
 	}
-	plan, err := policy.NewPolicyPlan(policy.PolicyPlanInput{
-		Components:   []policy.Component{application, library, other},
-		Capabilities: []policy.Capability{capability},
+	plan, err := domainpolicy.NewPolicyPlan(domainpolicy.PolicyPlanInput{
+		Components:   []domainpolicy.Component{application, library, other},
+		Capabilities: []domainpolicy.Capability{capability},
 		Limits:       limits,
 	})
 	if err != nil {

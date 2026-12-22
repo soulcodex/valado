@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"io"
 
-	initapp "github.com/soulcodex/valado/internal/application/init"
-	"github.com/soulcodex/valado/internal/application/port"
+	applicationinit "github.com/soulcodex/valado/internal/application/init"
+	applicationpolicy "github.com/soulcodex/valado/internal/application/port"
 	"github.com/spf13/cobra"
 )
 
@@ -19,13 +19,13 @@ func (c *Command) runInit(command *cobra.Command, args []string) error {
 	if err != nil {
 		return errInvalidInvocation
 	}
-	request := initapp.Request{Config: configFile}
+	request := applicationinit.Request{Config: configFile}
 	if len(args) == 1 {
 		request.Root = args[0]
 	}
 	result, err := c.initializer.Run(command.Context(), request)
 	if err != nil {
-		if errors.Is(err, port.ErrInvalidInvocation) {
+		if errors.Is(err, applicationpolicy.ErrInvalidInvocation) {
 			return errInvalidInvocation
 		}
 		return fmt.Errorf("%w: initialize policy", errExecution)

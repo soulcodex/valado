@@ -10,13 +10,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/soulcodex/valado/internal/adapters/target"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	adaptertarget "github.com/soulcodex/valado/internal/adapters/target"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
-func mustReadTarget(t *testing.T, request target.Request) policy.RepositoryTarget {
+func mustReadTarget(t *testing.T, request adaptertarget.Request) domainpolicy.RepositoryTarget {
 	t.Helper()
-	got, err := target.ReadTarget(t.Context(), request)
+	got, err := adaptertarget.ReadTarget(t.Context(), request)
 	if err != nil {
 		t.Fatalf("ReadTarget: %v", err)
 	}
@@ -24,7 +24,7 @@ func mustReadTarget(t *testing.T, request target.Request) policy.RepositoryTarge
 	return got
 }
 
-func requireSafeTarget(t *testing.T, got policy.RepositoryTarget) {
+func requireSafeTarget(t *testing.T, got domainpolicy.RepositoryTarget) {
 	t.Helper()
 	provenance := got.ConfigProvenance().String()
 	if path.IsAbs(provenance) || strings.Contains(provenance, "\\") {
@@ -32,12 +32,12 @@ func requireSafeTarget(t *testing.T, got policy.RepositoryTarget) {
 	}
 }
 
-func requireFailure(t *testing.T, err error, class target.FailureClass, code string) {
+func requireFailure(t *testing.T, err error, class adaptertarget.FailureClass, code string) {
 	t.Helper()
 	if err == nil {
 		t.Fatalf("expected %s failure %q, got nil", class, code)
 	}
-	var failure *target.Failure
+	var failure *adaptertarget.Failure
 	if !errors.As(err, &failure) {
 		t.Fatalf("error type = %T, want *target.Failure: %v", err, err)
 	}

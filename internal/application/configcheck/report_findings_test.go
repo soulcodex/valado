@@ -4,13 +4,13 @@ import (
 	"testing"
 
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 func TestConfigCheckBoundsReportUnitsAndFindingsWithExactCounts(t *testing.T) {
 	plan := mustConfigPlan(t, 1,
-		[]policy.Component{mustConfigComponent(t, "app", "unused/**")},
-		[]policy.Rule{mustConfigRule(t, "app-deps", "app", nil, nil)},
+		[]domainpolicy.Component{mustConfigComponent(t, "app", "unused/**")},
+		[]domainpolicy.Rule{mustConfigRule(t, "app-deps", "app", nil, nil)},
 		nil,
 		nil,
 	)
@@ -40,8 +40,8 @@ func TestConfigCheckBoundsReportUnitsAndFindingsWithExactCounts(t *testing.T) {
 
 func TestConfigCheckReportIsCopySafe(t *testing.T) {
 	plan := mustConfigPlan(t, 10,
-		[]policy.Component{mustConfigComponent(t, "app", "internal/{context}/app/**")},
-		[]policy.Rule{mustConfigRule(t, "app-deps", "app", nil, nil)},
+		[]domainpolicy.Component{mustConfigComponent(t, "app", "internal/{context}/app/**")},
+		[]domainpolicy.Rule{mustConfigRule(t, "app-deps", "app", nil, nil)},
 		nil,
 		nil,
 	)

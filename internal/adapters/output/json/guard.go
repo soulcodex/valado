@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/soulcodex/valado/internal/application/changeguard"
-	"github.com/soulcodex/valado/internal/application/configcheck"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	applicationchangeguard "github.com/soulcodex/valado/internal/application/changeguard"
+	applicationconfigcheck "github.com/soulcodex/valado/internal/application/configcheck"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 const guardResultKind = "GuardResult"
@@ -89,9 +89,9 @@ type GuardFinding struct {
 	Message string `json:"message"`
 }
 
-func (Renderer) RenderGuard(writer io.Writer, result changeguard.Result) error {
+func (Renderer) RenderGuard(writer io.Writer, result applicationchangeguard.Result) error {
 	dto := GuardResult{
-		APIVersion:         policy.APIVersion,
+		APIVersion:         domainpolicy.APIVersion,
 		Kind:               guardResultKind,
 		Result:             result.State().String(),
 		Classification:     string(result.Classification()),
@@ -123,7 +123,7 @@ func (Renderer) RenderGuard(writer io.Writer, result changeguard.Result) error {
 	return writeCanonical(writer, encoded, guardOperation)
 }
 
-func guardRevision(revision changeguard.Revision) GuardRevision {
+func guardRevision(revision applicationchangeguard.Revision) GuardRevision {
 	return GuardRevision{
 		Kind:        string(revision.Kind),
 		OID:         revision.OID,
@@ -131,7 +131,7 @@ func guardRevision(revision changeguard.Revision) GuardRevision {
 	}
 }
 
-func guardContext(result changeguard.Result) GuardContext {
+func guardContext(result applicationchangeguard.Result) GuardContext {
 	expected := result.Expected()
 	if goContext, ok := expected.Go(); ok {
 		observed, _ := result.Observed().Go()
@@ -151,7 +151,7 @@ func guardContext(result changeguard.Result) GuardContext {
 	return context
 }
 
-func guardGoContextValue(context changeguard.GoContext) GuardContextValue {
+func guardGoContextValue(context applicationchangeguard.GoContext) GuardContextValue {
 	return GuardContextValue{
 		GoVersion: context.GoVersion,
 		GOOS:      context.GOOS,
@@ -160,7 +160,7 @@ func guardGoContextValue(context changeguard.GoContext) GuardContextValue {
 	}
 }
 
-func guardPolicy(comparison changeguard.PolicyComparison) GuardPolicy {
+func guardPolicy(comparison applicationchangeguard.PolicyComparison) GuardPolicy {
 	dto := GuardPolicy{
 		Path:        comparison.Path,
 		Comparable:  comparison.Comparable,
@@ -184,7 +184,7 @@ func guardPolicy(comparison changeguard.PolicyComparison) GuardPolicy {
 	return dto
 }
 
-func guardPathSet(set changeguard.PathSet) GuardPathSet {
+func guardPathSet(set applicationchangeguard.PathSet) GuardPathSet {
 	return GuardPathSet{
 		Count:     set.Count,
 		Truncated: set.Truncated,
@@ -192,7 +192,7 @@ func guardPathSet(set changeguard.PathSet) GuardPathSet {
 	}
 }
 
-func guardImpact(impact changeguard.Impact) *GuardImpact {
+func guardImpact(impact applicationchangeguard.Impact) *GuardImpact {
 	if !impact.ConfigAvailable && !impact.CheckAvailable {
 		return nil
 	}
@@ -222,7 +222,7 @@ func guardImpact(impact changeguard.Impact) *GuardImpact {
 	return dto
 }
 
-func configFindingFor(finding configcheck.Finding) findingDTO {
+func configFindingFor(finding applicationconfigcheck.Finding) findingDTO {
 	entry := findingDTO{
 		State:   finding.State().String(),
 		Code:    finding.Code().String(),

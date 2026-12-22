@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/soulcodex/valado/internal/application/changeguard"
+	applicationchangeguard "github.com/soulcodex/valado/internal/application/changeguard"
 )
 
 const (
@@ -15,60 +15,60 @@ const (
 )
 
 func TestTypeScriptStableVerificationIgnoresSnapshotDigests(t *testing.T) {
-	expected, err := changeguard.NewTypeScriptExpectedContext(changeguard.TypeScriptContext{
+	expected, err := applicationchangeguard.NewTypeScriptExpectedContext(applicationchangeguard.TypeScriptContext{
 		Protocol:         "valado-typescript-facts/v1",
-		Profile:          changeguard.TypeScriptProfile,
+		Profile:          applicationchangeguard.TypeScriptProfile,
 		Projects:         []string{"tsconfig.json"},
 		LockSHA256:       digestA,
 		Target:           "darwin/arm64",
 		ExecutableSHA256: digestB,
 	})
 	require.NoError(t, err)
-	observed, err := changeguard.NewTypeScriptObservedContext(changeguard.TypeScriptObservation{
+	observed, err := applicationchangeguard.NewTypeScriptObservedContext(applicationchangeguard.TypeScriptObservation{
 		Protocol:         "valado-typescript-facts/v1",
-		Profile:          changeguard.TypeScriptProfile,
+		Profile:          applicationchangeguard.TypeScriptProfile,
 		Projects:         []string{"tsconfig.json"},
 		BuildID:          "valado-typescript-collector/0.1.0",
 		LockSHA256:       digestA,
 		Target:           "darwin/arm64",
 		ExecutableSHA256: digestB,
-		Baseline:         changeguard.TypeScriptSnapshotObservation{ConfigurationDigest: digestA, RequiredSourceDigest: digestB, ResolutionInputDigest: digestC},
-		Candidate:        changeguard.TypeScriptSnapshotObservation{ConfigurationDigest: digestC, RequiredSourceDigest: digestA, ResolutionInputDigest: digestB},
+		Baseline:         applicationchangeguard.TypeScriptSnapshotObservation{ConfigurationDigest: digestA, RequiredSourceDigest: digestB, ResolutionInputDigest: digestC},
+		Candidate:        applicationchangeguard.TypeScriptSnapshotObservation{ConfigurationDigest: digestC, RequiredSourceDigest: digestA, ResolutionInputDigest: digestB},
 	})
 	require.NoError(t, err)
 	require.True(t, observed.Verify(expected), "changing snapshot digests must not change stable verification")
 
-	changed, err := changeguard.NewTypeScriptObservedContext(changeguard.TypeScriptObservation{
+	changed, err := applicationchangeguard.NewTypeScriptObservedContext(applicationchangeguard.TypeScriptObservation{
 		Protocol:         "valado-typescript-facts/v1",
-		Profile:          changeguard.TypeScriptProfile,
+		Profile:          applicationchangeguard.TypeScriptProfile,
 		Projects:         []string{"tsconfig.json"},
 		BuildID:          "valado-typescript-collector/0.1.0",
 		LockSHA256:       digestA,
 		Target:           "darwin/arm64",
 		ExecutableSHA256: digestB,
-		Baseline:         changeguard.TypeScriptSnapshotObservation{ConfigurationDigest: digestB, RequiredSourceDigest: digestC, ResolutionInputDigest: digestA},
-		Candidate:        changeguard.TypeScriptSnapshotObservation{ConfigurationDigest: digestA, RequiredSourceDigest: digestB, ResolutionInputDigest: digestC},
+		Baseline:         applicationchangeguard.TypeScriptSnapshotObservation{ConfigurationDigest: digestB, RequiredSourceDigest: digestC, ResolutionInputDigest: digestA},
+		Candidate:        applicationchangeguard.TypeScriptSnapshotObservation{ConfigurationDigest: digestA, RequiredSourceDigest: digestB, ResolutionInputDigest: digestC},
 	})
 	require.NoError(t, err)
 	require.True(t, changed.Verify(expected))
 
-	selection, err := changeguard.NewTypeScriptObservedContext(changeguard.TypeScriptObservation{
+	selection, err := applicationchangeguard.NewTypeScriptObservedContext(applicationchangeguard.TypeScriptObservation{
 		Protocol:         "valado-typescript-facts/v1",
-		Profile:          changeguard.TypeScriptProfile,
+		Profile:          applicationchangeguard.TypeScriptProfile,
 		Projects:         []string{"src/tsconfig.json", "tsconfig.json"},
 		BuildID:          "valado-typescript-collector/0.1.0",
 		LockSHA256:       digestA,
 		Target:           "darwin/arm64",
 		ExecutableSHA256: digestB,
-		Baseline:         changeguard.TypeScriptSnapshotObservation{ConfigurationDigest: digestA, RequiredSourceDigest: digestB, ResolutionInputDigest: digestC},
-		Candidate:        changeguard.TypeScriptSnapshotObservation{ConfigurationDigest: digestA, RequiredSourceDigest: digestB, ResolutionInputDigest: digestC},
+		Baseline:         applicationchangeguard.TypeScriptSnapshotObservation{ConfigurationDigest: digestA, RequiredSourceDigest: digestB, ResolutionInputDigest: digestC},
+		Candidate:        applicationchangeguard.TypeScriptSnapshotObservation{ConfigurationDigest: digestA, RequiredSourceDigest: digestB, ResolutionInputDigest: digestC},
 	})
 	require.NoError(t, err)
 	require.False(t, selection.Verify(expected), "changed project selection must not verify")
 
-	installed, err := changeguard.NewTypeScriptExpectedContext(changeguard.TypeScriptContext{
+	installed, err := applicationchangeguard.NewTypeScriptExpectedContext(applicationchangeguard.TypeScriptContext{
 		Protocol:         "valado-typescript-facts/v1",
-		Profile:          changeguard.TypeScriptProfile,
+		Profile:          applicationchangeguard.TypeScriptProfile,
 		Projects:         []string{"tsconfig.json"},
 		BuildID:          "valado-typescript-collector/0.2.0",
 		LockSHA256:       digestA,
@@ -80,21 +80,21 @@ func TestTypeScriptStableVerificationIgnoresSnapshotDigests(t *testing.T) {
 }
 
 func TestTypeScriptExpectedContextRejectsMalformedSelection(t *testing.T) {
-	_, err := changeguard.NewTypeScriptExpectedContext(changeguard.TypeScriptContext{
+	_, err := applicationchangeguard.NewTypeScriptExpectedContext(applicationchangeguard.TypeScriptContext{
 		Protocol: "valado-typescript-facts/v1",
-		Profile:  changeguard.TypeScriptProfile,
+		Profile:  applicationchangeguard.TypeScriptProfile,
 		Projects: []string{"tsconfig.json", "tsconfig.json"},
 	})
 	require.Error(t, err)
-	_, err = changeguard.NewTypeScriptExpectedContext(changeguard.TypeScriptContext{
+	_, err = applicationchangeguard.NewTypeScriptExpectedContext(applicationchangeguard.TypeScriptContext{
 		Protocol: "valado-typescript-facts/v1",
-		Profile:  changeguard.TypeScriptProfile,
+		Profile:  applicationchangeguard.TypeScriptProfile,
 		Projects: []string{"../tsconfig.json"},
 	})
 	require.Error(t, err)
-	_, err = changeguard.NewTypeScriptExpectedContext(changeguard.TypeScriptContext{
+	_, err = applicationchangeguard.NewTypeScriptExpectedContext(applicationchangeguard.TypeScriptContext{
 		Protocol: "valado-typescript-facts/v1",
-		Profile:  changeguard.TypeScriptProfile,
+		Profile:  applicationchangeguard.TypeScriptProfile,
 		Projects: []string{"tsconfig.json"},
 		Target:   "darwin",
 	})
@@ -102,14 +102,14 @@ func TestTypeScriptExpectedContextRejectsMalformedSelection(t *testing.T) {
 }
 
 func TestGoStableVerificationComparesExactContext(t *testing.T) {
-	expected := changeguard.NewGoExpectedContext(changeguard.GoContext{
+	expected := applicationchangeguard.NewGoExpectedContext(applicationchangeguard.GoContext{
 		GoVersion: "go1.27.4", GOOS: "darwin", GOARCH: "arm64", CGO: true,
 	})
-	observed := changeguard.NewGoObservedContext(changeguard.GoContext{
+	observed := applicationchangeguard.NewGoObservedContext(applicationchangeguard.GoContext{
 		GoVersion: "go1.27.4", GOOS: "darwin", GOARCH: "arm64", CGO: true,
 	})
 	require.True(t, observed.Verify(expected))
-	require.False(t, changeguard.NewGoObservedContext(changeguard.GoContext{
+	require.False(t, applicationchangeguard.NewGoObservedContext(applicationchangeguard.GoContext{
 		GoVersion: "go1.27.4", GOOS: "linux", GOARCH: "arm64", CGO: true,
 	}).Verify(expected))
 	require.True(t, observed.Expected().Equal(expected))

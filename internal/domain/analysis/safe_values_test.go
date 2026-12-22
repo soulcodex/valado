@@ -3,15 +3,15 @@ package analysis_test
 import (
 	"testing"
 
-	"github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 func TestSafeValuesRejectAbsolutePaths(t *testing.T) {
-	if _, err := analysis.NewDependencyID("/Users/soulcodex/secret"); err == nil {
+	if _, err := domainanalysis.NewDependencyID("/Users/soulcodex/secret"); err == nil {
 		t.Fatal("absolute dependency ID succeeded")
 	}
-	if _, err := analysis.NewDependencyID("example.com/../secret"); err == nil {
+	if _, err := domainanalysis.NewDependencyID("example.com/../secret"); err == nil {
 		t.Fatal("escaping dependency ID succeeded")
 	}
 	unsafeMessages := []string{
@@ -27,7 +27,7 @@ func TestSafeValuesRejectAbsolutePaths(t *testing.T) {
 	}
 	for _, value := range unsafeMessages {
 		t.Run(value, func(t *testing.T) {
-			if _, err := analysis.NewMessage(value); err == nil {
+			if _, err := domainanalysis.NewMessage(value); err == nil {
 				t.Fatalf("NewMessage(%q) succeeded", value)
 			}
 		})
@@ -39,19 +39,19 @@ func TestSafeValuesRejectAbsolutePaths(t *testing.T) {
 	}
 	for _, value := range safeMessages {
 		t.Run(value, func(t *testing.T) {
-			if _, err := analysis.NewMessage(value); err != nil {
+			if _, err := domainanalysis.NewMessage(value); err != nil {
 				t.Fatalf("NewMessage(%q): %v", value, err)
 			}
 		})
 	}
-	if _, err := analysis.NewLocation(mustLogicalPath(t, "internal/app/service.go"), 0); err == nil {
+	if _, err := domainanalysis.NewLocation(mustLogicalPath(t, "internal/app/service.go"), 0); err == nil {
 		t.Fatal("zero line location succeeded")
 	}
 }
 
 func TestRootUnitAndProjectTargetAreValidTypedEvidence(t *testing.T) {
-	root := policy.NewRootLogicalPath()
-	unit, err := analysis.NewUnit(root)
+	root := domainpolicy.NewRootLogicalPath()
+	unit, err := domainanalysis.NewUnit(root)
 	if err != nil {
 		t.Fatalf("NewUnit(root): %v", err)
 	}
@@ -60,16 +60,16 @@ func TestRootUnitAndProjectTargetAreValidTypedEvidence(t *testing.T) {
 	}
 
 	location := mustLocation(t, "root.go", 5)
-	project := mustDependency(t, "example.com/module/leaf", analysis.DependencyProject)
+	project := mustDependency(t, "example.com/module/leaf", domainanalysis.DependencyProject)
 	child := mustLogicalPath(t, "leaf")
-	fromRoot, err := analysis.NewDependencyEdge(root, project, child, location)
+	fromRoot, err := domainanalysis.NewDependencyEdge(root, project, child, location)
 	if err != nil {
 		t.Fatalf("NewDependencyEdge(root source): %v", err)
 	}
 	if fromRoot.SourceUnit() != root {
 		t.Fatalf("root source = %s", fromRoot.SourceUnit())
 	}
-	toRoot, err := analysis.NewDependencyEdge(mustLogicalPath(t, "app"), project, root, location)
+	toRoot, err := domainanalysis.NewDependencyEdge(mustLogicalPath(t, "app"), project, root, location)
 	if err != nil {
 		t.Fatalf("NewDependencyEdge(root target): %v", err)
 	}
@@ -80,8 +80,8 @@ func TestRootUnitAndProjectTargetAreValidTypedEvidence(t *testing.T) {
 }
 
 func TestNewLocationShouldRejectRootLogicalPath(t *testing.T) {
-	root := policy.NewRootLogicalPath()
-	if _, err := analysis.NewLocation(root, 1); err == nil {
+	root := domainpolicy.NewRootLogicalPath()
+	if _, err := domainanalysis.NewLocation(root, 1); err == nil {
 		t.Fatal("root logical path was accepted as a file location")
 	}
 }
@@ -90,14 +90,14 @@ func TestDependencyEdgeTargetUnitIsProjectOnly(t *testing.T) {
 	location := mustLocation(t, "internal/app/service.go", 12)
 	source := mustLogicalPath(t, "internal/app")
 	target := mustLogicalPath(t, "internal/domain")
-	project := mustDependency(t, "example.com/module/internal/domain", analysis.DependencyProject)
-	external := mustDependency(t, "example.com/library", analysis.DependencyExternal)
-	standard := mustDependency(t, "fmt", analysis.DependencyStandardLibrary)
+	project := mustDependency(t, "example.com/module/internal/domain", domainanalysis.DependencyProject)
+	external := mustDependency(t, "example.com/library", domainanalysis.DependencyExternal)
+	standard := mustDependency(t, "fmt", domainanalysis.DependencyStandardLibrary)
 
-	if _, err := analysis.NewDependencyEdge(source, project, zeroLogicalPath(), location); err == nil {
+	if _, err := domainanalysis.NewDependencyEdge(source, project, zeroLogicalPath(), location); err == nil {
 		t.Fatal("project edge without target unit succeeded")
 	}
-	edge, err := analysis.NewDependencyEdge(source, project, target, location)
+	edge, err := domainanalysis.NewDependencyEdge(source, project, target, location)
 	if err != nil {
 		t.Fatalf("NewDependencyEdge(project): %v", err)
 	}
@@ -105,12 +105,12 @@ func TestDependencyEdgeTargetUnitIsProjectOnly(t *testing.T) {
 		t.Fatalf("TargetUnit() = %s, %v, want %s", got, ok, target)
 	}
 
-	for _, dependency := range []analysis.Dependency{external, standard} {
+	for _, dependency := range []domainanalysis.Dependency{external, standard} {
 		t.Run(dependency.Kind().String(), func(t *testing.T) {
-			if _, err := analysis.NewDependencyEdge(source, dependency, target, location); err == nil {
+			if _, err := domainanalysis.NewDependencyEdge(source, dependency, target, location); err == nil {
 				t.Fatalf("%s edge with target unit succeeded", dependency.Kind())
 			}
-			edge, err := analysis.NewDependencyEdge(source, dependency, zeroLogicalPath(), location)
+			edge, err := domainanalysis.NewDependencyEdge(source, dependency, zeroLogicalPath(), location)
 			if err != nil {
 				t.Fatalf("NewDependencyEdge(%s): %v", dependency.Kind(), err)
 			}

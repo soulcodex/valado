@@ -3,13 +3,13 @@ package analysis
 import (
 	"sort"
 
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
-func (e *Evaluator) capabilitiesForEdge(rule policy.Rule, edge DependencyEdge) []policy.Capability {
+func (e *Evaluator) capabilitiesForEdge(rule domainpolicy.Rule, edge DependencyEdge) []domainpolicy.Capability {
 	id := edge.Dependency().ID().String()
 	names := rule.Allow().Capabilities()
-	matched := make([]policy.Capability, 0, len(names))
+	matched := make([]domainpolicy.Capability, 0, len(names))
 	for _, name := range names {
 		capability, ok := e.capabilityByName[name.String()]
 		if !ok {
@@ -24,17 +24,17 @@ func (e *Evaluator) capabilitiesForEdge(rule policy.Rule, edge DependencyEdge) [
 
 // EdgeCapability returns the first capability of the selected rule whose
 // package is the edge dependency, in canonical capability-name order.
-func (e *Evaluator) EdgeCapability(rule policy.Rule, edge DependencyEdge) (policy.Capability, bool) {
+func (e *Evaluator) EdgeCapability(rule domainpolicy.Rule, edge DependencyEdge) (domainpolicy.Capability, bool) {
 	matched := e.capabilitiesForEdge(rule, edge)
 	if len(matched) == 0 {
-		return policy.Capability{}, false
+		return domainpolicy.Capability{}, false
 	}
 	return matched[0], true
 }
 
 func (e *Evaluator) decideCapabilityEdge(
 	edge DependencyEdge,
-	capabilities []policy.Capability,
+	capabilities []domainpolicy.Capability,
 	uses []CapabilityUse,
 ) EdgeDecision {
 	matched := e.edgeTargetComponents(edge)
@@ -73,7 +73,7 @@ func (e *Evaluator) decideCapabilityEdge(
 	return decision
 }
 
-func (e *Evaluator) edgeTargetComponents(edge DependencyEdge) []policy.ComponentName {
+func (e *Evaluator) edgeTargetComponents(edge DependencyEdge) []domainpolicy.ComponentName {
 	switch edge.Dependency().Kind() {
 	case DependencyProject:
 		targetUnit, ok := edge.TargetUnit()
@@ -82,7 +82,7 @@ func (e *Evaluator) edgeTargetComponents(edge DependencyEdge) []policy.Component
 		}
 	case DependencyExternal:
 		if component, ok := e.ImportComponent(edge.Dependency().ID()); ok {
-			return []policy.ComponentName{component}
+			return []domainpolicy.ComponentName{component}
 		}
 	}
 	return nil
@@ -90,7 +90,7 @@ func (e *Evaluator) edgeTargetComponents(edge DependencyEdge) []policy.Component
 
 func (e *Evaluator) capabilityTargetMatchesEdge(
 	edge DependencyEdge,
-	capabilities []policy.Capability,
+	capabilities []domainpolicy.Capability,
 ) bool {
 	switch edge.Dependency().Kind() {
 	case DependencyProject:
@@ -123,7 +123,7 @@ func (e *Evaluator) capabilityTargetMatchesEdge(
 	}
 }
 
-func capabilityDeclares(capabilities []policy.Capability, name string) bool {
+func capabilityDeclares(capabilities []domainpolicy.Capability, name string) bool {
 	for _, capability := range capabilities {
 		for _, function := range capability.Functions() {
 			if function == name {
@@ -188,7 +188,7 @@ func (e *Evaluator) AssessCapabilities(packages []CapabilityPackage) []Capabilit
 
 func (e *Evaluator) capabilityTargetMatches(
 	candidate CapabilityPackage,
-	target policy.ComponentName,
+	target domainpolicy.ComponentName,
 ) bool {
 	switch candidate.Dependency().Kind() {
 	case DependencyProject:
@@ -218,7 +218,7 @@ func (e *Evaluator) capabilityTargetMatches(
 
 func capabilityMemberIssue(
 	candidate CapabilityPackage,
-	capability policy.Capability,
+	capability domainpolicy.Capability,
 ) (CapabilityIssue, bool) {
 	for _, function := range capability.Functions() {
 		member, ok := candidate.Member(function)

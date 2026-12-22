@@ -2,14 +2,14 @@ package check
 
 import (
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 // Explanation describes the selected source rule, target classification, and
 // the exact evaluator decision that produced a finding.
 type Explanation struct {
-	sourceUnit       *policy.LogicalPath
-	sourceComponents []policy.ComponentName
+	sourceUnit       *domainpolicy.LogicalPath
+	sourceComponents []domainpolicy.ComponentName
 	rule             *RuleExplanation
 	target           *TargetExplanation
 	decision         *DecisionExplanation
@@ -17,17 +17,17 @@ type Explanation struct {
 }
 
 // SourceUnit returns the source unit that produced the finding when known.
-func (e Explanation) SourceUnit() (policy.LogicalPath, bool) {
+func (e Explanation) SourceUnit() (domainpolicy.LogicalPath, bool) {
 	if e.sourceUnit == nil {
-		return policy.LogicalPath{}, false
+		return domainpolicy.LogicalPath{}, false
 	}
 	return *e.sourceUnit, true
 }
 
 // SourceComponents returns the declared path components that matched the source
 // unit, in canonical name order.
-func (e Explanation) SourceComponents() []policy.ComponentName {
-	return append([]policy.ComponentName(nil), e.sourceComponents...)
+func (e Explanation) SourceComponents() []domainpolicy.ComponentName {
+	return append([]domainpolicy.ComponentName(nil), e.sourceComponents...)
 }
 
 // Rule returns the selected source rule when one exists.
@@ -71,46 +71,46 @@ func (e Explanation) IsZero() bool {
 
 // RuleExplanation is the selected source rule and its safe permission surface.
 type RuleExplanation struct {
-	id             policy.RuleID
-	component      policy.ComponentName
-	kind           policy.RuleKind
+	id             domainpolicy.RuleID
+	component      domainpolicy.ComponentName
+	kind           domainpolicy.RuleKind
 	allowedTargets []string
-	allowedKinds   []policy.AllowedKind
+	allowedKinds   []domainpolicy.AllowedKind
 }
 
-func (r RuleExplanation) ID() policy.RuleID { return r.id }
+func (r RuleExplanation) ID() domainpolicy.RuleID { return r.id }
 
-func (r RuleExplanation) Component() policy.ComponentName { return r.component }
+func (r RuleExplanation) Component() domainpolicy.ComponentName { return r.component }
 
-func (r RuleExplanation) Kind() policy.RuleKind { return r.kind }
+func (r RuleExplanation) Kind() domainpolicy.RuleKind { return r.kind }
 
 func (r RuleExplanation) AllowedTargets() []string {
 	return append([]string(nil), r.allowedTargets...)
 }
 
-func (r RuleExplanation) AllowedKinds() []policy.AllowedKind {
-	return append([]policy.AllowedKind(nil), r.allowedKinds...)
+func (r RuleExplanation) AllowedKinds() []domainpolicy.AllowedKind {
+	return append([]domainpolicy.AllowedKind(nil), r.allowedKinds...)
 }
 
 // TargetExplanation is the dependency kind and any components that classified
 // its target.
 type TargetExplanation struct {
-	unit       *policy.LogicalPath
+	unit       *domainpolicy.LogicalPath
 	kind       domainanalysis.DependencyKind
-	components []policy.ComponentName
+	components []domainpolicy.ComponentName
 }
 
-func (t TargetExplanation) Unit() (policy.LogicalPath, bool) {
+func (t TargetExplanation) Unit() (domainpolicy.LogicalPath, bool) {
 	if t.unit == nil {
-		return policy.LogicalPath{}, false
+		return domainpolicy.LogicalPath{}, false
 	}
 	return *t.unit, true
 }
 
 func (t TargetExplanation) Kind() domainanalysis.DependencyKind { return t.kind }
 
-func (t TargetExplanation) Components() []policy.ComponentName {
-	return append([]policy.ComponentName(nil), t.components...)
+func (t TargetExplanation) Components() []domainpolicy.ComponentName {
+	return append([]domainpolicy.ComponentName(nil), t.components...)
 }
 
 // DecisionExplanation carries the evaluator verdict and any capability or
@@ -139,17 +139,17 @@ func (d DecisionExplanation) Exception() (ExceptionExplanation, bool) {
 
 // CapabilityExplanation is the declared capability that governed an edge.
 type CapabilityExplanation struct {
-	name      policy.CapabilityName
-	target    policy.ComponentName
-	pkg       policy.DependencyRef
+	name      domainpolicy.CapabilityName
+	target    domainpolicy.ComponentName
+	pkg       domainpolicy.DependencyRef
 	functions []string
 }
 
-func (c CapabilityExplanation) Name() policy.CapabilityName { return c.name }
+func (c CapabilityExplanation) Name() domainpolicy.CapabilityName { return c.name }
 
-func (c CapabilityExplanation) Target() policy.ComponentName { return c.target }
+func (c CapabilityExplanation) Target() domainpolicy.ComponentName { return c.target }
 
-func (c CapabilityExplanation) Package() policy.DependencyRef { return c.pkg }
+func (c CapabilityExplanation) Package() domainpolicy.DependencyRef { return c.pkg }
 
 func (c CapabilityExplanation) Functions() []string {
 	return append([]string(nil), c.functions...)
@@ -157,22 +157,22 @@ func (c CapabilityExplanation) Functions() []string {
 
 // ExceptionExplanation is the active exact exception that allowed an edge.
 type ExceptionExplanation struct {
-	id        policy.ExceptionID
+	id        domainpolicy.ExceptionID
 	expiresOn string
 }
 
-func (e ExceptionExplanation) ID() policy.ExceptionID { return e.id }
+func (e ExceptionExplanation) ID() domainpolicy.ExceptionID { return e.id }
 
 func (e ExceptionExplanation) ExpiresOn() string { return e.expiresOn }
 
 // ContextExplanation is one observed context value and its declaration mode.
 type ContextExplanation struct {
-	value        policy.ContextValue
+	value        domainpolicy.ContextValue
 	declaredMode bool
 	declared     bool
 }
 
-func (c ContextExplanation) Value() policy.ContextValue { return c.value }
+func (c ContextExplanation) Value() domainpolicy.ContextValue { return c.value }
 
 // DeclaredMode reports whether the policy used declared context values rather
 // than inference.

@@ -1,6 +1,6 @@
 package analysis
 
-import "github.com/soulcodex/valado/internal/domain/policy"
+import domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 
 // Evaluate classifies one verified direct dependency edge against the selected
 // rule. Callers must not evaluate edges for ambiguous or unclassified units.
@@ -45,7 +45,7 @@ func (e *Evaluator) decideOrdinary(source SourceDecision, edge DependencyEdge) E
 	allow := rule.Allow()
 	kinds := allow.Kinds()
 	allowed := false
-	var matched []policy.ComponentName
+	var matched []domainpolicy.ComponentName
 
 	switch edge.Dependency().Kind() {
 	case DependencyProject:
@@ -63,12 +63,12 @@ func (e *Evaluator) decideOrdinary(source SourceDecision, edge DependencyEdge) E
 	case DependencyExternal:
 		component, ok := e.ImportComponent(edge.Dependency().ID())
 		if ok {
-			matched = []policy.ComponentName{component}
+			matched = []domainpolicy.ComponentName{component}
 			_, permitted := e.allowedComponents[rule.ID().String()][component.String()]
 			allowed = permitted && kindFilterAllows(kinds, DependencyExternal)
 		}
 	case DependencyStandardLibrary:
-		allowed = kindGrantAllows(kinds, policy.AllowedKindStandardLibrary)
+		allowed = kindGrantAllows(kinds, domainpolicy.AllowedKindStandardLibrary)
 	}
 
 	if allowed {
@@ -84,7 +84,7 @@ func (e *Evaluator) decideOrdinary(source SourceDecision, edge DependencyEdge) E
 	return EdgeDecision{verdict: EdgeDenied, matchedTargets: matched}
 }
 
-func (e *Evaluator) targetAllowed(rule policy.Rule, matched []policy.ComponentName) bool {
+func (e *Evaluator) targetAllowed(rule domainpolicy.Rule, matched []domainpolicy.ComponentName) bool {
 	allowed := e.allowedComponents[rule.ID().String()]
 	for _, name := range matched {
 		if _, ok := allowed[name.String()]; ok {
@@ -95,9 +95,9 @@ func (e *Evaluator) targetAllowed(rule policy.Rule, matched []policy.ComponentNa
 }
 
 func (e *Evaluator) activeException(
-	source policy.ComponentName,
+	source domainpolicy.ComponentName,
 	dependency Dependency,
-) (policy.Exception, bool) {
+) (domainpolicy.Exception, bool) {
 	for _, exception := range e.exceptions {
 		if exception.Source() != source {
 			continue
@@ -106,17 +106,17 @@ func (e *Evaluator) activeException(
 			return exception, true
 		}
 	}
-	return policy.Exception{}, false
+	return domainpolicy.Exception{}, false
 }
 
-func kindFilterAllows(kinds []policy.AllowedKind, dependency DependencyKind) bool {
+func kindFilterAllows(kinds []domainpolicy.AllowedKind, dependency DependencyKind) bool {
 	if len(kinds) == 0 {
 		return true
 	}
-	return kindGrantAllows(kinds, policy.AllowedKind(dependency.String()))
+	return kindGrantAllows(kinds, domainpolicy.AllowedKind(dependency.String()))
 }
 
-func kindGrantAllows(kinds []policy.AllowedKind, want policy.AllowedKind) bool {
+func kindGrantAllows(kinds []domainpolicy.AllowedKind, want domainpolicy.AllowedKind) bool {
 	for _, kind := range kinds {
 		if kind == want {
 			return true

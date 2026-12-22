@@ -3,34 +3,34 @@ package target
 import (
 	"errors"
 
-	"github.com/soulcodex/valado/internal/application/port"
+	applicationpolicy "github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
-func portFailure(err error, fallback string) *port.Failure {
+func portFailure(err error, fallback string) *applicationpolicy.Failure {
 	var failure *Failure
 	if !errors.As(err, &failure) {
-		value := port.NewFailure(
-			port.FailureIncomplete,
+		value := applicationpolicy.NewFailure(
+			applicationpolicy.FailureIncomplete,
 			safeTargetCode(fallback, "target-unavailable"),
-			policy.LogicalPath{},
+			domainpolicy.LogicalPath{},
 			0,
 			0,
 		)
 		return &value
 	}
-	class := port.FailureIncomplete
+	class := applicationpolicy.FailureIncomplete
 	switch failure.Class() {
 	case ClassInvalidPolicy:
-		class = port.FailureInvalidPolicy
+		class = applicationpolicy.FailureInvalidPolicy
 	case ClassInvalidInvocation:
-		class = port.FailureInvalidInvocation
+		class = applicationpolicy.FailureInvalidInvocation
 	}
-	value := port.NewFailure(
+	value := applicationpolicy.NewFailure(
 		class,
 		safeTargetCode(failure.Code(), fallback),
-		policy.LogicalPath{},
+		domainpolicy.LogicalPath{},
 		0,
 		0,
 	)

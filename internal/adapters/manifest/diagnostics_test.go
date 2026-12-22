@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/soulcodex/valado/internal/adapters/manifest"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	adaptermanifest "github.com/soulcodex/valado/internal/adapters/manifest"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 func TestDiagnosticsStayLogicalAndPathSafe(t *testing.T) {
@@ -24,12 +24,12 @@ limits: {max_findings: 10}
 	if err := os.WriteFile(config, []byte(contents), 0o600); err != nil {
 		t.Fatalf("write config: %v", err)
 	}
-	target, err := policy.NewRepositoryTarget(root, config, "valado.yaml")
+	target, err := domainpolicy.NewRepositoryTarget(root, config, "valado.yaml")
 	if err != nil {
 		t.Fatalf("NewRepositoryTarget: %v", err)
 	}
 
-	_, err = manifest.Compile(t.Context(), target, evaluationTime)
+	_, err = adaptermanifest.Compile(t.Context(), target, evaluationTime)
 	diagnostic := requireFailure(t, err, "invalid-selector")
 
 	if got := diagnostic.Provenance.String(); got != "valado.yaml" {

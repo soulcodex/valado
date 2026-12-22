@@ -6,16 +6,16 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/soulcodex/valado/internal/application/changeguard"
+	applicationchangeguard "github.com/soulcodex/valado/internal/application/changeguard"
 )
 
 func TestNewRequestIsImmutableToCallerControls(t *testing.T) {
 	controls := []string{"controls/tool.txt"}
-	request, err := changeguard.NewRequest(changeguard.RequestInput{
+	request, err := applicationchangeguard.NewRequest(applicationchangeguard.RequestInput{
 		Base:      strings.Repeat("a", 40),
 		Candidate: strings.Repeat("b", 40),
 		Controls:  controls,
-		Expected: changeguard.NewGoExpectedContext(changeguard.GoContext{
+		Expected: applicationchangeguard.NewGoExpectedContext(applicationchangeguard.GoContext{
 			GoVersion: "go1.27.4",
 			GOOS:      "darwin",
 			GOARCH:    "arm64",

@@ -7,8 +7,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/soulcodex/valado/internal/adapters/analysis/collector"
-	"github.com/soulcodex/valado/internal/application/port"
+	adaptercollector "github.com/soulcodex/valado/internal/adapters/analysis/collector"
+	applicationanalysisport "github.com/soulcodex/valado/internal/application/port"
 	"github.com/soulcodex/valado/internal/pkg/buildversion"
 )
 
@@ -46,7 +46,7 @@ type profileDescriptor struct {
 func NewInstalled(
 	family string,
 	coreVersion buildversion.Version,
-	selection port.AnalysisSelection,
+	selection applicationanalysisport.AnalysisSelection,
 	subjectRoots ...string,
 ) (*Adapter, error) {
 	projects, err := typeScriptProjects(selection)
@@ -80,13 +80,13 @@ func installedAdmission(
 	subjectRoots []string,
 ) (profileAdmission, error) {
 	ctx := context.Background()
-	family, err := collector.TrustedDirectory(ctx, family)
+	family, err := adaptercollector.TrustedDirectory(ctx, family)
 	if err != nil {
 		return profileAdmission{}, err
 	}
 	profilePath := filepath.Join(family, "profile.json")
 	executable := filepath.Join(family, "bin", "valado-typescript-collector")
-	subject, err := collector.NewSubjectRoots(ctx, subjectRoots)
+	subject, err := adaptercollector.NewSubjectRoots(ctx, subjectRoots)
 	if err != nil {
 		return profileAdmission{}, err
 	}
@@ -100,7 +100,7 @@ func installedAdmission(
 	if err := descriptor.validate(coreVersion); err != nil {
 		return profileAdmission{}, err
 	}
-	digest, err := collector.RegularFileSHA256(ctx, executable)
+	digest, err := adaptercollector.RegularFileSHA256(ctx, executable)
 	if err != nil {
 		return profileAdmission{}, err
 	}
@@ -118,8 +118,8 @@ func installedAdmission(
 	}, nil
 }
 
-func typeScriptProjects(selection port.AnalysisSelection) ([]string, error) {
-	if selection.Language() != port.AnalysisLanguageTypeScript {
+func typeScriptProjects(selection applicationanalysisport.AnalysisSelection) ([]string, error) {
+	if selection.Language() != applicationanalysisport.AnalysisLanguageTypeScript {
 		return nil, fmt.Errorf("typescript adapter requires a typescript selection")
 	}
 	return selection.Projects(), nil
@@ -138,7 +138,7 @@ func readProfile(path string) (profileDescriptor, error) {
 		return profileDescriptor{}, fmt.Errorf("read typescript profile: %w", err)
 	}
 	descriptor := profileDescriptor{}
-	if err := collector.DecodeExactObject(
+	if err := adaptercollector.DecodeExactObject(
 		data,
 		[]string{"schema", "protocol", "profile", "coreVersion", "buildID", "lockSHA256", "target", "executableSHA256"},
 		[]string{"schema", "protocol", "profile", "coreVersion", "buildID", "lockSHA256", "target", "executableSHA256"},
@@ -147,7 +147,7 @@ func readProfile(path string) (profileDescriptor, error) {
 		return profileDescriptor{}, fmt.Errorf("typescript profile: %w", err)
 	}
 	target := hostTarget{}
-	if err := collector.DecodeExactObject(descriptor.Target, []string{"os", "arch"}, []string{"os", "arch"}, &target); err != nil {
+	if err := adaptercollector.DecodeExactObject(descriptor.Target, []string{"os", "arch"}, []string{"os", "arch"}, &target); err != nil {
 		return profileDescriptor{}, fmt.Errorf("typescript profile target: %w", err)
 	}
 	descriptor.target = target

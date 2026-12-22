@@ -8,8 +8,8 @@ import (
 	"path"
 	"path/filepath"
 
-	"github.com/soulcodex/valado/internal/application/port"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	applicationpolicy "github.com/soulcodex/valado/internal/application/port"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 var errDirectoryReplaced = errors.New("directory changed while opening it")
@@ -18,24 +18,24 @@ var errDirectoryReplaced = errors.New("directory changed while opening it")
 // creation to the init application port.
 type Initializer struct{}
 
-var _ port.PolicyCreator = Initializer{}
+var _ applicationpolicy.PolicyCreator = Initializer{}
 
 func (Initializer) Create(
 	ctx context.Context,
-	request port.TargetRequest,
+	request applicationpolicy.TargetRequest,
 	content []byte,
-) (policy.RepositoryTarget, *port.Failure) {
+) (domainpolicy.RepositoryTarget, *applicationpolicy.Failure) {
 	target, err := CreateTarget(ctx, Request{Root: request.Root, Config: request.Config})
 	if err != nil {
-		return policy.RepositoryTarget{}, portFailure(err, "target-unavailable")
+		return domainpolicy.RepositoryTarget{}, portFailure(err, "target-unavailable")
 	}
 	if err := writeExclusive(ctx, target, content); err != nil {
-		return policy.RepositoryTarget{}, portFailure(err, "destination-unwritable")
+		return domainpolicy.RepositoryTarget{}, portFailure(err, "destination-unwritable")
 	}
 	return target, nil
 }
 
-func writeExclusive(ctx context.Context, target policy.RepositoryTarget, content []byte) (err error) {
+func writeExclusive(ctx context.Context, target domainpolicy.RepositoryTarget, content []byte) (err error) {
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		return newFailure(ClassIncomplete, "cancelled", ctxErr)
 	}

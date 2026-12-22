@@ -6,71 +6,71 @@ import (
 	"strings"
 	"testing"
 
-	jsonoutput "github.com/soulcodex/valado/internal/adapters/output/json"
-	"github.com/soulcodex/valado/internal/application/configcheck"
+	adapterjsonoutput "github.com/soulcodex/valado/internal/adapters/output/json"
+	applicationconfigcheck "github.com/soulcodex/valado/internal/application/configcheck"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 func TestRenderConfigCheckReportUsesSortedSafeJSON(t *testing.T) {
 	selectedRule := mustRuleID(t, "app-deps")
-	report := &configcheck.Report{
-		Components: []configcheck.ComponentReport{
+	report := &applicationconfigcheck.Report{
+		Components: []applicationconfigcheck.ComponentReport{
 			{
 				Name:         mustComponentName(t, "app"),
-				Kind:         configcheck.ComponentKindPaths,
+				Kind:         applicationconfigcheck.ComponentKindPaths,
 				SourceUnits:  1,
 				TargetUnits:  1,
 				SelectedRule: &selectedRule,
 			},
 			{
 				Name:          mustComponentName(t, "library"),
-				Kind:          configcheck.ComponentKindImportsExact,
+				Kind:          applicationconfigcheck.ComponentKindImportsExact,
 				ImportMatches: 1,
 			},
 		},
-		Overlaps: configcheck.OverlapReport{
+		Overlaps: applicationconfigcheck.OverlapReport{
 			Count: 1,
-			Units: []configcheck.OverlapUnit{{
+			Units: []applicationconfigcheck.OverlapUnit{{
 				Unit: mustLogicalPath(t, "internal/app"),
-				Components: []policy.ComponentName{
+				Components: []domainpolicy.ComponentName{
 					mustComponentName(t, "app"),
 					mustComponentName(t, "infra"),
 				},
 			}},
 		},
-		Contexts: configcheck.ContextReport{
-			Mode:            configcheck.ContextModeDeclared,
+		Contexts: applicationconfigcheck.ContextReport{
+			Mode:            applicationconfigcheck.ContextModeDeclared,
 			InferredCount:   0,
-			Inferred:        []policy.ContextValue{},
+			Inferred:        []domainpolicy.ContextValue{},
 			DeclaredCount:   2,
-			Declared:        []policy.ContextName{mustContextName(t, "accounts"), mustContextName(t, "identity")},
+			Declared:        []domainpolicy.ContextName{mustContextName(t, "accounts"), mustContextName(t, "identity")},
 			ObservedCount:   1,
-			Observed:        []policy.ContextValue{mustContextValue(t, "accounts")},
+			Observed:        []domainpolicy.ContextValue{mustContextValue(t, "accounts")},
 			DormantCount:    1,
-			Dormant:         []policy.ContextName{mustContextName(t, "identity")},
+			Dormant:         []domainpolicy.ContextName{mustContextName(t, "identity")},
 			UndeclaredCount: 0,
-			Undeclared:      []policy.ContextValue{},
+			Undeclared:      []domainpolicy.ContextValue{},
 		},
-		Coverage: configcheck.CoverageReport{
-			UnclassifiedSourceUnits: configcheck.UnitList{
+		Coverage: applicationconfigcheck.CoverageReport{
+			UnclassifiedSourceUnits: applicationconfigcheck.UnitList{
 				Count: 1,
-				Units: []policy.LogicalPath{mustLogicalPath(t, "internal/other")},
+				Units: []domainpolicy.LogicalPath{mustLogicalPath(t, "internal/other")},
 			},
-			UnclassifiedTargetUnits: configcheck.UnitList{Count: 0, Units: []policy.LogicalPath{}},
-			AmbiguousSourceUnits:    configcheck.UnitList{Count: 0, Units: []policy.LogicalPath{}},
+			UnclassifiedTargetUnits: applicationconfigcheck.UnitList{Count: 0, Units: []domainpolicy.LogicalPath{}},
+			AmbiguousSourceUnits:    applicationconfigcheck.UnitList{Count: 0, Units: []domainpolicy.LogicalPath{}},
 		},
 	}
 	summary, err := domainanalysis.NewResultSummary(domainanalysis.ResultCounts{Units: 2, Edges: 1}, false)
 	if err != nil {
 		t.Fatalf("NewResultSummary: %v", err)
 	}
-	result, err := configcheck.NewResult(configcheck.ResultInput{
+	result, err := applicationconfigcheck.NewResult(applicationconfigcheck.ResultInput{
 		State:      domainanalysis.StatePass,
 		PolicyHash: testPolicyHash(t),
 		Config:     mustLogicalPath(t, "valado.yaml"),
 		Summary:    summary,
-		Findings:   []configcheck.Finding{},
+		Findings:   []applicationconfigcheck.Finding{},
 		Report:     report,
 	})
 	if err != nil {
@@ -78,7 +78,7 @@ func TestRenderConfigCheckReportUsesSortedSafeJSON(t *testing.T) {
 	}
 
 	var output bytes.Buffer
-	if err := (jsonoutput.Renderer{}).Render(&output, result); err != nil {
+	if err := (adapterjsonoutput.Renderer{}).Render(&output, result); err != nil {
 		t.Fatalf("Render: %v", err)
 	}
 	if strings.Contains(output.String(), "/Users/") || strings.Contains(output.String(), "dependency") {

@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	appanalysis "github.com/soulcodex/valado/internal/application/analysis"
-	"github.com/soulcodex/valado/internal/application/port"
+	applicationanalysis "github.com/soulcodex/valado/internal/application/analysis"
+	applicationanalysisport "github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
 )
 
@@ -22,22 +22,22 @@ func TestRejectsMalformedStreams(t *testing.T) {
 	tests := []struct {
 		name    string
 		records []domainanalysis.AnalysisRecord
-		reason  appanalysis.IncompleteReason
+		reason  applicationanalysis.IncompleteReason
 	}{
 		{
 			name:    "missing start",
 			records: []domainanalysis.AnalysisRecord{mustUnitRecord(t, 0, "internal/app")},
-			reason:  appanalysis.ReasonMissingStart,
+			reason:  applicationanalysis.ReasonMissingStart,
 		},
 		{
 			name:    "sequence gap",
 			records: []domainanalysis.AnalysisRecord{start, mustUnitRecord(t, 2, "internal/app")},
-			reason:  appanalysis.ReasonSequence,
+			reason:  applicationanalysis.ReasonSequence,
 		},
 		{
 			name:    "duplicate sequence",
 			records: []domainanalysis.AnalysisRecord{start, mustUnitRecord(t, 0, "internal/app")},
-			reason:  appanalysis.ReasonSequence,
+			reason:  applicationanalysis.ReasonSequence,
 		},
 		{
 			name: "unordered sequence",
@@ -46,42 +46,42 @@ func TestRejectsMalformedStreams(t *testing.T) {
 				mustUnitRecord(t, 2, "internal/app"),
 				mustUnitRecord(t, 1, "internal/other"),
 			},
-			reason: appanalysis.ReasonSequence,
+			reason: applicationanalysis.ReasonSequence,
 		},
 		{
 			name:    "duplicate start",
 			records: []domainanalysis.AnalysisRecord{start, mustStartRecord(1)},
-			reason:  appanalysis.ReasonUnexpectedStart,
+			reason:  applicationanalysis.ReasonUnexpectedStart,
 		},
 		{
 			name:    "missing terminal",
 			records: []domainanalysis.AnalysisRecord{start, unit},
-			reason:  appanalysis.ReasonMissingTerminal,
+			reason:  applicationanalysis.ReasonMissingTerminal,
 		},
 		{
 			name:    "second terminal",
 			records: []domainanalysis.AnalysisRecord{start, emptyEnd, mustEndRecord(t, 2, startDigest, 0, 0, 0)},
-			reason:  appanalysis.ReasonAfterTerminal,
+			reason:  applicationanalysis.ReasonAfterTerminal,
 		},
 		{
 			name:    "record after terminal",
 			records: []domainanalysis.AnalysisRecord{start, emptyEnd, mustUnitRecord(t, 2, "internal/app")},
-			reason:  appanalysis.ReasonAfterTerminal,
+			reason:  applicationanalysis.ReasonAfterTerminal,
 		},
 		{
 			name:    "count mismatch",
 			records: []domainanalysis.AnalysisRecord{knownStart, knownUnit, mustEndRecord(t, 2, knownAnswerDigest, 2, 0, 0)},
-			reason:  appanalysis.ReasonCountMismatch,
+			reason:  applicationanalysis.ReasonCountMismatch,
 		},
 		{
 			name:    "digest mismatch",
 			records: []domainanalysis.AnalysisRecord{knownStart, knownUnit, mustEndRecord(t, 2, strings.Repeat("0", 64), 1, 0, 0)},
-			reason:  appanalysis.ReasonDigestMismatch,
+			reason:  applicationanalysis.ReasonDigestMismatch,
 		},
 		{
 			name:    "altered payload",
 			records: []domainanalysis.AnalysisRecord{knownStart, mustUnitRecord(t, 1, "internal/user/other"), knownEnd},
-			reason:  appanalysis.ReasonDigestMismatch,
+			reason:  applicationanalysis.ReasonDigestMismatch,
 		},
 	}
 
@@ -106,7 +106,7 @@ func TestRejectsAdapterSummaryMismatch(t *testing.T) {
 	adapter := func(
 		ctx context.Context,
 		_ domainanalysis.AnalysisRequest,
-		sink port.AnalysisRecordSink,
+		sink applicationanalysisport.AnalysisRecordSink,
 	) (domainanalysis.AnalysisSummary, error) {
 		for _, record := range []domainanalysis.AnalysisRecord{start, unit, end} {
 			if err := sink.Write(ctx, record); err != nil {
@@ -117,5 +117,5 @@ func TestRejectsAdapterSummaryMismatch(t *testing.T) {
 	}
 
 	_, err := mustVerifier(t, 8, noopConsumer).Verify(context.Background(), adapterFunc(adapter), mustRequest(t))
-	requireIncomplete(t, err, appanalysis.ReasonSummaryMismatch)
+	requireIncomplete(t, err, applicationanalysis.ReasonSummaryMismatch)
 }

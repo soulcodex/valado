@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 var errOutsideRoot = errors.New("path resolves outside the repository root")
@@ -34,21 +34,21 @@ func lexicalWithin(root, value string) bool {
 	return within(root, filepath.Clean(value))
 }
 
-func relativeLogicalPath(root, value string) (policy.LogicalPath, error) {
+func relativeLogicalPath(root, value string) (domainpolicy.LogicalPath, error) {
 	if !within(root, value) {
-		return policy.LogicalPath{}, errOutsideRoot
+		return domainpolicy.LogicalPath{}, errOutsideRoot
 	}
 	relative, err := filepath.Rel(root, value)
 	if err != nil {
-		return policy.LogicalPath{}, err
+		return domainpolicy.LogicalPath{}, err
 	}
 	relative = filepath.ToSlash(relative)
 	if relative == "." {
-		return policy.NewRootLogicalPath(), nil
+		return domainpolicy.NewRootLogicalPath(), nil
 	}
-	logical, err := policy.NewLogicalPath(relative)
+	logical, err := domainpolicy.NewLogicalPath(relative)
 	if err != nil {
-		return policy.LogicalPath{}, err
+		return domainpolicy.LogicalPath{}, err
 	}
 	return logical, nil
 }

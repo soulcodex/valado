@@ -4,15 +4,15 @@ import (
 	"context"
 	"testing"
 
-	goadapter "github.com/soulcodex/valado/internal/adapters/analysis/go"
-	"github.com/soulcodex/valado/internal/application/port"
+	adaptergoanalysis "github.com/soulcodex/valado/internal/adapters/analysis/go"
+	applicationanalysisport "github.com/soulcodex/valado/internal/application/port"
 )
 
-var _ port.Adapter = goadapter.Adapter{}
+var _ applicationanalysisport.Adapter = adaptergoanalysis.Adapter{}
 
 func TestAdapterDescribeAdvertisesGoIdentityAndCapabilityResolution(t *testing.T) {
 	t.Helper()
-	capabilities, err := (goadapter.Adapter{}).Describe(context.Background())
+	capabilities, err := (adaptergoanalysis.Adapter{}).Describe(context.Background())
 	if err != nil {
 		t.Fatalf("Describe: %v", err)
 	}

@@ -10,13 +10,13 @@ import (
 	"golang.org/x/tools/go/packages"
 
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 type collector struct {
 	root               string
 	toolchainSource    string
-	units              map[string]policy.LogicalPath
+	units              map[string]domainpolicy.LogicalPath
 	edges              map[edgeKey]edgeEvidence
 	capabilityPackages map[string]domainanalysis.CapabilityPackage
 	capabilityUses     map[string]domainanalysis.CapabilityUse
@@ -33,7 +33,7 @@ func collectEvidence(
 	collector := &collector{
 		root:               root,
 		toolchainSource:    toolchainSource,
-		units:              make(map[string]policy.LogicalPath),
+		units:              make(map[string]domainpolicy.LogicalPath),
 		edges:              make(map[edgeKey]edgeEvidence),
 		capabilityPackages: make(map[string]domainanalysis.CapabilityPackage),
 		capabilityUses:     make(map[string]domainanalysis.CapabilityUse),
@@ -129,15 +129,15 @@ func syntheticTestBinary(pkg *packages.Package) bool {
 	return true
 }
 
-func (c *collector) addUnit(unit policy.LogicalPath) {
+func (c *collector) addUnit(unit domainpolicy.LogicalPath) {
 	c.units[unit.String()] = unit
 }
 
 func (c *collector) addEdge(
-	sourceUnit policy.LogicalPath,
+	sourceUnit domainpolicy.LogicalPath,
 	dependency domainanalysis.Dependency,
-	targetUnit policy.LogicalPath,
-	location policy.LogicalPath,
+	targetUnit domainpolicy.LogicalPath,
+	location domainpolicy.LogicalPath,
 	line int,
 ) {
 	key := edgeKey{

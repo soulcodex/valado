@@ -3,7 +3,7 @@ package goadapter
 import (
 	"context"
 
-	"github.com/soulcodex/valado/internal/application/port"
+	applicationanalysisport "github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
 )
 
@@ -11,7 +11,7 @@ import (
 // resolution and resolves declared function capabilities with go/types.
 type Adapter struct{}
 
-var _ port.Adapter = Adapter{}
+var _ applicationanalysisport.Adapter = Adapter{}
 
 func (Adapter) Describe(context.Context) (domainanalysis.AdapterCapabilities, error) {
 	identity, err := domainanalysis.NewAdapterIdentity("go", "v1")
@@ -24,7 +24,7 @@ func (Adapter) Describe(context.Context) (domainanalysis.AdapterCapabilities, er
 func (Adapter) Analyze(
 	ctx context.Context,
 	request domainanalysis.AnalysisRequest,
-	sink port.AnalysisRecordSink,
+	sink applicationanalysisport.AnalysisRecordSink,
 ) (domainanalysis.AnalysisSummary, error) {
 	if err := ctx.Err(); err != nil {
 		return domainanalysis.AnalysisSummary{}, err

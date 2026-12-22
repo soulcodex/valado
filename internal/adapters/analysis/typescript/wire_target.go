@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/soulcodex/valado/internal/adapters/analysis/collector"
+	adaptercollector "github.com/soulcodex/valado/internal/adapters/analysis/collector"
 )
 
 var (
@@ -24,13 +24,13 @@ func decodeTarget(raw json.RawMessage) (collectorTarget, error) {
 	switch tag.Kind {
 	case "project":
 		value := collectorProjectTarget{}
-		if err := collector.DecodeExactObject(raw, projectTargetKeys, projectTargetKeys, &value); err != nil {
+		if err := adaptercollector.DecodeExactObject(raw, projectTargetKeys, projectTargetKeys, &value); err != nil {
 			return collectorTarget{}, fmt.Errorf("project target: %w", err)
 		}
 		target.project = &value
 	case "external":
 		value := collectorExternalTarget{}
-		if err := collector.DecodeExactObject(raw, externalTargetKeys, externalTargetKeys, &value); err != nil {
+		if err := adaptercollector.DecodeExactObject(raw, externalTargetKeys, externalTargetKeys, &value); err != nil {
 			return collectorTarget{}, fmt.Errorf("external target: %w", err)
 		}
 		target.external = &value
@@ -38,7 +38,7 @@ func decodeTarget(raw json.RawMessage) (collectorTarget, error) {
 		value := struct {
 			Identity string `json:"identity"`
 		}{}
-		if err := collector.DecodeExactObject(raw, libraryTargetKeys, libraryTargetKeys, &value); err != nil {
+		if err := adaptercollector.DecodeExactObject(raw, libraryTargetKeys, libraryTargetKeys, &value); err != nil {
 			return collectorTarget{}, fmt.Errorf("standard-library target: %w", err)
 		}
 		target.standardLibrary = value.Identity

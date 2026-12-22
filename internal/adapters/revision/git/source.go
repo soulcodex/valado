@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/soulcodex/valado/internal/application/changeguard"
+	applicationchangeguard "github.com/soulcodex/valado/internal/application/changeguard"
 )
 
 var gitSafetyOptions = []string{
@@ -36,33 +36,33 @@ func discover(ctx context.Context, workspace workspace, root string) (gitPaths, 
 	} {
 		output, code, err := runGit(ctx, root, workspace.environment(), nil, append(gitSafetyOptions, args...)...)
 		if err != nil || code != 0 {
-			return gitPaths{}, changeguard.ErrSnapshotUnavailable
+			return gitPaths{}, applicationchangeguard.ErrSnapshotUnavailable
 		}
 		value := strings.TrimSpace(string(output))
 		if value == "" {
-			return gitPaths{}, changeguard.ErrSnapshotUnavailable
+			return gitPaths{}, applicationchangeguard.ErrSnapshotUnavailable
 		}
 		values = append(values, filepath.ToSlash(value))
 	}
 	top, err := canonicalDirectory(values[0])
 	if err != nil || top != root {
-		return gitPaths{}, changeguard.ErrInvalidInvocation
+		return gitPaths{}, applicationchangeguard.ErrInvalidInvocation
 	}
 	gitDir, err := canonicalDirectory(values[1])
 	if err != nil {
-		return gitPaths{}, changeguard.ErrSnapshotUnavailable
+		return gitPaths{}, applicationchangeguard.ErrSnapshotUnavailable
 	}
 	commonDir, err := canonicalDirectory(values[2])
 	if err != nil {
-		return gitPaths{}, changeguard.ErrSnapshotUnavailable
+		return gitPaths{}, applicationchangeguard.ErrSnapshotUnavailable
 	}
 	objects, err := canonicalDirectory(values[4])
 	if err != nil {
-		return gitPaths{}, changeguard.ErrSnapshotUnavailable
+		return gitPaths{}, applicationchangeguard.ErrSnapshotUnavailable
 	}
 	format := values[5]
 	if format != objectFormatSHA1 && format != objectFormatSHA256 {
-		return gitPaths{}, changeguard.ErrSnapshotUnsupported
+		return gitPaths{}, applicationchangeguard.ErrSnapshotUnsupported
 	}
 	return gitPaths{
 		worktree:  top,
@@ -154,7 +154,7 @@ func verifyCommit(
 	output, code, err := runGit(ctx, paths.worktree, environment, nil,
 		append(gitSafetyOptions, "--no-optional-locks", "rev-parse", "--verify", "--end-of-options", value+"^{commit}")...)
 	if err != nil {
-		return "", changeguard.ErrSnapshotUnavailable
+		return "", applicationchangeguard.ErrSnapshotUnavailable
 	}
 	if code != 0 {
 		return "", failure
@@ -176,14 +176,14 @@ func verifyAncestry(
 	_, code, err := runGit(ctx, paths.worktree, environment, nil,
 		append(gitSafetyOptions, "--no-optional-locks", "merge-base", "--is-ancestor", base, candidate)...)
 	if err != nil {
-		return changeguard.ErrSnapshotUnavailable
+		return applicationchangeguard.ErrSnapshotUnavailable
 	}
 	switch code {
 	case 0:
 		return nil
 	case 1:
-		return changeguard.ErrSnapshotNotAncestor
+		return applicationchangeguard.ErrSnapshotNotAncestor
 	default:
-		return changeguard.ErrSnapshotUnavailable
+		return applicationchangeguard.ErrSnapshotUnavailable
 	}
 }

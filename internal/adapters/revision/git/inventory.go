@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/soulcodex/valado/internal/application/changeguard"
+	applicationchangeguard "github.com/soulcodex/valado/internal/application/changeguard"
 )
 
 type indexSelection struct {
@@ -24,7 +24,7 @@ func captureIndexSelection() (indexSelection, error) {
 		return indexSelection{}, nil
 	}
 	if value == "" {
-		return indexSelection{}, changeguard.ErrSnapshotUnsafe
+		return indexSelection{}, applicationchangeguard.ErrSnapshotUnsafe
 	}
 	return indexSelection{path: value, explicit: true}, nil
 }
@@ -39,7 +39,7 @@ func (s indexSelection) resolve(paths gitPaths, invocationDirectory string) (ind
 	if s.explicit {
 		resolved, err := canonicalContained(paths.gitDir, candidate)
 		if err != nil {
-			return indexSelection{}, changeguard.ErrSnapshotUnsafe
+			return indexSelection{}, applicationchangeguard.ErrSnapshotUnsafe
 		}
 		s.path = resolved
 	} else {
@@ -47,7 +47,7 @@ func (s indexSelection) resolve(paths gitPaths, invocationDirectory string) (ind
 	}
 	digest, err := digestFile(s.path)
 	if err != nil {
-		return indexSelection{}, changeguard.ErrSnapshotUnsafe
+		return indexSelection{}, applicationchangeguard.ErrSnapshotUnsafe
 	}
 	s.sha256 = digest
 	return s, nil

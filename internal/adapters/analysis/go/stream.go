@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"hash"
 
-	appanalysis "github.com/soulcodex/valado/internal/application/analysis"
-	"github.com/soulcodex/valado/internal/application/port"
+	applicationanalysis "github.com/soulcodex/valado/internal/application/analysis"
+	applicationanalysisport "github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
 )
 
@@ -20,7 +20,7 @@ type issue struct {
 
 type streamWriter struct {
 	ctx                context.Context
-	sink               port.AnalysisRecordSink
+	sink               applicationanalysisport.AnalysisRecordSink
 	hasher             hash.Hash
 	sequence           domainanalysis.RecordSequence
 	units              int
@@ -30,7 +30,7 @@ type streamWriter struct {
 	diagnostics        int
 }
 
-func newStreamWriter(ctx context.Context, sink port.AnalysisRecordSink) *streamWriter {
+func newStreamWriter(ctx context.Context, sink applicationanalysisport.AnalysisRecordSink) *streamWriter {
 	return &streamWriter{
 		ctx:    ctx,
 		sink:   sink,
@@ -43,7 +43,7 @@ func (w *streamWriter) write(record domainanalysis.AnalysisRecord) error {
 		return err
 	}
 	if record.Kind() != domainanalysis.RecordAnalysisEnd {
-		frame, err := appanalysis.CanonicalFrame(record)
+		frame, err := applicationanalysis.CanonicalFrame(record)
 		if err != nil {
 			return fmt.Errorf("frame analysis record: %w", err)
 		}

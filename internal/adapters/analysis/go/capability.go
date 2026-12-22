@@ -8,13 +8,13 @@ import (
 	"golang.org/x/tools/go/packages"
 
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 type capabilityCandidate struct {
 	pkg        *packages.Package
 	dependency domainanalysis.Dependency
-	targetUnit policy.LogicalPath
+	targetUnit domainpolicy.LogicalPath
 	production bool
 }
 
@@ -125,7 +125,7 @@ func (c *collector) addCapabilityEvidence(
 			c.addIssue(codeFirstPartyPackageIncomplete, messageFirstPartyPackageIncomplete, nil)
 			continue
 		}
-		var targetUnit policy.LogicalPath
+		var targetUnit domainpolicy.LogicalPath
 		if dependency.Kind() == domainanalysis.DependencyProject {
 			targetUnit, err = relativeLogicalPath(c.root, identity.directory)
 			if err != nil {
@@ -158,7 +158,7 @@ func (c *collector) addCapabilityEvidence(
 			c.addIssue(codePackageTypeCheckFailed, messagePackageTypeCheckFailed, nil)
 			continue
 		}
-		packagePath, err := policy.NewDependencyRef(candidate.pkg.PkgPath)
+		packagePath, err := domainpolicy.NewDependencyRef(candidate.pkg.PkgPath)
 		if err != nil {
 			continue
 		}

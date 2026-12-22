@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/soulcodex/valado/internal/adapters/analysis/collector"
+	adaptercollector "github.com/soulcodex/valado/internal/adapters/analysis/collector"
 )
 
 const (
@@ -19,7 +19,7 @@ type collectorRequest struct {
 	Projects []string `json:"projects"`
 }
 
-func (a *Adapter) startChild(ctx context.Context, root string) (*collector.Process, error) {
+func (a *Adapter) startChild(ctx context.Context, root string) (*adaptercollector.Process, error) {
 	if err := a.checkSubjectRoots(ctx, root); err != nil {
 		return nil, err
 	}
@@ -33,7 +33,7 @@ func (a *Adapter) startChild(ctx context.Context, root string) (*collector.Proce
 		return nil, fmt.Errorf("encode typescript request: %w", err)
 	}
 	request = append(request, '\n')
-	return collector.Start(ctx, collector.ProcessInput{
+	return adaptercollector.Start(ctx, adaptercollector.ProcessInput{
 		Executable:      a.admission.executable,
 		Arguments:       []string{"collect"},
 		Directory:       root,

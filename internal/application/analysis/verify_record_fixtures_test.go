@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 func mustCapabilityPackageRecord(t *testing.T, sequence uint64) domainanalysis.AnalysisRecord {
@@ -17,7 +17,7 @@ func mustCapabilityPackageRecord(t *testing.T, sequence uint64) domainanalysis.A
 	if err != nil {
 		t.Fatalf("NewDependency: %v", err)
 	}
-	packagePath, err := policy.NewDependencyRef("example.com/app/internal/app")
+	packagePath, err := domainpolicy.NewDependencyRef("example.com/app/internal/app")
 	if err != nil {
 		t.Fatalf("NewDependencyRef: %v", err)
 	}
@@ -43,7 +43,7 @@ func mustCapabilityPackageRecord(t *testing.T, sequence uint64) domainanalysis.A
 
 func mustCapabilityUseRecord(t *testing.T, sequence uint64) domainanalysis.AnalysisRecord {
 	t.Helper()
-	packagePath, err := policy.NewDependencyRef("example.com/app/internal/app")
+	packagePath, err := domainpolicy.NewDependencyRef("example.com/app/internal/app")
 	if err != nil {
 		t.Fatalf("NewDependencyRef: %v", err)
 	}

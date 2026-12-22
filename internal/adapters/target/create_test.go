@@ -7,14 +7,14 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/soulcodex/valado/internal/adapters/target"
+	adaptertarget "github.com/soulcodex/valado/internal/adapters/target"
 )
 
 func TestCreateTargetAllowsAbsentContainedDestination(t *testing.T) {
 	root := t.TempDir()
 	mkdirAll(t, root, "policy")
 
-	got, err := target.CreateTarget(t.Context(), target.Request{Root: root, Config: "policy/new.yaml"})
+	got, err := adaptertarget.CreateTarget(t.Context(), adaptertarget.Request{Root: root, Config: "policy/new.yaml"})
 	if err != nil {
 		t.Fatalf("CreateTarget: %v", err)
 	}
@@ -32,16 +32,16 @@ func TestCreateTargetAllowsAbsentContainedDestination(t *testing.T) {
 func TestCreateTargetRejectsMissingParent(t *testing.T) {
 	root := t.TempDir()
 
-	_, err := target.CreateTarget(t.Context(), target.Request{Root: root, Config: "missing/new.yaml"})
-	requireFailure(t, err, target.ClassInvalidInvocation, "config-parent-missing")
+	_, err := adaptertarget.CreateTarget(t.Context(), adaptertarget.Request{Root: root, Config: "missing/new.yaml"})
+	requireFailure(t, err, adaptertarget.ClassInvalidInvocation, "config-parent-missing")
 }
 
 func TestCreateTargetRefusesExistingDestination(t *testing.T) {
 	root := t.TempDir()
 	writeFile(t, filepath.Join(root, "valado.yaml"), "apiVersion: test\n")
 
-	_, err := target.CreateTarget(t.Context(), target.Request{Root: root})
-	requireFailure(t, err, target.ClassInvalidInvocation, "destination-exists")
+	_, err := adaptertarget.CreateTarget(t.Context(), adaptertarget.Request{Root: root})
+	requireFailure(t, err, adaptertarget.ClassInvalidInvocation, "destination-exists")
 }
 
 func TestCreateTargetRefusesExistingSymlink(t *testing.T) {
@@ -51,26 +51,26 @@ func TestCreateTargetRefusesExistingSymlink(t *testing.T) {
 		t.Fatalf("Symlink: %v", err)
 	}
 
-	_, err := target.CreateTarget(t.Context(), target.Request{Root: root})
-	requireFailure(t, err, target.ClassInvalidInvocation, "destination-exists")
+	_, err := adaptertarget.CreateTarget(t.Context(), adaptertarget.Request{Root: root})
+	requireFailure(t, err, adaptertarget.ClassInvalidInvocation, "destination-exists")
 
 	danglingRoot := t.TempDir()
 	if err := os.Symlink("absent.yaml", filepath.Join(danglingRoot, "valado.yaml")); err != nil {
 		t.Fatalf("Symlink: %v", err)
 	}
-	_, err = target.CreateTarget(t.Context(), target.Request{Root: danglingRoot})
-	requireFailure(t, err, target.ClassInvalidInvocation, "destination-exists")
+	_, err = adaptertarget.CreateTarget(t.Context(), adaptertarget.Request{Root: danglingRoot})
+	requireFailure(t, err, adaptertarget.ClassInvalidInvocation, "destination-exists")
 }
 
 func TestCreateTargetRejectsOutsideDestination(t *testing.T) {
 	root := t.TempDir()
 	outsideParent := filepath.Join(t.TempDir(), "missing")
 
-	_, err := target.CreateTarget(t.Context(), target.Request{
+	_, err := adaptertarget.CreateTarget(t.Context(), adaptertarget.Request{
 		Root:   root,
 		Config: filepath.Join(outsideParent, "new.yaml"),
 	})
-	requireFailure(t, err, target.ClassIncomplete, "config-outside-root")
+	requireFailure(t, err, adaptertarget.ClassIncomplete, "config-outside-root")
 }
 
 func TestCreateTargetRejectsEscapingDestinationSymlink(t *testing.T) {
@@ -82,8 +82,8 @@ func TestCreateTargetRejectsEscapingDestinationSymlink(t *testing.T) {
 		t.Fatalf("Symlink: %v", err)
 	}
 
-	_, err := target.CreateTarget(t.Context(), target.Request{Root: root})
-	requireFailure(t, err, target.ClassIncomplete, "config-outside-root")
+	_, err := adaptertarget.CreateTarget(t.Context(), adaptertarget.Request{Root: root})
+	requireFailure(t, err, adaptertarget.ClassIncomplete, "config-outside-root")
 }
 
 func TestCreateTargetRejectsEscapingParentSymlink(t *testing.T) {
@@ -93,8 +93,8 @@ func TestCreateTargetRejectsEscapingParentSymlink(t *testing.T) {
 		t.Fatalf("Symlink: %v", err)
 	}
 
-	_, err := target.CreateTarget(t.Context(), target.Request{Root: root, Config: "linked/new.yaml"})
-	requireFailure(t, err, target.ClassIncomplete, "config-parent-outside-root")
+	_, err := adaptertarget.CreateTarget(t.Context(), adaptertarget.Request{Root: root, Config: "linked/new.yaml"})
+	requireFailure(t, err, adaptertarget.ClassIncomplete, "config-parent-outside-root")
 }
 
 func TestCreateTargetOmittedRootDiscoversContainingWorktree(t *testing.T) {
@@ -104,7 +104,7 @@ func TestCreateTargetOmittedRootDiscoversContainingWorktree(t *testing.T) {
 	sub := mkdirAll(t, repo, "service")
 	t.Chdir(sub)
 
-	got, err := target.CreateTarget(t.Context(), target.Request{Config: "valado.yaml"})
+	got, err := adaptertarget.CreateTarget(t.Context(), adaptertarget.Request{Config: "valado.yaml"})
 	if err != nil {
 		t.Fatalf("CreateTarget: %v", err)
 	}

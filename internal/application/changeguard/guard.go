@@ -5,20 +5,20 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/soulcodex/valado/internal/application/check"
-	"github.com/soulcodex/valado/internal/application/configcheck"
-	"github.com/soulcodex/valado/internal/application/port"
-	changeguarddomain "github.com/soulcodex/valado/internal/domain/changeguard"
+	applicationcheck "github.com/soulcodex/valado/internal/application/check"
+	applicationconfigcheck "github.com/soulcodex/valado/internal/application/configcheck"
+	applicationpolicy "github.com/soulcodex/valado/internal/application/port"
+	domainchangeguard "github.com/soulcodex/valado/internal/domain/changeguard"
 )
 
 type Dependencies struct {
 	Snapshots    Snapshotter
 	Context      ContextObserver
 	Controls     ControlInspector
-	ConfigChecks *configcheck.ConfigCheck
-	Checks       *check.Check
-	Targets      port.TargetResolver
-	Manifests    port.ManifestCompiler
+	ConfigChecks *applicationconfigcheck.ConfigCheck
+	Checks       *applicationcheck.Check
+	Targets      applicationpolicy.TargetResolver
+	Manifests    applicationpolicy.ManifestCompiler
 }
 
 type Guard struct {
@@ -100,14 +100,14 @@ func decide(
 	controls controlEvidence,
 	contextVerified bool,
 	otherChanged int,
-) changeguarddomain.Decision {
-	change := changeguarddomain.NewChange(
+) domainchangeguard.Decision {
+	change := domainchangeguard.NewChange(
 		policy.comparison.Comparable && !policy.comparison.Equivalent,
 		otherChanged,
 		controls.changed.Count,
 	)
-	verification := changeguarddomain.NewVerification(contextVerified, controls.complete)
-	return changeguarddomain.NewEvidence(
+	verification := domainchangeguard.NewVerification(contextVerified, controls.complete)
+	return domainchangeguard.NewEvidence(
 		policy.baseline,
 		policy.candidate,
 		verification,

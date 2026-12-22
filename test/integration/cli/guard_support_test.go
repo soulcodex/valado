@@ -10,7 +10,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	jsonoutput "github.com/soulcodex/valado/internal/adapters/output/json"
+	adapterjsonoutput "github.com/soulcodex/valado/internal/adapters/output/json"
 )
 
 const guardManifest = `apiVersion: valado.soulcodex.link/v1alpha1
@@ -112,14 +112,14 @@ func runGuard(t *testing.T, root, base string, extra ...string) (int, string, st
 	return run(t, args...)
 }
 
-func decodeGuard(t *testing.T, output string) jsonoutput.GuardResult {
+func decodeGuard(t *testing.T, output string) adapterjsonoutput.GuardResult {
 	t.Helper()
-	var result jsonoutput.GuardResult
+	var result adapterjsonoutput.GuardResult
 	require.NoError(t, json.Unmarshal([]byte(output), &result), "decode guard JSON:\n%s", output)
 	return result
 }
 
-func requireGuardPass(t *testing.T, status int, stdout, stderr string, classification string) jsonoutput.GuardResult {
+func requireGuardPass(t *testing.T, status int, stdout, stderr string, classification string) adapterjsonoutput.GuardResult {
 	t.Helper()
 	require.Equal(t, 0, status, "stderr=%s stdout=%s", stderr, stdout)
 	require.Empty(t, stderr)

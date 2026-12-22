@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	appanalysis "github.com/soulcodex/valado/internal/application/analysis"
-	"github.com/soulcodex/valado/internal/application/port"
+	applicationanalysis "github.com/soulcodex/valado/internal/application/analysis"
+	applicationanalysisport "github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
 )
 
@@ -17,7 +17,7 @@ func TestVerifiesKnownAnswerStream(t *testing.T) {
 	adapter := func(
 		ctx context.Context,
 		_ domainanalysis.AnalysisRequest,
-		sink port.AnalysisRecordSink,
+		sink applicationanalysisport.AnalysisRecordSink,
 	) (domainanalysis.AnalysisSummary, error) {
 		for _, record := range []domainanalysis.AnalysisRecord{start, unit, end} {
 			if err := sink.Write(ctx, record); err != nil {
@@ -50,7 +50,7 @@ func TestVerifiesOrderedEvidenceStream(t *testing.T) {
 	adapter := func(
 		ctx context.Context,
 		_ domainanalysis.AnalysisRequest,
-		sink port.AnalysisRecordSink,
+		sink applicationanalysisport.AnalysisRecordSink,
 	) (domainanalysis.AnalysisSummary, error) {
 		for _, record := range []domainanalysis.AnalysisRecord{start, unit, edge, diagnostic, end} {
 			if err := sink.Write(ctx, record); err != nil {
@@ -106,7 +106,7 @@ func TestVerifiesCapabilityEvidenceAndRejectsCountMismatch(t *testing.T) {
 	adapter := func(
 		ctx context.Context,
 		_ domainanalysis.AnalysisRequest,
-		sink port.AnalysisRecordSink,
+		sink applicationanalysisport.AnalysisRecordSink,
 	) (domainanalysis.AnalysisSummary, error) {
 		for _, record := range []domainanalysis.AnalysisRecord{
 			start, capabilityPackage, capabilityUse, endRecord,
@@ -146,5 +146,5 @@ func TestVerifiesCapabilityEvidenceAndRejectsCountMismatch(t *testing.T) {
 		adapterWriting(t, start, capabilityPackage, capabilityUse, badEndRecord),
 		mustRequest(t),
 	)
-	requireIncomplete(t, err, appanalysis.ReasonCountMismatch)
+	requireIncomplete(t, err, applicationanalysis.ReasonCountMismatch)
 }

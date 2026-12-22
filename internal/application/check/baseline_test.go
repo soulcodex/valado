@@ -4,21 +4,21 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/soulcodex/valado/internal/application/port"
+	applicationpolicy "github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 func TestCheckTargetFailureIsSafeBaseline(t *testing.T) {
-	failure := port.NewFailure(
-		port.FailureIncomplete,
+	failure := applicationpolicy.NewFailure(
+		applicationpolicy.FailureIncomplete,
 		mustCode(t, "root-missing"),
-		policy.LogicalPath{},
+		domainpolicy.LogicalPath{},
 		0, 0,
 	)
 	checker := newCheck(t, targetStub{failure: failurePointer(failure)}, manifestStub{}, &adapterStub{})
 
-	result, err := checker.Check(t.Context(), port.Request{})
+	result, err := checker.Check(t.Context(), applicationpolicy.Request{})
 	if err != nil {
 		t.Fatalf("Check: %v", err)
 	}
@@ -46,15 +46,15 @@ func TestCheckTargetFailureIsSafeBaseline(t *testing.T) {
 
 func TestCheckManifestFailureIsSafeBaseline(t *testing.T) {
 	target := repositoryTarget(t)
-	failure := port.NewFailure(
-		port.FailureInvalidPolicy,
+	failure := applicationpolicy.NewFailure(
+		applicationpolicy.FailureInvalidPolicy,
 		mustCode(t, "invalid-selector"),
 		target.ConfigProvenance(),
 		4, 12,
 	)
 	checker := newCheck(t, targetStub{target: target}, manifestStub{failure: failurePointer(failure)}, &adapterStub{})
 
-	result, err := checker.Check(t.Context(), port.Request{})
+	result, err := checker.Check(t.Context(), applicationpolicy.Request{})
 	if err != nil {
 		t.Fatalf("Check: %v", err)
 	}
@@ -87,7 +87,7 @@ func TestCheckDescriptionFailureIsSafeIncomplete(t *testing.T) {
 	adapter := &adapterStub{describeErr: errors.New("adapter unavailable")}
 	checker := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, adapter)
 
-	result, err := checker.Check(t.Context(), port.Request{})
+	result, err := checker.Check(t.Context(), applicationpolicy.Request{})
 	if err != nil {
 		t.Fatalf("Check: %v", err)
 	}
@@ -117,7 +117,7 @@ func TestCheckCapabilityDeclarationsFailClosedWithID(t *testing.T) {
 		staticCheckAdapter(false, nil, mustUnitRecord(t, 1, "cmd")),
 	)
 
-	result, err := checker.Check(t.Context(), port.Request{})
+	result, err := checker.Check(t.Context(), applicationpolicy.Request{})
 	if err != nil {
 		t.Fatalf("Check: %v", err)
 	}

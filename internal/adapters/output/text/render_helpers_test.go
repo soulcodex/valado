@@ -4,25 +4,25 @@ import (
 	"testing"
 
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
-func testPolicyHash(t *testing.T) policy.PolicyHash {
+func testPolicyHash(t *testing.T) domainpolicy.PolicyHash {
 	t.Helper()
-	limits, err := policy.NewLimits(10)
+	limits, err := domainpolicy.NewLimits(10)
 	if err != nil {
 		t.Fatalf("NewLimits: %v", err)
 	}
-	plan, err := policy.NewPolicyPlan(policy.PolicyPlanInput{Limits: limits})
+	plan, err := domainpolicy.NewPolicyPlan(domainpolicy.PolicyPlanInput{Limits: limits})
 	if err != nil {
 		t.Fatalf("NewPolicyPlan: %v", err)
 	}
 	return plan.Hash()
 }
 
-func mustLogicalPath(t *testing.T, value string) policy.LogicalPath {
+func mustLogicalPath(t *testing.T, value string) domainpolicy.LogicalPath {
 	t.Helper()
-	logical, err := policy.NewLogicalPath(value)
+	logical, err := domainpolicy.NewLogicalPath(value)
 	if err != nil {
 		t.Fatalf("NewLogicalPath(%q): %v", value, err)
 	}
@@ -47,36 +47,36 @@ func mustMessage(t *testing.T, value string) domainanalysis.Message {
 	return message
 }
 
-func mustComponentName(t *testing.T, value string) policy.ComponentName {
+func mustComponentName(t *testing.T, value string) domainpolicy.ComponentName {
 	t.Helper()
-	name, err := policy.NewComponentName(value)
+	name, err := domainpolicy.NewComponentName(value)
 	if err != nil {
 		t.Fatalf("NewComponentName(%q): %v", value, err)
 	}
 	return name
 }
 
-func mustRuleID(t *testing.T, value string) policy.RuleID {
+func mustRuleID(t *testing.T, value string) domainpolicy.RuleID {
 	t.Helper()
-	id, err := policy.NewRuleID(value)
+	id, err := domainpolicy.NewRuleID(value)
 	if err != nil {
 		t.Fatalf("NewRuleID(%q): %v", value, err)
 	}
 	return id
 }
 
-func mustContextValue(t *testing.T, value string) policy.ContextValue {
+func mustContextValue(t *testing.T, value string) domainpolicy.ContextValue {
 	t.Helper()
-	context, err := policy.NewContextValue(value)
+	context, err := domainpolicy.NewContextValue(value)
 	if err != nil {
 		t.Fatalf("NewContextValue(%q): %v", value, err)
 	}
 	return context
 }
 
-func mustContextName(t *testing.T, value string) policy.ContextName {
+func mustContextName(t *testing.T, value string) domainpolicy.ContextName {
 	t.Helper()
-	name, err := policy.NewContextName(value)
+	name, err := domainpolicy.NewContextName(value)
 	if err != nil {
 		t.Fatalf("NewContextName(%q): %v", value, err)
 	}

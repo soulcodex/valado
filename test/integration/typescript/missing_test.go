@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	appanalysis "github.com/soulcodex/valado/internal/application/analysis"
+	applicationanalysis "github.com/soulcodex/valado/internal/application/analysis"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
 )
 
@@ -21,8 +21,8 @@ func TestCollectorMissingManifestProbeStates(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			root := missingProbeRepository(t, link)
 			adapter, _ := newDevAdapter(t)
-			verifier, err := appanalysis.NewVerifier(
-				appanalysis.Options{QueueLimit: 4096},
+			verifier, err := applicationanalysis.NewVerifier(
+				applicationanalysis.Options{QueueLimit: 4096},
 				func(context.Context, domainanalysis.AnalysisRecord) error { return nil },
 			)
 			if err != nil {

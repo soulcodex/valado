@@ -7,20 +7,20 @@ import (
 	"io/fs"
 	"os"
 
-	"github.com/soulcodex/valado/internal/application/localhooks"
+	applicationlocalhooks "github.com/soulcodex/valado/internal/application/localhooks"
 )
 
-func installable(layout localhooks.Layout) error {
+func installable(layout applicationlocalhooks.Layout) error {
 	if layout.HooksPathConfigured || !layout.DefaultHooks || layout.ConfiguredPreCommit {
-		return localhooks.ErrHooksUnsupported
+		return applicationlocalhooks.ErrHooksUnsupported
 	}
 	if layout.HooksDirectoryKind != "absent" && layout.HooksDirectoryKind != "directory" {
-		return localhooks.ErrHooksUnsupported
+		return applicationlocalhooks.ErrHooksUnsupported
 	}
 	return nil
 }
 
-func sameLocation(left, right localhooks.Layout) bool {
+func sameLocation(left, right applicationlocalhooks.Layout) bool {
 	return left.Root == right.Root &&
 		left.CommonDirectory == right.CommonDirectory &&
 		left.HooksDirectory == right.HooksDirectory &&
@@ -30,30 +30,30 @@ func sameLocation(left, right localhooks.Layout) bool {
 		left.HooksDirectoryKind == right.HooksDirectoryKind
 }
 
-func openHooks(layout localhooks.Layout, create bool) (*os.Root, error) {
+func openHooks(layout applicationlocalhooks.Layout, create bool) (*os.Root, error) {
 	common, err := os.OpenRoot(layout.CommonDirectory)
 	if err != nil {
-		return nil, localhooks.ErrHooksUnavailable
+		return nil, applicationlocalhooks.ErrHooksUnavailable
 	}
 	defer closeQuietly(common)
 	if create && layout.HooksDirectoryKind == "absent" {
 		if err := common.Mkdir("hooks", 0o755); err != nil && !errors.Is(err, fs.ErrExist) {
-			return nil, localhooks.ErrHooksUnavailable
+			return nil, applicationlocalhooks.ErrHooksUnavailable
 		}
 	}
 	hooks, err := common.OpenRoot("hooks")
 	if err != nil {
-		return nil, localhooks.ErrHooksUnavailable
+		return nil, applicationlocalhooks.ErrHooksUnavailable
 	}
 	expected, err := os.Lstat(layout.HooksDirectory)
 	if err != nil {
 		closeQuietly(hooks)
-		return nil, localhooks.ErrHooksUnavailable
+		return nil, applicationlocalhooks.ErrHooksUnavailable
 	}
 	actual, err := hooks.Stat(".")
 	if err != nil || !os.SameFile(expected, actual) {
 		closeQuietly(hooks)
-		return nil, localhooks.ErrHooksUnavailable
+		return nil, applicationlocalhooks.ErrHooksUnavailable
 	}
 	return hooks, nil
 }
@@ -99,11 +99,11 @@ func removeIfBytes(root *os.Root, name string, content []byte) {
 func removeExact(root *os.Root, name string, content []byte, mode os.FileMode) error {
 	info, err := root.Lstat(name)
 	if err != nil || !regularNotSymlink(info) || info.Mode().Perm() != mode {
-		return localhooks.ErrInstallationChanged
+		return applicationlocalhooks.ErrInstallationChanged
 	}
 	data, err := readBytes(root, name, int64(len(content)))
 	if err != nil || !bytes.Equal(data, content) {
-		return localhooks.ErrInstallationChanged
+		return applicationlocalhooks.ErrInstallationChanged
 	}
 	if err := root.Remove(name); err != nil {
 		return err

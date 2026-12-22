@@ -4,44 +4,44 @@ import (
 	"testing"
 
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
-func capabilityCheckPlan(t *testing.T) policy.PolicyPlan {
+func capabilityCheckPlan(t *testing.T) domainpolicy.PolicyPlan {
 	t.Helper()
 	return mustPlan(t, 10,
-		[]policy.Component{
+		[]domainpolicy.Component{
 			mustPathComponent(t, "app", "internal/app/**"),
 			mustPathComponent(t, "other", "internal/other/**"),
 			mustPathComponent(t, "cmd", "cmd/**"),
 		},
-		[]policy.Rule{
+		[]domainpolicy.Rule{
 			mustCapabilityRule(t, "cmd-run", "cmd",
 				[]string{"run-entrypoint"},
-				[]policy.AllowedKind{policy.AllowedKindProject}),
+				[]domainpolicy.AllowedKind{domainpolicy.AllowedKindProject}),
 		},
-		[]policy.Capability{
+		[]domainpolicy.Capability{
 			mustCapability(t, "run-entrypoint", "app",
 				"example.com/app/internal/app", []string{"Run"}),
 		},
 	)
 }
 
-func externalCapabilityCheckPlan(t *testing.T) policy.PolicyPlan {
+func externalCapabilityCheckPlan(t *testing.T) domainpolicy.PolicyPlan {
 	t.Helper()
 	return mustPlan(t, 10,
-		[]policy.Component{
+		[]domainpolicy.Component{
 			mustPathComponent(t, "app", "internal/app/**"),
 			mustPathComponent(t, "cmd", "cmd/**"),
 			mustExactImportComponent(t, "library", "example.com/library"),
 			mustExactImportComponent(t, "other", "example.com/other"),
 		},
-		[]policy.Rule{
+		[]domainpolicy.Rule{
 			mustCapabilityRule(t, "cmd-external", "cmd",
 				[]string{"library-functions"},
-				[]policy.AllowedKind{policy.AllowedKindExternal}),
+				[]domainpolicy.AllowedKind{domainpolicy.AllowedKindExternal}),
 		},
-		[]policy.Capability{
+		[]domainpolicy.Capability{
 			mustCapability(t, "library-functions", "library",
 				"example.com/library", []string{"Run"}),
 		},

@@ -3,27 +3,27 @@ package port_test
 import (
 	"testing"
 
-	"github.com/soulcodex/valado/internal/application/port"
+	applicationanalysisport "github.com/soulcodex/valado/internal/application/port"
 )
 
 func TestAnalysisSelectionIsClosedOverLanguageAndProjects(t *testing.T) {
-	goSelection, err := port.NewAnalysisSelection(port.AnalysisLanguageGo, nil)
+	goSelection, err := applicationanalysisport.NewAnalysisSelection(applicationanalysisport.AnalysisLanguageGo, nil)
 	if err != nil {
 		t.Fatalf("go selection: %v", err)
 	}
-	if goSelection.Language() != port.AnalysisLanguageGo || len(goSelection.Projects()) != 0 {
+	if goSelection.Language() != applicationanalysisport.AnalysisLanguageGo || len(goSelection.Projects()) != 0 {
 		t.Fatalf("go selection = %s/%v", goSelection.Language(), goSelection.Projects())
 	}
-	if _, err := port.NewAnalysisSelection(port.AnalysisLanguageGo, []string{"tsconfig.json"}); err == nil {
+	if _, err := applicationanalysisport.NewAnalysisSelection(applicationanalysisport.AnalysisLanguageGo, []string{"tsconfig.json"}); err == nil {
 		t.Fatal("go selection accepted a project")
 	}
-	if _, err := port.NewAnalysisSelection("python", nil); err == nil {
+	if _, err := applicationanalysisport.NewAnalysisSelection("python", nil); err == nil {
 		t.Fatal("unknown language accepted")
 	}
 }
 
 func TestTypeScriptSelectionDefaultsAndNormalizesProjects(t *testing.T) {
-	selection, err := port.NewAnalysisSelection(port.AnalysisLanguageTypeScript, nil)
+	selection, err := applicationanalysisport.NewAnalysisSelection(applicationanalysisport.AnalysisLanguageTypeScript, nil)
 	if err != nil {
 		t.Fatalf("typescript selection: %v", err)
 	}
@@ -35,8 +35,8 @@ func TestTypeScriptSelectionDefaultsAndNormalizesProjects(t *testing.T) {
 	if selection.Projects()[0] != "tsconfig.json" {
 		t.Fatal("Projects exposes mutable selection state")
 	}
-	multi, err := port.NewAnalysisSelection(
-		port.AnalysisLanguageTypeScript,
+	multi, err := applicationanalysisport.NewAnalysisSelection(
+		applicationanalysisport.AnalysisLanguageTypeScript,
 		[]string{"tsconfig.json", "packages/lib/tsconfig.json"},
 	)
 	if err != nil {
@@ -52,13 +52,13 @@ func TestTypeScriptSelectionDefaultsAndNormalizesProjects(t *testing.T) {
 func TestTypeScriptSelectionRejectsNormalizedDuplicates(t *testing.T) {
 	composed := "caf\u00e9/tsconfig.json"
 	decomposed := "cafe\u0301/tsconfig.json"
-	if _, err := port.NewAnalysisSelection(
-		port.AnalysisLanguageTypeScript,
+	if _, err := applicationanalysisport.NewAnalysisSelection(
+		applicationanalysisport.AnalysisLanguageTypeScript,
 		[]string{composed, decomposed},
 	); err == nil {
 		t.Fatalf("selection accepted NFC-equivalent projects")
 	}
-	selection, err := port.NewAnalysisSelection(port.AnalysisLanguageTypeScript, []string{decomposed})
+	selection, err := applicationanalysisport.NewAnalysisSelection(applicationanalysisport.AnalysisLanguageTypeScript, []string{decomposed})
 	if err != nil {
 		t.Fatalf("decomposed project selection: %v", err)
 	}
@@ -68,8 +68,8 @@ func TestTypeScriptSelectionRejectsNormalizedDuplicates(t *testing.T) {
 }
 
 func TestTypeScriptSelectionRejectsInvalidUTF8(t *testing.T) {
-	if _, err := port.NewAnalysisSelection(
-		port.AnalysisLanguageTypeScript,
+	if _, err := applicationanalysisport.NewAnalysisSelection(
+		applicationanalysisport.AnalysisLanguageTypeScript,
 		[]string{"tsconfig\xff.json"},
 	); err == nil {
 		t.Fatal("selection accepted a project that is not valid UTF-8")
@@ -92,7 +92,7 @@ func TestTypeScriptSelectionRejectsUnsafeProjects(t *testing.T) {
 			if name == "duplicate" {
 				projects = []string{"tsconfig.json", "tsconfig.json"}
 			}
-			if _, err := port.NewAnalysisSelection(port.AnalysisLanguageTypeScript, projects); err == nil {
+			if _, err := applicationanalysisport.NewAnalysisSelection(applicationanalysisport.AnalysisLanguageTypeScript, projects); err == nil {
 				t.Fatalf("selection accepted project %q", project)
 			}
 		})

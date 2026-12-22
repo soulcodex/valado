@@ -7,16 +7,16 @@ import (
 	"io"
 	"strconv"
 
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 	"go.yaml.in/yaml/v3"
 )
 
 type sourceDocument struct {
 	root       *yaml.Node
-	provenance policy.LogicalPath
+	provenance domainpolicy.LogicalPath
 }
 
-func newSourceDocument(document *yaml.Node, provenance policy.LogicalPath) *sourceDocument {
+func newSourceDocument(document *yaml.Node, provenance domainpolicy.LogicalPath) *sourceDocument {
 	root := document
 	if document.Kind == yaml.DocumentNode && len(document.Content) == 1 {
 		root = document.Content[0]
@@ -82,7 +82,7 @@ func (s *sourceDocument) failureAt(line, column int, code, message string, cause
 	}
 }
 
-func parseStrict(data []byte, provenance policy.LogicalPath) (*sourceDocument, *Failure) {
+func parseStrict(data []byte, provenance domainpolicy.LogicalPath) (*sourceDocument, *Failure) {
 	decoder := yaml.NewDecoder(bytes.NewReader(data))
 
 	var document yaml.Node
@@ -115,7 +115,7 @@ func parseStrict(data []byte, provenance policy.LogicalPath) (*sourceDocument, *
 	return source, nil
 }
 
-func newFailure(provenance policy.LogicalPath, code, message string, cause error) *Failure {
+func newFailure(provenance domainpolicy.LogicalPath, code, message string, cause error) *Failure {
 	return (&sourceDocument{provenance: provenance}).
 		failureAt(0, 0, code, message, cause)
 }

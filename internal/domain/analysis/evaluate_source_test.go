@@ -3,12 +3,12 @@ package analysis_test
 import (
 	"testing"
 
-	"github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 func TestEvaluatorSelectsDeterministicSourceRule(t *testing.T) {
-	evaluator := analysis.NewEvaluator(evaluatorPlan(t), evaluatorNow)
+	evaluator := domainanalysis.NewEvaluator(evaluatorPlan(t), evaluatorNow)
 
 	app := evaluator.SelectSource(mustLogicalPath(t, "internal/app/service"))
 	rule, ok := app.Rule()
@@ -29,17 +29,17 @@ func TestEvaluatorSelectsDeterministicSourceRule(t *testing.T) {
 
 func TestEvaluatorReportsCrossComponentAmbiguity(t *testing.T) {
 	plan := mustPlan(t,
-		[]policy.Component{
+		[]domainpolicy.Component{
 			mustPathComponent(t, "app", "internal/**"),
 			mustPathComponent(t, "infra", "internal/app/**"),
 		},
-		[]policy.Rule{
-			mustRule(t, "app-deps", "app", policy.RuleKindStandard, nil, nil),
-			mustRule(t, "infra-deps", "infra", policy.RuleKindStandard, nil, nil),
+		[]domainpolicy.Rule{
+			mustRule(t, "app-deps", "app", domainpolicy.RuleKindStandard, nil, nil),
+			mustRule(t, "infra-deps", "infra", domainpolicy.RuleKindStandard, nil, nil),
 		},
 		nil,
 	)
-	decision := analysis.NewEvaluator(plan, evaluatorNow).SelectSource(mustLogicalPath(t, "internal/app/service"))
+	decision := domainanalysis.NewEvaluator(plan, evaluatorNow).SelectSource(mustLogicalPath(t, "internal/app/service"))
 	if !decision.Ambiguous() {
 		t.Fatal("cross-component ambiguity was not reported")
 	}
@@ -49,18 +49,18 @@ func TestEvaluatorReportsCrossComponentAmbiguity(t *testing.T) {
 }
 
 func TestEvaluatorRootOverlapSelectsSingleRuleAndReportsAmbiguity(t *testing.T) {
-	root := policy.NewRootLogicalPath()
-	components := []policy.Component{
+	root := domainpolicy.NewRootLogicalPath()
+	components := []domainpolicy.Component{
 		mustPathComponent(t, "all", "**"),
 		mustPathComponent(t, "root", "."),
 	}
 	single := mustPlan(t, components,
-		[]policy.Rule{
-			mustRule(t, "root-deps", "root", policy.RuleKindStandard, nil, nil),
+		[]domainpolicy.Rule{
+			mustRule(t, "root-deps", "root", domainpolicy.RuleKindStandard, nil, nil),
 		},
 		nil,
 	)
-	evaluator := analysis.NewEvaluator(single, evaluatorNow)
+	evaluator := domainanalysis.NewEvaluator(single, evaluatorNow)
 	decision := evaluator.SelectSource(root)
 	rule, ok := decision.Rule()
 	if !ok || rule.ID().String() != "root-deps" {
@@ -72,30 +72,30 @@ func TestEvaluatorRootOverlapSelectsSingleRuleAndReportsAmbiguity(t *testing.T) 
 	}
 
 	ambiguous := mustPlan(t, components,
-		[]policy.Rule{
-			mustRule(t, "all-deps", "all", policy.RuleKindStandard, nil, nil),
-			mustRule(t, "root-deps", "root", policy.RuleKindStandard, nil, nil),
+		[]domainpolicy.Rule{
+			mustRule(t, "all-deps", "all", domainpolicy.RuleKindStandard, nil, nil),
+			mustRule(t, "root-deps", "root", domainpolicy.RuleKindStandard, nil, nil),
 		},
 		nil,
 	)
-	if decision := analysis.NewEvaluator(ambiguous, evaluatorNow).SelectSource(root); !decision.Ambiguous() {
+	if decision := domainanalysis.NewEvaluator(ambiguous, evaluatorNow).SelectSource(root); !decision.Ambiguous() {
 		t.Fatal("root overlap ambiguity was not reported")
 	}
 }
 
 func TestEvaluatorRootOverlapInventsNoContext(t *testing.T) {
-	root := policy.NewRootLogicalPath()
+	root := domainpolicy.NewRootLogicalPath()
 	plan := mustPlan(t,
-		[]policy.Component{
+		[]domainpolicy.Component{
 			mustPathComponent(t, "root", ".", "{context}/**"),
 			mustPathComponent(t, "all", "**"),
 		},
-		[]policy.Rule{
-			mustRule(t, "root-deps", "root", policy.RuleKindStandard, nil, nil),
+		[]domainpolicy.Rule{
+			mustRule(t, "root-deps", "root", domainpolicy.RuleKindStandard, nil, nil),
 		},
 		nil,
 	)
-	decision := analysis.NewEvaluator(plan, evaluatorNow).SelectSource(root)
+	decision := domainanalysis.NewEvaluator(plan, evaluatorNow).SelectSource(root)
 	if _, ok := decision.Rule(); !ok {
 		t.Fatal("root source did not select a rule")
 	}
@@ -106,15 +106,15 @@ func TestEvaluatorRootOverlapInventsNoContext(t *testing.T) {
 
 func TestEvaluatorCapturesWinningSourceContext(t *testing.T) {
 	plan := mustPlan(t,
-		[]policy.Component{
+		[]domainpolicy.Component{
 			mustPathComponent(t, "app", "internal/**", "internal/{context}/app/**"),
 		},
-		[]policy.Rule{
-			mustRule(t, "app-deps", "app", policy.RuleKindStandard, nil, nil),
+		[]domainpolicy.Rule{
+			mustRule(t, "app-deps", "app", domainpolicy.RuleKindStandard, nil, nil),
 		},
 		nil,
 	)
-	decision := analysis.NewEvaluator(plan, evaluatorNow).SelectSource(
+	decision := domainanalysis.NewEvaluator(plan, evaluatorNow).SelectSource(
 		mustLogicalPath(t, "internal/Accounts/app"),
 	)
 	context, ok := decision.Context()
@@ -125,15 +125,15 @@ func TestEvaluatorCapturesWinningSourceContext(t *testing.T) {
 
 func TestEvaluatorUsesFirstCanonicalContextSelector(t *testing.T) {
 	plan := mustPlan(t,
-		[]policy.Component{
+		[]domainpolicy.Component{
 			mustPathComponent(t, "app", "**/{context}/service", "internal/{context}/app/**"),
 		},
-		[]policy.Rule{
-			mustRule(t, "app-deps", "app", policy.RuleKindStandard, nil, nil),
+		[]domainpolicy.Rule{
+			mustRule(t, "app-deps", "app", domainpolicy.RuleKindStandard, nil, nil),
 		},
 		nil,
 	)
-	decision := analysis.NewEvaluator(plan, evaluatorNow).SelectSource(
+	decision := domainanalysis.NewEvaluator(plan, evaluatorNow).SelectSource(
 		mustLogicalPath(t, "internal/accounts/app/service"),
 	)
 	context, ok := decision.Context()
@@ -144,16 +144,16 @@ func TestEvaluatorUsesFirstCanonicalContextSelector(t *testing.T) {
 
 func TestEvaluatorContextRequiresWinningSourceComponent(t *testing.T) {
 	plan := mustPlan(t,
-		[]policy.Component{
+		[]domainpolicy.Component{
 			mustPathComponent(t, "contextual", "internal/{context}/**"),
 			mustPathComponent(t, "unscoped", "internal/**"),
 		},
-		[]policy.Rule{
-			mustRule(t, "unscoped-deps", "unscoped", policy.RuleKindStandard, nil, nil),
+		[]domainpolicy.Rule{
+			mustRule(t, "unscoped-deps", "unscoped", domainpolicy.RuleKindStandard, nil, nil),
 		},
 		nil,
 	)
-	decision := analysis.NewEvaluator(plan, evaluatorNow).SelectSource(
+	decision := domainanalysis.NewEvaluator(plan, evaluatorNow).SelectSource(
 		mustLogicalPath(t, "internal/billing/app"),
 	)
 	rule, ok := decision.Rule()
@@ -167,17 +167,17 @@ func TestEvaluatorContextRequiresWinningSourceComponent(t *testing.T) {
 
 func TestEvaluatorAmbiguitySuppliesNoContext(t *testing.T) {
 	plan := mustPlan(t,
-		[]policy.Component{
+		[]domainpolicy.Component{
 			mustPathComponent(t, "alpha", "internal/{context}/**"),
 			mustPathComponent(t, "beta", "internal/**"),
 		},
-		[]policy.Rule{
-			mustRule(t, "alpha-deps", "alpha", policy.RuleKindStandard, nil, nil),
-			mustRule(t, "beta-deps", "beta", policy.RuleKindStandard, nil, nil),
+		[]domainpolicy.Rule{
+			mustRule(t, "alpha-deps", "alpha", domainpolicy.RuleKindStandard, nil, nil),
+			mustRule(t, "beta-deps", "beta", domainpolicy.RuleKindStandard, nil, nil),
 		},
 		nil,
 	)
-	decision := analysis.NewEvaluator(plan, evaluatorNow).SelectSource(
+	decision := domainanalysis.NewEvaluator(plan, evaluatorNow).SelectSource(
 		mustLogicalPath(t, "internal/billing/app"),
 	)
 	if !decision.Ambiguous() {
@@ -190,18 +190,18 @@ func TestEvaluatorAmbiguitySuppliesNoContext(t *testing.T) {
 
 func TestEvaluatorMatchesComponentsDeterministically(t *testing.T) {
 	plan := mustPlan(t,
-		[]policy.Component{
+		[]domainpolicy.Component{
 			mustPathComponent(t, "z-app", "internal/**"),
 			mustPathComponent(t, "a-app", "internal/app/**"),
 			mustExactComponent(t, "library", "example.com/library"),
 		},
-		[]policy.Rule{
-			mustRule(t, "a-deps", "a-app", policy.RuleKindStandard, nil, nil),
-			mustRule(t, "z-deps", "z-app", policy.RuleKindStandard, nil, nil),
+		[]domainpolicy.Rule{
+			mustRule(t, "a-deps", "a-app", domainpolicy.RuleKindStandard, nil, nil),
+			mustRule(t, "z-deps", "z-app", domainpolicy.RuleKindStandard, nil, nil),
 		},
 		nil,
 	)
-	evaluator := analysis.NewEvaluator(plan, evaluatorNow)
+	evaluator := domainanalysis.NewEvaluator(plan, evaluatorNow)
 	unit := mustLogicalPath(t, "internal/app")
 
 	sources := evaluator.SourceComponents(unit)
@@ -212,7 +212,7 @@ func TestEvaluatorMatchesComponentsDeterministically(t *testing.T) {
 	if len(targets) != 2 || targets[0].String() != "a-app" || targets[1].String() != "z-app" {
 		t.Fatalf("target components = %v, want [a-app z-app]", targets)
 	}
-	id, err := analysis.NewDependencyID("example.com/library")
+	id, err := domainanalysis.NewDependencyID("example.com/library")
 	if err != nil {
 		t.Fatalf("NewDependencyID: %v", err)
 	}
@@ -226,23 +226,23 @@ func TestEvaluatorMatchesComponentsDeterministically(t *testing.T) {
 }
 
 func TestEvaluatorAmbiguityDoesNotDependOnDeclarationOrder(t *testing.T) {
-	components := []policy.Component{
+	components := []domainpolicy.Component{
 		mustPathComponent(t, "alpha", "internal/app/**"),
 		mustPathComponent(t, "beta", "internal/**"),
 	}
-	rules := []policy.Rule{
-		mustRule(t, "alpha-deps", "alpha", policy.RuleKindStandard, nil, nil),
-		mustRule(t, "beta-deps", "beta", policy.RuleKindStandard, nil, nil),
+	rules := []domainpolicy.Rule{
+		mustRule(t, "alpha-deps", "alpha", domainpolicy.RuleKindStandard, nil, nil),
+		mustRule(t, "beta-deps", "beta", domainpolicy.RuleKindStandard, nil, nil),
 	}
 	unit := mustLogicalPath(t, "internal/app/service")
-	for name, plan := range map[string]policy.PolicyPlan{
+	for name, plan := range map[string]domainpolicy.PolicyPlan{
 		"original": mustPlan(t, components, rules, nil),
 		"reversed": mustPlan(t,
-			[]policy.Component{components[1], components[0]},
-			[]policy.Rule{rules[1], rules[0]},
+			[]domainpolicy.Component{components[1], components[0]},
+			[]domainpolicy.Rule{rules[1], rules[0]},
 			nil),
 	} {
-		decision := analysis.NewEvaluator(plan, evaluatorNow).SelectSource(unit)
+		decision := domainanalysis.NewEvaluator(plan, evaluatorNow).SelectSource(unit)
 		if !decision.Ambiguous() {
 			t.Fatalf("%s: ambiguity was not reported", name)
 		}

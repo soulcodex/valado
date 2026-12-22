@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/soulcodex/valado/internal/application/port"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	applicationpolicy "github.com/soulcodex/valado/internal/application/port"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 const starterSchemaURL = "https://raw.githubusercontent.com/soulcodex/valado/v0.3.0/schemas/valado.schema.json" // x-release-please-version
@@ -20,13 +20,13 @@ limits:
 
 // Dependencies are the application-owned ports consumed by policy initialization.
 type Dependencies struct {
-	Creator port.PolicyCreator
+	Creator applicationpolicy.PolicyCreator
 }
 
 // Init creates one contained starter policy without overwriting an existing
 // path.
 type Init struct {
-	creator port.PolicyCreator
+	creator applicationpolicy.PolicyCreator
 }
 
 // New constructs the policy-initialization use case.
@@ -39,15 +39,15 @@ func New(dependencies Dependencies) (*Init, error) {
 
 // Request identifies the optional repository root and config override for one
 // policy initialization.
-type Request = port.Request
+type Request = applicationpolicy.Request
 
 // Result identifies the repository-relative config path that was created.
 type Result struct {
-	config policy.LogicalPath
+	config domainpolicy.LogicalPath
 }
 
 // Config returns the safe repository-relative path of the created policy file.
-func (r Result) Config() policy.LogicalPath { return r.config }
+func (r Result) Config() domainpolicy.LogicalPath { return r.config }
 
 // Run creates the selected starter policy file.
 func (i *Init) Run(ctx context.Context, request Request) (Result, error) {
@@ -59,7 +59,7 @@ func (i *Init) Run(ctx context.Context, request Request) (Result, error) {
 		if err := ctx.Err(); err != nil {
 			return Result{}, err
 		}
-		return Result{}, fmt.Errorf("create policy file: %w", port.ErrInvalidInvocation)
+		return Result{}, fmt.Errorf("create policy file: %w", applicationpolicy.ErrInvalidInvocation)
 	}
 	return Result{config: target.ConfigProvenance()}, nil
 }

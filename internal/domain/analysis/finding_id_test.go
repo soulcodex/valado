@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 func TestFindingIDIgnoresLocationAndMessage(t *testing.T) {
@@ -40,8 +40,8 @@ func TestFindingIDKnownAnswer(t *testing.T) {
 
 func TestFindingIDKnownAnswerWithRulePolicy(t *testing.T) {
 	plan := mustPlan(t,
-		[]policy.Component{mustPathComponent(t, "application", "internal/**")},
-		[]policy.Rule{mustRule(t, "application-deps", "application", policy.RuleKindStandard, nil, nil)},
+		[]domainpolicy.Component{mustPathComponent(t, "application", "internal/**")},
+		[]domainpolicy.Rule{mustRule(t, "application-deps", "application", domainpolicy.RuleKindStandard, nil, nil)},
 		nil,
 	)
 	input := baseFindingInput(t)
@@ -55,62 +55,62 @@ func TestFindingIDKnownAnswerWithRulePolicy(t *testing.T) {
 func TestFindingIDChangesForFingerprintFields(t *testing.T) {
 	base := mustFinding(t, baseFindingInput(t)).ID()
 
-	mutations := map[string]func(*analysis.FindingInput){
-		"policy hash": func(input *analysis.FindingInput) {
+	mutations := map[string]func(*domainanalysis.FindingInput){
+		"policy hash": func(input *domainanalysis.FindingInput) {
 			input.PolicyHash = mustPolicyHash(t, 101)
 		},
-		"adapter id": func(input *analysis.FindingInput) {
+		"adapter id": func(input *domainanalysis.FindingInput) {
 			input.Adapter = mustAdapter(t, "go-alt", "v1")
 		},
-		"adapter version": func(input *analysis.FindingInput) {
+		"adapter version": func(input *domainanalysis.FindingInput) {
 			input.Adapter = mustAdapter(t, "go", "v2")
 		},
-		"source unit": func(input *analysis.FindingInput) {
+		"source unit": func(input *domainanalysis.FindingInput) {
 			sourceUnit := mustLogicalPath(t, "internal/app/other")
-			input.Subject = analysis.NewSubject(analysis.SubjectInput{
+			input.Subject = domainanalysis.NewSubject(domainanalysis.SubjectInput{
 				SourceUnit: &sourceUnit,
 			})
 		},
-		"source component": func(input *analysis.FindingInput) {
+		"source component": func(input *domainanalysis.FindingInput) {
 			sourceComponent := mustComponentName(t, "infrastructure")
-			input.Subject = analysis.NewSubject(analysis.SubjectInput{
+			input.Subject = domainanalysis.NewSubject(domainanalysis.SubjectInput{
 				SourceComponent: &sourceComponent,
 			})
 		},
-		"dependency": func(input *analysis.FindingInput) {
-			dependency := mustDependency(t, "example.com/other", analysis.DependencyProject)
-			input.Subject = analysis.NewSubject(analysis.SubjectInput{
+		"dependency": func(input *domainanalysis.FindingInput) {
+			dependency := mustDependency(t, "example.com/other", domainanalysis.DependencyProject)
+			input.Subject = domainanalysis.NewSubject(domainanalysis.SubjectInput{
 				Dependency: &dependency,
 			})
 		},
-		"dependency kind": func(input *analysis.FindingInput) {
-			dependency := mustDependency(t, "example.com/legacy", analysis.DependencyExternal)
-			input.Subject = analysis.NewSubject(analysis.SubjectInput{
+		"dependency kind": func(input *domainanalysis.FindingInput) {
+			dependency := mustDependency(t, "example.com/legacy", domainanalysis.DependencyExternal)
+			input.Subject = domainanalysis.NewSubject(domainanalysis.SubjectInput{
 				Dependency: &dependency,
 			})
 		},
-		"selected rule": func(input *analysis.FindingInput) {
+		"selected rule": func(input *domainanalysis.FindingInput) {
 			rule := mustRuleID(t, "infrastructure-dependencies")
-			input.Subject = analysis.NewSubject(analysis.SubjectInput{
+			input.Subject = domainanalysis.NewSubject(domainanalysis.SubjectInput{
 				Rule: &rule,
 			})
 		},
-		"capability": func(input *analysis.FindingInput) {
+		"capability": func(input *domainanalysis.FindingInput) {
 			capability := mustCapabilityName(t, "other-utilities")
-			input.Subject = analysis.NewSubject(analysis.SubjectInput{
+			input.Subject = domainanalysis.NewSubject(domainanalysis.SubjectInput{
 				Capability: &capability,
 			})
 		},
-		"context": func(input *analysis.FindingInput) {
+		"context": func(input *domainanalysis.FindingInput) {
 			context := mustContextValue(t, "billing")
-			input.Subject = analysis.NewSubject(analysis.SubjectInput{
+			input.Subject = domainanalysis.NewSubject(domainanalysis.SubjectInput{
 				Context: &context,
 			})
 		},
-		"state": func(input *analysis.FindingInput) {
-			input.State = analysis.StateIncomplete
+		"state": func(input *domainanalysis.FindingInput) {
+			input.State = domainanalysis.StateIncomplete
 		},
-		"code": func(input *analysis.FindingInput) {
+		"code": func(input *domainanalysis.FindingInput) {
 			input.Code = mustCode(t, "dependency-unresolved")
 		},
 	}
@@ -128,7 +128,7 @@ func TestFindingIDChangesForFingerprintFields(t *testing.T) {
 
 func TestFindingIDParsing(t *testing.T) {
 	id := mustFinding(t, baseFindingInput(t)).ID()
-	parsed, err := analysis.ParseFindingID(id.String())
+	parsed, err := domainanalysis.ParseFindingID(id.String())
 	if err != nil {
 		t.Fatalf("ParseFindingID: %v", err)
 	}
@@ -148,7 +148,7 @@ func TestFindingIDParsing(t *testing.T) {
 	}
 	for _, value := range invalid {
 		t.Run(value, func(t *testing.T) {
-			if _, err := analysis.ParseFindingID(value); err == nil {
+			if _, err := domainanalysis.ParseFindingID(value); err == nil {
 				t.Fatalf("ParseFindingID(%q) succeeded", value)
 			}
 		})
@@ -157,8 +157,8 @@ func TestFindingIDParsing(t *testing.T) {
 
 func TestFindingIDRootUnitIsStableAndDistinct(t *testing.T) {
 	input := baseFindingInput(t)
-	root := policy.NewRootLogicalPath()
-	input.Subject = analysis.NewSubject(analysis.SubjectInput{SourceUnit: &root})
+	root := domainpolicy.NewRootLogicalPath()
+	input.Subject = domainanalysis.NewSubject(domainanalysis.SubjectInput{SourceUnit: &root})
 	input.Location = nil
 	first := mustFinding(t, input)
 	second := mustFinding(t, input)

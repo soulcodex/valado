@@ -4,19 +4,19 @@ import (
 	"sort"
 
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 type edgeEvidence struct {
-	sourceUnit policy.LogicalPath
+	sourceUnit domainpolicy.LogicalPath
 	dependency domainanalysis.Dependency
-	targetUnit policy.LogicalPath
-	location   policy.LogicalPath
+	targetUnit domainpolicy.LogicalPath
+	location   domainpolicy.LogicalPath
 	line       int
 }
 
 type streamEvidence struct {
-	units              []policy.LogicalPath
+	units              []domainpolicy.LogicalPath
 	edges              []edgeEvidence
 	capabilityPackages []domainanalysis.CapabilityPackage
 	capabilityUses     []domainanalysis.CapabilityUse
@@ -30,7 +30,7 @@ type edgeKey struct {
 }
 
 func (c *collector) evidence() streamEvidence {
-	units := make([]policy.LogicalPath, 0, len(c.units))
+	units := make([]domainpolicy.LogicalPath, 0, len(c.units))
 	for _, unit := range c.units {
 		units = append(units, unit)
 	}

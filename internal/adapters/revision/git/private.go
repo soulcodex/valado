@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/soulcodex/valado/internal/application/changeguard"
+	applicationchangeguard "github.com/soulcodex/valado/internal/application/changeguard"
 )
 
 type privateRepo struct {
@@ -39,17 +39,17 @@ func newPrivateRepo(
 	}
 	for _, directory := range []string{private.neutral, private.noHooks, private.template} {
 		if err := os.MkdirAll(directory, 0o700); err != nil {
-			return privateRepo{}, changeguard.ErrSnapshotUnavailable
+			return privateRepo{}, applicationchangeguard.ErrSnapshotUnavailable
 		}
 	}
 	if err := os.WriteFile(filepath.Join(private.template, "description"), []byte("private guard template\n"), 0o600); err != nil {
-		return privateRepo{}, changeguard.ErrSnapshotUnavailable
+		return privateRepo{}, applicationchangeguard.ErrSnapshotUnavailable
 	}
 	environment := workspace.environment()
 	_, code, err := runGit(ctx, workspace.base, environment, nil,
 		append(gitSafetyOptions, "init", "-q", "--bare", "--object-format="+format, "--template="+private.template, private.repo)...)
 	if err != nil || code != 0 {
-		return privateRepo{}, changeguard.ErrSnapshotUnavailable
+		return privateRepo{}, applicationchangeguard.ErrSnapshotUnavailable
 	}
 	configuration := filepath.Join(private.repo, "config")
 	const privateSparsePattern = "/*\n"
@@ -67,15 +67,15 @@ func newPrivateRepo(
 		_, code, err := runGit(ctx, workspace.base, environment, nil,
 			append(gitSafetyOptions, "config", "--file", configuration, setting[0], setting[1])...)
 		if err != nil || code != 0 {
-			return privateRepo{}, changeguard.ErrSnapshotUnavailable
+			return privateRepo{}, applicationchangeguard.ErrSnapshotUnavailable
 		}
 	}
 	infoPath := filepath.Join(private.repo, "info")
 	if err := os.MkdirAll(infoPath, 0o700); err != nil {
-		return privateRepo{}, changeguard.ErrSnapshotUnavailable
+		return privateRepo{}, applicationchangeguard.ErrSnapshotUnavailable
 	}
 	if err := os.WriteFile(filepath.Join(infoPath, "sparse-checkout"), []byte(privateSparsePattern), 0o600); err != nil {
-		return privateRepo{}, changeguard.ErrSnapshotUnavailable
+		return privateRepo{}, applicationchangeguard.ErrSnapshotUnavailable
 	}
 	return private, nil
 }
@@ -90,20 +90,20 @@ func (p privateRepo) environment() []string {
 
 func (p privateRepo) copyIndex(selection indexSelection) error {
 	if err := copyFile(selection.path, p.index, 0o600); err != nil {
-		return changeguard.ErrSnapshotUnavailable
+		return applicationchangeguard.ErrSnapshotUnavailable
 	}
 	files, err := sharedIndexFiles(filepath.Dir(selection.path))
 	if err != nil {
-		return changeguard.ErrSnapshotUnavailable
+		return applicationchangeguard.ErrSnapshotUnavailable
 	}
 	for _, file := range files {
 		if err := copyFile(file, filepath.Join(p.repo, filepath.Base(file)), 0o600); err != nil {
-			return changeguard.ErrSnapshotUnavailable
+			return applicationchangeguard.ErrSnapshotUnavailable
 		}
 	}
 	alternates := filepath.Join(p.objects, "info", "alternates")
 	if err := os.Remove(alternates); err != nil && !os.IsNotExist(err) {
-		return changeguard.ErrSnapshotUnavailable
+		return applicationchangeguard.ErrSnapshotUnavailable
 	}
 	return nil
 }
@@ -118,7 +118,7 @@ func (p privateRepo) writeObject(ctx context.Context, kind string, content []byt
 	output, code, err := runGit(ctx, p.neutral, p.environment(), bytes.NewReader(content),
 		append(gitSafetyOptions, "hash-object", "-t", kind, "-w", "--stdin", "--no-filters")...)
 	if err != nil || code != 0 {
-		return "", changeguard.ErrSnapshotUnavailable
+		return "", applicationchangeguard.ErrSnapshotUnavailable
 	}
 	return strings.TrimSpace(string(output)), nil
 }
@@ -127,7 +127,7 @@ func (p privateRepo) listTree(ctx context.Context, tree string) ([]treeEntry, er
 	output, code, err := runGit(ctx, p.neutral, p.environment(), nil,
 		append(gitSafetyOptions, "ls-tree", "-z", tree)...)
 	if err != nil || code != 0 {
-		return nil, changeguard.ErrSnapshotMissing
+		return nil, applicationchangeguard.ErrSnapshotMissing
 	}
 	return parseTreeRecords(output)
 }
@@ -136,7 +136,7 @@ func (p privateRepo) listTreeRecursive(ctx context.Context, tree string) ([]tree
 	output, code, err := runGit(ctx, p.neutral, p.environment(), nil,
 		append(gitSafetyOptions, "ls-tree", "-r", "-z", "--full-tree", tree)...)
 	if err != nil || code != 0 {
-		return nil, changeguard.ErrSnapshotMissing
+		return nil, applicationchangeguard.ErrSnapshotMissing
 	}
 	return parseTreeRecords(output)
 }
@@ -145,11 +145,11 @@ func (p privateRepo) writeTree(ctx context.Context) (string, error) {
 	output, code, err := runGit(ctx, p.neutral, p.environment(), nil,
 		append(gitSafetyOptions, "write-tree")...)
 	if err != nil || code != 0 {
-		return "", changeguard.ErrSnapshotUnavailable
+		return "", applicationchangeguard.ErrSnapshotUnavailable
 	}
 	tree := strings.TrimSpace(string(output))
 	if tree == "" {
-		return "", changeguard.ErrSnapshotUnavailable
+		return "", applicationchangeguard.ErrSnapshotUnavailable
 	}
 	return tree, nil
 }

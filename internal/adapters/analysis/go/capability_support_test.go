@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 func mustCapabilityRequest(
@@ -13,15 +13,15 @@ func mustCapabilityRequest(
 	functions []string,
 ) domainanalysis.CapabilityRequest {
 	t.Helper()
-	capabilityName, err := policy.NewCapabilityName(name)
+	capabilityName, err := domainpolicy.NewCapabilityName(name)
 	if err != nil {
 		t.Fatalf("NewCapabilityName: %v", err)
 	}
-	componentName, err := policy.NewComponentName(target)
+	componentName, err := domainpolicy.NewComponentName(target)
 	if err != nil {
 		t.Fatalf("NewComponentName: %v", err)
 	}
-	dependency, err := policy.NewDependencyRef(packagePath)
+	dependency, err := domainpolicy.NewDependencyRef(packagePath)
 	if err != nil {
 		t.Fatalf("NewDependencyRef: %v", err)
 	}

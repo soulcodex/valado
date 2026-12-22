@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/soulcodex/valado/internal/adapters/target"
+	adaptertarget "github.com/soulcodex/valado/internal/adapters/target"
 )
 
 func TestReadTargetExplicitRootResolvesConfigFromRoot(t *testing.T) {
@@ -14,7 +14,7 @@ func TestReadTargetExplicitRootResolvesConfigFromRoot(t *testing.T) {
 	writeFile(t, filepath.Join(policyDir, "org.yaml"), "apiVersion: test\n")
 	t.Chdir(t.TempDir())
 
-	got := mustReadTarget(t, target.Request{Root: root, Config: "policy/org.yaml"})
+	got := mustReadTarget(t, adaptertarget.Request{Root: root, Config: "policy/org.yaml"})
 	requireSamePath(t, got.Root(), root)
 	requireSamePath(t, got.Config(), filepath.Join(policyDir, "org.yaml"))
 	if provenance := got.ConfigProvenance().String(); provenance != "policy/org.yaml" {
@@ -22,16 +22,16 @@ func TestReadTargetExplicitRootResolvesConfigFromRoot(t *testing.T) {
 	}
 
 	absoluteInside := filepath.Join(policyDir, "org.yaml")
-	got = mustReadTarget(t, target.Request{Root: root, Config: absoluteInside})
+	got = mustReadTarget(t, adaptertarget.Request{Root: root, Config: absoluteInside})
 	requireSamePath(t, got.Config(), absoluteInside)
 
 	outside := filepath.Join(t.TempDir(), "org.yaml")
 	writeFile(t, outside, "apiVersion: test\n")
-	_, err := target.ReadTarget(t.Context(), target.Request{Root: root, Config: outside})
-	requireFailure(t, err, target.ClassIncomplete, "config-outside-root")
+	_, err := adaptertarget.ReadTarget(t.Context(), adaptertarget.Request{Root: root, Config: outside})
+	requireFailure(t, err, adaptertarget.ClassIncomplete, "config-outside-root")
 
-	_, err = target.ReadTarget(t.Context(), target.Request{Root: root, Config: "../org.yaml"})
-	requireFailure(t, err, target.ClassIncomplete, "config-outside-root")
+	_, err = adaptertarget.ReadTarget(t.Context(), adaptertarget.Request{Root: root, Config: "../org.yaml"})
+	requireFailure(t, err, adaptertarget.ClassIncomplete, "config-outside-root")
 }
 
 func TestReadTargetRejectsEscapingConfigSymlink(t *testing.T) {
@@ -43,8 +43,8 @@ func TestReadTargetRejectsEscapingConfigSymlink(t *testing.T) {
 		t.Fatalf("Symlink: %v", err)
 	}
 
-	_, err := target.ReadTarget(t.Context(), target.Request{Root: root})
-	requireFailure(t, err, target.ClassIncomplete, "config-outside-root")
+	_, err := adaptertarget.ReadTarget(t.Context(), adaptertarget.Request{Root: root})
+	requireFailure(t, err, adaptertarget.ClassIncomplete, "config-outside-root")
 }
 
 func TestReadTargetAcceptsContainedConfigSymlink(t *testing.T) {
@@ -56,7 +56,7 @@ func TestReadTargetAcceptsContainedConfigSymlink(t *testing.T) {
 		t.Fatalf("Symlink: %v", err)
 	}
 
-	got := mustReadTarget(t, target.Request{Root: root})
+	got := mustReadTarget(t, adaptertarget.Request{Root: root})
 
 	requireSamePath(t, got.Config(), contained)
 	if provenance := got.ConfigProvenance().String(); provenance != "policy/policy.yaml" {
@@ -67,8 +67,8 @@ func TestReadTargetAcceptsContainedConfigSymlink(t *testing.T) {
 func TestReadTargetRejectsMissingConfig(t *testing.T) {
 	root := t.TempDir()
 
-	_, err := target.ReadTarget(t.Context(), target.Request{Root: root})
-	requireFailure(t, err, target.ClassInvalidPolicy, "config-missing")
+	_, err := adaptertarget.ReadTarget(t.Context(), adaptertarget.Request{Root: root})
+	requireFailure(t, err, adaptertarget.ClassInvalidPolicy, "config-missing")
 }
 
 func TestReadTargetRejectsUnreadableConfig(t *testing.T) {
@@ -90,14 +90,14 @@ func TestReadTargetRejectsUnreadableConfig(t *testing.T) {
 		t.Skip("file permissions do not prevent reads in this environment")
 	}
 
-	_, err := target.ReadTarget(t.Context(), target.Request{Root: root})
-	requireFailure(t, err, target.ClassInvalidPolicy, "config-unreadable")
+	_, err := adaptertarget.ReadTarget(t.Context(), adaptertarget.Request{Root: root})
+	requireFailure(t, err, adaptertarget.ClassInvalidPolicy, "config-unreadable")
 }
 
 func TestReadTargetRejectsDirectoryConfig(t *testing.T) {
 	root := t.TempDir()
 	mkdirAll(t, root, "valado.yaml")
 
-	_, err := target.ReadTarget(t.Context(), target.Request{Root: root})
-	requireFailure(t, err, target.ClassInvalidPolicy, "config-not-file")
+	_, err := adaptertarget.ReadTarget(t.Context(), adaptertarget.Request{Root: root})
+	requireFailure(t, err, adaptertarget.ClassInvalidPolicy, "config-not-file")
 }
