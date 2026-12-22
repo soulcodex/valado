@@ -92,12 +92,17 @@ not prove protection or workflow trust; dispatch and tap use the repository App 
 
 The manifest tracks one Go root release cohort and records the latest release.
 `release-please-config.json` sets `release-type: go`, no component prefix, `v` tags, `draft: true`,
-`force-tag-creation: true` and `initial-version: 0.1.0`. Conventional Commits drive SemVer. Before
-`1.0.0` a breaking change proposes `1.0.0` unless the owner adopts a pre-1.0 policy, and no
-`release-as` override exists. Non-breaking `chore`, `docs`, `style`, `refactor`, `test`, `build`
-and `ci` commits do not release, with no force-release workaround. Non-breaking `feat` or `feature`
-commits propose a minor release. Non-breaking `fix`, `perf` or `revert` commits propose a patch
-release.
+`force-tag-creation: true` and `initial-version: 0.1.0`. Conventional Commits drive SemVer, and
+every supported non-breaking type stays eligible for a release proposal after a normal merge.
+Non-breaking `feat` or `feature` commits propose a minor release. Non-breaking `fix`, `perf`,
+`revert`, `docs`, `style`, `chore`, `refactor`, `test`, `build` and `ci` commits propose a patch
+release. Before `1.0.0` a breaking change proposes `1.0.0` unless the owner adopts a pre-1.0
+policy, and no `release-as` override exists.
+
+Only the twelve types in `changelog-sections` are supported. Native configuration has no wildcard,
+so an unlisted non-breaking type produces no release notes or proposal. Use a supported type for
+every ordinary PR title, or add an explicit visible `changelog-sections` entry before using a new
+type.
 
 This repository permits squash merges only, using the PR title as the commit
 subject and a blank body. Release Please normally classifies that `main` commit.
@@ -113,7 +118,8 @@ Before publishing a commit or PR:
   fix behind a refactor-only squash title.
 - Put `!` in the PR title for a breaking change and explain the migration in the
   PR body. Do not rely on a body-only `BREAKING CHANGE:` footer.
-- State the expected release effect in the PR body: none, patch, minor or major.
+- State the expected release effect in the PR body: patch, minor or major.
+  Maintenance types such as `docs`, `refactor` and `ci` propose a patch release.
   Verify that the final squash subject preserves that intent.
 - Do not relabel changes or add empty `fix` commits merely to force a release.
 
@@ -121,8 +127,9 @@ Root `extra-files` update the private collector `Cargo.toml`/`Cargo.lock` root e
 (`publish = false`) and release-pinned schema modelines. A JSONPath matching nothing only warns
 upstream, so the pre-signing cohort gate fails closed.
 
-The action creates an unpublished draft and public tag only after a release pull request merges.
-The tag is visible during build, signing, upload and failure. `sha` is create-release response
+The action only creates or updates the release proposal on normal merges. It creates an
+unpublished draft and public tag only after a release pull request merges. The tag is visible
+during build, signing, upload and failure. `sha` is create-release response
 `target_commitish`, not an independently resolved merge commit, and must equal this push's
 `github.sha` before any downstream build or sign. The write-capable job checks exact `git ls-remote`
 `refs/tags/<tag>` and peeled `refs/tags/<tag>^{}` resolving to that SHA, a unique numeric draft with
