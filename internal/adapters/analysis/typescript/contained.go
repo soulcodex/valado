@@ -3,10 +3,10 @@ package typescript
 import (
 	"fmt"
 
-	"github.com/soulcodex/valado/internal/adapters/analysis/collector"
+	adaptercollector "github.com/soulcodex/valado/internal/adapters/analysis/collector"
 )
 
-func compareEntries(logical string, observed []collector.DirectoryEntry, declared []collectorEntry) error {
+func compareEntries(logical string, observed []adaptercollector.DirectoryEntry, declared []collectorEntry) error {
 	if len(observed) != len(declared) {
 		return fmt.Errorf("directory %q changed after observation", logical)
 	}

@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/soulcodex/valado/internal/application/check"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	applicationcheck "github.com/soulcodex/valado/internal/application/check"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 const checkOperation = "check result"
@@ -45,9 +45,9 @@ type checkDependencyDTO struct {
 }
 
 // RenderCheck writes the canonical machine CheckResult contract.
-func (Renderer) RenderCheck(writer io.Writer, result check.Result) error {
+func (Renderer) RenderCheck(writer io.Writer, result applicationcheck.Result) error {
 	dto := checkResultDTO{
-		APIVersion: policy.APIVersion,
+		APIVersion: domainpolicy.APIVersion,
 		Kind:       checkResultKind,
 		Result:     result.State().String(),
 		Summary:    summaryFor(result.Summary()),
@@ -70,7 +70,7 @@ func (Renderer) RenderCheck(writer io.Writer, result check.Result) error {
 	return writeCanonical(writer, encoded, checkOperation)
 }
 
-func checkFindingFor(finding check.Finding) checkFindingDTO {
+func checkFindingFor(finding applicationcheck.Finding) checkFindingDTO {
 	entry := checkFindingDTO{
 		State:   finding.State().String(),
 		Code:    finding.Code().String(),

@@ -3,7 +3,7 @@ package gitrevision
 import (
 	"context"
 
-	"github.com/soulcodex/valado/internal/application/changeguard"
+	applicationchangeguard "github.com/soulcodex/valado/internal/application/changeguard"
 )
 
 type snapshotVerifier struct {
@@ -11,22 +11,22 @@ type snapshotVerifier struct {
 	source    gitPaths
 	original  inventory
 	selection indexSelection
-	base      changeguard.Snapshot
-	candidate changeguard.Snapshot
+	base      applicationchangeguard.Snapshot
+	candidate applicationchangeguard.Snapshot
 }
 
 func (v snapshotVerifier) verify(ctx context.Context) error {
 	current, err := captureInventory(v.source)
 	if err != nil {
-		return changeguard.ErrSnapshotUnavailable
+		return applicationchangeguard.ErrSnapshotUnavailable
 	}
 	if !v.original.equal(current) {
-		return changeguard.ErrSnapshotUnsafe
+		return applicationchangeguard.ErrSnapshotUnsafe
 	}
 	if v.selection.path != "" {
 		digest, err := v.selection.digest()
 		if err != nil || digest != v.selection.sha256 {
-			return changeguard.ErrSnapshotUnsafe
+			return applicationchangeguard.ErrSnapshotUnsafe
 		}
 	}
 	if err := verifyMaterialized(ctx, v.workspace, v.source, v.base); err != nil {

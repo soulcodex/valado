@@ -5,10 +5,10 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/soulcodex/valado/internal/application/check"
-	"github.com/soulcodex/valado/internal/application/port"
+	applicationcheck "github.com/soulcodex/valado/internal/application/check"
+	applicationpolicy "github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 func TestCheckPassUsesVerifiedCountsAndNoFindings(t *testing.T) {
@@ -23,7 +23,7 @@ func TestCheckPassUsesVerifiedCountsAndNoFindings(t *testing.T) {
 	}
 	checker := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, staticAdapter(body))
 
-	result, err := checker.Check(t.Context(), port.Request{})
+	result, err := checker.Check(t.Context(), applicationpolicy.Request{})
 	if err != nil {
 		t.Fatalf("Check: %v", err)
 	}
@@ -53,7 +53,7 @@ func TestCheckDiagnosticsAndViolationsUseStatePrecedence(t *testing.T) {
 	}
 	checker := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, staticAdapter(body))
 
-	result, err := checker.Check(t.Context(), port.Request{})
+	result, err := checker.Check(t.Context(), applicationpolicy.Request{})
 	if err != nil {
 		t.Fatalf("Check: %v", err)
 	}
@@ -76,7 +76,7 @@ func TestCheckDiagnosticsAndViolationsUseStatePrecedence(t *testing.T) {
 func TestCheckVerifierFailureDiscardsPartialEvaluation(t *testing.T) {
 	target := repositoryTarget(t)
 	plan := denyPlan(t, 10)
-	adapter := &adapterStub{analyze: func(ctx context.Context, _ domainanalysis.AnalysisRequest, sink port.AnalysisRecordSink) (domainanalysis.AnalysisSummary, error) {
+	adapter := &adapterStub{analyze: func(ctx context.Context, _ domainanalysis.AnalysisRequest, sink applicationpolicy.AnalysisRecordSink) (domainanalysis.AnalysisSummary, error) {
 		if err := sink.Write(ctx, domainanalysis.NewAnalysisStartRecord(0)); err != nil {
 			return domainanalysis.AnalysisSummary{}, err
 		}
@@ -87,7 +87,7 @@ func TestCheckVerifierFailureDiscardsPartialEvaluation(t *testing.T) {
 	}}
 	checker := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, adapter)
 
-	result, err := checker.Check(t.Context(), port.Request{})
+	result, err := checker.Check(t.Context(), applicationpolicy.Request{})
 	if err != nil {
 		t.Fatalf("Check: %v", err)
 	}
@@ -137,10 +137,10 @@ func TestCheckRetainsBoundedSmallestIDsAndExactCounts(t *testing.T) {
 		}
 		return body
 	}
-	run := func(order []int) check.Result {
+	run := func(order []int) applicationcheck.Result {
 		t.Helper()
 		checker := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, staticAdapter(build(order)))
-		result, err := checker.Check(t.Context(), port.Request{})
+		result, err := checker.Check(t.Context(), applicationpolicy.Request{})
 		if err != nil {
 			t.Fatalf("Check: %v", err)
 		}
@@ -179,7 +179,7 @@ func TestCheckRetainsBoundedSmallestIDsAndExactCounts(t *testing.T) {
 func TestCheckUnclassifiedSourceSuppressesEdgeDecisions(t *testing.T) {
 	target := repositoryTarget(t)
 	plan := mustPlan(t, 10,
-		[]policy.Component{
+		[]domainpolicy.Component{
 			mustPathComponent(t, "app", "internal/app/**"),
 			mustPathComponent(t, "domain", "internal/domain/**"),
 		},
@@ -194,7 +194,7 @@ func TestCheckUnclassifiedSourceSuppressesEdgeDecisions(t *testing.T) {
 	}
 	checker := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, staticAdapter(body))
 
-	result, err := checker.Check(t.Context(), port.Request{})
+	result, err := checker.Check(t.Context(), applicationpolicy.Request{})
 	if err != nil {
 		t.Fatalf("Check: %v", err)
 	}
@@ -214,11 +214,11 @@ func TestCheckUnclassifiedSourceSuppressesEdgeDecisions(t *testing.T) {
 func TestCheckAmbiguousSourceRulePrecedesOtherStates(t *testing.T) {
 	target := repositoryTarget(t)
 	plan := mustPlan(t, 10,
-		[]policy.Component{
+		[]domainpolicy.Component{
 			mustPathComponent(t, "app", "internal/**"),
 			mustPathComponent(t, "infra", "internal/app/**"),
 		},
-		[]policy.Rule{
+		[]domainpolicy.Rule{
 			mustRule(t, "app-deps", "app", nil, nil),
 			mustRule(t, "infra-deps", "infra", nil, nil),
 		},
@@ -231,7 +231,7 @@ func TestCheckAmbiguousSourceRulePrecedesOtherStates(t *testing.T) {
 	}
 	checker := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, staticAdapter(body))
 
-	result, err := checker.Check(t.Context(), port.Request{})
+	result, err := checker.Check(t.Context(), applicationpolicy.Request{})
 	if err != nil {
 		t.Fatalf("Check: %v", err)
 	}

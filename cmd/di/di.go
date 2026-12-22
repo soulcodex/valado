@@ -4,15 +4,15 @@ import (
 	"context"
 	"io"
 
-	goadapter "github.com/soulcodex/valado/internal/adapters/analysis/go"
-	cobracli "github.com/soulcodex/valado/internal/adapters/cli/cobra"
-	githooks "github.com/soulcodex/valado/internal/adapters/hooks/git"
-	jsonoutput "github.com/soulcodex/valado/internal/adapters/output/json"
-	textoutput "github.com/soulcodex/valado/internal/adapters/output/text"
-	gitrevision "github.com/soulcodex/valado/internal/adapters/revision/git"
-	"github.com/soulcodex/valado/internal/adapters/target"
-	initapp "github.com/soulcodex/valado/internal/application/init"
-	"github.com/soulcodex/valado/internal/application/localhooks"
+	adaptergoanalysis "github.com/soulcodex/valado/internal/adapters/analysis/go"
+	adaptercli "github.com/soulcodex/valado/internal/adapters/cli/cobra"
+	adaptergithooks "github.com/soulcodex/valado/internal/adapters/hooks/git"
+	adapterjsonoutput "github.com/soulcodex/valado/internal/adapters/output/json"
+	adaptertextoutput "github.com/soulcodex/valado/internal/adapters/output/text"
+	adaptergitrevision "github.com/soulcodex/valado/internal/adapters/revision/git"
+	adaptertarget "github.com/soulcodex/valado/internal/adapters/target"
+	applicationinit "github.com/soulcodex/valado/internal/application/init"
+	applicationlocalhooks "github.com/soulcodex/valado/internal/application/localhooks"
 	"github.com/soulcodex/valado/internal/pkg/buildversion"
 )
 
@@ -28,21 +28,21 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 		writeSafe(stderr, buildVersionFailure)
 		return 2
 	}
-	goConsumers, err := selectionConsumers(goadapter.Adapter{})
+	goConsumers, err := selectionConsumers(adaptergoanalysis.Adapter{})
 	if err != nil {
 		writeCompositionFailure(stderr)
 		return 2
 	}
-	policyInitializer, err := initapp.New(initapp.Dependencies{Creator: target.Initializer{}})
+	policyInitializer, err := applicationinit.New(applicationinit.Dependencies{Creator: adaptertarget.Initializer{}})
 	if err != nil {
 		writeCompositionFailure(stderr)
 		return 2
 	}
 	factory := selectionFactory{ctx: ctx, goConsumers: goConsumers, version: version}
-	hookAdapter := githooks.Hooks{}
-	managedHooks, err := localhooks.New(localhooks.Dependencies{
+	hookAdapter := adaptergithooks.Hooks{}
+	managedHooks, err := applicationlocalhooks.New(applicationlocalhooks.Dependencies{
 		Repository: hookAdapter,
-		Snapshots:  gitrevision.Snapshotter{},
+		Snapshots:  adaptergitrevision.Snapshotter{},
 		Selector:   factory,
 		Store:      hookAdapter,
 		Executable: hookAdapter,
@@ -51,20 +51,20 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 		writeCompositionFailure(stderr)
 		return 2
 	}
-	command := cobracli.New(
+	command := adaptercli.New(
 		factory,
 		policyInitializer,
 		managedHooks,
-		textoutput.Renderer{},
-		jsonoutput.Renderer{},
-		textoutput.Renderer{},
-		jsonoutput.Renderer{},
-		textoutput.Renderer{},
-		jsonoutput.Renderer{},
-		textoutput.Renderer{},
-		jsonoutput.Renderer{},
-		textoutput.Renderer{},
-		jsonoutput.Renderer{},
+		adaptertextoutput.Renderer{},
+		adapterjsonoutput.Renderer{},
+		adaptertextoutput.Renderer{},
+		adapterjsonoutput.Renderer{},
+		adaptertextoutput.Renderer{},
+		adapterjsonoutput.Renderer{},
+		adaptertextoutput.Renderer{},
+		adapterjsonoutput.Renderer{},
+		adaptertextoutput.Renderer{},
+		adapterjsonoutput.Renderer{},
 		version,
 	)
 	return command.Execute(ctx, args, stdin, stdout, stderr)

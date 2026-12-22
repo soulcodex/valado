@@ -4,10 +4,10 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/soulcodex/valado/internal/application/changeguard"
-	"github.com/soulcodex/valado/internal/application/explain"
-	"github.com/soulcodex/valado/internal/application/policydiff"
-	"github.com/soulcodex/valado/internal/application/port"
+	applicationchangeguard "github.com/soulcodex/valado/internal/application/changeguard"
+	applicationexplain "github.com/soulcodex/valado/internal/application/explain"
+	applicationpolicydiff "github.com/soulcodex/valado/internal/application/policydiff"
+	applicationpolicy "github.com/soulcodex/valado/internal/application/port"
 	"github.com/spf13/cobra"
 )
 
@@ -30,7 +30,7 @@ func (c *Command) runConfigCheck(command *cobra.Command, args []string) error {
 	}
 	result, err := consumers.ConfigCheck.Check(command.Context(), request)
 	if err != nil {
-		if errors.Is(err, port.ErrInvalidInvocation) {
+		if errors.Is(err, applicationpolicy.ErrInvalidInvocation) {
 			return errInvalidInvocation
 		}
 		return fmt.Errorf("%w: check configuration", errExecution)
@@ -63,7 +63,7 @@ func (c *Command) runCheck(command *cobra.Command, args []string) error {
 	}
 	result, err := consumers.Check.Check(command.Context(), request)
 	if err != nil {
-		if errors.Is(err, port.ErrInvalidInvocation) {
+		if errors.Is(err, applicationpolicy.ErrInvalidInvocation) {
 			return errInvalidInvocation
 		}
 		return fmt.Errorf("%w: check dependencies", errExecution)
@@ -90,7 +90,7 @@ func (c *Command) runExplain(command *cobra.Command, args []string) error {
 	if err != nil {
 		return errInvalidInvocation
 	}
-	request := explain.Request{
+	request := applicationexplain.Request{
 		FindingID: args[0],
 		Config:    configFile,
 	}
@@ -107,7 +107,7 @@ func (c *Command) runExplain(command *cobra.Command, args []string) error {
 	}
 	result, err := consumers.Explain.Explain(command.Context(), request)
 	if err != nil {
-		if errors.Is(err, port.ErrInvalidInvocation) {
+		if errors.Is(err, applicationpolicy.ErrInvalidInvocation) {
 			return errInvalidInvocation
 		}
 		return fmt.Errorf("%w: explain finding", errExecution)
@@ -146,14 +146,14 @@ func (c *Command) runPolicyDiff(command *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	result, err := consumers.PolicyDiff.Compare(command.Context(), policydiff.Request{
+	result, err := consumers.PolicyDiff.Compare(command.Context(), applicationpolicydiff.Request{
 		BaseRoot:        args[0],
 		CandidateRoot:   args[1],
 		BaseConfig:      baseConfig,
 		CandidateConfig: candidateConfig,
 	})
 	if err != nil {
-		if errors.Is(err, port.ErrInvalidInvocation) {
+		if errors.Is(err, applicationpolicy.ErrInvalidInvocation) {
 			return errInvalidInvocation
 		}
 		return fmt.Errorf("%w: compare policies", errExecution)
@@ -196,7 +196,7 @@ func (c *Command) runGuard(command *cobra.Command, args []string) error {
 	if err != nil {
 		return errInvalidInvocation
 	}
-	input := changeguard.RequestInput{
+	input := applicationchangeguard.RequestInput{
 		Base:      base,
 		Candidate: candidate,
 		Staged:    staged,
@@ -214,7 +214,7 @@ func (c *Command) runGuard(command *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	request, err := changeguard.NewRequest(input)
+	request, err := applicationchangeguard.NewRequest(input)
 	if err != nil {
 		return errInvalidInvocation
 	}
@@ -224,8 +224,8 @@ func (c *Command) runGuard(command *cobra.Command, args []string) error {
 	}
 	result, err := consumers.Guard.Guard(command.Context(), request)
 	if err != nil {
-		if errors.Is(err, port.ErrInvalidInvocation) ||
-			errors.Is(err, changeguard.ErrInvalidInvocation) {
+		if errors.Is(err, applicationpolicy.ErrInvalidInvocation) ||
+			errors.Is(err, applicationchangeguard.ErrInvalidInvocation) {
 			return errInvalidInvocation
 		}
 		return fmt.Errorf("%w: guard change", errExecution)
@@ -241,37 +241,37 @@ func (c *Command) runGuard(command *cobra.Command, args []string) error {
 
 func guardExpected(
 	command *cobra.Command,
-	selection port.AnalysisSelection,
+	selection applicationpolicy.AnalysisSelection,
 	consumers SelectionConsumers,
-) (changeguard.ExpectedContext, error) {
-	if selection.Language() == port.AnalysisLanguageTypeScript {
+) (applicationchangeguard.ExpectedContext, error) {
+	if selection.Language() == applicationpolicy.AnalysisLanguageTypeScript {
 		for _, name := range []string{"go-version", "goos", "goarch", "cgo"} {
 			if command.Flags().Changed(name) {
-				return changeguard.ExpectedContext{}, errInvalidInvocation
+				return applicationchangeguard.ExpectedContext{}, errInvalidInvocation
 			}
 		}
-		if consumers.Expected.Language() != changeguard.ContextLanguageTypeScript {
-			return changeguard.ExpectedContext{}, errInvalidInvocation
+		if consumers.Expected.Language() != applicationchangeguard.ContextLanguageTypeScript {
+			return applicationchangeguard.ExpectedContext{}, errInvalidInvocation
 		}
 		return consumers.Expected, nil
 	}
 	goVersion, err := command.Flags().GetString("go-version")
 	if err != nil {
-		return changeguard.ExpectedContext{}, errInvalidInvocation
+		return applicationchangeguard.ExpectedContext{}, errInvalidInvocation
 	}
 	goos, err := command.Flags().GetString("goos")
 	if err != nil {
-		return changeguard.ExpectedContext{}, errInvalidInvocation
+		return applicationchangeguard.ExpectedContext{}, errInvalidInvocation
 	}
 	goarch, err := command.Flags().GetString("goarch")
 	if err != nil {
-		return changeguard.ExpectedContext{}, errInvalidInvocation
+		return applicationchangeguard.ExpectedContext{}, errInvalidInvocation
 	}
 	rawCGO, err := command.Flags().GetString("cgo")
 	if err != nil || (rawCGO != "0" && rawCGO != "1") {
-		return changeguard.ExpectedContext{}, errInvalidInvocation
+		return applicationchangeguard.ExpectedContext{}, errInvalidInvocation
 	}
-	return changeguard.NewGoExpectedContext(changeguard.GoContext{
+	return applicationchangeguard.NewGoExpectedContext(applicationchangeguard.GoContext{
 		GoVersion: goVersion,
 		GOOS:      goos,
 		GOARCH:    goarch,
@@ -279,16 +279,16 @@ func guardExpected(
 	}), nil
 }
 
-func commandRequest(command *cobra.Command, args []string) (string, port.Request, error) {
+func commandRequest(command *cobra.Command, args []string) (string, applicationpolicy.Request, error) {
 	format, err := command.Flags().GetString("format")
 	if err != nil || (format != "text" && format != "json") {
-		return "", port.Request{}, errInvalidInvocation
+		return "", applicationpolicy.Request{}, errInvalidInvocation
 	}
 	configFile, err := command.Flags().GetString("config")
 	if err != nil {
-		return "", port.Request{}, errInvalidInvocation
+		return "", applicationpolicy.Request{}, errInvalidInvocation
 	}
-	request := port.Request{Config: configFile}
+	request := applicationpolicy.Request{Config: configFile}
 	if len(args) == 1 {
 		request.Root = args[0]
 	}

@@ -1,25 +1,25 @@
 package analysis
 
 import (
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 type SubjectInput struct {
-	SourceUnit      *policy.LogicalPath
-	SourceComponent *policy.ComponentName
+	SourceUnit      *domainpolicy.LogicalPath
+	SourceComponent *domainpolicy.ComponentName
 	Dependency      *Dependency
-	Rule            *policy.RuleID
-	Capability      *policy.CapabilityName
-	Context         *policy.ContextValue
+	Rule            *domainpolicy.RuleID
+	Capability      *domainpolicy.CapabilityName
+	Context         *domainpolicy.ContextValue
 }
 
 type Subject struct {
-	sourceUnit      *policy.LogicalPath
-	sourceComponent *policy.ComponentName
+	sourceUnit      *domainpolicy.LogicalPath
+	sourceComponent *domainpolicy.ComponentName
 	dependency      *Dependency
-	rule            *policy.RuleID
-	capability      *policy.CapabilityName
-	context         *policy.ContextValue
+	rule            *domainpolicy.RuleID
+	capability      *domainpolicy.CapabilityName
+	context         *domainpolicy.ContextValue
 }
 
 func NewSubject(input SubjectInput) Subject {
@@ -51,16 +51,16 @@ func NewSubject(input SubjectInput) Subject {
 	return subject
 }
 
-func (s Subject) SourceUnit() (policy.LogicalPath, bool) {
+func (s Subject) SourceUnit() (domainpolicy.LogicalPath, bool) {
 	if s.sourceUnit == nil {
-		return policy.LogicalPath{}, false
+		return domainpolicy.LogicalPath{}, false
 	}
 	return *s.sourceUnit, true
 }
 
-func (s Subject) SourceComponent() (policy.ComponentName, bool) {
+func (s Subject) SourceComponent() (domainpolicy.ComponentName, bool) {
 	if s.sourceComponent == nil {
-		return policy.ComponentName{}, false
+		return domainpolicy.ComponentName{}, false
 	}
 	return *s.sourceComponent, true
 }
@@ -72,23 +72,23 @@ func (s Subject) Dependency() (Dependency, bool) {
 	return *s.dependency, true
 }
 
-func (s Subject) Rule() (policy.RuleID, bool) {
+func (s Subject) Rule() (domainpolicy.RuleID, bool) {
 	if s.rule == nil {
-		return policy.RuleID{}, false
+		return domainpolicy.RuleID{}, false
 	}
 	return *s.rule, true
 }
 
-func (s Subject) Capability() (policy.CapabilityName, bool) {
+func (s Subject) Capability() (domainpolicy.CapabilityName, bool) {
 	if s.capability == nil {
-		return policy.CapabilityName{}, false
+		return domainpolicy.CapabilityName{}, false
 	}
 	return *s.capability, true
 }
 
-func (s Subject) Context() (policy.ContextValue, bool) {
+func (s Subject) Context() (domainpolicy.ContextValue, bool) {
 	if s.context == nil {
-		return policy.ContextValue{}, false
+		return domainpolicy.ContextValue{}, false
 	}
 	return *s.context, true
 }

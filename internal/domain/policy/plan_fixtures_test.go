@@ -3,102 +3,102 @@ package policy_test
 import (
 	"testing"
 
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
-func mustComponentName(t *testing.T, value string) policy.ComponentName {
+func mustComponentName(t *testing.T, value string) domainpolicy.ComponentName {
 	t.Helper()
-	name, err := policy.NewComponentName(value)
+	name, err := domainpolicy.NewComponentName(value)
 	if err != nil {
 		t.Fatalf("NewComponentName(%q): %v", value, err)
 	}
 	return name
 }
 
-func mustRuleID(t *testing.T, value string) policy.RuleID {
+func mustRuleID(t *testing.T, value string) domainpolicy.RuleID {
 	t.Helper()
-	id, err := policy.NewRuleID(value)
+	id, err := domainpolicy.NewRuleID(value)
 	if err != nil {
 		t.Fatalf("NewRuleID(%q): %v", value, err)
 	}
 	return id
 }
 
-func mustCapabilityName(t *testing.T, value string) policy.CapabilityName {
+func mustCapabilityName(t *testing.T, value string) domainpolicy.CapabilityName {
 	t.Helper()
-	name, err := policy.NewCapabilityName(value)
+	name, err := domainpolicy.NewCapabilityName(value)
 	if err != nil {
 		t.Fatalf("NewCapabilityName(%q): %v", value, err)
 	}
 	return name
 }
 
-func mustContextName(t *testing.T, value string) policy.ContextName {
+func mustContextName(t *testing.T, value string) domainpolicy.ContextName {
 	t.Helper()
-	name, err := policy.NewContextName(value)
+	name, err := domainpolicy.NewContextName(value)
 	if err != nil {
 		t.Fatalf("NewContextName(%q): %v", value, err)
 	}
 	return name
 }
 
-func mustExceptionID(t *testing.T, value string) policy.ExceptionID {
+func mustExceptionID(t *testing.T, value string) domainpolicy.ExceptionID {
 	t.Helper()
-	id, err := policy.NewExceptionID(value)
+	id, err := domainpolicy.NewExceptionID(value)
 	if err != nil {
 		t.Fatalf("NewExceptionID(%q): %v", value, err)
 	}
 	return id
 }
 
-func mustDependencyRef(t *testing.T, value string) policy.DependencyRef {
+func mustDependencyRef(t *testing.T, value string) domainpolicy.DependencyRef {
 	t.Helper()
-	ref, err := policy.NewDependencyRef(value)
+	ref, err := domainpolicy.NewDependencyRef(value)
 	if err != nil {
 		t.Fatalf("NewDependencyRef(%q): %v", value, err)
 	}
 	return ref
 }
 
-func mustPlan(t *testing.T, input policy.PolicyPlanInput) policy.PolicyPlan {
+func mustPlan(t *testing.T, input domainpolicy.PolicyPlanInput) domainpolicy.PolicyPlan {
 	t.Helper()
-	plan, err := policy.NewPolicyPlan(input)
+	plan, err := domainpolicy.NewPolicyPlan(input)
 	if err != nil {
 		t.Fatalf("NewPolicyPlan: %v", err)
 	}
 	return plan
 }
 
-func mustCapability(t *testing.T, name policy.CapabilityName, target policy.ComponentName, pkg string, functions []string, reason, owner, reference string) policy.Capability {
+func mustCapability(t *testing.T, name domainpolicy.CapabilityName, target domainpolicy.ComponentName, pkg string, functions []string, reason, owner, reference string) domainpolicy.Capability {
 	t.Helper()
-	capability, err := policy.NewCapability(name, target, mustDependencyRef(t, pkg), functions, reason, owner, reference)
+	capability, err := domainpolicy.NewCapability(name, target, mustDependencyRef(t, pkg), functions, reason, owner, reference)
 	if err != nil {
 		t.Fatalf("NewCapability: %v", err)
 	}
 	return capability
 }
 
-func mustRule(t *testing.T, id policy.RuleID, from policy.ComponentName, kind policy.RuleKind, allow policy.Allow) policy.Rule {
+func mustRule(t *testing.T, id domainpolicy.RuleID, from domainpolicy.ComponentName, kind domainpolicy.RuleKind, allow domainpolicy.Allow) domainpolicy.Rule {
 	t.Helper()
-	rule, err := policy.NewRule(id, from, kind, allow)
+	rule, err := domainpolicy.NewRule(id, from, kind, allow)
 	if err != nil {
 		t.Fatalf("NewRule: %v", err)
 	}
 	return rule
 }
 
-func mustAllow(t *testing.T, components []policy.TargetRef, capabilities []policy.CapabilityName, kinds []policy.AllowedKind) policy.Allow {
+func mustAllow(t *testing.T, components []domainpolicy.TargetRef, capabilities []domainpolicy.CapabilityName, kinds []domainpolicy.AllowedKind) domainpolicy.Allow {
 	t.Helper()
-	allow, err := policy.NewAllow(components, capabilities, kinds)
+	allow, err := domainpolicy.NewAllow(components, capabilities, kinds)
 	if err != nil {
 		t.Fatalf("NewAllow: %v", err)
 	}
 	return allow
 }
 
-func mustException(t *testing.T, id policy.ExceptionID, source policy.ComponentName, dependency policy.DependencyRef, expiresOn string) policy.Exception {
+func mustException(t *testing.T, id domainpolicy.ExceptionID, source domainpolicy.ComponentName, dependency domainpolicy.DependencyRef, expiresOn string) domainpolicy.Exception {
 	t.Helper()
-	exception, err := policy.NewException(
+	exception, err := domainpolicy.NewException(
 		id,
 		source,
 		dependency,
@@ -113,7 +113,7 @@ func mustException(t *testing.T, id policy.ExceptionID, source policy.ComponentN
 	return exception
 }
 
-func basePlanInput(t *testing.T) policy.PolicyPlanInput {
+func basePlanInput(t *testing.T) domainpolicy.PolicyPlanInput {
 	t.Helper()
 
 	app := mustComponentName(t, "application")
@@ -121,63 +121,63 @@ func basePlanInput(t *testing.T) policy.PolicyPlanInput {
 	infra := mustComponentName(t, "infrastructure")
 	shared := mustComponentName(t, "shared")
 	capability := mustCapabilityName(t, "shared-utilities")
-	contexts, err := policy.DeclareContexts([]policy.ContextName{
+	contexts, err := domainpolicy.DeclareContexts([]domainpolicy.ContextName{
 		mustContextName(t, "accounts"),
 		mustContextName(t, "identity"),
 	})
 	if err != nil {
 		t.Fatalf("DeclareContexts: %v", err)
 	}
-	limits, err := policy.NewLimits(100)
+	limits, err := domainpolicy.NewLimits(100)
 	if err != nil {
 		t.Fatalf("NewLimits: %v", err)
 	}
 
-	appComponent, err := policy.NewPathComponent(app, []policy.Selector{
+	appComponent, err := domainpolicy.NewPathComponent(app, []domainpolicy.Selector{
 		mustSelector(t, "internal/app/**"),
 	})
 	if err != nil {
 		t.Fatalf("NewPathComponent(application): %v", err)
 	}
-	domainComponent, err := policy.NewPathComponent(domain, []policy.Selector{
+	domainComponent, err := domainpolicy.NewPathComponent(domain, []domainpolicy.Selector{
 		mustSelector(t, "internal/{context}/domain"),
 	})
 	if err != nil {
 		t.Fatalf("NewPathComponent(domain): %v", err)
 	}
-	infraComponent, err := policy.NewPathComponent(infra, []policy.Selector{
+	infraComponent, err := domainpolicy.NewPathComponent(infra, []domainpolicy.Selector{
 		mustSelector(t, "internal/{context}/infrastructure"),
 	})
 	if err != nil {
 		t.Fatalf("NewPathComponent(infrastructure): %v", err)
 	}
-	sharedComponent, err := policy.NewPathComponent(shared, []policy.Selector{
+	sharedComponent, err := domainpolicy.NewPathComponent(shared, []domainpolicy.Selector{
 		mustSelector(t, "pkg/shared/**"),
 	})
 	if err != nil {
 		t.Fatalf("NewPathComponent(shared): %v", err)
 	}
 
-	return policy.PolicyPlanInput{
-		Components: []policy.Component{appComponent, domainComponent, infraComponent, sharedComponent},
-		Rules: []policy.Rule{
-			mustRule(t, mustRuleID(t, "domain-is-pure"), domain, policy.RuleKindStandard, mustAllow(t,
-				[]policy.TargetRef{
-					policy.NewSameTargetRef(domain),
+	return domainpolicy.PolicyPlanInput{
+		Components: []domainpolicy.Component{appComponent, domainComponent, infraComponent, sharedComponent},
+		Rules: []domainpolicy.Rule{
+			mustRule(t, mustRuleID(t, "domain-is-pure"), domain, domainpolicy.RuleKindStandard, mustAllow(t,
+				[]domainpolicy.TargetRef{
+					domainpolicy.NewSameTargetRef(domain),
 				},
-				[]policy.CapabilityName{capability},
-				[]policy.AllowedKind{policy.AllowedKindStandardLibrary},
+				[]domainpolicy.CapabilityName{capability},
+				[]domainpolicy.AllowedKind{domainpolicy.AllowedKindStandardLibrary},
 			)),
-			mustRule(t, mustRuleID(t, "application-depends-inward"), app, policy.RuleKindStandard, mustAllow(t,
-				[]policy.TargetRef{
-					policy.NewComponentTargetRef(domain),
-					policy.NewComponentTargetRef(infra),
+			mustRule(t, mustRuleID(t, "application-depends-inward"), app, domainpolicy.RuleKindStandard, mustAllow(t,
+				[]domainpolicy.TargetRef{
+					domainpolicy.NewComponentTargetRef(domain),
+					domainpolicy.NewComponentTargetRef(infra),
 				},
 				nil,
-				[]policy.AllowedKind{policy.AllowedKindStandardLibrary},
+				[]domainpolicy.AllowedKind{domainpolicy.AllowedKindStandardLibrary},
 			)),
 		},
-		Capabilities: []policy.Capability{
+		Capabilities: []domainpolicy.Capability{
 			mustCapability(t, capability, shared, "example.com/service/pkg/shared",
 				[]string{"IsAlphaNumeric", "MillisToTime"},
 				"Deterministic value transformations.",
@@ -185,7 +185,7 @@ func basePlanInput(t *testing.T) policy.PolicyPlanInput {
 				"ARCH-123",
 			),
 		},
-		Exceptions: []policy.Exception{
+		Exceptions: []domainpolicy.Exception{
 			mustException(t, mustExceptionID(t, "legacy-import"), app,
 				mustDependencyRef(t, "example.com/legacy"), "2027-01-31"),
 		},
@@ -194,33 +194,33 @@ func basePlanInput(t *testing.T) policy.PolicyPlanInput {
 	}
 }
 
-func wildcardPlanInput(t *testing.T, kind policy.RuleKind) policy.PolicyPlanInput {
+func wildcardPlanInput(t *testing.T, kind domainpolicy.RuleKind) domainpolicy.PolicyPlanInput {
 	t.Helper()
 
 	app := mustComponentName(t, "application")
 	domain := mustComponentName(t, "domain")
-	appComponent, err := policy.NewPathComponent(app, []policy.Selector{mustSelector(t, "internal/app/**")})
+	appComponent, err := domainpolicy.NewPathComponent(app, []domainpolicy.Selector{mustSelector(t, "internal/app/**")})
 	if err != nil {
 		t.Fatalf("NewPathComponent(application): %v", err)
 	}
-	domainComponent, err := policy.NewPathComponent(domain, []policy.Selector{mustSelector(t, "internal/domain/**")})
+	domainComponent, err := domainpolicy.NewPathComponent(domain, []domainpolicy.Selector{mustSelector(t, "internal/domain/**")})
 	if err != nil {
 		t.Fatalf("NewPathComponent(domain): %v", err)
 	}
-	exactComponent, err := policy.NewExactImportComponent(mustComponentName(t, "external"),
+	exactComponent, err := domainpolicy.NewExactImportComponent(mustComponentName(t, "external"),
 		mustDependencyRef(t, "example.com/external"))
 	if err != nil {
 		t.Fatalf("NewExactImportComponent: %v", err)
 	}
-	limits, err := policy.NewLimits(10)
+	limits, err := domainpolicy.NewLimits(10)
 	if err != nil {
 		t.Fatalf("NewLimits: %v", err)
 	}
-	return policy.PolicyPlanInput{
-		Components: []policy.Component{appComponent, domainComponent, exactComponent},
-		Rules: []policy.Rule{
+	return domainpolicy.PolicyPlanInput{
+		Components: []domainpolicy.Component{appComponent, domainComponent, exactComponent},
+		Rules: []domainpolicy.Rule{
 			mustRule(t, mustRuleID(t, "application-composes"), app, kind,
-				mustAllow(t, []policy.TargetRef{policy.NewAllFirstPartyTargetRef()}, nil, nil)),
+				mustAllow(t, []domainpolicy.TargetRef{domainpolicy.NewAllFirstPartyTargetRef()}, nil, nil)),
 		},
 		Limits: limits,
 	}

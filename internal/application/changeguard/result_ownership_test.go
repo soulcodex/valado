@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/soulcodex/valado/internal/application/policydiff"
+	applicationpolicydiff "github.com/soulcodex/valado/internal/application/policydiff"
 )
 
 func TestResultPolicyShouldReturnIndependentNestedChanges(t *testing.T) {
@@ -14,33 +14,33 @@ func TestResultPolicyShouldReturnIndependentNestedChanges(t *testing.T) {
 			Path:       "config/valado.yaml",
 			Comparable: true,
 			Count:      2,
-			Changes: []policydiff.Change{
+			Changes: []applicationpolicydiff.Change{
 				{
-					Action:   policydiff.ActionChanged,
-					Entity:   policydiff.EntityCapability,
+					Action:   applicationpolicydiff.ActionChanged,
+					Entity:   applicationpolicydiff.EntityCapability,
 					Identity: "capability.go",
-					Before: &policydiff.Fragment{
-						Capability: &policydiff.CapabilityFragment{
+					Before: &applicationpolicydiff.Fragment{
+						Capability: &applicationpolicydiff.CapabilityFragment{
 							Name:      "go",
 							Functions: []string{"example.com/module/pkg.Before"},
 						},
 					},
-					After: &policydiff.Fragment{
-						Capability: &policydiff.CapabilityFragment{
+					After: &applicationpolicydiff.Fragment{
+						Capability: &applicationpolicydiff.CapabilityFragment{
 							Name:      "go",
 							Functions: []string{"example.com/module/pkg.After"},
 						},
 					},
 				},
 				{
-					Action:   policydiff.ActionChanged,
-					Entity:   policydiff.EntityLimits,
+					Action:   applicationpolicydiff.ActionChanged,
+					Entity:   applicationpolicydiff.EntityLimits,
 					Identity: "limits.max_findings",
-					Before: &policydiff.Fragment{
-						Limits: &policydiff.LimitsFragment{MaxFindings: 100},
+					Before: &applicationpolicydiff.Fragment{
+						Limits: &applicationpolicydiff.LimitsFragment{MaxFindings: 100},
 					},
-					After: &policydiff.Fragment{
-						Limits: &policydiff.LimitsFragment{MaxFindings: 200},
+					After: &applicationpolicydiff.Fragment{
+						Limits: &applicationpolicydiff.LimitsFragment{MaxFindings: 200},
 					},
 				},
 			},

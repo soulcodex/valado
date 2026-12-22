@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"context"
 
-	"github.com/soulcodex/valado/internal/application/changeguard"
+	applicationchangeguard "github.com/soulcodex/valado/internal/application/changeguard"
 )
 
 func parseTreeRecords(output []byte) ([]treeEntry, error) {
@@ -16,7 +16,7 @@ func parseTreeRecords(output []byte) ([]treeEntry, error) {
 		}
 		entry, err := parseTreeEntry(record)
 		if err != nil {
-			return nil, changeguard.ErrSnapshotUnsupported
+			return nil, applicationchangeguard.ErrSnapshotUnsupported
 		}
 		entries = append(entries, entry)
 	}
@@ -47,7 +47,7 @@ func materializeTreeClosure(
 				return err
 			}
 			if written != oid {
-				return changeguard.ErrSnapshotUnsafe
+				return applicationchangeguard.ErrSnapshotUnsafe
 			}
 		}
 		entries, err := private.listTree(ctx, oid)
@@ -62,10 +62,10 @@ func materializeTreeClosure(
 				}
 			case "blob":
 				if !private.hasObject(ctx, entry.oid) {
-					return changeguard.ErrSnapshotMissing
+					return applicationchangeguard.ErrSnapshotMissing
 				}
 			default:
-				return changeguard.ErrSnapshotUnsupported
+				return applicationchangeguard.ErrSnapshotUnsupported
 			}
 		}
 		return nil
@@ -83,13 +83,13 @@ func sourceTree(
 	output, code, err := runGit(ctx, source.worktree, environment, nil,
 		append(gitSafetyOptions, "--no-optional-locks", "cat-file", "tree", oid)...)
 	if err != nil || code != 0 {
-		return nil, changeguard.ErrSnapshotMissing
+		return nil, applicationchangeguard.ErrSnapshotMissing
 	}
 	return output, nil
 }
 
-func compareIndexWithTree(index []changeguard.SnapshotFile, tree []treeEntry) error {
-	indexByPath := make(map[string]changeguard.SnapshotFile, len(index))
+func compareIndexWithTree(index []applicationchangeguard.SnapshotFile, tree []treeEntry) error {
+	indexByPath := make(map[string]applicationchangeguard.SnapshotFile, len(index))
 	for _, file := range index {
 		indexByPath[file.Path] = file
 	}
@@ -98,12 +98,12 @@ func compareIndexWithTree(index []changeguard.SnapshotFile, tree []treeEntry) er
 		treeByPath[entry.path] = entry
 	}
 	if len(indexByPath) != len(treeByPath) {
-		return changeguard.ErrSnapshotUnsafe
+		return applicationchangeguard.ErrSnapshotUnsafe
 	}
 	for path, file := range indexByPath {
 		entry, exists := treeByPath[path]
 		if !exists || entry.kind != "blob" || entry.mode != file.Mode || entry.oid != file.OID {
-			return changeguard.ErrSnapshotUnsafe
+			return applicationchangeguard.ErrSnapshotUnsafe
 		}
 	}
 	return nil

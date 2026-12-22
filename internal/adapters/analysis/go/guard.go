@@ -11,17 +11,17 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/soulcodex/valado/internal/application/changeguard"
+	applicationchangeguard "github.com/soulcodex/valado/internal/application/changeguard"
 )
 
-func (Adapter) ObserveContext(ctx context.Context, _, candidateRoot string) (changeguard.ObservedContext, error) {
+func (Adapter) ObserveContext(ctx context.Context, _, candidateRoot string) (applicationchangeguard.ObservedContext, error) {
 	command := exec.CommandContext(ctx, "go", "env", "-json", "GOVERSION", "GOOS", "GOARCH", "CGO_ENABLED")
 	command.Dir = candidateRoot
 	command.Env = hermeticEnvironment("off")
 	var stdout bytes.Buffer
 	command.Stdout = &stdout
 	if err := command.Run(); err != nil {
-		return changeguard.ObservedContext{}, fmt.Errorf("observe native go context: %w", err)
+		return applicationchangeguard.ObservedContext{}, fmt.Errorf("observe native go context: %w", err)
 	}
 	var values struct {
 		GoVersion  string `json:"GOVERSION"`
@@ -30,12 +30,12 @@ func (Adapter) ObserveContext(ctx context.Context, _, candidateRoot string) (cha
 		CGOEnabled string `json:"CGO_ENABLED"`
 	}
 	if err := json.Unmarshal(stdout.Bytes(), &values); err != nil {
-		return changeguard.ObservedContext{}, fmt.Errorf("decode native go context: %w", err)
+		return applicationchangeguard.ObservedContext{}, fmt.Errorf("decode native go context: %w", err)
 	}
 	if values.GoVersion == "" || values.GOOS == "" || values.GOARCH == "" {
-		return changeguard.ObservedContext{}, fmt.Errorf("native go context is incomplete")
+		return applicationchangeguard.ObservedContext{}, fmt.Errorf("native go context is incomplete")
 	}
-	return changeguard.NewGoObservedContext(changeguard.GoContext{
+	return applicationchangeguard.NewGoObservedContext(applicationchangeguard.GoContext{
 		GoVersion: values.GoVersion,
 		GOOS:      values.GOOS,
 		GOARCH:    values.GOARCH,

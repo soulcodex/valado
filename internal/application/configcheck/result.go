@@ -5,19 +5,19 @@ import (
 	"sort"
 
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 // Location is safe repository-relative provenance for a baseline finding. The
 // line is one-based. The column is one-based when known and zero otherwise.
 type Location struct {
-	path   policy.LogicalPath
+	path   domainpolicy.LogicalPath
 	line   int
 	column int
 }
 
 // NewLocation constructs safe finding provenance.
-func NewLocation(path policy.LogicalPath, line, column int) (Location, error) {
+func NewLocation(path domainpolicy.LogicalPath, line, column int) (Location, error) {
 	if path.IsZero() {
 		return Location{}, fmt.Errorf("finding location path must not be zero")
 	}
@@ -33,7 +33,7 @@ func NewLocation(path policy.LogicalPath, line, column int) (Location, error) {
 	return Location{path: path, line: line, column: column}, nil
 }
 
-func (l Location) Path() policy.LogicalPath { return l.path }
+func (l Location) Path() domainpolicy.LogicalPath { return l.path }
 
 func (l Location) Line() int { return l.line }
 
@@ -94,8 +94,8 @@ func (f Finding) Location() (Location, bool) {
 // ResultInput describes one completed baseline config-check result.
 type ResultInput struct {
 	State      domainanalysis.ResultState
-	PolicyHash policy.PolicyHash
-	Config     policy.LogicalPath
+	PolicyHash domainpolicy.PolicyHash
+	Config     domainpolicy.LogicalPath
 	Summary    domainanalysis.ResultSummary
 	Findings   []Finding
 	Report     *Report
@@ -104,8 +104,8 @@ type ResultInput struct {
 // Result is the typed baseline ConfigCheckResult envelope.
 type Result struct {
 	state      domainanalysis.ResultState
-	policyHash policy.PolicyHash
-	config     policy.LogicalPath
+	policyHash domainpolicy.PolicyHash
+	config     domainpolicy.LogicalPath
 	summary    domainanalysis.ResultSummary
 	findings   []Finding
 	report     *Report
@@ -154,11 +154,11 @@ func NewResult(input ResultInput) (Result, error) {
 
 func (r Result) State() domainanalysis.ResultState { return r.state }
 
-func (r Result) PolicyHash() (policy.PolicyHash, bool) {
+func (r Result) PolicyHash() (domainpolicy.PolicyHash, bool) {
 	return r.policyHash, !r.policyHash.IsZero()
 }
 
-func (r Result) Config() (policy.LogicalPath, bool) {
+func (r Result) Config() (domainpolicy.LogicalPath, bool) {
 	return r.config, !r.config.IsZero()
 }
 

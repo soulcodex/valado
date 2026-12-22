@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/soulcodex/valado/internal/application/changeguard"
+	applicationchangeguard "github.com/soulcodex/valado/internal/application/changeguard"
 )
 
 const (
@@ -20,19 +20,19 @@ type Receipt struct {
 	Base       string
 	Policy     string
 	Controls   []string
-	Context    changeguard.ExpectedContext
+	Context    applicationchangeguard.ExpectedContext
 }
 
 // NewReceipt validates and copies one trusted receipt payload.
 func NewReceipt(
 	executable, base, policy string,
 	controls []string,
-	context changeguard.ExpectedContext,
+	context applicationchangeguard.ExpectedContext,
 ) (Receipt, error) {
 	schema := ReceiptSchemaV1
 	switch context.Language() {
-	case changeguard.ContextLanguageGo:
-	case changeguard.ContextLanguageTypeScript:
+	case applicationchangeguard.ContextLanguageGo:
+	case applicationchangeguard.ContextLanguageTypeScript:
 		schema = ReceiptSchemaV2
 		if !completeTypeScriptContext(context) {
 			return Receipt{}, ErrInstallationInvalid
@@ -43,7 +43,7 @@ func NewReceipt(
 	if !validExecutable(executable) {
 		return Receipt{}, ErrInstallationInvalid
 	}
-	request, err := changeguard.NewRequest(changeguard.RequestInput{
+	request, err := applicationchangeguard.NewRequest(applicationchangeguard.RequestInput{
 		Base:     base,
 		Staged:   true,
 		Config:   policy,
@@ -75,13 +75,13 @@ func (r Receipt) Equal(other Receipt) bool {
 		r.Context.Equal(other.Context)
 }
 
-func completeTypeScriptContext(context changeguard.ExpectedContext) bool {
-	if context.Language() != changeguard.ContextLanguageTypeScript {
+func completeTypeScriptContext(context applicationchangeguard.ExpectedContext) bool {
+	if context.Language() != applicationchangeguard.ContextLanguageTypeScript {
 		return false
 	}
 	typeScript, ok := context.TypeScript()
-	if !ok || typeScript.Protocol != changeguard.TypeScriptProtocol ||
-		typeScript.Profile != changeguard.TypeScriptProfile ||
+	if !ok || typeScript.Protocol != applicationchangeguard.TypeScriptProtocol ||
+		typeScript.Profile != applicationchangeguard.TypeScriptProfile ||
 		!validNativeBuildID(typeScript.BuildID) ||
 		!validDigest(typeScript.LockSHA256) ||
 		!validDigest(typeScript.ExecutableSHA256) ||

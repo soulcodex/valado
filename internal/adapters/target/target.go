@@ -7,7 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 const defaultConfigName = "valado.yaml"
@@ -30,20 +30,20 @@ const (
 )
 
 // ReadTarget resolves a target whose policy file must already exist.
-func ReadTarget(ctx context.Context, request Request) (policy.RepositoryTarget, error) {
+func ReadTarget(ctx context.Context, request Request) (domainpolicy.RepositoryTarget, error) {
 	return resolve(ctx, request, readMode)
 }
 
 // CreateTarget resolves a target whose policy file may be absent.
-func CreateTarget(ctx context.Context, request Request) (policy.RepositoryTarget, error) {
+func CreateTarget(ctx context.Context, request Request) (domainpolicy.RepositoryTarget, error) {
 	return resolve(ctx, request, createMode)
 }
 
-func resolve(ctx context.Context, request Request, mode resolutionMode) (policy.RepositoryTarget, error) {
+func resolve(ctx context.Context, request Request, mode resolutionMode) (domainpolicy.RepositoryTarget, error) {
 	if request.Root != "" {
 		root, err := canonicalDirectory(request.Root)
 		if err != nil {
-			return policy.RepositoryTarget{}, rootFailure(err)
+			return domainpolicy.RepositoryTarget{}, rootFailure(err)
 		}
 		candidate := request.Config
 		switch {
@@ -57,11 +57,11 @@ func resolve(ctx context.Context, request Request, mode resolutionMode) (policy.
 
 	workingDirectory, err := os.Getwd()
 	if err != nil {
-		return policy.RepositoryTarget{}, newFailure(ClassIncomplete, "working-directory", err)
+		return domainpolicy.RepositoryTarget{}, newFailure(ClassIncomplete, "working-directory", err)
 	}
 	workingDirectory, err = canonicalDirectory(workingDirectory)
 	if err != nil {
-		return policy.RepositoryTarget{}, newFailure(ClassIncomplete, "working-directory", err)
+		return domainpolicy.RepositoryTarget{}, newFailure(ClassIncomplete, "working-directory", err)
 	}
 
 	candidate := request.Config
@@ -75,14 +75,14 @@ func resolve(ctx context.Context, request Request, mode resolutionMode) (policy.
 		}
 		parent, err = canonicalDirectory(filepath.Dir(candidate))
 		if err != nil {
-			return policy.RepositoryTarget{}, discoveredParentFailure(err, mode)
+			return domainpolicy.RepositoryTarget{}, discoveredParentFailure(err, mode)
 		}
 		startingDirectory = parent
 	}
 
 	root, err := discoverRoot(ctx, startingDirectory)
 	if err != nil {
-		return policy.RepositoryTarget{}, err
+		return domainpolicy.RepositoryTarget{}, err
 	}
 	if candidate == "" {
 		candidate = filepath.Join(root, defaultConfigName)
@@ -91,7 +91,7 @@ func resolve(ctx context.Context, request Request, mode resolutionMode) (policy.
 	return finishTarget(root, candidate, parent, mode)
 }
 
-func finishTarget(root, candidate, knownParent string, mode resolutionMode) (policy.RepositoryTarget, error) {
+func finishTarget(root, candidate, knownParent string, mode resolutionMode) (domainpolicy.RepositoryTarget, error) {
 	var (
 		config string
 		err    error
@@ -102,16 +102,16 @@ func finishTarget(root, candidate, knownParent string, mode resolutionMode) (pol
 		config, err = resolveReadConfig(root, candidate)
 	}
 	if err != nil {
-		return policy.RepositoryTarget{}, err
+		return domainpolicy.RepositoryTarget{}, err
 	}
 
 	provenance, ok := relativePath(root, config)
 	if !ok {
-		return policy.RepositoryTarget{}, newFailure(ClassIncomplete, "config-outside-root", nil)
+		return domainpolicy.RepositoryTarget{}, newFailure(ClassIncomplete, "config-outside-root", nil)
 	}
-	target, err := policy.NewRepositoryTarget(root, config, provenance)
+	target, err := domainpolicy.NewRepositoryTarget(root, config, provenance)
 	if err != nil {
-		return policy.RepositoryTarget{}, newFailure(ClassIncomplete, "target-invariant", err)
+		return domainpolicy.RepositoryTarget{}, newFailure(ClassIncomplete, "target-invariant", err)
 	}
 	return target, nil
 }

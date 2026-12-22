@@ -5,13 +5,13 @@ import (
 	"encoding/hex"
 	"errors"
 
-	"github.com/soulcodex/valado/internal/application/port"
+	applicationanalysisport "github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
 )
 
 func (v *Verifier) Verify(
 	ctx context.Context,
-	adapter port.Adapter,
+	adapter applicationanalysisport.Adapter,
 	request domainanalysis.AnalysisRequest,
 ) (domainanalysis.AnalysisSummary, error) {
 	if err := ctx.Err(); err != nil {

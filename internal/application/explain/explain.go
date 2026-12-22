@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/soulcodex/valado/internal/application/check"
-	"github.com/soulcodex/valado/internal/application/port"
+	applicationcheck "github.com/soulcodex/valado/internal/application/check"
+	applicationpolicy "github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
 )
 
@@ -24,12 +24,12 @@ type Request struct {
 
 // Dependencies are the application-owned use cases consumed by explain.
 type Dependencies struct {
-	Check *check.Check
+	Check *applicationcheck.Check
 }
 
 // Explain replays one complete check run and explains a stable finding ID.
 type Explain struct {
-	check *check.Check
+	check *applicationcheck.Check
 }
 
 // New constructs the explain use case.
@@ -45,9 +45,9 @@ func New(dependencies Dependencies) (*Explain, error) {
 func (e *Explain) Explain(ctx context.Context, request Request) (Result, error) {
 	target, err := domainanalysis.ParseFindingID(request.FindingID)
 	if err != nil {
-		return Result{}, fmt.Errorf("%w: parse finding id", port.ErrInvalidInvocation)
+		return Result{}, fmt.Errorf("%w: parse finding id", applicationpolicy.ErrInvalidInvocation)
 	}
-	execution, err := e.check.Observe(ctx, port.Request{
+	execution, err := e.check.Observe(ctx, applicationpolicy.Request{
 		Root:   request.Root,
 		Config: request.Config,
 	}, target)
@@ -70,7 +70,7 @@ func (e *Explain) Explain(ctx context.Context, request Request) (Result, error) 
 	return explained(result, observation)
 }
 
-func resultFromCheck(result check.Result) (Result, error) {
+func resultFromCheck(result applicationcheck.Result) (Result, error) {
 	policyHash, _ := result.PolicyHash()
 	config, _ := result.Config()
 	return NewResult(ResultInput{
@@ -82,8 +82,8 @@ func resultFromCheck(result check.Result) (Result, error) {
 	})
 }
 
-func notObserved(result check.Result) (Result, error) {
-	finding, err := check.NewBaselineFinding(check.BaselineFindingInput{
+func notObserved(result applicationcheck.Result) (Result, error) {
+	finding, err := applicationcheck.NewBaselineFinding(applicationcheck.BaselineFindingInput{
 		State:   domainanalysis.StateIncomplete,
 		Code:    codeFindingNotObserved,
 		Message: messageFindingNotObserved,
@@ -104,11 +104,11 @@ func notObserved(result check.Result) (Result, error) {
 		PolicyHash: policyHash,
 		Config:     config,
 		Summary:    summary,
-		Findings:   []check.Finding{finding},
+		Findings:   []applicationcheck.Finding{finding},
 	})
 }
 
-func explained(result check.Result, observation check.Observation) (Result, error) {
+func explained(result applicationcheck.Result, observation applicationcheck.Observation) (Result, error) {
 	policyHash, _ := result.PolicyHash()
 	config, _ := result.Config()
 	explanation := observation.Explanation()
@@ -117,7 +117,7 @@ func explained(result check.Result, observation check.Observation) (Result, erro
 		PolicyHash:  policyHash,
 		Config:      config,
 		Summary:     result.Summary(),
-		Findings:    []check.Finding{observation.Finding()},
+		Findings:    []applicationcheck.Finding{observation.Finding()},
 		Explanation: &explanation,
 	})
 }

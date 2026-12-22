@@ -4,17 +4,17 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/soulcodex/valado/internal/application/port"
-	changeguarddomain "github.com/soulcodex/valado/internal/domain/changeguard"
+	applicationpolicy "github.com/soulcodex/valado/internal/application/port"
+	domainchangeguard "github.com/soulcodex/valado/internal/domain/changeguard"
 )
 
 func (g *Guard) unavailable(request Request, err error) (Result, error) {
 	if errors.Is(err, ErrInvalidInvocation) {
 		return Result{}, err
 	}
-	decision := changeguarddomain.EvidenceUnavailable()
+	decision := domainchangeguard.EvidenceUnavailable()
 	if snapshotRejected(err) {
-		decision = changeguarddomain.EvidenceRejected()
+		decision = domainchangeguard.EvidenceRejected()
 	}
 	candidate := Revision{Kind: RevisionCommit, OID: request.Candidate()}
 	if request.Staged() {
@@ -32,7 +32,7 @@ func (g *Guard) unavailable(request Request, err error) (Result, error) {
 
 func (g *Guard) rejected(request Request, pair SnapshotPair) (Result, error) {
 	return assessment{
-		decision:     changeguarddomain.EvidenceRejected(),
+		decision:     domainchangeguard.EvidenceRejected(),
 		revisions:    revisionEvidence{base: revisionFor(pair, false), candidate: revisionFor(pair, true)},
 		context:      contextEvidence{expected: request.Expected()},
 		policy:       policyEvidence{comparison: PolicyComparison{Path: request.PolicyPath()}},
@@ -51,7 +51,7 @@ func snapshotRejected(err error) bool {
 }
 
 func mapExecutionError(operation string, err error) error {
-	if errors.Is(err, port.ErrInvalidInvocation) || errors.Is(err, ErrInvalidInvocation) {
+	if errors.Is(err, applicationpolicy.ErrInvalidInvocation) || errors.Is(err, ErrInvalidInvocation) {
 		return fmt.Errorf("%w: %s", ErrInvalidInvocation, operation)
 	}
 	return fmt.Errorf("%s: %w", operation, err)

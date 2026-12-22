@@ -12,9 +12,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/soulcodex/valado/internal/adapters/analysis/collector"
+	adaptercollector "github.com/soulcodex/valado/internal/adapters/analysis/collector"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 type wireFrame struct {
@@ -65,7 +65,7 @@ func encodeFrames(t *testing.T, frames []wireFrame) string {
 
 func newSyntheticAdapter(t *testing.T, executable, lock, buildID string) *Adapter {
 	t.Helper()
-	digest, err := collector.RegularFileSHA256(context.Background(), executable)
+	digest, err := adaptercollector.RegularFileSHA256(context.Background(), executable)
 	if err != nil {
 		t.Fatalf("hash helper executable: %v", err)
 	}
@@ -221,7 +221,7 @@ func inputFrame(t *testing.T, frames []wireFrame, path string) *wireFrame {
 
 func analysisRequest(t *testing.T, root string) domainanalysis.AnalysisRequest {
 	t.Helper()
-	target, err := policy.NewRepositoryTarget(root, filepath.Join(root, "valado.yaml"), "valado.yaml")
+	target, err := domainpolicy.NewRepositoryTarget(root, filepath.Join(root, "valado.yaml"), "valado.yaml")
 	if err != nil {
 		t.Fatalf("new repository target: %v", err)
 	}
@@ -232,25 +232,25 @@ func analysisRequest(t *testing.T, root string) domainanalysis.AnalysisRequest {
 	return request
 }
 
-func policyHash(t *testing.T) policy.PolicyHash {
+func policyHash(t *testing.T) domainpolicy.PolicyHash {
 	t.Helper()
-	selector, err := policy.ParseSelector("src/**")
+	selector, err := domainpolicy.ParseSelector("src/**")
 	if err != nil {
 		t.Fatalf("parse selector: %v", err)
 	}
-	name, err := policy.NewComponentName("source")
+	name, err := domainpolicy.NewComponentName("source")
 	if err != nil {
 		t.Fatalf("component name: %v", err)
 	}
-	component, err := policy.NewPathComponent(name, []policy.Selector{selector})
+	component, err := domainpolicy.NewPathComponent(name, []domainpolicy.Selector{selector})
 	if err != nil {
 		t.Fatalf("path component: %v", err)
 	}
-	limits, err := policy.NewLimits(100)
+	limits, err := domainpolicy.NewLimits(100)
 	if err != nil {
 		t.Fatalf("limits: %v", err)
 	}
-	plan, err := policy.NewPolicyPlan(policy.PolicyPlanInput{Components: []policy.Component{component}, Limits: limits})
+	plan, err := domainpolicy.NewPolicyPlan(domainpolicy.PolicyPlanInput{Components: []domainpolicy.Component{component}, Limits: limits})
 	if err != nil {
 		t.Fatalf("policy plan: %v", err)
 	}

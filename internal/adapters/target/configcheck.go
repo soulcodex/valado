@@ -3,8 +3,8 @@ package target
 import (
 	"context"
 
-	"github.com/soulcodex/valado/internal/application/port"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	applicationpolicy "github.com/soulcodex/valado/internal/application/port"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 // ConfigResolver adapts read-target resolution to the shared read application
@@ -13,11 +13,11 @@ type ConfigResolver struct{}
 
 func (ConfigResolver) ResolveRead(
 	ctx context.Context,
-	request port.TargetRequest,
-) (policy.RepositoryTarget, *port.Failure) {
+	request applicationpolicy.TargetRequest,
+) (domainpolicy.RepositoryTarget, *applicationpolicy.Failure) {
 	target, err := ReadTarget(ctx, Request{Root: request.Root, Config: request.Config})
 	if err != nil {
-		return policy.RepositoryTarget{}, portFailure(err, "target-unavailable")
+		return domainpolicy.RepositoryTarget{}, portFailure(err, "target-unavailable")
 	}
 	return target, nil
 }

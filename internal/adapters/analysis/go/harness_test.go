@@ -6,10 +6,10 @@ import (
 	"path/filepath"
 	"testing"
 
-	goadapter "github.com/soulcodex/valado/internal/adapters/analysis/go"
-	appanalysis "github.com/soulcodex/valado/internal/application/analysis"
+	adaptergoanalysis "github.com/soulcodex/valado/internal/adapters/analysis/go"
+	applicationanalysis "github.com/soulcodex/valado/internal/application/analysis"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 type analysisResult struct {
@@ -118,26 +118,26 @@ func copyTree(source, destination string) error {
 	return nil
 }
 
-func mustPolicyHash(t *testing.T) policy.PolicyHash {
+func mustPolicyHash(t *testing.T) domainpolicy.PolicyHash {
 	t.Helper()
-	selector, err := policy.ParseSelector("internal/**")
+	selector, err := domainpolicy.ParseSelector("internal/**")
 	if err != nil {
 		t.Fatalf("ParseSelector: %v", err)
 	}
-	name, err := policy.NewComponentName("application")
+	name, err := domainpolicy.NewComponentName("application")
 	if err != nil {
 		t.Fatalf("NewComponentName: %v", err)
 	}
-	component, err := policy.NewPathComponent(name, []policy.Selector{selector})
+	component, err := domainpolicy.NewPathComponent(name, []domainpolicy.Selector{selector})
 	if err != nil {
 		t.Fatalf("NewPathComponent: %v", err)
 	}
-	limits, err := policy.NewLimits(100)
+	limits, err := domainpolicy.NewLimits(100)
 	if err != nil {
 		t.Fatalf("NewLimits: %v", err)
 	}
-	plan, err := policy.NewPolicyPlan(policy.PolicyPlanInput{
-		Components: []policy.Component{component},
+	plan, err := domainpolicy.NewPolicyPlan(domainpolicy.PolicyPlanInput{
+		Components: []domainpolicy.Component{component},
 		Limits:     limits,
 	})
 	if err != nil {
@@ -159,8 +159,8 @@ func analyzeWithCapabilities(
 	t.Helper()
 	root = mustCanonicalDirectory(t, root)
 	var result analysisResult
-	verifier, err := appanalysis.NewVerifier(
-		appanalysis.Options{QueueLimit: 4096},
+	verifier, err := applicationanalysis.NewVerifier(
+		applicationanalysis.Options{QueueLimit: 4096},
 		func(_ context.Context, record domainanalysis.AnalysisRecord) error {
 			result.records = append(result.records, record)
 			return nil
@@ -169,7 +169,7 @@ func analyzeWithCapabilities(
 	if err != nil {
 		t.Fatalf("NewVerifier: %v", err)
 	}
-	target, err := policy.NewRepositoryTarget(
+	target, err := domainpolicy.NewRepositoryTarget(
 		root,
 		filepath.Join(root, "valado.yaml"),
 		"valado.yaml",
@@ -181,7 +181,7 @@ func analyzeWithCapabilities(
 	if err != nil {
 		t.Fatalf("NewAnalysisRequest: %v", err)
 	}
-	summary, err := verifier.Verify(context.Background(), goadapter.Adapter{}, request)
+	summary, err := verifier.Verify(context.Background(), adaptergoanalysis.Adapter{}, request)
 	if err != nil {
 		t.Fatalf("Verify: %v", err)
 	}

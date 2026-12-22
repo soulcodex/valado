@@ -8,7 +8,7 @@ import (
 	"golang.org/x/tools/go/packages"
 
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 func importsDeclaredPackage(pkg *packages.Package, declared map[string]map[string]struct{}) bool {
@@ -22,7 +22,7 @@ func importsDeclaredPackage(pkg *packages.Package, declared map[string]map[strin
 
 func (c *collector) addCapabilityFileUses(
 	pkg *packages.Package,
-	unit policy.LogicalPath,
+	unit domainpolicy.LogicalPath,
 	file *ast.File,
 	declared map[string]map[string]struct{},
 ) {
@@ -72,7 +72,7 @@ func (c *collector) addCapabilityFileUses(
 
 func (c *collector) addCapabilityUseAt(
 	pkg *packages.Package,
-	unit policy.LogicalPath,
+	unit domainpolicy.LogicalPath,
 	position token.Pos,
 	packagePath string,
 	name string,
@@ -94,7 +94,7 @@ func (c *collector) addCapabilityUseAt(
 	if err != nil {
 		return
 	}
-	dependency, err := policy.NewDependencyRef(packagePath)
+	dependency, err := domainpolicy.NewDependencyRef(packagePath)
 	if err != nil {
 		return
 	}

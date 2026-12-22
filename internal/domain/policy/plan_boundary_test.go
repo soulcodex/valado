@@ -3,11 +3,11 @@ package policy_test
 import (
 	"testing"
 
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 func TestRepositoryTargetSeparatesPhysicalPathsFromProvenance(t *testing.T) {
-	target, err := policy.NewRepositoryTarget(
+	target, err := domainpolicy.NewRepositoryTarget(
 		"/work/service",
 		"/work/service/policies/valado.yaml",
 		"policies/valado.yaml",
@@ -44,7 +44,7 @@ func TestRepositoryTargetRejectsUnsafeInput(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if _, err := policy.NewRepositoryTarget(tt.root, tt.config, tt.provenance); err == nil {
+			if _, err := domainpolicy.NewRepositoryTarget(tt.root, tt.config, tt.provenance); err == nil {
 				t.Fatal("NewRepositoryTarget succeeded")
 			}
 		})

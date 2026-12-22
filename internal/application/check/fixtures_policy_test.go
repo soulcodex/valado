@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 func mustCode(t *testing.T, value string) domainanalysis.Code {
@@ -16,57 +16,57 @@ func mustCode(t *testing.T, value string) domainanalysis.Code {
 	return code
 }
 
-func mustLogicalPath(t *testing.T, value string) policy.LogicalPath {
+func mustLogicalPath(t *testing.T, value string) domainpolicy.LogicalPath {
 	t.Helper()
-	path, err := policy.NewLogicalPath(value)
+	path, err := domainpolicy.NewLogicalPath(value)
 	if err != nil {
 		t.Fatalf("NewLogicalPath(%q): %v", value, err)
 	}
 	return path
 }
 
-func mustComponentName(t *testing.T, value string) policy.ComponentName {
+func mustComponentName(t *testing.T, value string) domainpolicy.ComponentName {
 	t.Helper()
-	name, err := policy.NewComponentName(value)
+	name, err := domainpolicy.NewComponentName(value)
 	if err != nil {
 		t.Fatalf("NewComponentName(%q): %v", value, err)
 	}
 	return name
 }
 
-func mustRuleID(t *testing.T, value string) policy.RuleID {
+func mustRuleID(t *testing.T, value string) domainpolicy.RuleID {
 	t.Helper()
-	id, err := policy.NewRuleID(value)
+	id, err := domainpolicy.NewRuleID(value)
 	if err != nil {
 		t.Fatalf("NewRuleID(%q): %v", value, err)
 	}
 	return id
 }
 
-func mustPathComponent(t *testing.T, name string, selectors ...string) policy.Component {
+func mustPathComponent(t *testing.T, name string, selectors ...string) domainpolicy.Component {
 	t.Helper()
-	parsed := make([]policy.Selector, 0, len(selectors))
+	parsed := make([]domainpolicy.Selector, 0, len(selectors))
 	for _, value := range selectors {
-		selector, err := policy.ParseSelector(value)
+		selector, err := domainpolicy.ParseSelector(value)
 		if err != nil {
 			t.Fatalf("ParseSelector(%q): %v", value, err)
 		}
 		parsed = append(parsed, selector)
 	}
-	component, err := policy.NewPathComponent(mustComponentName(t, name), parsed)
+	component, err := domainpolicy.NewPathComponent(mustComponentName(t, name), parsed)
 	if err != nil {
 		t.Fatalf("NewPathComponent(%q): %v", name, err)
 	}
 	return component
 }
 
-func mustExactImportComponent(t *testing.T, name, importPath string) policy.Component {
+func mustExactImportComponent(t *testing.T, name, importPath string) domainpolicy.Component {
 	t.Helper()
-	dependency, err := policy.NewDependencyRef(importPath)
+	dependency, err := domainpolicy.NewDependencyRef(importPath)
 	if err != nil {
 		t.Fatalf("NewDependencyRef(%q): %v", importPath, err)
 	}
-	component, err := policy.NewExactImportComponent(mustComponentName(t, name), dependency)
+	component, err := domainpolicy.NewExactImportComponent(mustComponentName(t, name), dependency)
 	if err != nil {
 		t.Fatalf("NewExactImportComponent(%q): %v", name, err)
 	}
@@ -76,18 +76,18 @@ func mustExactImportComponent(t *testing.T, name, importPath string) policy.Comp
 func mustRule(
 	t *testing.T,
 	id, from string,
-	components []policy.TargetRef,
-	kinds []policy.AllowedKind,
-) policy.Rule {
+	components []domainpolicy.TargetRef,
+	kinds []domainpolicy.AllowedKind,
+) domainpolicy.Rule {
 	t.Helper()
-	allow, err := policy.NewAllow(components, nil, kinds)
+	allow, err := domainpolicy.NewAllow(components, nil, kinds)
 	if err != nil {
 		t.Fatalf("NewAllow: %v", err)
 	}
-	rule, err := policy.NewRule(
+	rule, err := domainpolicy.NewRule(
 		mustRuleID(t, id),
 		mustComponentName(t, from),
-		policy.RuleKindStandard,
+		domainpolicy.RuleKindStandard,
 		allow,
 	)
 	if err != nil {
@@ -100,25 +100,25 @@ func mustCapabilityRule(
 	t *testing.T,
 	id, from string,
 	capabilities []string,
-	kinds []policy.AllowedKind,
-) policy.Rule {
+	kinds []domainpolicy.AllowedKind,
+) domainpolicy.Rule {
 	t.Helper()
-	names := make([]policy.CapabilityName, 0, len(capabilities))
+	names := make([]domainpolicy.CapabilityName, 0, len(capabilities))
 	for _, capability := range capabilities {
-		name, err := policy.NewCapabilityName(capability)
+		name, err := domainpolicy.NewCapabilityName(capability)
 		if err != nil {
 			t.Fatalf("NewCapabilityName(%q): %v", capability, err)
 		}
 		names = append(names, name)
 	}
-	allow, err := policy.NewAllow(nil, names, kinds)
+	allow, err := domainpolicy.NewAllow(nil, names, kinds)
 	if err != nil {
 		t.Fatalf("NewAllow: %v", err)
 	}
-	rule, err := policy.NewRule(
+	rule, err := domainpolicy.NewRule(
 		mustRuleID(t, id),
 		mustComponentName(t, from),
-		policy.RuleKindStandard,
+		domainpolicy.RuleKindStandard,
 		allow,
 	)
 	if err != nil {
@@ -131,17 +131,17 @@ func mustCapability(
 	t *testing.T,
 	name, target, packagePath string,
 	functions []string,
-) policy.Capability {
+) domainpolicy.Capability {
 	t.Helper()
-	capabilityName, err := policy.NewCapabilityName(name)
+	capabilityName, err := domainpolicy.NewCapabilityName(name)
 	if err != nil {
 		t.Fatalf("NewCapabilityName(%q): %v", name, err)
 	}
-	dependency, err := policy.NewDependencyRef(packagePath)
+	dependency, err := domainpolicy.NewDependencyRef(packagePath)
 	if err != nil {
 		t.Fatalf("NewDependencyRef(%q): %v", packagePath, err)
 	}
-	capability, err := policy.NewCapability(
+	capability, err := domainpolicy.NewCapability(
 		capabilityName,
 		mustComponentName(t, target),
 		dependency,
@@ -159,16 +159,16 @@ func mustCapability(
 func mustPlan(
 	t *testing.T,
 	maxFindings int,
-	components []policy.Component,
-	rules []policy.Rule,
-	capabilities []policy.Capability,
-) policy.PolicyPlan {
+	components []domainpolicy.Component,
+	rules []domainpolicy.Rule,
+	capabilities []domainpolicy.Capability,
+) domainpolicy.PolicyPlan {
 	t.Helper()
-	limits, err := policy.NewLimits(maxFindings)
+	limits, err := domainpolicy.NewLimits(maxFindings)
 	if err != nil {
 		t.Fatalf("NewLimits: %v", err)
 	}
-	plan, err := policy.NewPolicyPlan(policy.PolicyPlanInput{
+	plan, err := domainpolicy.NewPolicyPlan(domainpolicy.PolicyPlanInput{
 		Components:   components,
 		Rules:        rules,
 		Capabilities: capabilities,
@@ -180,14 +180,14 @@ func mustPlan(
 	return plan
 }
 
-func denyPlan(t *testing.T, maxFindings int) policy.PolicyPlan {
+func denyPlan(t *testing.T, maxFindings int) domainpolicy.PolicyPlan {
 	t.Helper()
 	return mustPlan(t, maxFindings,
-		[]policy.Component{
+		[]domainpolicy.Component{
 			mustPathComponent(t, "app", "internal/app/**"),
 			mustPathComponent(t, "domain", "internal/domain/**"),
 		},
-		[]policy.Rule{
+		[]domainpolicy.Rule{
 			mustRule(t, "app-deps", "app", nil, nil),
 			mustRule(t, "domain-pure", "domain", nil, nil),
 		},
@@ -195,17 +195,17 @@ func denyPlan(t *testing.T, maxFindings int) policy.PolicyPlan {
 	)
 }
 
-func allowPlan(t *testing.T, maxFindings int) policy.PolicyPlan {
+func allowPlan(t *testing.T, maxFindings int) domainpolicy.PolicyPlan {
 	t.Helper()
 	return mustPlan(t, maxFindings,
-		[]policy.Component{
+		[]domainpolicy.Component{
 			mustPathComponent(t, "app", "internal/app/**"),
 			mustPathComponent(t, "domain", "internal/domain/**"),
 		},
-		[]policy.Rule{
+		[]domainpolicy.Rule{
 			mustRule(t, "app-deps", "app",
-				[]policy.TargetRef{policy.NewComponentTargetRef(mustComponentName(t, "domain"))},
-				[]policy.AllowedKind{policy.AllowedKindProject}),
+				[]domainpolicy.TargetRef{domainpolicy.NewComponentTargetRef(mustComponentName(t, "domain"))},
+				[]domainpolicy.AllowedKind{domainpolicy.AllowedKindProject}),
 			mustRule(t, "domain-pure", "domain", nil, nil),
 		},
 		nil,

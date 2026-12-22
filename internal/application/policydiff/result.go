@@ -5,7 +5,7 @@ import (
 	"sort"
 
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 // Side identifies which compared root produced a finding.
@@ -117,7 +117,7 @@ type Change struct {
 
 // Location is safe repository-relative finding provenance.
 type Location struct {
-	Path   policy.LogicalPath
+	Path   domainpolicy.LogicalPath
 	Line   int
 	Column int
 }
@@ -146,8 +146,8 @@ func (s Summary) Truncated() bool { return s.truncated }
 // ResultInput describes one completed PolicyDiffResult envelope.
 type ResultInput struct {
 	State         domainanalysis.ResultState
-	BaseHash      policy.PolicyHash
-	CandidateHash policy.PolicyHash
+	BaseHash      domainpolicy.PolicyHash
+	CandidateHash domainpolicy.PolicyHash
 	Equivalent    *bool
 	Changes       []Change
 	ChangeCount   int
@@ -158,8 +158,8 @@ type ResultInput struct {
 // when both sides completed validation and comparison.
 type Result struct {
 	state         domainanalysis.ResultState
-	baseHash      policy.PolicyHash
-	candidateHash policy.PolicyHash
+	baseHash      domainpolicy.PolicyHash
+	candidateHash domainpolicy.PolicyHash
 	equivalent    *bool
 	summary       Summary
 	changes       []Change
@@ -242,11 +242,11 @@ func (r Result) Equivalent() (bool, bool) {
 	return *r.equivalent, true
 }
 
-func (r Result) BasePolicyHash() (policy.PolicyHash, bool) {
+func (r Result) BasePolicyHash() (domainpolicy.PolicyHash, bool) {
 	return r.baseHash, !r.baseHash.IsZero()
 }
 
-func (r Result) CandidatePolicyHash() (policy.PolicyHash, bool) {
+func (r Result) CandidatePolicyHash() (domainpolicy.PolicyHash, bool) {
 	return r.candidateHash, !r.candidateHash.IsZero()
 }
 

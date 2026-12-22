@@ -1,6 +1,6 @@
 package analysis
 
-import "github.com/soulcodex/valado/internal/domain/policy"
+import domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 
 // EdgeVerdict is the evaluator's typed decision for one verified direct
 // dependency edge.
@@ -30,9 +30,9 @@ func (v EdgeVerdict) String() string {
 // evidence reads the same decision without re-evaluating policy.
 type EdgeDecision struct {
 	verdict        EdgeVerdict
-	matchedTargets []policy.ComponentName
-	capability     *policy.Capability
-	exception      *policy.Exception
+	matchedTargets []domainpolicy.ComponentName
+	capability     *domainpolicy.Capability
+	exception      *domainpolicy.Exception
 }
 
 func (d EdgeDecision) Verdict() EdgeVerdict { return d.verdict }
@@ -40,41 +40,41 @@ func (d EdgeDecision) Verdict() EdgeVerdict { return d.verdict }
 // MatchedTargets returns the declared path components that classified a project
 // target, or the exact-import component that classified an external
 // dependency, in canonical component-name order.
-func (d EdgeDecision) MatchedTargets() []policy.ComponentName {
-	return append([]policy.ComponentName(nil), d.matchedTargets...)
+func (d EdgeDecision) MatchedTargets() []domainpolicy.ComponentName {
+	return append([]domainpolicy.ComponentName(nil), d.matchedTargets...)
 }
 
 // Capability returns the first capability, in canonical name order, whose
 // package governed this edge. Its presence distinguishes capability evaluation
 // from ordinary permission evaluation.
-func (d EdgeDecision) Capability() (policy.Capability, bool) {
+func (d EdgeDecision) Capability() (domainpolicy.Capability, bool) {
 	if d.capability == nil {
-		return policy.Capability{}, false
+		return domainpolicy.Capability{}, false
 	}
 	return *d.capability, true
 }
 
 // Exception returns the active exact exception that allowed the edge.
-func (d EdgeDecision) Exception() (policy.Exception, bool) {
+func (d EdgeDecision) Exception() (domainpolicy.Exception, bool) {
 	if d.exception == nil {
-		return policy.Exception{}, false
+		return domainpolicy.Exception{}, false
 	}
 	return *d.exception, true
 }
 
 // SourceDecision is the deterministic source-rule selection for one unit.
 type SourceDecision struct {
-	rule       policy.Rule
-	context    policy.ContextValue
+	rule       domainpolicy.Rule
+	context    domainpolicy.ContextValue
 	matched    bool
 	hasContext bool
 	ambiguous  bool
 }
 
 // Rule returns the selected rule when exactly one rule matched.
-func (d SourceDecision) Rule() (policy.Rule, bool) {
+func (d SourceDecision) Rule() (domainpolicy.Rule, bool) {
 	if !d.matched || d.ambiguous {
-		return policy.Rule{}, false
+		return domainpolicy.Rule{}, false
 	}
 	return d.rule, true
 }
@@ -89,9 +89,9 @@ func (d SourceDecision) RequiresCapabilities() bool {
 
 // Context returns the value captured by {context} in the winning source
 // component, if any.
-func (d SourceDecision) Context() (policy.ContextValue, bool) {
+func (d SourceDecision) Context() (domainpolicy.ContextValue, bool) {
 	if !d.matched || d.ambiguous || !d.hasContext {
-		return policy.ContextValue{}, false
+		return domainpolicy.ContextValue{}, false
 	}
 	return d.context, true
 }

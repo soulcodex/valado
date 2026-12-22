@@ -6,7 +6,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 // CapabilityObjectKind classifies one resolved Go object referenced through a
@@ -62,16 +62,16 @@ func (m CapabilityMember) Kind() CapabilityObjectKind { return m.kind }
 // CapabilityPackage carries one resolved selected package identity and the
 // declared member objects that exist in it.
 type CapabilityPackage struct {
-	packagePath policy.DependencyRef
+	packagePath domainpolicy.DependencyRef
 	dependency  Dependency
-	targetUnit  policy.LogicalPath
+	targetUnit  domainpolicy.LogicalPath
 	members     []CapabilityMember
 }
 
 func NewCapabilityPackage(
-	packagePath policy.DependencyRef,
+	packagePath domainpolicy.DependencyRef,
 	dependency Dependency,
-	targetUnit policy.LogicalPath,
+	targetUnit domainpolicy.LogicalPath,
 	members []CapabilityMember,
 ) (CapabilityPackage, error) {
 	if packagePath.IsZero() {
@@ -114,13 +114,13 @@ func NewCapabilityPackage(
 	}, nil
 }
 
-func (p CapabilityPackage) Package() policy.DependencyRef { return p.packagePath }
+func (p CapabilityPackage) Package() domainpolicy.DependencyRef { return p.packagePath }
 
 func (p CapabilityPackage) Dependency() Dependency { return p.dependency }
 
-func (p CapabilityPackage) TargetUnit() (policy.LogicalPath, bool) {
+func (p CapabilityPackage) TargetUnit() (domainpolicy.LogicalPath, bool) {
 	if p.targetUnit.IsZero() {
-		return policy.LogicalPath{}, false
+		return domainpolicy.LogicalPath{}, false
 	}
 	return p.targetUnit, true
 }
@@ -143,16 +143,16 @@ func (p CapabilityPackage) IsZero() bool { return p.packagePath.IsZero() }
 // CapabilityUse is one direct reference from a source unit to an object
 // declared by a capability package.
 type CapabilityUse struct {
-	sourceUnit  policy.LogicalPath
-	packagePath policy.DependencyRef
+	sourceUnit  domainpolicy.LogicalPath
+	packagePath domainpolicy.DependencyRef
 	location    Location
 	name        string
 	kind        CapabilityObjectKind
 }
 
 func NewCapabilityUse(
-	sourceUnit policy.LogicalPath,
-	packagePath policy.DependencyRef,
+	sourceUnit domainpolicy.LogicalPath,
+	packagePath domainpolicy.DependencyRef,
 	location Location,
 	name string,
 	kind CapabilityObjectKind,
@@ -181,9 +181,9 @@ func NewCapabilityUse(
 	}, nil
 }
 
-func (u CapabilityUse) SourceUnit() policy.LogicalPath { return u.sourceUnit }
+func (u CapabilityUse) SourceUnit() domainpolicy.LogicalPath { return u.sourceUnit }
 
-func (u CapabilityUse) Package() policy.DependencyRef { return u.packagePath }
+func (u CapabilityUse) Package() domainpolicy.DependencyRef { return u.packagePath }
 
 func (u CapabilityUse) Location() Location { return u.location }
 
@@ -231,12 +231,12 @@ const (
 )
 
 type CapabilityIssue struct {
-	capability policy.Capability
+	capability domainpolicy.Capability
 	kind       CapabilityIssueKind
 	member     string
 }
 
-func (i CapabilityIssue) Capability() policy.Capability { return i.capability }
+func (i CapabilityIssue) Capability() domainpolicy.Capability { return i.capability }
 
 func (i CapabilityIssue) Kind() CapabilityIssueKind { return i.kind }
 

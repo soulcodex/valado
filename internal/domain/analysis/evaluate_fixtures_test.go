@@ -4,36 +4,36 @@ import (
 	"testing"
 	"time"
 
-	"github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 var evaluatorNow = time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
 
-func mustPathComponent(t *testing.T, name string, selectors ...string) policy.Component {
+func mustPathComponent(t *testing.T, name string, selectors ...string) domainpolicy.Component {
 	t.Helper()
-	parsed := make([]policy.Selector, 0, len(selectors))
+	parsed := make([]domainpolicy.Selector, 0, len(selectors))
 	for _, value := range selectors {
-		selector, err := policy.ParseSelector(value)
+		selector, err := domainpolicy.ParseSelector(value)
 		if err != nil {
 			t.Fatalf("ParseSelector(%q): %v", value, err)
 		}
 		parsed = append(parsed, selector)
 	}
-	component, err := policy.NewPathComponent(mustComponentName(t, name), parsed)
+	component, err := domainpolicy.NewPathComponent(mustComponentName(t, name), parsed)
 	if err != nil {
 		t.Fatalf("NewPathComponent(%q): %v", name, err)
 	}
 	return component
 }
 
-func mustExactComponent(t *testing.T, name, exact string) policy.Component {
+func mustExactComponent(t *testing.T, name, exact string) domainpolicy.Component {
 	t.Helper()
-	reference, err := policy.NewDependencyRef(exact)
+	reference, err := domainpolicy.NewDependencyRef(exact)
 	if err != nil {
 		t.Fatalf("NewDependencyRef(%q): %v", exact, err)
 	}
-	component, err := policy.NewExactImportComponent(mustComponentName(t, name), reference)
+	component, err := domainpolicy.NewExactImportComponent(mustComponentName(t, name), reference)
 	if err != nil {
 		t.Fatalf("NewExactImportComponent(%q): %v", name, err)
 	}
@@ -43,16 +43,16 @@ func mustExactComponent(t *testing.T, name, exact string) policy.Component {
 func mustRule(
 	t *testing.T,
 	id, from string,
-	kind policy.RuleKind,
-	components []policy.TargetRef,
-	kinds []policy.AllowedKind,
-) policy.Rule {
+	kind domainpolicy.RuleKind,
+	components []domainpolicy.TargetRef,
+	kinds []domainpolicy.AllowedKind,
+) domainpolicy.Rule {
 	t.Helper()
-	allow, err := policy.NewAllow(components, nil, kinds)
+	allow, err := domainpolicy.NewAllow(components, nil, kinds)
 	if err != nil {
 		t.Fatalf("NewAllow: %v", err)
 	}
-	rule, err := policy.NewRule(
+	rule, err := domainpolicy.NewRule(
 		mustRuleID(t, id),
 		mustComponentName(t, from),
 		kind,
@@ -64,17 +64,17 @@ func mustRule(
 	return rule
 }
 
-func mustExceptionWithID(t *testing.T, id, source, dependency, expires string) policy.Exception {
+func mustExceptionWithID(t *testing.T, id, source, dependency, expires string) domainpolicy.Exception {
 	t.Helper()
-	reference, err := policy.NewDependencyRef(dependency)
+	reference, err := domainpolicy.NewDependencyRef(dependency)
 	if err != nil {
 		t.Fatalf("NewDependencyRef(%q): %v", dependency, err)
 	}
-	exceptionID, err := policy.NewExceptionID(id)
+	exceptionID, err := domainpolicy.NewExceptionID(id)
 	if err != nil {
 		t.Fatalf("NewExceptionID(%q): %v", id, err)
 	}
-	exception, err := policy.NewException(
+	exception, err := domainpolicy.NewException(
 		exceptionID,
 		mustComponentName(t, source),
 		reference,
@@ -91,16 +91,16 @@ func mustExceptionWithID(t *testing.T, id, source, dependency, expires string) p
 
 func mustPlan(
 	t *testing.T,
-	components []policy.Component,
-	rules []policy.Rule,
-	exceptions []policy.Exception,
-) policy.PolicyPlan {
+	components []domainpolicy.Component,
+	rules []domainpolicy.Rule,
+	exceptions []domainpolicy.Exception,
+) domainpolicy.PolicyPlan {
 	t.Helper()
-	limits, err := policy.NewLimits(100)
+	limits, err := domainpolicy.NewLimits(100)
 	if err != nil {
 		t.Fatalf("NewLimits: %v", err)
 	}
-	plan, err := policy.NewPolicyPlan(policy.PolicyPlanInput{
+	plan, err := domainpolicy.NewPolicyPlan(domainpolicy.PolicyPlanInput{
 		Components: components,
 		Rules:      rules,
 		Exceptions: exceptions,
@@ -115,16 +115,16 @@ func mustPlan(
 func mustEdge(
 	t *testing.T,
 	source string,
-	kind analysis.DependencyKind,
+	kind domainanalysis.DependencyKind,
 	dependencyID, target string,
-) analysis.DependencyEdge {
+) domainanalysis.DependencyEdge {
 	t.Helper()
 	dependency := mustDependency(t, dependencyID, kind)
-	var targetUnit policy.LogicalPath
+	var targetUnit domainpolicy.LogicalPath
 	if target != "" {
 		targetUnit = mustLogicalPath(t, target)
 	}
-	edge, err := analysis.NewDependencyEdge(
+	edge, err := domainanalysis.NewDependencyEdge(
 		mustLogicalPath(t, source),
 		dependency,
 		targetUnit,
@@ -136,25 +136,25 @@ func mustEdge(
 	return edge
 }
 
-func evaluatorPlan(t *testing.T) policy.PolicyPlan {
+func evaluatorPlan(t *testing.T) domainpolicy.PolicyPlan {
 	t.Helper()
 	return mustPlan(t,
-		[]policy.Component{
+		[]domainpolicy.Component{
 			mustPathComponent(t, "app", "internal/app/**"),
 			mustPathComponent(t, "domain", "internal/domain/**"),
 			mustPathComponent(t, "infra", "internal/app/infra/**"),
 			mustPathComponent(t, "utilities", "pkg/utils/**"),
 			mustExactComponent(t, "criteria", "example.com/criteria"),
 		},
-		[]policy.Rule{
-			mustRule(t, "app-deps", "app", policy.RuleKindStandard,
-				[]policy.TargetRef{policy.NewComponentTargetRef(mustComponentName(t, "domain"))},
-				[]policy.AllowedKind{policy.AllowedKindProject, policy.AllowedKindStandardLibrary}),
-			mustRule(t, "domain-pure", "domain", policy.RuleKindStandard,
-				[]policy.TargetRef{policy.NewSameTargetRef(mustComponentName(t, "domain"))},
+		[]domainpolicy.Rule{
+			mustRule(t, "app-deps", "app", domainpolicy.RuleKindStandard,
+				[]domainpolicy.TargetRef{domainpolicy.NewComponentTargetRef(mustComponentName(t, "domain"))},
+				[]domainpolicy.AllowedKind{domainpolicy.AllowedKindProject, domainpolicy.AllowedKindStandardLibrary}),
+			mustRule(t, "domain-pure", "domain", domainpolicy.RuleKindStandard,
+				[]domainpolicy.TargetRef{domainpolicy.NewSameTargetRef(mustComponentName(t, "domain"))},
 				nil),
-			mustRule(t, "infra-deps", "infra", policy.RuleKindStandard,
-				[]policy.TargetRef{policy.NewComponentTargetRef(mustComponentName(t, "domain"))},
+			mustRule(t, "infra-deps", "infra", domainpolicy.RuleKindStandard,
+				[]domainpolicy.TargetRef{domainpolicy.NewComponentTargetRef(mustComponentName(t, "domain"))},
 				nil),
 		},
 		nil,

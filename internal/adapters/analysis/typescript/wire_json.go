@@ -1,6 +1,6 @@
 package typescript
 
-import "github.com/soulcodex/valado/internal/domain/policy"
+import domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 
 func isLowerHex64(value string) bool {
 	if len(value) != 64 {
@@ -15,7 +15,7 @@ func isLowerHex64(value string) bool {
 }
 
 func isLogicalPath(value string) bool {
-	_, err := policy.NewLogicalPath(value)
+	_, err := domainpolicy.NewLogicalPath(value)
 	return err == nil
 }
 

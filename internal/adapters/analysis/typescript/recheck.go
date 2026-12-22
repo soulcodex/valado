@@ -6,20 +6,20 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/soulcodex/valado/internal/adapters/analysis/collector"
+	adaptercollector "github.com/soulcodex/valado/internal/adapters/analysis/collector"
 )
 
 const maxSourceBytes = 64 * 1024 * 1024
 
 func recheck(ctx context.Context, root string, stream *collectorStream) error {
-	tree, err := collector.OpenContainedRoot(ctx, root)
+	tree, err := adaptercollector.OpenContainedRoot(ctx, root)
 	if err != nil {
 		return fmt.Errorf("open selected root: %w", err)
 	}
 	return errors.Join(recheckContents(ctx, tree, stream), tree.Close())
 }
 
-func recheckContents(ctx context.Context, tree *collector.ContainedRoot, stream *collectorStream) error {
+func recheckContents(ctx context.Context, tree *adaptercollector.ContainedRoot, stream *collectorStream) error {
 	next := 0
 	for _, source := range stream.sources {
 		if err := ctx.Err(); err != nil {
@@ -79,7 +79,7 @@ func recheckOccurrences(source string, data []byte, occurrences []collectorOccur
 	return nil
 }
 
-func recheckInput(ctx context.Context, tree *collector.ContainedRoot, input collectorInput) error {
+func recheckInput(ctx context.Context, tree *adaptercollector.ContainedRoot, input collectorInput) error {
 	switch input.State {
 	case "file":
 		data, err := tree.ReadFile(ctx, input.Path, maxSourceBytes)

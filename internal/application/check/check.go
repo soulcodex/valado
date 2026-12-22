@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"time"
 
-	appanalysis "github.com/soulcodex/valado/internal/application/analysis"
-	"github.com/soulcodex/valado/internal/application/port"
+	applicationanalysis "github.com/soulcodex/valado/internal/application/analysis"
+	applicationpolicy "github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
 )
 
@@ -14,16 +14,16 @@ const verifierQueueLimit = 4096
 
 // Dependencies are the application-owned ports consumed by a dependency check.
 type Dependencies struct {
-	Targets   port.TargetResolver
-	Manifests port.ManifestCompiler
-	Adapter   port.Adapter
+	Targets   applicationpolicy.TargetResolver
+	Manifests applicationpolicy.ManifestCompiler
+	Adapter   applicationpolicy.Adapter
 }
 
 // Check evaluates verified direct dependency evidence against one policy plan.
 type Check struct {
-	targets   port.TargetResolver
-	manifests port.ManifestCompiler
-	adapter   port.Adapter
+	targets   applicationpolicy.TargetResolver
+	manifests applicationpolicy.ManifestCompiler
+	adapter   applicationpolicy.Adapter
 }
 
 // New constructs the dependency-check use case.
@@ -45,13 +45,13 @@ func New(dependencies Dependencies) (*Check, error) {
 }
 
 // Check completes one read-only dependency policy evaluation.
-func (c *Check) Check(ctx context.Context, request port.Request) (Result, error) {
+func (c *Check) Check(ctx context.Context, request applicationpolicy.Request) (Result, error) {
 	return c.CheckAt(ctx, request, time.Now())
 }
 
 // CheckAt completes one read-only dependency policy evaluation at the supplied
 // evaluation instant so expiry-sensitive work can share one coherent instant.
-func (c *Check) CheckAt(ctx context.Context, request port.Request, at time.Time) (Result, error) {
+func (c *Check) CheckAt(ctx context.Context, request applicationpolicy.Request, at time.Time) (Result, error) {
 	execution, err := c.executeAt(ctx, request, nil, at)
 	return execution.Result(), err
 }
@@ -61,7 +61,7 @@ func (c *Check) CheckAt(ctx context.Context, request port.Request, at time.Time)
 // never narrows the target, analysis request, adapter scope, or verifier run.
 func (c *Check) Observe(
 	ctx context.Context,
-	request port.Request,
+	request applicationpolicy.Request,
 	target domainanalysis.FindingID,
 ) (Execution, error) {
 	if target.IsZero() {
@@ -72,7 +72,7 @@ func (c *Check) Observe(
 
 func (c *Check) executeAt(
 	ctx context.Context,
-	request port.Request,
+	request applicationpolicy.Request,
 	target *domainanalysis.FindingID,
 	at time.Time,
 ) (Execution, error) {
@@ -110,8 +110,8 @@ func (c *Check) executeAt(
 	}
 	evaluator := domainanalysis.NewEvaluator(plan, at)
 	evaluation := newEvaluation(plan, identity, target, capabilities.CapabilityResolution())
-	verifier, err := appanalysis.NewVerifier(
-		appanalysis.Options{QueueLimit: verifierQueueLimit},
+	verifier, err := applicationanalysis.NewVerifier(
+		applicationanalysis.Options{QueueLimit: verifierQueueLimit},
 		evaluation.consume(evaluator),
 	)
 	if err != nil {

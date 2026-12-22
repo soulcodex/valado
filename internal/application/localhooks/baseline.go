@@ -5,88 +5,88 @@ import (
 	"errors"
 	"time"
 
-	"github.com/soulcodex/valado/internal/application/changeguard"
-	"github.com/soulcodex/valado/internal/application/port"
+	applicationchangeguard "github.com/soulcodex/valado/internal/application/changeguard"
+	applicationpolicy "github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
 )
 
 func (h *Hooks) initialExpected(
 	ctx context.Context,
 	root string,
-	selection port.AnalysisSelection,
+	selection applicationpolicy.AnalysisSelection,
 	selected Selected,
-) (changeguard.ExpectedContext, error) {
-	if selection.Language() == port.AnalysisLanguageGo {
+) (applicationchangeguard.ExpectedContext, error) {
+	if selection.Language() == applicationpolicy.AnalysisLanguageGo {
 		observed, err := selected.Context.ObserveContext(ctx, root, root)
 		if err != nil {
-			return changeguard.ExpectedContext{}, err
+			return applicationchangeguard.ExpectedContext{}, err
 		}
 		return observed.Expected(), nil
 	}
-	return changeguard.NewTypeScriptExpectedContext(changeguard.TypeScriptContext{
-		Protocol: changeguard.TypeScriptProtocol,
-		Profile:  changeguard.TypeScriptProfile,
+	return applicationchangeguard.NewTypeScriptExpectedContext(applicationchangeguard.TypeScriptContext{
+		Protocol: applicationchangeguard.TypeScriptProtocol,
+		Profile:  applicationchangeguard.TypeScriptProfile,
 		Projects: selection.Projects(),
 	})
 }
 
 func (h *Hooks) validateBaseline(
 	ctx context.Context,
-	request changeguard.Request,
+	request applicationchangeguard.Request,
 	selected Selected,
-	initial changeguard.ExpectedContext,
-) (changeguard.ExpectedContext, error) {
-	pair, err := h.snapshots.Snapshots(ctx, changeguard.SnapshotRequest{
+	initial applicationchangeguard.ExpectedContext,
+) (applicationchangeguard.ExpectedContext, error) {
+	pair, err := h.snapshots.Snapshots(ctx, applicationchangeguard.SnapshotRequest{
 		Root:      request.Root(),
 		Base:      request.Base(),
 		Candidate: "HEAD",
 	})
 	if err != nil {
-		return changeguard.ExpectedContext{}, baselineFailure(err)
+		return applicationchangeguard.ExpectedContext{}, baselineFailure(err)
 	}
 	if pair.Cleanup != nil {
 		defer pair.Cleanup()
 	}
-	validation, err := selected.ConfigChecks.ValidateAt(ctx, port.Request{
+	validation, err := selected.ConfigChecks.ValidateAt(ctx, applicationpolicy.Request{
 		Root:   pair.Base.Directory,
 		Config: request.Config(),
 	}, time.Now())
 	if err != nil || validation.Result().State() != domainanalysis.StatePass {
-		return changeguard.ExpectedContext{}, ErrBaselineInvalid
+		return applicationchangeguard.ExpectedContext{}, ErrBaselineInvalid
 	}
 	expected := initial
-	if initial.Language() == changeguard.ContextLanguageTypeScript {
+	if initial.Language() == applicationchangeguard.ContextLanguageTypeScript {
 		observed, err := selected.Context.ObserveContext(ctx, pair.Base.Directory, pair.Base.Directory)
 		if err != nil {
-			return changeguard.ExpectedContext{}, ErrBaselineInvalid
+			return applicationchangeguard.ExpectedContext{}, ErrBaselineInvalid
 		}
 		expected = observed.Expected()
 	}
 	if pair.Verify != nil {
 		if err := pair.Verify(); err != nil {
-			return changeguard.ExpectedContext{}, ErrBaselineInvalid
+			return applicationchangeguard.ExpectedContext{}, ErrBaselineInvalid
 		}
 	}
 	return expected, nil
 }
 
-func receiptSelection(context changeguard.ExpectedContext) (port.AnalysisSelection, error) {
+func receiptSelection(context applicationchangeguard.ExpectedContext) (applicationpolicy.AnalysisSelection, error) {
 	switch context.Language() {
-	case changeguard.ContextLanguageGo:
-		return port.NewAnalysisSelection(port.AnalysisLanguageGo, nil)
-	case changeguard.ContextLanguageTypeScript:
+	case applicationchangeguard.ContextLanguageGo:
+		return applicationpolicy.NewAnalysisSelection(applicationpolicy.AnalysisLanguageGo, nil)
+	case applicationchangeguard.ContextLanguageTypeScript:
 		typeScript, ok := context.TypeScript()
 		if !ok {
-			return port.AnalysisSelection{}, ErrInstallationInvalid
+			return applicationpolicy.AnalysisSelection{}, ErrInstallationInvalid
 		}
-		return port.NewAnalysisSelection(port.AnalysisLanguageTypeScript, typeScript.Projects)
+		return applicationpolicy.NewAnalysisSelection(applicationpolicy.AnalysisLanguageTypeScript, typeScript.Projects)
 	default:
-		return port.AnalysisSelection{}, ErrInstallationInvalid
+		return applicationpolicy.AnalysisSelection{}, ErrInstallationInvalid
 	}
 }
 
 func baselineFailure(err error) error {
-	if errors.Is(err, changeguard.ErrInvalidInvocation) {
+	if errors.Is(err, applicationchangeguard.ErrInvalidInvocation) {
 		return ErrInvalidInvocation
 	}
 	return ErrBaselineInvalid

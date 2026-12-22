@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	domain "github.com/soulcodex/valado/internal/domain/changeguard"
+	domainchangeguard "github.com/soulcodex/valado/internal/domain/changeguard"
 )
 
 type evidenceSpec struct {
@@ -16,34 +16,34 @@ type evidenceSpec struct {
 	impactComplete   bool
 	contextVerified  bool
 	controlsComplete bool
-	change           domain.Change
+	change           domainchangeguard.Change
 }
 
-func evidenceFor(t *testing.T, spec evidenceSpec) domain.Evidence {
+func evidenceFor(t *testing.T, spec evidenceSpec) domainchangeguard.Evidence {
 	t.Helper()
-	impact, err := domain.NewCandidateImpact(spec.impact, spec.impactComplete)
+	impact, err := domainchangeguard.NewCandidateImpact(spec.impact, spec.impactComplete)
 	require.NoError(t, err)
-	return domain.NewEvidence(
-		domain.NewBaseline(spec.baseline),
-		domain.NewCandidate(spec.compiled, impact),
-		domain.NewVerification(spec.contextVerified, spec.controlsComplete),
+	return domainchangeguard.NewEvidence(
+		domainchangeguard.NewBaseline(spec.baseline),
+		domainchangeguard.NewCandidate(spec.compiled, impact),
+		domainchangeguard.NewVerification(spec.contextVerified, spec.controlsComplete),
 		spec.change,
 	)
 }
 
-func issueKinds(decision domain.Decision) []domain.IssueKind {
+func issueKinds(decision domainchangeguard.Decision) []domainchangeguard.IssueKind {
 	issues := decision.Issues()
 	if len(issues) == 0 {
 		return nil
 	}
-	kinds := make([]domain.IssueKind, 0, len(issues))
+	kinds := make([]domainchangeguard.IssueKind, 0, len(issues))
 	for _, issue := range issues {
 		kinds = append(kinds, issue.Kind())
 	}
 	return kinds
 }
 
-func issueStates(decision domain.Decision) []domainanalysis.ResultState {
+func issueStates(decision domainchangeguard.Decision) []domainanalysis.ResultState {
 	issues := decision.Issues()
 	if len(issues) == 0 {
 		return nil
@@ -55,7 +55,7 @@ func issueStates(decision domain.Decision) []domainanalysis.ResultState {
 	return states
 }
 
-func mustChange(t *testing.T, semantic bool, other, controls int) domain.Change {
+func mustChange(t *testing.T, semantic bool, other, controls int) domainchangeguard.Change {
 	t.Helper()
-	return domain.NewChange(semantic, other, controls)
+	return domainchangeguard.NewChange(semantic, other, controls)
 }

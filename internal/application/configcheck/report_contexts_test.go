@@ -3,15 +3,15 @@ package configcheck_test
 import (
 	"testing"
 
-	"github.com/soulcodex/valado/internal/application/configcheck"
+	applicationconfigcheck "github.com/soulcodex/valado/internal/application/configcheck"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 func TestConfigCheckReportsInferredContexts(t *testing.T) {
 	plan := mustConfigPlan(t, 10,
-		[]policy.Component{mustConfigComponent(t, "app", "internal/{context}/app/**")},
-		[]policy.Rule{mustConfigRule(t, "app-deps", "app", nil, nil)},
+		[]domainpolicy.Component{mustConfigComponent(t, "app", "internal/{context}/app/**")},
+		[]domainpolicy.Rule{mustConfigRule(t, "app-deps", "app", nil, nil)},
 		nil,
 		nil,
 	)
@@ -20,7 +20,7 @@ func TestConfigCheckReportsInferredContexts(t *testing.T) {
 		t.Fatalf("state = %q (%+v)", result.State(), result.Findings())
 	}
 	report := resultReport(t, result)
-	if report.Contexts.Mode != configcheck.ContextModeInferred {
+	if report.Contexts.Mode != applicationconfigcheck.ContextModeInferred {
 		t.Fatalf("context mode = %q, want inferred", report.Contexts.Mode)
 	}
 	if report.Contexts.InferredCount != 1 ||
@@ -40,7 +40,7 @@ func TestConfigCheckReportsInferredContexts(t *testing.T) {
 		t.Fatalf("components = %+v, want one", report.Components)
 	}
 	component := report.Components[0]
-	if component.Name.String() != "app" || component.Kind != configcheck.ComponentKindPaths ||
+	if component.Name.String() != "app" || component.Kind != applicationconfigcheck.ComponentKindPaths ||
 		component.SourceUnits != 1 || component.TargetUnits != 0 ||
 		component.ImportMatches != 0 || component.SelectedRule == nil ||
 		component.SelectedRule.String() != "app-deps" {
@@ -50,8 +50,8 @@ func TestConfigCheckReportsInferredContexts(t *testing.T) {
 
 func TestConfigCheckReportsDeclaredDormantContext(t *testing.T) {
 	plan := mustConfigPlan(t, 10,
-		[]policy.Component{mustConfigComponent(t, "app", "internal/{context}/app/**")},
-		[]policy.Rule{mustConfigRule(t, "app-deps", "app", nil, nil)},
+		[]domainpolicy.Component{mustConfigComponent(t, "app", "internal/{context}/app/**")},
+		[]domainpolicy.Rule{mustConfigRule(t, "app-deps", "app", nil, nil)},
 		[]string{"accounts", "identity"},
 		nil,
 	)
@@ -60,7 +60,7 @@ func TestConfigCheckReportsDeclaredDormantContext(t *testing.T) {
 		t.Fatalf("state = %q (%+v)", result.State(), result.Findings())
 	}
 	report := resultReport(t, result)
-	if report.Contexts.Mode != configcheck.ContextModeDeclared {
+	if report.Contexts.Mode != applicationconfigcheck.ContextModeDeclared {
 		t.Fatalf("context mode = %q, want declared", report.Contexts.Mode)
 	}
 	if report.Contexts.InferredCount != 0 || len(report.Contexts.Inferred) != 0 {
@@ -83,8 +83,8 @@ func TestConfigCheckReportsDeclaredDormantContext(t *testing.T) {
 
 func TestConfigCheckRejectsUndeclaredContext(t *testing.T) {
 	plan := mustConfigPlan(t, 10,
-		[]policy.Component{mustConfigComponent(t, "app", "internal/{context}/app/**")},
-		[]policy.Rule{mustConfigRule(t, "app-deps", "app", nil, nil)},
+		[]domainpolicy.Component{mustConfigComponent(t, "app", "internal/{context}/app/**")},
+		[]domainpolicy.Rule{mustConfigRule(t, "app-deps", "app", nil, nil)},
 		[]string{"accounts"},
 		nil,
 	)
@@ -116,8 +116,8 @@ func TestConfigCheckRejectsUndeclaredContext(t *testing.T) {
 
 func TestConfigCheckBoundsInferenceContextReport(t *testing.T) {
 	plan := mustConfigPlan(t, 1,
-		[]policy.Component{mustConfigComponent(t, "app", "internal/{context}/app/**")},
-		[]policy.Rule{mustConfigRule(t, "app-deps", "app", nil, nil)},
+		[]domainpolicy.Component{mustConfigComponent(t, "app", "internal/{context}/app/**")},
+		[]domainpolicy.Rule{mustConfigRule(t, "app-deps", "app", nil, nil)},
 		nil,
 		nil,
 	)
@@ -136,7 +136,7 @@ func TestConfigCheckBoundsInferenceContextReport(t *testing.T) {
 		t.Fatalf("findings = %+v, want none", result.Findings())
 	}
 	report := resultReport(t, result)
-	if report.Contexts.Mode != configcheck.ContextModeInferred {
+	if report.Contexts.Mode != applicationconfigcheck.ContextModeInferred {
 		t.Fatalf("context mode = %q, want inferred", report.Contexts.Mode)
 	}
 	assertContextList(t, "inferred", report.Contexts.InferredCount, report.Contexts.Inferred, "alpha")
@@ -153,8 +153,8 @@ func TestConfigCheckBoundsInferenceContextReport(t *testing.T) {
 
 func TestConfigCheckBoundsDeclaredContextsWithExactUndeclaredCount(t *testing.T) {
 	plan := mustConfigPlan(t, 1,
-		[]policy.Component{mustConfigComponent(t, "app", "internal/{context}/app/**")},
-		[]policy.Rule{mustConfigRule(t, "app-deps", "app", nil, nil)},
+		[]domainpolicy.Component{mustConfigComponent(t, "app", "internal/{context}/app/**")},
+		[]domainpolicy.Rule{mustConfigRule(t, "app-deps", "app", nil, nil)},
 		[]string{"accounts"},
 		nil,
 	)
@@ -177,7 +177,7 @@ func TestConfigCheckBoundsDeclaredContextsWithExactUndeclaredCount(t *testing.T)
 		t.Fatalf("findings = %+v, want one bounded undeclared-context", result.Findings())
 	}
 	report := resultReport(t, result)
-	if report.Contexts.Mode != configcheck.ContextModeDeclared {
+	if report.Contexts.Mode != applicationconfigcheck.ContextModeDeclared {
 		t.Fatalf("context mode = %q, want declared", report.Contexts.Mode)
 	}
 	if report.Contexts.InferredCount != 0 || len(report.Contexts.Inferred) != 0 {
@@ -203,8 +203,8 @@ func TestConfigCheckBoundsDeclaredContextsWithExactUndeclaredCount(t *testing.T)
 
 func TestConfigCheckRetainsUndeclaredContextBeyondObservedSubset(t *testing.T) {
 	plan := mustConfigPlan(t, 1,
-		[]policy.Component{mustConfigComponent(t, "app", "internal/{context}/app/**")},
-		[]policy.Rule{mustConfigRule(t, "app-deps", "app", nil, nil)},
+		[]domainpolicy.Component{mustConfigComponent(t, "app", "internal/{context}/app/**")},
+		[]domainpolicy.Rule{mustConfigRule(t, "app-deps", "app", nil, nil)},
 		[]string{"alpha"},
 		nil,
 	)
@@ -238,8 +238,8 @@ func TestConfigCheckRetainsUndeclaredContextBeyondObservedSubset(t *testing.T) {
 
 func TestConfigCheckBoundsDeclaredPolicyContextLists(t *testing.T) {
 	plan := mustConfigPlan(t, 1,
-		[]policy.Component{mustConfigComponent(t, "app", "internal/{context}/app/**")},
-		[]policy.Rule{mustConfigRule(t, "app-deps", "app", nil, nil)},
+		[]domainpolicy.Component{mustConfigComponent(t, "app", "internal/{context}/app/**")},
+		[]domainpolicy.Rule{mustConfigRule(t, "app-deps", "app", nil, nil)},
 		[]string{"accounts", "billing", "identity"},
 		nil,
 	)
@@ -272,7 +272,7 @@ func assertContextList(
 	t *testing.T,
 	name string,
 	count int,
-	values []policy.ContextValue,
+	values []domainpolicy.ContextValue,
 	first string,
 ) {
 	t.Helper()
@@ -285,7 +285,7 @@ func assertContextNameList(
 	t *testing.T,
 	name string,
 	count int,
-	values []policy.ContextName,
+	values []domainpolicy.ContextName,
 	first string,
 ) {
 	t.Helper()

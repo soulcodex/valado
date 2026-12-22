@@ -1,13 +1,13 @@
 package policydiff
 
-import "github.com/soulcodex/valado/internal/domain/policy"
+import domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 
-func compareCapabilities(base, candidate []policy.SemanticCapability) []Change {
-	baseByName := make(map[string]policy.SemanticCapability, len(base))
+func compareCapabilities(base, candidate []domainpolicy.SemanticCapability) []Change {
+	baseByName := make(map[string]domainpolicy.SemanticCapability, len(base))
 	for _, capability := range base {
 		baseByName[capability.Name] = capability
 	}
-	candidateByName := make(map[string]policy.SemanticCapability, len(candidate))
+	candidateByName := make(map[string]domainpolicy.SemanticCapability, len(candidate))
 	for _, capability := range candidate {
 		candidateByName[capability.Name] = capability
 	}
@@ -46,12 +46,12 @@ func compareCapabilities(base, candidate []policy.SemanticCapability) []Change {
 	return changes
 }
 
-func compareExceptions(base, candidate []policy.SemanticException) []Change {
-	baseByID := make(map[string]policy.SemanticException, len(base))
+func compareExceptions(base, candidate []domainpolicy.SemanticException) []Change {
+	baseByID := make(map[string]domainpolicy.SemanticException, len(base))
 	for _, exception := range base {
 		baseByID[exception.ID] = exception
 	}
-	candidateByID := make(map[string]policy.SemanticException, len(candidate))
+	candidateByID := make(map[string]domainpolicy.SemanticException, len(candidate))
 	for _, exception := range candidate {
 		candidateByID[exception.ID] = exception
 	}

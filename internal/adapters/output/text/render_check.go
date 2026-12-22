@@ -3,11 +3,11 @@ package textoutput
 import (
 	"io"
 
-	"github.com/soulcodex/valado/internal/application/check"
+	applicationcheck "github.com/soulcodex/valado/internal/application/check"
 )
 
 // RenderCheck writes the human-readable form of the typed CheckResult.
-func (Renderer) RenderCheck(writer io.Writer, result check.Result) error {
+func (Renderer) RenderCheck(writer io.Writer, result applicationcheck.Result) error {
 	if err := writef(writer, "check: %s\n", result.State()); err != nil {
 		return err
 	}
@@ -83,7 +83,7 @@ func (Renderer) RenderCheck(writer io.Writer, result check.Result) error {
 	return nil
 }
 
-func writeCheckSubject(writer io.Writer, finding check.Finding) error {
+func writeCheckSubject(writer io.Writer, finding applicationcheck.Finding) error {
 	subject := finding.Subject()
 	unit, hasUnit := subject.SourceUnit()
 	component, hasComponent := subject.SourceComponent()

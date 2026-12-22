@@ -5,11 +5,11 @@ import (
 	"io"
 	"strings"
 
-	"github.com/soulcodex/valado/internal/application/policydiff"
+	applicationpolicydiff "github.com/soulcodex/valado/internal/application/policydiff"
 )
 
 // RenderDiff writes the human-readable form of the typed PolicyDiffResult.
-func (Renderer) RenderDiff(writer io.Writer, result policydiff.Result) error {
+func (Renderer) RenderDiff(writer io.Writer, result applicationpolicydiff.Result) error {
 	if err := writeDifff(writer, "policy diff: %s\n", result.State()); err != nil {
 		return err
 	}
@@ -107,7 +107,7 @@ func (Renderer) RenderDiff(writer io.Writer, result policydiff.Result) error {
 	return nil
 }
 
-func fragmentText(fragment *policydiff.Fragment) string {
+func fragmentText(fragment *applicationpolicydiff.Fragment) string {
 	switch {
 	case fragment.Component != nil:
 		component := fragment.Component
@@ -160,7 +160,7 @@ func fragmentText(fragment *policydiff.Fragment) string {
 	}
 }
 
-func allowEntryText(entry *policydiff.AllowEntryFragment) string {
+func allowEntryText(entry *applicationpolicydiff.AllowEntryFragment) string {
 	switch {
 	case entry.Target != nil:
 		switch {

@@ -6,41 +6,41 @@ import (
 	"testing"
 	"time"
 
-	"github.com/soulcodex/valado/internal/application/check"
-	"github.com/soulcodex/valado/internal/application/port"
+	applicationcheck "github.com/soulcodex/valado/internal/application/check"
+	applicationpolicy "github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 type targetStub struct {
-	target  policy.RepositoryTarget
-	failure *port.Failure
+	target  domainpolicy.RepositoryTarget
+	failure *applicationpolicy.Failure
 }
 
 func (s targetStub) ResolveRead(
 	context.Context,
-	port.TargetRequest,
-) (policy.RepositoryTarget, *port.Failure) {
+	applicationpolicy.TargetRequest,
+) (domainpolicy.RepositoryTarget, *applicationpolicy.Failure) {
 	return s.target, s.failure
 }
 
 type manifestStub struct {
-	plan    policy.PolicyPlan
-	failure *port.Failure
+	plan    domainpolicy.PolicyPlan
+	failure *applicationpolicy.Failure
 }
 
 func (s manifestStub) Compile(
 	context.Context,
-	policy.RepositoryTarget,
+	domainpolicy.RepositoryTarget,
 	time.Time,
-) (policy.PolicyPlan, *port.Failure) {
+) (domainpolicy.PolicyPlan, *applicationpolicy.Failure) {
 	return s.plan, s.failure
 }
 
 type adapterStub struct {
 	capabilityResolution bool
 	describeErr          error
-	analyze              func(context.Context, domainanalysis.AnalysisRequest, port.AnalysisRecordSink) (domainanalysis.AnalysisSummary, error)
+	analyze              func(context.Context, domainanalysis.AnalysisRequest, applicationpolicy.AnalysisRecordSink) (domainanalysis.AnalysisSummary, error)
 }
 
 func (a *adapterStub) Describe(context.Context) (domainanalysis.AdapterCapabilities, error) {
@@ -53,7 +53,7 @@ func (a *adapterStub) Describe(context.Context) (domainanalysis.AdapterCapabilit
 func (a *adapterStub) Analyze(
 	ctx context.Context,
 	request domainanalysis.AnalysisRequest,
-	sink port.AnalysisRecordSink,
+	sink applicationpolicy.AnalysisRecordSink,
 ) (domainanalysis.AnalysisSummary, error) {
 	return a.analyze(ctx, request, sink)
 }
@@ -65,10 +65,10 @@ func adapterIdentity() domainanalysis.AdapterIdentity {
 	}
 	return identity
 }
-func repositoryTarget(t *testing.T) policy.RepositoryTarget {
+func repositoryTarget(t *testing.T) domainpolicy.RepositoryTarget {
 	t.Helper()
 	root := t.TempDir()
-	target, err := policy.NewRepositoryTarget(
+	target, err := domainpolicy.NewRepositoryTarget(
 		root,
 		filepath.Join(root, "valado.yaml"),
 		"valado.yaml",
@@ -79,9 +79,9 @@ func repositoryTarget(t *testing.T) policy.RepositoryTarget {
 	return target
 }
 
-func newCheck(t *testing.T, targets port.TargetResolver, manifests port.ManifestCompiler, adapter port.Adapter) *check.Check {
+func newCheck(t *testing.T, targets applicationpolicy.TargetResolver, manifests applicationpolicy.ManifestCompiler, adapter applicationpolicy.Adapter) *applicationcheck.Check {
 	t.Helper()
-	checker, err := check.New(check.Dependencies{
+	checker, err := applicationcheck.New(applicationcheck.Dependencies{
 		Targets:   targets,
 		Manifests: manifests,
 		Adapter:   adapter,
@@ -92,4 +92,4 @@ func newCheck(t *testing.T, targets port.TargetResolver, manifests port.Manifest
 	return checker
 }
 
-func failurePointer(failure port.Failure) *port.Failure { return &failure }
+func failurePointer(failure applicationpolicy.Failure) *applicationpolicy.Failure { return &failure }

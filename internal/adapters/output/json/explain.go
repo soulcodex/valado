@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/soulcodex/valado/internal/application/check"
-	"github.com/soulcodex/valado/internal/application/explain"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	applicationcheck "github.com/soulcodex/valado/internal/application/check"
+	applicationexplain "github.com/soulcodex/valado/internal/application/explain"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 const explainOperation = "explain result"
@@ -75,9 +75,9 @@ type explanationExceptionDTO struct {
 }
 
 // RenderExplain writes the canonical machine ExplainResult contract.
-func (Renderer) RenderExplain(writer io.Writer, result explain.Result) error {
+func (Renderer) RenderExplain(writer io.Writer, result applicationexplain.Result) error {
 	dto := explainResultDTO{
-		APIVersion: policy.APIVersion,
+		APIVersion: domainpolicy.APIVersion,
 		Kind:       explainResultKind,
 		Result:     result.State().String(),
 		Summary:    summaryFor(result.Summary()),
@@ -103,7 +103,7 @@ func (Renderer) RenderExplain(writer io.Writer, result explain.Result) error {
 	return writeCanonical(writer, encoded, explainOperation)
 }
 
-func explanationFor(explanation check.Explanation) *explanationDTO {
+func explanationFor(explanation applicationcheck.Explanation) *explanationDTO {
 	dto := &explanationDTO{}
 	if unit, ok := explanation.SourceUnit(); ok || len(explanation.SourceComponents()) > 0 {
 		source := &explanationSourceDTO{Components: componentNames(explanation.SourceComponents())}
@@ -169,7 +169,7 @@ func explanationFor(explanation check.Explanation) *explanationDTO {
 	return dto
 }
 
-func componentNames(components []policy.ComponentName) []string {
+func componentNames(components []domainpolicy.ComponentName) []string {
 	rendered := make([]string, 0, len(components))
 	for _, component := range components {
 		rendered = append(rendered, component.String())

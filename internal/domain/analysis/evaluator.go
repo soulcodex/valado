@@ -3,36 +3,36 @@ package analysis
 import (
 	"time"
 
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 // Evaluator answers pure policy questions about verified direct evidence. It
 // performs no I/O and owns only immutable indexes derived from the plan.
 type Evaluator struct {
-	components        []policy.Component
-	pathComponents    []policy.Component
-	rulesByComponent  map[string][]policy.Rule
+	components        []domainpolicy.Component
+	pathComponents    []domainpolicy.Component
+	rulesByComponent  map[string][]domainpolicy.Rule
 	allowedComponents map[string]map[string]struct{}
-	exceptions        []policy.Exception
-	capabilities      []policy.Capability
-	capabilityByName  map[string]policy.Capability
+	exceptions        []domainpolicy.Exception
+	capabilities      []domainpolicy.Capability
+	capabilityByName  map[string]domainpolicy.Capability
 }
 
 // NewEvaluator indexes one immutable plan for deterministic evaluation.
 // Exceptions are filtered to those active at now. The manifest compiler
 // already rejects expired declarations, so the domain service stays correct for
 // directly constructed plans too.
-func NewEvaluator(plan policy.PolicyPlan, now time.Time) *Evaluator {
+func NewEvaluator(plan domainpolicy.PolicyPlan, now time.Time) *Evaluator {
 	components := plan.Components()
 	rules := plan.Rules()
 
 	evaluator := &Evaluator{
 		components:        components,
-		rulesByComponent:  make(map[string][]policy.Rule, len(components)),
+		rulesByComponent:  make(map[string][]domainpolicy.Rule, len(components)),
 		allowedComponents: make(map[string]map[string]struct{}, len(rules)),
-		pathComponents:    make([]policy.Component, 0, len(components)),
+		pathComponents:    make([]domainpolicy.Component, 0, len(components)),
 		capabilities:      plan.Capabilities(),
-		capabilityByName:  make(map[string]policy.Capability),
+		capabilityByName:  make(map[string]domainpolicy.Capability),
 	}
 
 	for _, capability := range evaluator.capabilities {
@@ -77,7 +77,7 @@ func NewEvaluator(plan policy.PolicyPlan, now time.Time) *Evaluator {
 
 // SelectSource chooses the single rule whose source component matches the unit.
 // More than one applicable rule is reported as ambiguous rather than ordered.
-func (e *Evaluator) SelectSource(unit policy.LogicalPath) SourceDecision {
+func (e *Evaluator) SelectSource(unit domainpolicy.LogicalPath) SourceDecision {
 	if unit.IsZero() {
 		return SourceDecision{}
 	}
@@ -87,7 +87,7 @@ func (e *Evaluator) SelectSource(unit policy.LogicalPath) SourceDecision {
 	}
 
 	var (
-		selected policy.Rule
+		selected domainpolicy.Rule
 		count    int
 	)
 	for _, component := range e.pathComponents {
@@ -121,11 +121,11 @@ func (e *Evaluator) SelectSource(unit policy.LogicalPath) SourceDecision {
 
 // SourceComponents returns, in component-name order, the path components whose
 // selectors match the source unit.
-func (e *Evaluator) SourceComponents(unit policy.LogicalPath) []policy.ComponentName {
+func (e *Evaluator) SourceComponents(unit domainpolicy.LogicalPath) []domainpolicy.ComponentName {
 	if unit.IsZero() {
-		return []policy.ComponentName{}
+		return []domainpolicy.ComponentName{}
 	}
-	matched := make([]policy.ComponentName, 0)
+	matched := make([]domainpolicy.ComponentName, 0)
 	for _, component := range e.pathComponents {
 		for _, selector := range component.Selectors() {
 			if _, ok := selector.Match(unit); ok {
@@ -139,8 +139,8 @@ func (e *Evaluator) SourceComponents(unit policy.LogicalPath) []policy.Component
 
 // TargetComponents returns, in component-name order, the path components whose
 // selectors match a project target unit.
-func (e *Evaluator) TargetComponents(target policy.LogicalPath) []policy.ComponentName {
-	var matched []policy.ComponentName
+func (e *Evaluator) TargetComponents(target domainpolicy.LogicalPath) []domainpolicy.ComponentName {
+	var matched []domainpolicy.ComponentName
 	for _, component := range e.pathComponents {
 		for _, selector := range component.Selectors() {
 			if _, ok := selector.Match(target); ok {
@@ -154,7 +154,7 @@ func (e *Evaluator) TargetComponents(target policy.LogicalPath) []policy.Compone
 
 // ImportComponent returns the exact-import component whose identity matches the
 // dependency.
-func (e *Evaluator) ImportComponent(id DependencyID) (policy.ComponentName, bool) {
+func (e *Evaluator) ImportComponent(id DependencyID) (domainpolicy.ComponentName, bool) {
 	for _, component := range e.components {
 		exactImport, ok := component.ExactImport()
 		if !ok {
@@ -164,20 +164,20 @@ func (e *Evaluator) ImportComponent(id DependencyID) (policy.ComponentName, bool
 			return component.Name(), true
 		}
 	}
-	return policy.ComponentName{}, false
+	return domainpolicy.ComponentName{}, false
 }
 
 // SourceRule returns the rule declared by one component. A component without a
 // rule has none.
-func (e *Evaluator) SourceRule(component policy.ComponentName) (policy.Rule, bool) {
+func (e *Evaluator) SourceRule(component domainpolicy.ComponentName) (domainpolicy.Rule, bool) {
 	rules := e.rulesByComponent[component.String()]
 	if len(rules) == 0 {
-		return policy.Rule{}, false
+		return domainpolicy.Rule{}, false
 	}
 	return rules[0], true
 }
 
-func componentContext(component policy.Component, unit policy.LogicalPath) (policy.ContextValue, bool) {
+func componentContext(component domainpolicy.Component, unit domainpolicy.LogicalPath) (domainpolicy.ContextValue, bool) {
 	for _, selector := range component.Selectors() {
 		match, ok := selector.Match(unit)
 		if !ok {
@@ -187,5 +187,5 @@ func componentContext(component policy.Component, unit policy.LogicalPath) (poli
 			return context, true
 		}
 	}
-	return policy.ContextValue{}, false
+	return domainpolicy.ContextValue{}, false
 }

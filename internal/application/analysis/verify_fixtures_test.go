@@ -7,16 +7,16 @@ import (
 	"errors"
 	"testing"
 
-	appanalysis "github.com/soulcodex/valado/internal/application/analysis"
-	"github.com/soulcodex/valado/internal/application/port"
+	applicationanalysis "github.com/soulcodex/valado/internal/application/analysis"
+	applicationanalysisport "github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 type adapterFunc func(
 	context.Context,
 	domainanalysis.AnalysisRequest,
-	port.AnalysisRecordSink,
+	applicationanalysisport.AnalysisRecordSink,
 ) (domainanalysis.AnalysisSummary, error)
 
 func (f adapterFunc) Describe(context.Context) (domainanalysis.AdapterCapabilities, error) {
@@ -30,45 +30,45 @@ func (f adapterFunc) Describe(context.Context) (domainanalysis.AdapterCapabiliti
 func (f adapterFunc) Analyze(
 	ctx context.Context,
 	request domainanalysis.AnalysisRequest,
-	sink port.AnalysisRecordSink,
+	sink applicationanalysisport.AnalysisRecordSink,
 ) (domainanalysis.AnalysisSummary, error) {
 	return f(ctx, request, sink)
 }
 
 var (
-	_ port.Adapter            = adapterFunc(nil)
-	_ port.AnalysisRecordSink = (*appanalysis.Verifier)(nil)
+	_ applicationanalysisport.Adapter            = adapterFunc(nil)
+	_ applicationanalysisport.AnalysisRecordSink = (*applicationanalysis.Verifier)(nil)
 )
 
-func mustLogicalPath(t *testing.T, value string) policy.LogicalPath {
+func mustLogicalPath(t *testing.T, value string) domainpolicy.LogicalPath {
 	t.Helper()
-	path, err := policy.NewLogicalPath(value)
+	path, err := domainpolicy.NewLogicalPath(value)
 	if err != nil {
 		t.Fatalf("NewLogicalPath(%q): %v", value, err)
 	}
 	return path
 }
 
-func mustPolicyHash(t *testing.T) policy.PolicyHash {
+func mustPolicyHash(t *testing.T) domainpolicy.PolicyHash {
 	t.Helper()
-	selector, err := policy.ParseSelector("internal/**")
+	selector, err := domainpolicy.ParseSelector("internal/**")
 	if err != nil {
 		t.Fatalf("ParseSelector: %v", err)
 	}
-	name, err := policy.NewComponentName("application")
+	name, err := domainpolicy.NewComponentName("application")
 	if err != nil {
 		t.Fatalf("NewComponentName: %v", err)
 	}
-	component, err := policy.NewPathComponent(name, []policy.Selector{selector})
+	component, err := domainpolicy.NewPathComponent(name, []domainpolicy.Selector{selector})
 	if err != nil {
 		t.Fatalf("NewPathComponent: %v", err)
 	}
-	limits, err := policy.NewLimits(100)
+	limits, err := domainpolicy.NewLimits(100)
 	if err != nil {
 		t.Fatalf("NewLimits: %v", err)
 	}
-	plan, err := policy.NewPolicyPlan(policy.PolicyPlanInput{
-		Components: []policy.Component{component},
+	plan, err := domainpolicy.NewPolicyPlan(domainpolicy.PolicyPlanInput{
+		Components: []domainpolicy.Component{component},
 		Limits:     limits,
 	})
 	if err != nil {
@@ -79,7 +79,7 @@ func mustPolicyHash(t *testing.T) policy.PolicyHash {
 
 func mustRequest(t *testing.T) domainanalysis.AnalysisRequest {
 	t.Helper()
-	target, err := policy.NewRepositoryTarget("/work/repo", "/work/repo/valado.yaml", "valado.yaml")
+	target, err := domainpolicy.NewRepositoryTarget("/work/repo", "/work/repo/valado.yaml", "valado.yaml")
 	if err != nil {
 		t.Fatalf("NewRepositoryTarget: %v", err)
 	}
@@ -132,7 +132,7 @@ func mustDigest(t *testing.T, records ...domainanalysis.AnalysisRecord) string {
 	t.Helper()
 	hasher := sha256.New()
 	for _, record := range records {
-		frame, err := appanalysis.CanonicalFrame(record)
+		frame, err := applicationanalysis.CanonicalFrame(record)
 		if err != nil {
 			t.Fatalf("CanonicalFrame: %v", err)
 		}
@@ -162,24 +162,24 @@ func mustSummary(t *testing.T, digest string, units, edges, diagnostics int) dom
 
 func noopConsumer(context.Context, domainanalysis.AnalysisRecord) error { return nil }
 
-func mustVerifier(t *testing.T, queueLimit int, consumer appanalysis.RecordConsumer) *appanalysis.Verifier {
+func mustVerifier(t *testing.T, queueLimit int, consumer applicationanalysis.RecordConsumer) *applicationanalysis.Verifier {
 	t.Helper()
-	verifier, err := appanalysis.NewVerifier(appanalysis.Options{QueueLimit: queueLimit}, consumer)
+	verifier, err := applicationanalysis.NewVerifier(applicationanalysis.Options{QueueLimit: queueLimit}, consumer)
 	if err != nil {
 		t.Fatalf("NewVerifier: %v", err)
 	}
 	return verifier
 }
 
-func requireIncomplete(t *testing.T, err error, reason appanalysis.IncompleteReason) {
+func requireIncomplete(t *testing.T, err error, reason applicationanalysis.IncompleteReason) {
 	t.Helper()
 	if err == nil {
 		t.Fatal("expected an incomplete outcome, got nil")
 	}
-	if !errors.Is(err, appanalysis.ErrIncomplete) {
+	if !errors.Is(err, applicationanalysis.ErrIncomplete) {
 		t.Fatalf("error %v is not incomplete", err)
 	}
-	var incomplete *appanalysis.IncompleteError
+	var incomplete *applicationanalysis.IncompleteError
 	if !errors.As(err, &incomplete) {
 		t.Fatalf("error %v has no typed incomplete classification", err)
 	}
@@ -193,7 +193,7 @@ func adapterWriting(t *testing.T, records ...domainanalysis.AnalysisRecord) adap
 	return func(
 		ctx context.Context,
 		_ domainanalysis.AnalysisRequest,
-		sink port.AnalysisRecordSink,
+		sink applicationanalysisport.AnalysisRecordSink,
 	) (domainanalysis.AnalysisSummary, error) {
 		for _, record := range records {
 			if err := sink.Write(ctx, record); err != nil {

@@ -3,73 +3,73 @@ package analysis_test
 import (
 	"testing"
 
-	"github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
-func mustLogicalPath(t *testing.T, value string) policy.LogicalPath {
+func mustLogicalPath(t *testing.T, value string) domainpolicy.LogicalPath {
 	t.Helper()
-	path, err := policy.NewLogicalPath(value)
+	path, err := domainpolicy.NewLogicalPath(value)
 	if err != nil {
 		t.Fatalf("NewLogicalPath(%q): %v", value, err)
 	}
 	return path
 }
 
-func zeroLogicalPath() policy.LogicalPath { return policy.LogicalPath{} }
+func zeroLogicalPath() domainpolicy.LogicalPath { return domainpolicy.LogicalPath{} }
 
-func mustComponentName(t *testing.T, value string) policy.ComponentName {
+func mustComponentName(t *testing.T, value string) domainpolicy.ComponentName {
 	t.Helper()
-	name, err := policy.NewComponentName(value)
+	name, err := domainpolicy.NewComponentName(value)
 	if err != nil {
 		t.Fatalf("NewComponentName(%q): %v", value, err)
 	}
 	return name
 }
 
-func mustRuleID(t *testing.T, value string) policy.RuleID {
+func mustRuleID(t *testing.T, value string) domainpolicy.RuleID {
 	t.Helper()
-	id, err := policy.NewRuleID(value)
+	id, err := domainpolicy.NewRuleID(value)
 	if err != nil {
 		t.Fatalf("NewRuleID(%q): %v", value, err)
 	}
 	return id
 }
 
-func mustCapabilityName(t *testing.T, value string) policy.CapabilityName {
+func mustCapabilityName(t *testing.T, value string) domainpolicy.CapabilityName {
 	t.Helper()
-	name, err := policy.NewCapabilityName(value)
+	name, err := domainpolicy.NewCapabilityName(value)
 	if err != nil {
 		t.Fatalf("NewCapabilityName(%q): %v", value, err)
 	}
 	return name
 }
 
-func mustContextValue(t *testing.T, value string) policy.ContextValue {
+func mustContextValue(t *testing.T, value string) domainpolicy.ContextValue {
 	t.Helper()
-	context, err := policy.NewContextValue(value)
+	context, err := domainpolicy.NewContextValue(value)
 	if err != nil {
 		t.Fatalf("NewContextValue(%q): %v", value, err)
 	}
 	return context
 }
 
-func mustPolicyHash(t *testing.T, maxFindings int) policy.PolicyHash {
+func mustPolicyHash(t *testing.T, maxFindings int) domainpolicy.PolicyHash {
 	t.Helper()
-	selector, err := policy.ParseSelector("internal/**")
+	selector, err := domainpolicy.ParseSelector("internal/**")
 	if err != nil {
 		t.Fatalf("ParseSelector: %v", err)
 	}
-	component, err := policy.NewPathComponent(mustComponentName(t, "application"), []policy.Selector{selector})
+	component, err := domainpolicy.NewPathComponent(mustComponentName(t, "application"), []domainpolicy.Selector{selector})
 	if err != nil {
 		t.Fatalf("NewPathComponent: %v", err)
 	}
-	limits, err := policy.NewLimits(maxFindings)
+	limits, err := domainpolicy.NewLimits(maxFindings)
 	if err != nil {
 		t.Fatalf("NewLimits: %v", err)
 	}
-	plan, err := policy.NewPolicyPlan(policy.PolicyPlanInput{
-		Components: []policy.Component{component},
+	plan, err := domainpolicy.NewPolicyPlan(domainpolicy.PolicyPlanInput{
+		Components: []domainpolicy.Component{component},
 		Limits:     limits,
 	})
 	if err != nil {
@@ -78,64 +78,64 @@ func mustPolicyHash(t *testing.T, maxFindings int) policy.PolicyHash {
 	return plan.Hash()
 }
 
-func mustAdapter(t *testing.T, id, version string) analysis.AdapterIdentity {
+func mustAdapter(t *testing.T, id, version string) domainanalysis.AdapterIdentity {
 	t.Helper()
-	identity, err := analysis.NewAdapterIdentity(id, version)
+	identity, err := domainanalysis.NewAdapterIdentity(id, version)
 	if err != nil {
 		t.Fatalf("NewAdapterIdentity: %v", err)
 	}
 	return identity
 }
 
-func mustCode(t *testing.T, value string) analysis.Code {
+func mustCode(t *testing.T, value string) domainanalysis.Code {
 	t.Helper()
-	code, err := analysis.NewCode(value)
+	code, err := domainanalysis.NewCode(value)
 	if err != nil {
 		t.Fatalf("NewCode(%q): %v", value, err)
 	}
 	return code
 }
 
-func mustDependency(t *testing.T, id string, kind analysis.DependencyKind) analysis.Dependency {
+func mustDependency(t *testing.T, id string, kind domainanalysis.DependencyKind) domainanalysis.Dependency {
 	t.Helper()
-	dependencyID, err := analysis.NewDependencyID(id)
+	dependencyID, err := domainanalysis.NewDependencyID(id)
 	if err != nil {
 		t.Fatalf("NewDependencyID(%q): %v", id, err)
 	}
-	dependency, err := analysis.NewDependency(dependencyID, kind)
+	dependency, err := domainanalysis.NewDependency(dependencyID, kind)
 	if err != nil {
 		t.Fatalf("NewDependency: %v", err)
 	}
 	return dependency
 }
 
-func mustLocation(t *testing.T, path string, line int) analysis.Location {
+func mustLocation(t *testing.T, path string, line int) domainanalysis.Location {
 	t.Helper()
-	location, err := analysis.NewLocation(mustLogicalPath(t, path), line)
+	location, err := domainanalysis.NewLocation(mustLogicalPath(t, path), line)
 	if err != nil {
 		t.Fatalf("NewLocation: %v", err)
 	}
 	return location
 }
 
-func mustMessage(t *testing.T, value string) analysis.Message {
+func mustMessage(t *testing.T, value string) domainanalysis.Message {
 	t.Helper()
-	message, err := analysis.NewMessage(value)
+	message, err := domainanalysis.NewMessage(value)
 	if err != nil {
 		t.Fatalf("NewMessage(%q): %v", value, err)
 	}
 	return message
 }
 
-func mustSubject(t *testing.T) analysis.Subject {
+func mustSubject(t *testing.T) domainanalysis.Subject {
 	t.Helper()
 	sourceUnit := mustLogicalPath(t, "internal/app")
 	sourceComponent := mustComponentName(t, "application")
-	dependency := mustDependency(t, "example.com/legacy", analysis.DependencyProject)
+	dependency := mustDependency(t, "example.com/legacy", domainanalysis.DependencyProject)
 	rule := mustRuleID(t, "application-depends-inward")
 	capability := mustCapabilityName(t, "shared-utilities")
 	context := mustContextValue(t, "accounts")
-	return analysis.NewSubject(analysis.SubjectInput{
+	return domainanalysis.NewSubject(domainanalysis.SubjectInput{
 		SourceUnit:      &sourceUnit,
 		SourceComponent: &sourceComponent,
 		Dependency:      &dependency,
@@ -145,14 +145,14 @@ func mustSubject(t *testing.T) analysis.Subject {
 	})
 }
 
-func baseFindingInput(t *testing.T) analysis.FindingInput {
+func baseFindingInput(t *testing.T) domainanalysis.FindingInput {
 	t.Helper()
 	location := mustLocation(t, "internal/app/service.go", 12)
 	message := mustMessage(t, "dependency is not allowed")
-	return analysis.FindingInput{
+	return domainanalysis.FindingInput{
 		Adapter:    mustAdapter(t, "go", "v1"),
 		PolicyHash: mustPolicyHash(t, 100),
-		State:      analysis.StateViolation,
+		State:      domainanalysis.StateViolation,
 		Code:       mustCode(t, "dependency-not-allowed"),
 		Subject:    mustSubject(t),
 		Location:   &location,
@@ -160,9 +160,9 @@ func baseFindingInput(t *testing.T) analysis.FindingInput {
 	}
 }
 
-func mustFinding(t *testing.T, input analysis.FindingInput) analysis.Finding {
+func mustFinding(t *testing.T, input domainanalysis.FindingInput) domainanalysis.Finding {
 	t.Helper()
-	finding, err := analysis.NewFinding(input)
+	finding, err := domainanalysis.NewFinding(input)
 	if err != nil {
 		t.Fatalf("NewFinding: %v", err)
 	}

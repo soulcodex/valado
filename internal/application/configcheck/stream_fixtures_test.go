@@ -6,21 +6,21 @@ import (
 	"encoding/hex"
 	"testing"
 
-	appanalysis "github.com/soulcodex/valado/internal/application/analysis"
-	"github.com/soulcodex/valado/internal/application/port"
+	applicationanalysis "github.com/soulcodex/valado/internal/application/analysis"
+	applicationanalysisport "github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
 )
 
 func writeVerifiedStream(
 	ctx context.Context,
-	sink port.AnalysisRecordSink,
+	sink applicationanalysisport.AnalysisRecordSink,
 	body []domainanalysis.AnalysisRecord,
 ) (domainanalysis.AnalysisSummary, error) {
 	hasher := sha256.New()
 	units, edges, diagnostics := 0, 0, 0
 	capabilityPackages, capabilityUses := 0, 0
 	for _, record := range body {
-		frame, err := appanalysis.CanonicalFrame(record)
+		frame, err := applicationanalysis.CanonicalFrame(record)
 		if err != nil {
 			return domainanalysis.AnalysisSummary{}, err
 		}

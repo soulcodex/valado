@@ -3,12 +3,12 @@ package policy_test
 import (
 	"testing"
 
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 func TestContextValuePreservesObservedSegment(t *testing.T) {
 	for _, value := range []string{"accounts", "Accounts", "team-a", "caf\u00e9"} {
-		context, err := policy.NewContextValue(value)
+		context, err := domainpolicy.NewContextValue(value)
 		if err != nil {
 			t.Fatalf("NewContextValue(%q): %v", value, err)
 		}
@@ -33,7 +33,7 @@ func TestContextValueRejectsUnsafeSegments(t *testing.T) {
 	}
 	for _, value := range invalid {
 		t.Run(value, func(t *testing.T) {
-			if _, err := policy.NewContextValue(value); err == nil {
+			if _, err := domainpolicy.NewContextValue(value); err == nil {
 				t.Fatalf("NewContextValue(%q) succeeded", value)
 			}
 		})
@@ -41,16 +41,16 @@ func TestContextValueRejectsUnsafeSegments(t *testing.T) {
 }
 
 func TestDeclaredContextsCompareObservedValuesExactly(t *testing.T) {
-	accounts, err := policy.NewContextName("accounts")
+	accounts, err := domainpolicy.NewContextName("accounts")
 	if err != nil {
 		t.Fatalf("NewContextName: %v", err)
 	}
-	contexts, err := policy.DeclareContexts([]policy.ContextName{accounts})
+	contexts, err := domainpolicy.DeclareContexts([]domainpolicy.ContextName{accounts})
 	if err != nil {
 		t.Fatalf("DeclareContexts: %v", err)
 	}
 
-	exact, err := policy.NewContextValue("accounts")
+	exact, err := domainpolicy.NewContextValue("accounts")
 	if err != nil {
 		t.Fatalf("NewContextValue: %v", err)
 	}
@@ -58,7 +58,7 @@ func TestDeclaredContextsCompareObservedValuesExactly(t *testing.T) {
 		t.Fatal("exact declared context was not recognized")
 	}
 
-	differentCase, err := policy.NewContextValue("Accounts")
+	differentCase, err := domainpolicy.NewContextValue("Accounts")
 	if err != nil {
 		t.Fatalf("NewContextValue: %v", err)
 	}
@@ -66,7 +66,7 @@ func TestDeclaredContextsCompareObservedValuesExactly(t *testing.T) {
 		t.Fatal("context membership ignored case")
 	}
 
-	inferred := policy.InferContexts()
+	inferred := domainpolicy.InferContexts()
 	if inferred.Declares(exact) {
 		t.Fatal("inference mode claimed a declared context")
 	}

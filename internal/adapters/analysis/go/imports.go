@@ -8,12 +8,12 @@ import (
 	"golang.org/x/tools/go/packages"
 
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 type sourceImport struct {
 	path     string
-	location policy.LogicalPath
+	location domainpolicy.LogicalPath
 	line     int
 }
 
@@ -22,7 +22,7 @@ type parsedSource struct {
 	ok      bool
 }
 
-func (c *collector) addPackageImports(pkg *packages.Package, unit policy.LogicalPath) {
+func (c *collector) addPackageImports(pkg *packages.Package, unit domainpolicy.LogicalPath) {
 	for _, file := range pkg.GoFiles {
 		parsed, ok := c.parseFile(file)
 		if !ok {
@@ -88,7 +88,7 @@ func (c *collector) parseFile(file string) ([]sourceImport, bool) {
 	return imports, true
 }
 
-func (c *collector) addImport(pkg *packages.Package, unit policy.LogicalPath, imported sourceImport) {
+func (c *collector) addImport(pkg *packages.Package, unit domainpolicy.LogicalPath, imported sourceImport) {
 	location, err := domainanalysis.NewLocation(imported.location, imported.line)
 	if err != nil {
 		return
@@ -112,7 +112,7 @@ func (c *collector) addImport(pkg *packages.Package, unit policy.LogicalPath, im
 		c.addIssue(codeImportUnresolved, messageImportUnresolved, &location)
 		return
 	}
-	var targetUnit policy.LogicalPath
+	var targetUnit domainpolicy.LogicalPath
 	if dependency.Kind() == domainanalysis.DependencyProject {
 		targetUnit, err = relativeLogicalPath(c.root, identity.directory)
 		if err != nil {

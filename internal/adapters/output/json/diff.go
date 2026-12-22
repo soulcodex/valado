@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/soulcodex/valado/internal/application/policydiff"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	applicationpolicydiff "github.com/soulcodex/valado/internal/application/policydiff"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 const policyDiffOperation = "policy diff result"
@@ -115,9 +115,9 @@ type diffFindingDTO struct {
 }
 
 // RenderDiff writes the canonical machine PolicyDiffResult contract.
-func (Renderer) RenderDiff(writer io.Writer, result policydiff.Result) error {
+func (Renderer) RenderDiff(writer io.Writer, result applicationpolicydiff.Result) error {
 	dto := diffResultDTO{
-		APIVersion: policy.APIVersion,
+		APIVersion: domainpolicy.APIVersion,
 		Kind:       diffResultKind,
 		Result:     result.State().String(),
 		Summary: diffSummaryDTO{
@@ -169,7 +169,7 @@ func (Renderer) RenderDiff(writer io.Writer, result policydiff.Result) error {
 	return writeCanonical(writer, encoded, policyDiffOperation)
 }
 
-func diffFragment(fragment *policydiff.Fragment) *diffFragmentDTO {
+func diffFragment(fragment *applicationpolicydiff.Fragment) *diffFragmentDTO {
 	if fragment == nil {
 		return nil
 	}

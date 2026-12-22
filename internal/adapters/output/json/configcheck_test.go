@@ -6,12 +6,12 @@ import (
 	"strings"
 	"testing"
 
-	jsonoutput "github.com/soulcodex/valado/internal/adapters/output/json"
-	"github.com/soulcodex/valado/internal/application/configcheck"
+	adapterjsonoutput "github.com/soulcodex/valado/internal/adapters/output/json"
+	applicationconfigcheck "github.com/soulcodex/valado/internal/application/configcheck"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
 )
 
-func passResult(t *testing.T) configcheck.Result {
+func passResult(t *testing.T) applicationconfigcheck.Result {
 	t.Helper()
 	summary, err := domainanalysis.NewResultSummary(domainanalysis.ResultCounts{
 		Units: 2,
@@ -20,12 +20,12 @@ func passResult(t *testing.T) configcheck.Result {
 	if err != nil {
 		t.Fatalf("NewResultSummary: %v", err)
 	}
-	result, err := configcheck.NewResult(configcheck.ResultInput{
+	result, err := applicationconfigcheck.NewResult(applicationconfigcheck.ResultInput{
 		State:      domainanalysis.StatePass,
 		PolicyHash: testPolicyHash(t),
 		Config:     mustLogicalPath(t, "policy/valado.yaml"),
 		Summary:    summary,
-		Findings:   []configcheck.Finding{},
+		Findings:   []applicationconfigcheck.Finding{},
 	})
 	if err != nil {
 		t.Fatalf("NewResult: %v", err)
@@ -40,7 +40,7 @@ func TestRenderPassUsesCanonicalJSON(t *testing.T) {
 		t.Fatal("pass result has no policy hash")
 	}
 	var output bytes.Buffer
-	if err := (jsonoutput.Renderer{}).Render(&output, result); err != nil {
+	if err := (adapterjsonoutput.Renderer{}).Render(&output, result); err != nil {
 		t.Fatalf("Render: %v", err)
 	}
 	want := fmt.Sprintf(
@@ -62,7 +62,7 @@ func TestRenderOmitsUnavailablePolicyAndConfig(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewResultSummary: %v", err)
 	}
-	finding, err := configcheck.NewFinding(configcheck.FindingInput{
+	finding, err := applicationconfigcheck.NewFinding(applicationconfigcheck.FindingInput{
 		State:   domainanalysis.StateIncomplete,
 		Code:    mustCode(t, "root-missing"),
 		Message: mustMessage(t, "the repository root does not exist"),
@@ -70,16 +70,16 @@ func TestRenderOmitsUnavailablePolicyAndConfig(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewFinding: %v", err)
 	}
-	result, err := configcheck.NewResult(configcheck.ResultInput{
+	result, err := applicationconfigcheck.NewResult(applicationconfigcheck.ResultInput{
 		State:    domainanalysis.StateIncomplete,
 		Summary:  summary,
-		Findings: []configcheck.Finding{finding},
+		Findings: []applicationconfigcheck.Finding{finding},
 	})
 	if err != nil {
 		t.Fatalf("NewResult: %v", err)
 	}
 	var output bytes.Buffer
-	if err := (jsonoutput.Renderer{}).Render(&output, result); err != nil {
+	if err := (adapterjsonoutput.Renderer{}).Render(&output, result); err != nil {
 		t.Fatalf("Render: %v", err)
 	}
 	if strings.Contains(output.String(), "policyHash") {
@@ -94,11 +94,11 @@ func TestRenderOmitsUnavailablePolicyAndConfig(t *testing.T) {
 }
 
 func TestRenderFindingUsesSafeLogicalLocationAndNoID(t *testing.T) {
-	location, err := configcheck.NewLocation(mustLogicalPath(t, "policy/valado.yaml"), 4, 12)
+	location, err := applicationconfigcheck.NewLocation(mustLogicalPath(t, "policy/valado.yaml"), 4, 12)
 	if err != nil {
 		t.Fatalf("NewLocation: %v", err)
 	}
-	finding, err := configcheck.NewFinding(configcheck.FindingInput{
+	finding, err := applicationconfigcheck.NewFinding(applicationconfigcheck.FindingInput{
 		State:    domainanalysis.StateInvalidPolicy,
 		Code:     mustCode(t, "invalid-selector"),
 		Message:  mustMessage(t, "a policy selector is invalid"),
@@ -111,17 +111,17 @@ func TestRenderFindingUsesSafeLogicalLocationAndNoID(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewResultSummary: %v", err)
 	}
-	result, err := configcheck.NewResult(configcheck.ResultInput{
+	result, err := applicationconfigcheck.NewResult(applicationconfigcheck.ResultInput{
 		State:    domainanalysis.StateInvalidPolicy,
 		Config:   mustLogicalPath(t, "policy/valado.yaml"),
 		Summary:  summary,
-		Findings: []configcheck.Finding{finding},
+		Findings: []applicationconfigcheck.Finding{finding},
 	})
 	if err != nil {
 		t.Fatalf("NewResult: %v", err)
 	}
 	var output bytes.Buffer
-	if err := (jsonoutput.Renderer{}).Render(&output, result); err != nil {
+	if err := (adapterjsonoutput.Renderer{}).Render(&output, result); err != nil {
 		t.Fatalf("Render: %v", err)
 	}
 	wantFinding := `{"code":"invalid-selector","location":{"column":12,"line":4,"path":"policy/valado.yaml"},"message":"a policy selector is invalid","state":"invalid-policy"}`
@@ -137,10 +137,10 @@ func TestRenderIsDeterministic(t *testing.T) {
 	result := passResult(t)
 	var first bytes.Buffer
 	var second bytes.Buffer
-	if err := (jsonoutput.Renderer{}).Render(&first, result); err != nil {
+	if err := (adapterjsonoutput.Renderer{}).Render(&first, result); err != nil {
 		t.Fatalf("first Render: %v", err)
 	}
-	if err := (jsonoutput.Renderer{}).Render(&second, result); err != nil {
+	if err := (adapterjsonoutput.Renderer{}).Render(&second, result); err != nil {
 		t.Fatalf("second Render: %v", err)
 	}
 	if first.String() != second.String() {

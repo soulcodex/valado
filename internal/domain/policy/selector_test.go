@@ -3,21 +3,21 @@ package policy_test
 import (
 	"testing"
 
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
-func mustLogicalPath(t *testing.T, value string) policy.LogicalPath {
+func mustLogicalPath(t *testing.T, value string) domainpolicy.LogicalPath {
 	t.Helper()
-	p, err := policy.NewLogicalPath(value)
+	p, err := domainpolicy.NewLogicalPath(value)
 	if err != nil {
 		t.Fatalf("NewLogicalPath(%q): %v", value, err)
 	}
 	return p
 }
 
-func mustSelector(t *testing.T, value string) policy.Selector {
+func mustSelector(t *testing.T, value string) domainpolicy.Selector {
 	t.Helper()
-	s, err := policy.ParseSelector(value)
+	s, err := domainpolicy.ParseSelector(value)
 	if err != nil {
 		t.Fatalf("ParseSelector(%q): %v", value, err)
 	}
@@ -75,7 +75,7 @@ func TestSelectorMatching(t *testing.T) {
 }
 
 func TestRootLogicalPathIsDistinctFromZeroAndFilePaths(t *testing.T) {
-	root := policy.NewRootLogicalPath()
+	root := domainpolicy.NewRootLogicalPath()
 	if root.IsZero() {
 		t.Fatal("root logical path is zero")
 	}
@@ -88,10 +88,10 @@ func TestRootLogicalPathIsDistinctFromZeroAndFilePaths(t *testing.T) {
 	if len(root.Segments()) != 0 {
 		t.Fatalf("root segments = %v, want none", root.Segments())
 	}
-	if _, err := policy.NewLogicalPath("."); err == nil {
+	if _, err := domainpolicy.NewLogicalPath("."); err == nil {
 		t.Fatal("ordinary logical path constructor accepted the root value")
 	}
-	if _, err := policy.NewLogicalPath(""); err == nil {
+	if _, err := domainpolicy.NewLogicalPath(""); err == nil {
 		t.Fatal("ordinary logical path constructor accepted the zero value")
 	}
 	if mustLogicalPath(t, "internal/app").IsRoot() {
@@ -122,7 +122,7 @@ func TestSelectorMatchesRootUnit(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			path := policy.NewRootLogicalPath()
+			path := domainpolicy.NewRootLogicalPath()
 			if !tt.root {
 				path = mustLogicalPath(t, tt.path)
 			}
@@ -142,7 +142,7 @@ func TestSelectorMatchesRootUnit(t *testing.T) {
 }
 
 func TestRootSelectorGrammar(t *testing.T) {
-	selector, err := policy.ParseSelector(".")
+	selector, err := domainpolicy.ParseSelector(".")
 	if err != nil {
 		t.Fatalf("ParseSelector(.): %v", err)
 	}
@@ -161,7 +161,7 @@ func TestRootSelectorGrammar(t *testing.T) {
 	}
 	for _, value := range invalid {
 		t.Run(value, func(t *testing.T) {
-			if _, err := policy.ParseSelector(value); err == nil {
+			if _, err := domainpolicy.ParseSelector(value); err == nil {
 				t.Fatalf("ParseSelector(%q) succeeded", value)
 			}
 		})
@@ -174,17 +174,17 @@ func TestSelectorsRequireNFC(t *testing.T) {
 		decomposed = "internal/cafe\u0301"
 	)
 
-	if _, err := policy.NewLogicalPath(nfc); err != nil {
+	if _, err := domainpolicy.NewLogicalPath(nfc); err != nil {
 		t.Fatalf("NFC logical path rejected: %v", err)
 	}
-	if _, err := policy.NewLogicalPath(decomposed); err == nil {
+	if _, err := domainpolicy.NewLogicalPath(decomposed); err == nil {
 		t.Fatal("decomposed logical path was accepted")
 	}
 	selector := mustSelector(t, nfc)
 	if _, ok := selector.Match(mustLogicalPath(t, nfc)); !ok {
 		t.Fatal("NFC selector did not match its NFC path")
 	}
-	if _, err := policy.ParseSelector(decomposed); err == nil {
+	if _, err := domainpolicy.ParseSelector(decomposed); err == nil {
 		t.Fatal("decomposed selector was accepted")
 	}
 }
@@ -216,7 +216,7 @@ func TestParseSelectorRejectsProhibitedGrammar(t *testing.T) {
 
 	for _, value := range invalid {
 		t.Run(value, func(t *testing.T) {
-			if _, err := policy.ParseSelector(value); err == nil {
+			if _, err := domainpolicy.ParseSelector(value); err == nil {
 				t.Fatalf("ParseSelector(%q) succeeded", value)
 			}
 		})
@@ -225,7 +225,7 @@ func TestParseSelectorRejectsProhibitedGrammar(t *testing.T) {
 
 func TestParseSelectorRejectsInvalidUTF8(t *testing.T) {
 	value := string([]byte{'i', 'n', 't', 'e', 'r', 'n', 'a', 'l', '/', 0xff})
-	if _, err := policy.ParseSelector(value); err == nil {
+	if _, err := domainpolicy.ParseSelector(value); err == nil {
 		t.Fatal("invalid UTF-8 selector succeeded")
 	}
 }
@@ -245,7 +245,7 @@ func TestLogicalPathRejectsUnsafeInput(t *testing.T) {
 
 	for _, value := range invalid {
 		t.Run(value, func(t *testing.T) {
-			if _, err := policy.NewLogicalPath(value); err == nil {
+			if _, err := domainpolicy.NewLogicalPath(value); err == nil {
 				t.Fatalf("NewLogicalPath(%q) succeeded", value)
 			}
 		})

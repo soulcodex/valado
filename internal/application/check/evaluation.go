@@ -4,13 +4,13 @@ import (
 	"context"
 	"fmt"
 
-	appanalysis "github.com/soulcodex/valado/internal/application/analysis"
+	applicationanalysis "github.com/soulcodex/valado/internal/application/analysis"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 type evaluation struct {
-	plan                 policy.PolicyPlan
+	plan                 domainpolicy.PolicyPlan
 	identity             domainanalysis.AdapterIdentity
 	capabilityResolution bool
 	capabilityRefused    bool
@@ -25,7 +25,7 @@ type evaluation struct {
 }
 
 func newEvaluation(
-	plan policy.PolicyPlan,
+	plan domainpolicy.PolicyPlan,
 	identity domainanalysis.AdapterIdentity,
 	target *domainanalysis.FindingID,
 	capabilityResolution bool,
@@ -42,7 +42,7 @@ func newEvaluation(
 	}
 }
 
-func (e *evaluation) consume(evaluator *domainanalysis.Evaluator) appanalysis.RecordConsumer {
+func (e *evaluation) consume(evaluator *domainanalysis.Evaluator) applicationanalysis.RecordConsumer {
 	return func(ctx context.Context, record domainanalysis.AnalysisRecord) error {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -131,11 +131,11 @@ func (e *evaluation) assessCapabilities(evaluator *domainanalysis.Evaluator) err
 	return nil
 }
 
-func capabilityUseKey(sourceUnit policy.LogicalPath, packageID string) string {
+func capabilityUseKey(sourceUnit domainpolicy.LogicalPath, packageID string) string {
 	return sourceUnit.String() + "\x00" + packageID
 }
 
-func capabilityRequests(plan policy.PolicyPlan) ([]domainanalysis.CapabilityRequest, error) {
+func capabilityRequests(plan domainpolicy.PolicyPlan) ([]domainanalysis.CapabilityRequest, error) {
 	capabilities := plan.Capabilities()
 	requests := make([]domainanalysis.CapabilityRequest, 0, len(capabilities))
 	for _, capability := range capabilities {

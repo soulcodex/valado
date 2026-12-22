@@ -6,15 +6,15 @@ import (
 	"strings"
 	"testing"
 
-	jsonoutput "github.com/soulcodex/valado/internal/adapters/output/json"
-	"github.com/soulcodex/valado/internal/application/policydiff"
+	adapterjsonoutput "github.com/soulcodex/valado/internal/adapters/output/json"
+	applicationpolicydiff "github.com/soulcodex/valado/internal/application/policydiff"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
 )
 
-func diffResult(t *testing.T, changeCount int, changes []policydiff.Change) policydiff.Result {
+func diffResult(t *testing.T, changeCount int, changes []applicationpolicydiff.Change) applicationpolicydiff.Result {
 	t.Helper()
 	equivalent := false
-	result, err := policydiff.NewResult(policydiff.ResultInput{
+	result, err := applicationpolicydiff.NewResult(applicationpolicydiff.ResultInput{
 		State:         domainanalysis.StatePass,
 		BaseHash:      testPolicyHash(t),
 		CandidateHash: testPolicyHash(t),
@@ -29,15 +29,15 @@ func diffResult(t *testing.T, changeCount int, changes []policydiff.Change) poli
 }
 
 func TestRenderPolicyDiffUsesCanonicalSafeJSON(t *testing.T) {
-	result := diffResult(t, 1, []policydiff.Change{{
-		Action:   policydiff.ActionChanged,
-		Entity:   policydiff.EntityLimits,
+	result := diffResult(t, 1, []applicationpolicydiff.Change{{
+		Action:   applicationpolicydiff.ActionChanged,
+		Entity:   applicationpolicydiff.EntityLimits,
 		Identity: "limits",
-		Before:   &policydiff.Fragment{Limits: &policydiff.LimitsFragment{MaxFindings: 10}},
-		After:    &policydiff.Fragment{Limits: &policydiff.LimitsFragment{MaxFindings: 11}},
+		Before:   &applicationpolicydiff.Fragment{Limits: &applicationpolicydiff.LimitsFragment{MaxFindings: 10}},
+		After:    &applicationpolicydiff.Fragment{Limits: &applicationpolicydiff.LimitsFragment{MaxFindings: 11}},
 	}})
 	var output bytes.Buffer
-	if err := (jsonoutput.Renderer{}).RenderDiff(&output, result); err != nil {
+	if err := (adapterjsonoutput.Renderer{}).RenderDiff(&output, result); err != nil {
 		t.Fatalf("RenderDiff: %v", err)
 	}
 	if !strings.Contains(output.String(), `"kind":"PolicyDiffResult"`) ||
@@ -69,11 +69,11 @@ func TestRenderPolicyDiffUsesCanonicalSafeJSON(t *testing.T) {
 }
 
 func TestRenderPolicyDiffBoundsAndFingerprints(t *testing.T) {
-	result := diffResult(t, 5, []policydiff.Change{{
-		Action:   policydiff.ActionChanged,
-		Entity:   policydiff.EntityCapability,
+	result := diffResult(t, 5, []applicationpolicydiff.Change{{
+		Action:   applicationpolicydiff.ActionChanged,
+		Entity:   applicationpolicydiff.EntityCapability,
 		Identity: "run-entrypoint",
-		Before: &policydiff.Fragment{Capability: &policydiff.CapabilityFragment{
+		Before: &applicationpolicydiff.Fragment{Capability: &applicationpolicydiff.CapabilityFragment{
 			Name:          "run-entrypoint",
 			Target:        "app",
 			Package:       "example.com/app/internal/app",
@@ -82,7 +82,7 @@ func TestRenderPolicyDiffBoundsAndFingerprints(t *testing.T) {
 			OwnerHash:     "bbbb",
 			ReferenceHash: "cccc",
 		}},
-		After: &policydiff.Fragment{Capability: &policydiff.CapabilityFragment{
+		After: &applicationpolicydiff.Fragment{Capability: &applicationpolicydiff.CapabilityFragment{
 			Name:          "run-entrypoint",
 			Target:        "app",
 			Package:       "example.com/app/internal/app",
@@ -93,7 +93,7 @@ func TestRenderPolicyDiffBoundsAndFingerprints(t *testing.T) {
 		}},
 	}})
 	var output bytes.Buffer
-	if err := (jsonoutput.Renderer{}).RenderDiff(&output, result); err != nil {
+	if err := (adapterjsonoutput.Renderer{}).RenderDiff(&output, result); err != nil {
 		t.Fatalf("RenderDiff: %v", err)
 	}
 	if !strings.Contains(output.String(), `"summary":{"changes":5,"truncated":true}`) {
@@ -107,14 +107,14 @@ func TestRenderPolicyDiffBoundsAndFingerprints(t *testing.T) {
 
 func TestRenderPolicyDiffNonPassCarriesSideFindingsOnly(t *testing.T) {
 	message := mustMessage(t, "the policy file resolves outside the repository root")
-	result, err := policydiff.NewResult(policydiff.ResultInput{
+	result, err := applicationpolicydiff.NewResult(applicationpolicydiff.ResultInput{
 		State: domainanalysis.StateIncomplete,
-		Findings: []policydiff.Finding{{
-			Side:    policydiff.SideBase,
+		Findings: []applicationpolicydiff.Finding{{
+			Side:    applicationpolicydiff.SideBase,
 			State:   domainanalysis.StateIncomplete,
 			Code:    mustCode(t, "config-outside-root"),
 			Message: message,
-			Location: &policydiff.Location{
+			Location: &applicationpolicydiff.Location{
 				Path: mustLogicalPath(t, "valado.yaml"),
 				Line: 1,
 			},
@@ -124,7 +124,7 @@ func TestRenderPolicyDiffNonPassCarriesSideFindingsOnly(t *testing.T) {
 		t.Fatalf("NewResult: %v", err)
 	}
 	var output bytes.Buffer
-	if err := (jsonoutput.Renderer{}).RenderDiff(&output, result); err != nil {
+	if err := (adapterjsonoutput.Renderer{}).RenderDiff(&output, result); err != nil {
 		t.Fatalf("RenderDiff: %v", err)
 	}
 	if strings.Contains(output.String(), `"equivalent":`) ||

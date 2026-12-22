@@ -5,9 +5,9 @@ import (
 	"errors"
 	"time"
 
-	"github.com/soulcodex/valado/internal/application/changeguard"
-	"github.com/soulcodex/valado/internal/application/configcheck"
-	"github.com/soulcodex/valado/internal/application/port"
+	applicationchangeguard "github.com/soulcodex/valado/internal/application/changeguard"
+	applicationconfigcheck "github.com/soulcodex/valado/internal/application/configcheck"
+	applicationpolicy "github.com/soulcodex/valado/internal/application/port"
 )
 
 var (
@@ -71,22 +71,22 @@ type Executable interface {
 
 // BaselineChecker validates the selected policy in a committed snapshot.
 type BaselineChecker interface {
-	ValidateAt(context.Context, port.Request, time.Time) (configcheck.Validation, error)
+	ValidateAt(context.Context, applicationpolicy.Request, time.Time) (applicationconfigcheck.Validation, error)
 }
 
 // Submission runs the shared typed guard for the local staged snapshot.
 type Submission interface {
-	Guard(context.Context, changeguard.Request) (changeguard.Result, error)
+	Guard(context.Context, applicationchangeguard.Request) (applicationchangeguard.Result, error)
 }
 
 // Selected binds one analysis selection to its own observation, baseline
 // validation and guard submission.
 type Selected struct {
-	Context      changeguard.ContextObserver
+	Context      applicationchangeguard.ContextObserver
 	ConfigChecks BaselineChecker
 	Submission   Submission
 }
 
 type Selector interface {
-	SelectHooks(port.AnalysisSelection, []string) (Selected, error)
+	SelectHooks(applicationpolicy.AnalysisSelection, []string) (Selected, error)
 }

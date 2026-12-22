@@ -9,15 +9,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/soulcodex/valado/internal/application/port"
+	applicationanalysisport "github.com/soulcodex/valado/internal/application/port"
 	"github.com/soulcodex/valado/internal/pkg/buildversion"
 )
 
 const testBuildID = "valado-typescript-collector/0.1.0"
 
-func testSelection(t *testing.T) port.AnalysisSelection {
+func testSelection(t *testing.T) applicationanalysisport.AnalysisSelection {
 	t.Helper()
-	selection, err := port.NewAnalysisSelection(port.AnalysisLanguageTypeScript, nil)
+	selection, err := applicationanalysisport.NewAnalysisSelection(applicationanalysisport.AnalysisLanguageTypeScript, nil)
 	if err != nil {
 		t.Fatalf("analysis selection: %v", err)
 	}

@@ -3,19 +3,19 @@ package explain
 import (
 	"fmt"
 
-	"github.com/soulcodex/valado/internal/application/check"
+	applicationcheck "github.com/soulcodex/valado/internal/application/check"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 // ResultInput describes one completed ExplainResult.
 type ResultInput struct {
 	State       domainanalysis.ResultState
-	PolicyHash  policy.PolicyHash
-	Config      policy.LogicalPath
+	PolicyHash  domainpolicy.PolicyHash
+	Config      domainpolicy.LogicalPath
 	Summary     domainanalysis.ResultSummary
-	Findings    []check.Finding
-	Explanation *check.Explanation
+	Findings    []applicationcheck.Finding
+	Explanation *applicationcheck.Explanation
 }
 
 // Result is the typed ExplainResult envelope. It either explains exactly the
@@ -23,11 +23,11 @@ type ResultInput struct {
 // requested finding was not observed.
 type Result struct {
 	state       domainanalysis.ResultState
-	policyHash  policy.PolicyHash
-	config      policy.LogicalPath
+	policyHash  domainpolicy.PolicyHash
+	config      domainpolicy.LogicalPath
 	summary     domainanalysis.ResultSummary
-	findings    []check.Finding
-	explanation *check.Explanation
+	findings    []applicationcheck.Finding
+	explanation *applicationcheck.Explanation
 }
 
 // NewResult constructs one validated explain result.
@@ -38,7 +38,7 @@ func NewResult(input ResultInput) (Result, error) {
 	if input.Summary.IsZero() {
 		return Result{}, fmt.Errorf("explain result summary must be set")
 	}
-	findings := append([]check.Finding(nil), input.Findings...)
+	findings := append([]applicationcheck.Finding(nil), input.Findings...)
 	for _, finding := range findings {
 		if finding.Code().IsZero() || finding.Message().IsZero() {
 			return Result{}, fmt.Errorf("explain result contains a zero finding")
@@ -79,12 +79,12 @@ func NewResult(input ResultInput) (Result, error) {
 func (r Result) State() domainanalysis.ResultState { return r.state }
 
 // PolicyHash returns the current policy hash when compilation succeeded.
-func (r Result) PolicyHash() (policy.PolicyHash, bool) {
+func (r Result) PolicyHash() (domainpolicy.PolicyHash, bool) {
 	return r.policyHash, !r.policyHash.IsZero()
 }
 
 // Config returns safe repository-relative config provenance when known.
-func (r Result) Config() (policy.LogicalPath, bool) {
+func (r Result) Config() (domainpolicy.LogicalPath, bool) {
 	return r.config, !r.config.IsZero()
 }
 
@@ -92,15 +92,15 @@ func (r Result) Config() (policy.LogicalPath, bool) {
 func (r Result) Summary() domainanalysis.ResultSummary { return r.summary }
 
 // Findings returns the result findings in their established order.
-func (r Result) Findings() []check.Finding {
-	return append([]check.Finding(nil), r.findings...)
+func (r Result) Findings() []applicationcheck.Finding {
+	return append([]applicationcheck.Finding(nil), r.findings...)
 }
 
 // Explanation returns targeted evidence only when the requested finding was
 // observed in a completed, safe violation run.
-func (r Result) Explanation() (check.Explanation, bool) {
+func (r Result) Explanation() (applicationcheck.Explanation, bool) {
 	if r.explanation == nil || r.state != domainanalysis.StateViolation {
-		return check.Explanation{}, false
+		return applicationcheck.Explanation{}, false
 	}
 	return *r.explanation, true
 }

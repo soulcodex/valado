@@ -1,6 +1,6 @@
 package jsonoutput
 
-import "github.com/soulcodex/valado/internal/application/changeguard"
+import applicationchangeguard "github.com/soulcodex/valado/internal/application/changeguard"
 
 type GuardTypeScriptContextValue struct {
 	Adapter          string                   `json:"adapter"`
@@ -21,9 +21,9 @@ type GuardTypeScriptSnapshot struct {
 	ResolutionInput string `json:"resolutionInput"`
 }
 
-func guardTypeScriptExpectedValue(context changeguard.TypeScriptContext) GuardTypeScriptContextValue {
+func guardTypeScriptExpectedValue(context applicationchangeguard.TypeScriptContext) GuardTypeScriptContextValue {
 	return GuardTypeScriptContextValue{
-		Adapter:          changeguard.TypeScriptAdapterIdentity,
+		Adapter:          applicationchangeguard.TypeScriptAdapterIdentity,
 		Protocol:         context.Protocol,
 		Profile:          context.Profile,
 		Projects:         append([]string{}, context.Projects...),
@@ -35,10 +35,10 @@ func guardTypeScriptExpectedValue(context changeguard.TypeScriptContext) GuardTy
 }
 
 func guardTypeScriptObservedValue(
-	observation changeguard.TypeScriptObservation,
+	observation applicationchangeguard.TypeScriptObservation,
 ) GuardTypeScriptContextValue {
 	return GuardTypeScriptContextValue{
-		Adapter:          changeguard.TypeScriptAdapterIdentity,
+		Adapter:          applicationchangeguard.TypeScriptAdapterIdentity,
 		Protocol:         observation.Protocol,
 		Profile:          observation.Profile,
 		Projects:         append([]string{}, observation.Projects...),
@@ -52,7 +52,7 @@ func guardTypeScriptObservedValue(
 }
 
 func guardTypeScriptSnapshotValue(
-	observation changeguard.TypeScriptSnapshotObservation,
+	observation applicationchangeguard.TypeScriptSnapshotObservation,
 ) *GuardTypeScriptSnapshot {
 	return &GuardTypeScriptSnapshot{
 		Configuration:   observation.ConfigurationDigest,

@@ -7,10 +7,10 @@ import (
 	"testing"
 
 	"github.com/gowebpki/jcs"
-	jsonoutput "github.com/soulcodex/valado/internal/adapters/output/json"
-	"github.com/soulcodex/valado/internal/application/check"
+	adapterjsonoutput "github.com/soulcodex/valado/internal/adapters/output/json"
+	applicationcheck "github.com/soulcodex/valado/internal/application/check"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 func TestRenderCheckFindingExposesObservedContext(t *testing.T) {
@@ -33,7 +33,7 @@ func TestRenderCheckFindingExposesObservedContext(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewFinding: %v", err)
 	}
-	result, err := check.NewResult(check.ResultInput{
+	result, err := applicationcheck.NewResult(applicationcheck.ResultInput{
 		State:      domainanalysis.StateViolation,
 		PolicyHash: hash,
 		Config:     mustLogicalPath(t, "valado.yaml"),
@@ -41,14 +41,14 @@ func TestRenderCheckFindingExposesObservedContext(t *testing.T) {
 			Units:      1,
 			Violations: 1,
 		}, false),
-		Findings: []check.Finding{check.NewFinding(domainFinding)},
+		Findings: []applicationcheck.Finding{applicationcheck.NewFinding(domainFinding)},
 	})
 	if err != nil {
 		t.Fatalf("check.NewResult: %v", err)
 	}
 
 	var output bytes.Buffer
-	if err := (jsonoutput.Renderer{}).RenderCheck(&output, result); err != nil {
+	if err := (adapterjsonoutput.Renderer{}).RenderCheck(&output, result); err != nil {
 		t.Fatalf("RenderCheck: %v", err)
 	}
 	var decoded struct {
@@ -77,14 +77,14 @@ type source struct {
 	Component string `json:"component"`
 }
 
-func semanticCheckResult(t *testing.T) check.Result {
+func semanticCheckResult(t *testing.T) applicationcheck.Result {
 	t.Helper()
 	identity, err := domainanalysis.NewAdapterIdentity("go", "v1")
 	if err != nil {
 		t.Fatalf("NewAdapterIdentity: %v", err)
 	}
 	sourceUnit := mustLogicalPath(t, "internal/app/service")
-	sourceComponent, err := policy.NewComponentName("app")
+	sourceComponent, err := domainpolicy.NewComponentName("app")
 	if err != nil {
 		t.Fatalf("NewComponentName: %v", err)
 	}
@@ -96,7 +96,7 @@ func semanticCheckResult(t *testing.T) check.Result {
 	if err != nil {
 		t.Fatalf("NewDependency: %v", err)
 	}
-	ruleID, err := policy.NewRuleID("app-deps")
+	ruleID, err := domainpolicy.NewRuleID("app-deps")
 	if err != nil {
 		t.Fatalf("NewRuleID: %v", err)
 	}
@@ -132,12 +132,12 @@ func semanticCheckResult(t *testing.T) check.Result {
 	if err != nil {
 		t.Fatalf("NewResultSummary: %v", err)
 	}
-	result, err := check.NewResult(check.ResultInput{
+	result, err := applicationcheck.NewResult(applicationcheck.ResultInput{
 		State:      domainanalysis.StateViolation,
 		PolicyHash: hash,
 		Config:     mustLogicalPath(t, "valado.yaml"),
 		Summary:    summary,
-		Findings:   []check.Finding{check.NewFinding(domainFinding)},
+		Findings:   []applicationcheck.Finding{applicationcheck.NewFinding(domainFinding)},
 	})
 	if err != nil {
 		t.Fatalf("check.NewResult: %v", err)
@@ -158,10 +158,10 @@ func mustBaselineFinding(
 	t *testing.T,
 	state domainanalysis.ResultState,
 	codeValue, messageValue string,
-	location *check.Location,
-) check.Finding {
+	location *applicationcheck.Location,
+) applicationcheck.Finding {
 	t.Helper()
-	finding, err := check.NewBaselineFinding(check.BaselineFindingInput{
+	finding, err := applicationcheck.NewBaselineFinding(applicationcheck.BaselineFindingInput{
 		State:    state,
 		Code:     codeValue,
 		Message:  messageValue,
@@ -176,7 +176,7 @@ func mustBaselineFinding(
 func TestRenderCheckResultUsesCanonicalStructuredJSON(t *testing.T) {
 	result := semanticCheckResult(t)
 	var output bytes.Buffer
-	if err := (jsonoutput.Renderer{}).RenderCheck(&output, result); err != nil {
+	if err := (adapterjsonoutput.Renderer{}).RenderCheck(&output, result); err != nil {
 		t.Fatalf("RenderCheck: %v", err)
 	}
 	trimmed := strings.TrimSpace(output.String())
@@ -255,15 +255,15 @@ func TestRenderCheckResultUsesCanonicalStructuredJSON(t *testing.T) {
 }
 
 func TestRenderCheckBaselineOmitsIDAndHash(t *testing.T) {
-	location, err := check.NewLocation(mustLogicalPath(t, "policy/valado.yaml"), 4, 12)
+	location, err := applicationcheck.NewLocation(mustLogicalPath(t, "policy/valado.yaml"), 4, 12)
 	if err != nil {
 		t.Fatalf("NewLocation: %v", err)
 	}
-	finding, err := check.NewBaselineResult(check.ResultInput{
+	finding, err := applicationcheck.NewBaselineResult(applicationcheck.ResultInput{
 		State:   domainanalysis.StateInvalidPolicy,
 		Config:  mustLogicalPath(t, "policy/valado.yaml"),
 		Summary: mustCheckSummary(t, domainanalysis.ResultCounts{InvalidPolicy: 1}, false),
-		Findings: []check.Finding{mustBaselineFinding(t,
+		Findings: []applicationcheck.Finding{mustBaselineFinding(t,
 			domainanalysis.StateInvalidPolicy,
 			"invalid-selector",
 			"a policy selector is invalid",
@@ -274,7 +274,7 @@ func TestRenderCheckBaselineOmitsIDAndHash(t *testing.T) {
 		t.Fatalf("NewBaselineResult: %v", err)
 	}
 	var output bytes.Buffer
-	if err := (jsonoutput.Renderer{}).RenderCheck(&output, finding); err != nil {
+	if err := (adapterjsonoutput.Renderer{}).RenderCheck(&output, finding); err != nil {
 		t.Fatalf("RenderCheck: %v", err)
 	}
 	if strings.Contains(output.String(), `"id"`) {

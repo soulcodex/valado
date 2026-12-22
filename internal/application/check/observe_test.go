@@ -3,14 +3,14 @@ package check_test
 import (
 	"testing"
 
-	"github.com/soulcodex/valado/internal/application/port"
+	applicationpolicy "github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 func expectedFindingID(
 	t *testing.T,
-	plan policy.PolicyPlan,
+	plan domainpolicy.PolicyPlan,
 	state domainanalysis.ResultState,
 	codeValue string,
 	subject domainanalysis.Subject,
@@ -36,7 +36,7 @@ func expectedFindingID(
 
 func expectedEdgeFindingID(
 	t *testing.T,
-	plan policy.PolicyPlan,
+	plan domainpolicy.PolicyPlan,
 	sourceUnit, sourceComponent, dependencyID string,
 	kind domainanalysis.DependencyKind,
 	ruleID, codeValue string,
@@ -65,7 +65,7 @@ func edgeRecordAt(
 ) domainanalysis.AnalysisRecord {
 	t.Helper()
 	dependency := mustDependency(t, dependencyID, kind)
-	targetUnit := policy.LogicalPath{}
+	targetUnit := domainpolicy.LogicalPath{}
 	if target != "" {
 		targetUnit = mustLogicalPath(t, target)
 	}
@@ -114,7 +114,7 @@ func TestCheckObserveFindsTargetBeyondRetentionLimit(t *testing.T) {
 	}
 
 	checker := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, staticAdapter(body))
-	result, err := checker.Check(t.Context(), port.Request{})
+	result, err := checker.Check(t.Context(), applicationpolicy.Request{})
 	if err != nil {
 		t.Fatalf("Check: %v", err)
 	}
@@ -125,7 +125,7 @@ func TestCheckObserveFindsTargetBeyondRetentionLimit(t *testing.T) {
 		t.Fatalf("summary = %+v, want exact two violations and truncation", result.Summary())
 	}
 
-	execution, err := checker.Observe(t.Context(), port.Request{}, targetID)
+	execution, err := checker.Observe(t.Context(), applicationpolicy.Request{}, targetID)
 	if err != nil {
 		t.Fatalf("Observe: %v", err)
 	}
@@ -166,7 +166,7 @@ func TestCheckObserveUsesCanonicalEarliestDuplicateLocation(t *testing.T) {
 			domainanalysis.DependencyProject, "internal/domain", "internal/app/a.go", 3),
 	}
 	checker := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, staticAdapter(firstBody))
-	result, err := checker.Check(t.Context(), port.Request{})
+	result, err := checker.Check(t.Context(), applicationpolicy.Request{})
 	if err != nil {
 		t.Fatalf("Check: %v", err)
 	}
@@ -187,7 +187,7 @@ func TestCheckObserveUsesCanonicalEarliestDuplicateLocation(t *testing.T) {
 		},
 	} {
 		execution, err := newCheck(t, targetStub{target: target}, manifestStub{plan: plan},
-			staticAdapter(body)).Observe(t.Context(), port.Request{}, targetID)
+			staticAdapter(body)).Observe(t.Context(), applicationpolicy.Request{}, targetID)
 		if err != nil {
 			t.Fatalf("Observe: %v", err)
 		}
@@ -212,14 +212,14 @@ func TestCheckObserveExplainsUnclassifiedTarget(t *testing.T) {
 			domainanalysis.DependencyProject, "internal/other"),
 	}
 	checker := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, staticAdapter(body))
-	result, err := checker.Check(t.Context(), port.Request{})
+	result, err := checker.Check(t.Context(), applicationpolicy.Request{})
 	if err != nil {
 		t.Fatalf("Check: %v", err)
 	}
 	if len(result.Findings()) != 1 {
 		t.Fatalf("findings = %+v", result.Findings())
 	}
-	execution, err := checker.Observe(t.Context(), port.Request{}, findingID(t, result.Findings()[0]))
+	execution, err := checker.Observe(t.Context(), applicationpolicy.Request{}, findingID(t, result.Findings()[0]))
 	if err != nil {
 		t.Fatalf("Observe: %v", err)
 	}

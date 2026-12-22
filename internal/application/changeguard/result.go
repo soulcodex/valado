@@ -4,11 +4,11 @@ import (
 	"fmt"
 	"sort"
 
-	"github.com/soulcodex/valado/internal/application/check"
-	"github.com/soulcodex/valado/internal/application/configcheck"
-	"github.com/soulcodex/valado/internal/application/policydiff"
+	applicationcheck "github.com/soulcodex/valado/internal/application/check"
+	applicationconfigcheck "github.com/soulcodex/valado/internal/application/configcheck"
+	applicationpolicydiff "github.com/soulcodex/valado/internal/application/policydiff"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	changeguarddomain "github.com/soulcodex/valado/internal/domain/changeguard"
+	domainchangeguard "github.com/soulcodex/valado/internal/domain/changeguard"
 )
 
 type RevisionKind string
@@ -46,7 +46,7 @@ type PolicyComparison struct {
 	Equivalent bool
 	Count      int
 	Truncated  bool
-	Changes    []policydiff.Change
+	Changes    []applicationpolicydiff.Change
 }
 
 func (p PolicyComparison) validate() error {
@@ -69,7 +69,7 @@ func (p PolicyComparison) validate() error {
 }
 
 func (p PolicyComparison) normalized() PolicyComparison {
-	changes := append([]policydiff.Change{}, p.Changes...)
+	changes := append([]applicationpolicydiff.Change{}, p.Changes...)
 	sort.SliceStable(changes, func(i, j int) bool {
 		left, right := changes[i], changes[j]
 		if left.Entity != right.Entity {
@@ -88,11 +88,11 @@ type Impact struct {
 	ConfigAvailable bool
 	ConfigState     domainanalysis.ResultState
 	ConfigSummary   domainanalysis.ResultSummary
-	ConfigFindings  []configcheck.Finding
+	ConfigFindings  []applicationconfigcheck.Finding
 	CheckAvailable  bool
 	CheckState      domainanalysis.ResultState
 	CheckSummary    domainanalysis.ResultSummary
-	CheckFindings   []check.Finding
+	CheckFindings   []applicationcheck.Finding
 }
 
 type Finding struct {
@@ -113,7 +113,7 @@ type contextEvidence struct {
 }
 
 type assessment struct {
-	decision     changeguarddomain.Decision
+	decision     domainchangeguard.Decision
 	revisions    revisionEvidence
 	context      contextEvidence
 	policy       policyEvidence
@@ -122,7 +122,7 @@ type assessment struct {
 }
 
 type Result struct {
-	decision        changeguarddomain.Decision
+	decision        domainchangeguard.Decision
 	base            Revision
 	candidate       Revision
 	expected        ExpectedContext
@@ -171,11 +171,11 @@ func (a assessment) validateRevisions() error {
 	if a.revisions.base.Kind != RevisionCommit {
 		return fmt.Errorf("guard base revision must be a commit")
 	}
-	if a.revisions.base.OID == "" && a.decision.Classification() != changeguarddomain.Unknown {
+	if a.revisions.base.OID == "" && a.decision.Classification() != domainchangeguard.Unknown {
 		return fmt.Errorf("guard base object id must be set")
 	}
 	if a.revisions.candidate.OID == "" {
-		if a.decision.Classification() != changeguarddomain.Unknown {
+		if a.decision.Classification() != domainchangeguard.Unknown {
 			return fmt.Errorf("guard candidate object id must be set")
 		}
 		return nil
@@ -188,7 +188,7 @@ func (a assessment) validateRevisions() error {
 
 func (r Result) State() domainanalysis.ResultState { return r.decision.State() }
 
-func (r Result) Classification() changeguarddomain.Classification {
+func (r Result) Classification() domainchangeguard.Classification {
 	return r.decision.Classification()
 }
 
@@ -204,7 +204,7 @@ func (r Result) ContextVerified() bool { return r.contextVerified }
 
 func (r Result) Policy() PolicyComparison {
 	comparison := r.policy
-	comparison.Changes = policydiff.CloneChanges(r.policy.Changes)
+	comparison.Changes = applicationpolicydiff.CloneChanges(r.policy.Changes)
 	return comparison
 }
 
@@ -214,8 +214,8 @@ func (r Result) ChangedControls() PathSet { return clonePathSet(r.changedControl
 
 func (r Result) Impact() Impact {
 	impact := r.impact
-	impact.ConfigFindings = append([]configcheck.Finding{}, r.impact.ConfigFindings...)
-	impact.CheckFindings = append([]check.Finding{}, r.impact.CheckFindings...)
+	impact.ConfigFindings = append([]applicationconfigcheck.Finding{}, r.impact.ConfigFindings...)
+	impact.CheckFindings = append([]applicationcheck.Finding{}, r.impact.CheckFindings...)
 	return impact
 }
 

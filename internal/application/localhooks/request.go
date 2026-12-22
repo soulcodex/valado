@@ -2,7 +2,7 @@ package localhooks
 
 import (
 	applicationchangeguard "github.com/soulcodex/valado/internal/application/changeguard"
-	applicationpolicy "github.com/soulcodex/valado/internal/application/port"
+	applicationanalysisport "github.com/soulcodex/valado/internal/application/port"
 )
 
 // SetupRequest identifies one explicit existing-policy hook enrollment.
@@ -11,7 +11,7 @@ type SetupRequest struct {
 	Base      string
 	Config    string
 	Controls  []string
-	Selection applicationpolicy.AnalysisSelection
+	Selection applicationanalysisport.AnalysisSelection
 }
 
 // RemovalRequest identifies one managed hook removal.

@@ -2,12 +2,12 @@ package check
 
 import (
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 func (e *evaluation) sourceDecision(
 	evaluator *domainanalysis.Evaluator,
-	unit policy.LogicalPath,
+	unit domainpolicy.LogicalPath,
 ) (domainanalysis.SourceDecision, error) {
 	key := unit.String()
 	if decision, ok := e.decisions[key]; ok {
@@ -61,7 +61,7 @@ func (e *evaluation) sourceDecision(
 
 func (e *evaluation) observeContext(
 	evaluator *domainanalysis.Evaluator,
-	unit policy.LogicalPath,
+	unit domainpolicy.LogicalPath,
 	decision domainanalysis.SourceDecision,
 ) error {
 	value, ok := decision.Context()
@@ -217,8 +217,8 @@ func (e *evaluation) add(finding domainanalysis.Finding, explanation Explanation
 }
 
 func (e *evaluation) finish(
-	target policy.RepositoryTarget,
-	plan policy.PolicyPlan,
+	target domainpolicy.RepositoryTarget,
+	plan domainpolicy.PolicyPlan,
 	summary domainanalysis.AnalysisSummary,
 ) (Result, error) {
 	counts := e.counts

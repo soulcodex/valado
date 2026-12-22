@@ -7,7 +7,7 @@ import (
 	"hash"
 	"sync"
 
-	"github.com/soulcodex/valado/internal/application/port"
+	applicationanalysisport "github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
 )
 
@@ -34,7 +34,7 @@ type Verifier struct {
 	failure            *IncompleteError
 }
 
-var _ port.AnalysisRecordSink = (*Verifier)(nil)
+var _ applicationanalysisport.AnalysisRecordSink = (*Verifier)(nil)
 
 func NewVerifier(options Options, consumer RecordConsumer) (*Verifier, error) {
 	if options.QueueLimit <= 0 {

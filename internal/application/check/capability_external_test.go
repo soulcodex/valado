@@ -3,9 +3,9 @@ package check_test
 import (
 	"testing"
 
-	"github.com/soulcodex/valado/internal/application/port"
+	applicationpolicy "github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 func TestCheckAllowsExactExternalCapabilityFunctionUse(t *testing.T) {
@@ -33,7 +33,7 @@ func TestCheckAllowsExactExternalCapabilityFunctionUse(t *testing.T) {
 	}
 	checker := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, staticAdapter(body))
 
-	result, err := checker.Check(t.Context(), port.Request{})
+	result, err := checker.Check(t.Context(), applicationpolicy.Request{})
 	if err != nil {
 		t.Fatalf("Check: %v", err)
 	}
@@ -88,7 +88,7 @@ func TestCheckRejectsNonGrantableExternalCapabilityReferences(t *testing.T) {
 			}
 			checker := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, staticAdapter(body))
 
-			result, err := checker.Check(t.Context(), port.Request{})
+			result, err := checker.Check(t.Context(), applicationpolicy.Request{})
 			if err != nil {
 				t.Fatalf("Check: %v", err)
 			}
@@ -106,18 +106,18 @@ func TestCheckRejectsNonGrantableExternalCapabilityReferences(t *testing.T) {
 func TestCheckRejectsMismatchedExternalCapabilityTarget(t *testing.T) {
 	target := repositoryTarget(t)
 	plan := mustPlan(t, 10,
-		[]policy.Component{
+		[]domainpolicy.Component{
 			mustPathComponent(t, "app", "internal/app/**"),
 			mustPathComponent(t, "cmd", "cmd/**"),
 			mustExactImportComponent(t, "library", "example.com/library"),
 			mustExactImportComponent(t, "other", "example.com/other"),
 		},
-		[]policy.Rule{
+		[]domainpolicy.Rule{
 			mustCapabilityRule(t, "cmd-external", "cmd",
 				[]string{"library-functions"},
-				[]policy.AllowedKind{policy.AllowedKindExternal}),
+				[]domainpolicy.AllowedKind{domainpolicy.AllowedKindExternal}),
 		},
-		[]policy.Capability{
+		[]domainpolicy.Capability{
 			mustCapability(t, "library-functions", "other",
 				"example.com/library", []string{"Run"}),
 		},
@@ -135,7 +135,7 @@ func TestCheckRejectsMismatchedExternalCapabilityTarget(t *testing.T) {
 	}
 	checker := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, staticAdapter(body))
 
-	result, err := checker.Check(t.Context(), port.Request{})
+	result, err := checker.Check(t.Context(), applicationpolicy.Request{})
 	if err != nil {
 		t.Fatalf("Check: %v", err)
 	}
@@ -169,7 +169,7 @@ func TestCheckRejectsDuplicateExternalCapabilityCandidates(t *testing.T) {
 	}
 	checker := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, staticAdapter(body))
 
-	result, err := checker.Check(t.Context(), port.Request{})
+	result, err := checker.Check(t.Context(), applicationpolicy.Request{})
 	if err != nil {
 		t.Fatalf("Check: %v", err)
 	}

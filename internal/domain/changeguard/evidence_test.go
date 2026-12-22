@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	domain "github.com/soulcodex/valado/internal/domain/changeguard"
+	domainchangeguard "github.com/soulcodex/valado/internal/domain/changeguard"
 )
 
 func TestCandidateOutcomePrecedence(t *testing.T) {
@@ -23,15 +23,15 @@ func TestCandidateOutcomePrecedence(t *testing.T) {
 		{config: domainanalysis.StateIncomplete, check: domainanalysis.StatePass, want: domainanalysis.StateIncomplete},
 	}
 	for _, test := range tests {
-		require.Equal(t, test.want, domain.CandidateOutcome(test.config, test.check))
+		require.Equal(t, test.want, domainchangeguard.CandidateOutcome(test.config, test.check))
 	}
 }
 
 func TestCandidateImpactRejectsIncompleteCompleteFact(t *testing.T) {
-	_, err := domain.NewCandidateImpact(domainanalysis.StateIncomplete, true)
-	require.ErrorIs(t, err, domain.ErrInvalidEvidence)
+	_, err := domainchangeguard.NewCandidateImpact(domainanalysis.StateIncomplete, true)
+	require.ErrorIs(t, err, domainchangeguard.ErrInvalidEvidence)
 
-	incomplete, err := domain.NewCandidateImpact(domainanalysis.StateIncomplete, false)
+	incomplete, err := domainchangeguard.NewCandidateImpact(domainanalysis.StateIncomplete, false)
 	require.NoError(t, err)
 	require.False(t, incomplete.Complete())
 }

@@ -2,7 +2,7 @@ package configcheck
 
 import (
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 type issueEmitter func(code, message string) error
@@ -14,10 +14,10 @@ type applicability struct {
 }
 
 func assessApplicability(
-	plan policy.PolicyPlan,
+	plan domainpolicy.PolicyPlan,
 	evaluator *domainanalysis.Evaluator,
-	units []policy.LogicalPath,
-	targets []policy.LogicalPath,
+	units []domainpolicy.LogicalPath,
+	targets []domainpolicy.LogicalPath,
 	imports []domainanalysis.DependencyID,
 	limit int,
 	emit issueEmitter,
@@ -28,27 +28,27 @@ func assessApplicability(
 			Units: []OverlapUnit{},
 		},
 		Contexts: ContextReport{
-			Inferred:   []policy.ContextValue{},
-			Declared:   []policy.ContextName{},
-			Observed:   []policy.ContextValue{},
-			Dormant:    []policy.ContextName{},
-			Undeclared: []policy.ContextValue{},
+			Inferred:   []domainpolicy.ContextValue{},
+			Declared:   []domainpolicy.ContextName{},
+			Observed:   []domainpolicy.ContextValue{},
+			Dormant:    []domainpolicy.ContextName{},
+			Undeclared: []domainpolicy.ContextValue{},
 		},
 		Coverage: CoverageReport{
-			UnclassifiedSourceUnits: UnitList{Units: []policy.LogicalPath{}},
-			UnclassifiedTargetUnits: UnitList{Units: []policy.LogicalPath{}},
-			AmbiguousSourceUnits:    UnitList{Units: []policy.LogicalPath{}},
+			UnclassifiedSourceUnits: UnitList{Units: []domainpolicy.LogicalPath{}},
+			UnclassifiedTargetUnits: UnitList{Units: []domainpolicy.LogicalPath{}},
+			AmbiguousSourceUnits:    UnitList{Units: []domainpolicy.LogicalPath{}},
 		},
 	}
 
 	sourceCounts := make(map[string]int)
 	targetCounts := make(map[string]int)
 	importMatches := make(map[string]int)
-	observedContexts := make(map[string]policy.ContextValue)
+	observedContexts := make(map[string]domainpolicy.ContextValue)
 	overlaps := make([]OverlapUnit, 0)
-	unclassifiedSources := make([]policy.LogicalPath, 0)
-	ambiguousSources := make([]policy.LogicalPath, 0)
-	unclassifiedTargets := make([]policy.LogicalPath, 0)
+	unclassifiedSources := make([]domainpolicy.LogicalPath, 0)
+	ambiguousSources := make([]domainpolicy.LogicalPath, 0)
+	unclassifiedTargets := make([]domainpolicy.LogicalPath, 0)
 
 	for _, unit := range units {
 		matched := evaluator.SourceComponents(unit)
@@ -126,7 +126,7 @@ func assessApplicability(
 	observed := sortedContextValues(observedContexts)
 	report.Contexts.ObservedCount, report.Contexts.Observed, observedTruncated =
 		boundContextValues(observed, limit)
-	var undeclared []policy.ContextValue
+	var undeclared []domainpolicy.ContextValue
 	if plan.Contexts().IsDeclared() {
 		declared := plan.Contexts().Values()
 		dormant := dormantContexts(plan.Contexts(), observed)
@@ -138,7 +138,7 @@ func assessApplicability(
 			boundContextNames(dormant, limit)
 		report.Contexts.UndeclaredCount, report.Contexts.Undeclared, undeclaredTruncated =
 			boundContextValues(undeclared, limit)
-		report.Contexts.Inferred = []policy.ContextValue{}
+		report.Contexts.Inferred = []domainpolicy.ContextValue{}
 	} else {
 		report.Contexts.Mode = ContextModeInferred
 		report.Contexts.InferredCount, report.Contexts.Inferred, inferredTruncated =

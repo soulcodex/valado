@@ -7,8 +7,8 @@ import (
 	"sync"
 	"testing"
 
-	appanalysis "github.com/soulcodex/valado/internal/application/analysis"
-	"github.com/soulcodex/valado/internal/application/port"
+	applicationanalysis "github.com/soulcodex/valado/internal/application/analysis"
+	applicationanalysisport "github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
 )
 
@@ -44,14 +44,14 @@ func TestCancellationBecomesIncomplete(t *testing.T) {
 	adapter := func(
 		ctx context.Context,
 		_ domainanalysis.AnalysisRequest,
-		sink port.AnalysisRecordSink,
+		sink applicationanalysisport.AnalysisRecordSink,
 	) (domainanalysis.AnalysisSummary, error) {
 		cancel()
 		return domainanalysis.AnalysisSummary{}, sink.Write(ctx, mustStartRecord(0))
 	}
 
 	_, err := mustVerifier(t, 8, noopConsumer).Verify(ctx, adapterFunc(adapter), mustRequest(t))
-	requireIncomplete(t, err, appanalysis.ReasonCancelled)
+	requireIncomplete(t, err, applicationanalysis.ReasonCancelled)
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("error %v does not preserve context cancellation", err)
 	}
@@ -62,15 +62,15 @@ func TestRejectsAdapterFailure(t *testing.T) {
 	adapter := func(
 		context.Context,
 		domainanalysis.AnalysisRequest,
-		port.AnalysisRecordSink,
+		applicationanalysisport.AnalysisRecordSink,
 	) (domainanalysis.AnalysisSummary, error) {
 		return domainanalysis.AnalysisSummary{}, cause
 	}
 
 	_, err := mustVerifier(t, 8, noopConsumer).Verify(context.Background(), adapterFunc(adapter), mustRequest(t))
-	requireIncomplete(t, err, appanalysis.ReasonAdapterFailure)
+	requireIncomplete(t, err, applicationanalysis.ReasonAdapterFailure)
 	requireSafeIncomplete(t, err, cause, "/Users/soulcodex/secret", "parser dump", "GOPATH=")
-	if !strings.Contains(err.Error(), string(appanalysis.ReasonAdapterFailure)) {
+	if !strings.Contains(err.Error(), string(applicationanalysis.ReasonAdapterFailure)) {
 		t.Fatalf("incomplete error %q does not preserve the adapter-failure reason", err)
 	}
 }
@@ -81,7 +81,7 @@ func TestRejectsConsumerFailure(t *testing.T) {
 	adapter := adapterWriting(t, mustStartRecord(0), mustUnitRecord(t, 1, "internal/app"))
 
 	_, err := mustVerifier(t, 8, consumer).Verify(context.Background(), adapter, mustRequest(t))
-	requireIncomplete(t, err, appanalysis.ReasonConsumerFailure)
+	requireIncomplete(t, err, applicationanalysis.ReasonConsumerFailure)
 	requireSafeIncomplete(t, err, cause, "/Users/soulcodex/secret", "raw parser dump")
 }
 
@@ -101,13 +101,13 @@ func TestCancellationExposesOnlyStandardContextIdentity(t *testing.T) {
 			adapter := func(
 				context.Context,
 				domainanalysis.AnalysisRequest,
-				port.AnalysisRecordSink,
+				applicationanalysisport.AnalysisRecordSink,
 			) (domainanalysis.AnalysisSummary, error) {
 				return domainanalysis.AnalysisSummary{}, cause
 			}
 
 			_, err := mustVerifier(t, 8, noopConsumer).Verify(context.Background(), adapterFunc(adapter), mustRequest(t))
-			requireIncomplete(t, err, appanalysis.ReasonCancelled)
+			requireIncomplete(t, err, applicationanalysis.ReasonCancelled)
 			requireSafeIncomplete(t, err, cause, "/Users/soulcodex/secret", "parser dump")
 			if !errors.Is(err, test.sentinel) {
 				t.Fatalf("error %v does not preserve standard cancellation identity %v", err, test.sentinel)
@@ -133,7 +133,7 @@ func runSlowConsumer(t *testing.T, queueLimit int) (int, error) {
 	adapter := func(
 		ctx context.Context,
 		_ domainanalysis.AnalysisRequest,
-		sink port.AnalysisRecordSink,
+		sink applicationanalysisport.AnalysisRecordSink,
 	) (domainanalysis.AnalysisSummary, error) {
 		defer close(release)
 		if err := sink.Write(ctx, mustStartRecord(0)); err != nil {
@@ -157,7 +157,7 @@ func runSlowConsumer(t *testing.T, queueLimit int) (int, error) {
 
 func TestSlowConsumerProducesIncompleteBackPressure(t *testing.T) {
 	_, err := runSlowConsumer(t, 4)
-	requireIncomplete(t, err, appanalysis.ReasonBackPressure)
+	requireIncomplete(t, err, applicationanalysis.ReasonBackPressure)
 }
 
 func TestQueueBackPressureIsBounded(t *testing.T) {

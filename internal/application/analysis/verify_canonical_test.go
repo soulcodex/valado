@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	appanalysis "github.com/soulcodex/valado/internal/application/analysis"
-	"github.com/soulcodex/valado/internal/application/port"
+	applicationanalysis "github.com/soulcodex/valado/internal/application/analysis"
+	applicationanalysisport "github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 const knownAnswerDigest = "cdbd2b3d5218f4bd0f987b8cccdcef21ad3bff439384d3705db616e20d598996"
@@ -18,11 +18,11 @@ func TestKnownAnswerFrameBytesAndDigest(t *testing.T) {
 	start := mustStartRecord(0)
 	unit := mustUnitRecord(t, 1, "internal/user/domain")
 
-	startFrame, err := appanalysis.CanonicalFrame(start)
+	startFrame, err := applicationanalysis.CanonicalFrame(start)
 	if err != nil {
 		t.Fatalf("CanonicalFrame(start): %v", err)
 	}
-	unitFrame, err := appanalysis.CanonicalFrame(unit)
+	unitFrame, err := applicationanalysis.CanonicalFrame(unit)
 	if err != nil {
 		t.Fatalf("CanonicalFrame(unit): %v", err)
 	}
@@ -50,7 +50,7 @@ func TestKnownAnswerFrameBytesAndDigest(t *testing.T) {
 }
 
 func TestCanonicalFrameCarriesExplicitRootUnitAndTarget(t *testing.T) {
-	root := policy.NewRootLogicalPath()
+	root := domainpolicy.NewRootLogicalPath()
 	unit, err := domainanalysis.NewUnit(root)
 	if err != nil {
 		t.Fatalf("NewUnit(root): %v", err)
@@ -59,7 +59,7 @@ func TestCanonicalFrameCarriesExplicitRootUnitAndTarget(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewUnitRecord: %v", err)
 	}
-	unitFrame, err := appanalysis.CanonicalFrame(unitRecord)
+	unitFrame, err := applicationanalysis.CanonicalFrame(unitRecord)
 	if err != nil {
 		t.Fatalf("CanonicalFrame(unit): %v", err)
 	}
@@ -92,7 +92,7 @@ func TestCanonicalFrameCarriesExplicitRootUnitAndTarget(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewDependencyEdgeRecord: %v", err)
 	}
-	edgeFrame, err := appanalysis.CanonicalFrame(edgeRecord)
+	edgeFrame, err := applicationanalysis.CanonicalFrame(edgeRecord)
 	if err != nil {
 		t.Fatalf("CanonicalFrame(edge): %v", err)
 	}
@@ -106,7 +106,7 @@ func TestCanonicalFrameCarriesExplicitRootUnitAndTarget(t *testing.T) {
 	adapter := adapterFunc(func(
 		ctx context.Context,
 		_ domainanalysis.AnalysisRequest,
-		sink port.AnalysisRecordSink,
+		sink applicationanalysisport.AnalysisRecordSink,
 	) (domainanalysis.AnalysisSummary, error) {
 		for _, record := range []domainanalysis.AnalysisRecord{start, unitRecord, edgeRecord, end} {
 			if err := sink.Write(ctx, record); err != nil {
@@ -148,7 +148,7 @@ func mustEdgeRecord(
 	if err != nil {
 		t.Fatalf("NewLocation: %v", err)
 	}
-	targetUnit := policy.LogicalPath{}
+	targetUnit := domainpolicy.LogicalPath{}
 	if target != "" {
 		targetUnit = mustLogicalPath(t, target)
 	}
@@ -176,11 +176,11 @@ func TestCanonicalFrameIncludesProjectTargetUnit(t *testing.T) {
 	external := mustEdgeRecord(t, 1, "internal/app", "example.com/library",
 		domainanalysis.DependencyExternal, "")
 
-	firstFrame, err := appanalysis.CanonicalFrame(first)
+	firstFrame, err := applicationanalysis.CanonicalFrame(first)
 	if err != nil {
 		t.Fatalf("CanonicalFrame(first): %v", err)
 	}
-	secondFrame, err := appanalysis.CanonicalFrame(second)
+	secondFrame, err := applicationanalysis.CanonicalFrame(second)
 	if err != nil {
 		t.Fatalf("CanonicalFrame(second): %v", err)
 	}
@@ -190,7 +190,7 @@ func TestCanonicalFrameIncludesProjectTargetUnit(t *testing.T) {
 	if !strings.Contains(string(firstFrame), `"targetUnit":"internal/beta"`) {
 		t.Fatalf("project frame does not carry its target unit: %s", firstFrame)
 	}
-	externalFrame, err := appanalysis.CanonicalFrame(external)
+	externalFrame, err := applicationanalysis.CanonicalFrame(external)
 	if err != nil {
 		t.Fatalf("CanonicalFrame(external): %v", err)
 	}

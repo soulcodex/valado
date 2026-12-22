@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/soulcodex/valado/internal/application/configcheck"
+	applicationconfigcheck "github.com/soulcodex/valado/internal/application/configcheck"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 const (
@@ -110,9 +110,9 @@ type locationDTO struct {
 	Column int    `json:"column,omitempty"`
 }
 
-func (Renderer) Render(writer io.Writer, result configcheck.Result) error {
+func (Renderer) Render(writer io.Writer, result applicationconfigcheck.Result) error {
 	dto := resultDTO{
-		APIVersion: policy.APIVersion,
+		APIVersion: domainpolicy.APIVersion,
 		Kind:       resultKind,
 		Result:     result.State().String(),
 		Summary:    summaryFor(result.Summary()),
@@ -162,7 +162,7 @@ func summaryFor(summary domainanalysis.ResultSummary) summaryDTO {
 	}
 }
 
-func reportFor(report configcheck.Report) *reportDTO {
+func reportFor(report applicationconfigcheck.Report) *reportDTO {
 	dto := &reportDTO{
 		Components: make([]componentReportDTO, 0, len(report.Components)),
 		Overlaps: overlapReportDTO{
@@ -214,7 +214,7 @@ func reportFor(report configcheck.Report) *reportDTO {
 	return dto
 }
 
-func contextValues(values []policy.ContextValue) []string {
+func contextValues(values []domainpolicy.ContextValue) []string {
 	rendered := make([]string, 0, len(values))
 	for _, value := range values {
 		rendered = append(rendered, value.String())
@@ -222,7 +222,7 @@ func contextValues(values []policy.ContextValue) []string {
 	return rendered
 }
 
-func contextNames(values []policy.ContextName) []string {
+func contextNames(values []domainpolicy.ContextName) []string {
 	rendered := make([]string, 0, len(values))
 	for _, value := range values {
 		rendered = append(rendered, value.String())
@@ -230,7 +230,7 @@ func contextNames(values []policy.ContextName) []string {
 	return rendered
 }
 
-func unitList(list configcheck.UnitList) unitListDTO {
+func unitList(list applicationconfigcheck.UnitList) unitListDTO {
 	units := make([]string, 0, len(list.Units))
 	for _, unit := range list.Units {
 		units = append(units, unit.String())

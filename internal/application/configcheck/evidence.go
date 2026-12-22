@@ -4,10 +4,10 @@ import (
 	"context"
 
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
-func capabilityRequests(plan policy.PolicyPlan) ([]domainanalysis.CapabilityRequest, error) {
+func capabilityRequests(plan domainpolicy.PolicyPlan) ([]domainanalysis.CapabilityRequest, error) {
 	capabilities := plan.Capabilities()
 	requests := make([]domainanalysis.CapabilityRequest, 0, len(capabilities))
 	for _, capability := range capabilities {
@@ -29,8 +29,8 @@ type evidenceCollector struct {
 	limit              int
 	diagnostics        []domainanalysis.Diagnostic
 	capabilityPackages []domainanalysis.CapabilityPackage
-	sourceUnits        map[string]policy.LogicalPath
-	targetUnits        map[string]policy.LogicalPath
+	sourceUnits        map[string]domainpolicy.LogicalPath
+	targetUnits        map[string]domainpolicy.LogicalPath
 	imports            map[string]domainanalysis.DependencyID
 }
 

@@ -5,25 +5,25 @@ import (
 	"sort"
 	"strconv"
 
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
-func compileComponents(source *sourceDocument, definitions map[string]componentDocument) ([]policy.Component, map[string]policy.Component, *Failure) {
+func compileComponents(source *sourceDocument, definitions map[string]componentDocument) ([]domainpolicy.Component, map[string]domainpolicy.Component, *Failure) {
 	names := sortedKeys(definitions)
-	components := make([]policy.Component, 0, len(names))
-	byName := make(map[string]policy.Component, len(names))
+	components := make([]domainpolicy.Component, 0, len(names))
+	byName := make(map[string]domainpolicy.Component, len(names))
 	exactImports := make(map[string]string, len(names))
 
 	for _, name := range names {
 		definition := definitions[name]
-		componentName, err := policy.NewComponentName(name)
+		componentName, err := domainpolicy.NewComponentName(name)
 		if err != nil {
 			return nil, nil, source.failure([]string{"components", name}, "invalid-policy", err.Error(), err)
 		}
 
-		var component policy.Component
+		var component domainpolicy.Component
 		if definition.Imports != nil {
-			dependency, err := policy.NewDependencyRef(definition.Imports.Exact)
+			dependency, err := domainpolicy.NewDependencyRef(definition.Imports.Exact)
 			if err != nil {
 				return nil, nil, source.failure([]string{"components", name, "imports", "exact"},
 					"invalid-policy", err.Error(), err)
@@ -35,21 +35,21 @@ func compileComponents(source *sourceDocument, definitions map[string]componentD
 					nil)
 			}
 			exactImports[dependency.String()] = name
-			component, err = policy.NewExactImportComponent(componentName, dependency)
+			component, err = domainpolicy.NewExactImportComponent(componentName, dependency)
 			if err != nil {
 				return nil, nil, source.failure([]string{"components", name}, "invalid-policy", err.Error(), err)
 			}
 		} else {
-			selectors := make([]policy.Selector, 0, len(definition.Paths))
+			selectors := make([]domainpolicy.Selector, 0, len(definition.Paths))
 			for index, value := range definition.Paths {
-				selector, err := policy.ParseSelector(value)
+				selector, err := domainpolicy.ParseSelector(value)
 				if err != nil {
 					return nil, nil, source.failure([]string{"components", name, "paths", strconv.Itoa(index)},
 						"invalid-selector", err.Error(), err)
 				}
 				selectors = append(selectors, selector)
 			}
-			component, err = policy.NewPathComponent(componentName, selectors)
+			component, err = domainpolicy.NewPathComponent(componentName, selectors)
 			if err != nil {
 				return nil, nil, source.failure([]string{"components", name}, "invalid-policy", err.Error(), err)
 			}
@@ -61,26 +61,26 @@ func compileComponents(source *sourceDocument, definitions map[string]componentD
 	return components, byName, nil
 }
 
-func compileCapabilities(source *sourceDocument, definitions map[string]capabilityDocument) ([]policy.Capability, map[string]policy.Capability, *Failure) {
+func compileCapabilities(source *sourceDocument, definitions map[string]capabilityDocument) ([]domainpolicy.Capability, map[string]domainpolicy.Capability, *Failure) {
 	names := sortedKeys(definitions)
-	capabilities := make([]policy.Capability, 0, len(names))
-	byName := make(map[string]policy.Capability, len(names))
+	capabilities := make([]domainpolicy.Capability, 0, len(names))
+	byName := make(map[string]domainpolicy.Capability, len(names))
 
 	for _, name := range names {
 		definition := definitions[name]
-		capabilityName, err := policy.NewCapabilityName(name)
+		capabilityName, err := domainpolicy.NewCapabilityName(name)
 		if err != nil {
 			return nil, nil, source.failure([]string{"capabilities", name}, "invalid-capability", err.Error(), err)
 		}
-		target, err := policy.NewComponentName(definition.Target)
+		target, err := domainpolicy.NewComponentName(definition.Target)
 		if err != nil {
 			return nil, nil, source.failure([]string{"capabilities", name, "target"}, "invalid-capability", err.Error(), err)
 		}
-		packagePath, err := policy.NewDependencyRef(definition.Go.Package)
+		packagePath, err := domainpolicy.NewDependencyRef(definition.Go.Package)
 		if err != nil {
 			return nil, nil, source.failure([]string{"capabilities", name, "go", "package"}, "invalid-capability", err.Error(), err)
 		}
-		capability, err := policy.NewCapability(capabilityName, target, packagePath,
+		capability, err := domainpolicy.NewCapability(capabilityName, target, packagePath,
 			definition.Go.Functions, definition.Reason, definition.Owner, definition.Reference)
 		if err != nil {
 			return nil, nil, source.failure([]string{"capabilities", name}, "invalid-capability", err.Error(), err)

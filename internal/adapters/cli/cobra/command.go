@@ -6,14 +6,14 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/soulcodex/valado/internal/application/changeguard"
-	checkapp "github.com/soulcodex/valado/internal/application/check"
-	"github.com/soulcodex/valado/internal/application/configcheck"
-	"github.com/soulcodex/valado/internal/application/explain"
-	initapp "github.com/soulcodex/valado/internal/application/init"
-	"github.com/soulcodex/valado/internal/application/localhooks"
-	"github.com/soulcodex/valado/internal/application/policydiff"
-	"github.com/soulcodex/valado/internal/application/port"
+	applicationchangeguard "github.com/soulcodex/valado/internal/application/changeguard"
+	applicationcheck "github.com/soulcodex/valado/internal/application/check"
+	applicationconfigcheck "github.com/soulcodex/valado/internal/application/configcheck"
+	applicationexplain "github.com/soulcodex/valado/internal/application/explain"
+	applicationinit "github.com/soulcodex/valado/internal/application/init"
+	applicationlocalhooks "github.com/soulcodex/valado/internal/application/localhooks"
+	applicationpolicydiff "github.com/soulcodex/valado/internal/application/policydiff"
+	applicationpolicy "github.com/soulcodex/valado/internal/application/port"
 	"github.com/soulcodex/valado/internal/pkg/buildversion"
 )
 
@@ -36,33 +36,33 @@ var (
 
 // ConfigCheckRenderer renders one completed configuration-check result.
 type ConfigCheckRenderer interface {
-	Render(io.Writer, configcheck.Result) error
+	Render(io.Writer, applicationconfigcheck.Result) error
 }
 
 // CheckRenderer renders one completed dependency-check result.
 type CheckRenderer interface {
-	RenderCheck(io.Writer, checkapp.Result) error
+	RenderCheck(io.Writer, applicationcheck.Result) error
 }
 
 // PolicyDiffRenderer renders one completed policy-diff result.
 type PolicyDiffRenderer interface {
-	RenderDiff(io.Writer, policydiff.Result) error
+	RenderDiff(io.Writer, applicationpolicydiff.Result) error
 }
 
 // ExplainRenderer renders one completed explain result.
 type ExplainRenderer interface {
-	RenderExplain(io.Writer, explain.Result) error
+	RenderExplain(io.Writer, applicationexplain.Result) error
 }
 
 type GuardRenderer interface {
-	RenderGuard(io.Writer, changeguard.Result) error
+	RenderGuard(io.Writer, applicationchangeguard.Result) error
 }
 
 // Command adapts application use cases and rendering to the CLI.
 type Command struct {
 	factory     SelectionFactory
-	initializer *initapp.Init
-	hooks       *localhooks.Hooks
+	initializer *applicationinit.Init
+	hooks       *applicationlocalhooks.Hooks
 	configText  ConfigCheckRenderer
 	configJSON  ConfigCheckRenderer
 	checkText   CheckRenderer
@@ -81,8 +81,8 @@ type Command struct {
 // renderers.
 func New(
 	factory SelectionFactory,
-	policyInitializer *initapp.Init,
-	hooks *localhooks.Hooks,
+	policyInitializer *applicationinit.Init,
+	hooks *applicationlocalhooks.Hooks,
 	configText, configJSON ConfigCheckRenderer,
 	checkText, checkJSON CheckRenderer,
 	diffText, diffJSON PolicyDiffRenderer,
@@ -149,7 +149,7 @@ func (c *Command) reportError(stderr io.Writer, err error) int {
 		writeSafe(stderr, executionFailureOutput)
 	case errors.Is(err, errConsentRequired):
 		writeSafe(stderr, consentRequiredOutput)
-	case errors.Is(err, errInvalidInvocation), errors.Is(err, port.ErrInvalidInvocation):
+	case errors.Is(err, errInvalidInvocation), errors.Is(err, applicationpolicy.ErrInvalidInvocation):
 		writeSafe(stderr, invalidInvocationOutput)
 	default:
 		writeSafe(stderr, invalidInvocationOutput)

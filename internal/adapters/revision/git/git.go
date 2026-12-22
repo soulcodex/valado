@@ -5,7 +5,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/soulcodex/valado/internal/application/changeguard"
+	applicationchangeguard "github.com/soulcodex/valado/internal/application/changeguard"
 )
 
 type Snapshotter struct{}
@@ -18,27 +18,27 @@ func removeOwnedRoot(root string) {
 
 func (Snapshotter) Snapshots(
 	ctx context.Context,
-	request changeguard.SnapshotRequest,
-) (pair changeguard.SnapshotPair, err error) {
+	request applicationchangeguard.SnapshotRequest,
+) (pair applicationchangeguard.SnapshotPair, err error) {
 	invocationDirectory, err := os.Getwd()
 	if err != nil {
-		return changeguard.SnapshotPair{}, changeguard.ErrSnapshotUnavailable
+		return applicationchangeguard.SnapshotPair{}, applicationchangeguard.ErrSnapshotUnavailable
 	}
 	selection := indexSelection{}
 	if request.Staged {
 		selection, err = captureIndexSelection()
 		if err != nil {
-			return changeguard.SnapshotPair{}, err
+			return applicationchangeguard.SnapshotPair{}, err
 		}
 	}
 	workspaceRoot, err := os.MkdirTemp("", "valado-guard-")
 	if err != nil {
-		return changeguard.SnapshotPair{}, changeguard.ErrSnapshotUnavailable
+		return applicationchangeguard.SnapshotPair{}, applicationchangeguard.ErrSnapshotUnavailable
 	}
 	workspace := newWorkspace(workspaceRoot)
 	if err := workspace.prepare(); err != nil {
 		removeOwnedRoot(workspaceRoot)
-		return changeguard.SnapshotPair{}, changeguard.ErrSnapshotUnavailable
+		return applicationchangeguard.SnapshotPair{}, applicationchangeguard.ErrSnapshotUnavailable
 	}
 	cleanup := func() { removeOwnedRoot(workspaceRoot) }
 	defer func() {
@@ -53,45 +53,45 @@ func (Snapshotter) Snapshots(
 	}
 	root, err = canonicalDirectory(root)
 	if err != nil {
-		return changeguard.SnapshotPair{}, changeguard.ErrSnapshotUnavailable
+		return applicationchangeguard.SnapshotPair{}, applicationchangeguard.ErrSnapshotUnavailable
 	}
 	paths, err := discover(ctx, workspace, root)
 	if err != nil {
-		return changeguard.SnapshotPair{}, err
+		return applicationchangeguard.SnapshotPair{}, err
 	}
 	if request.Staged {
 		selection, err = selection.resolve(paths, invocationDirectory)
 		if err != nil {
-			return changeguard.SnapshotPair{}, err
+			return applicationchangeguard.SnapshotPair{}, err
 		}
 	}
 
 	before, err := captureInventory(paths)
 	if err != nil {
-		return changeguard.SnapshotPair{}, changeguard.ErrSnapshotUnavailable
+		return applicationchangeguard.SnapshotPair{}, applicationchangeguard.ErrSnapshotUnavailable
 	}
-	baseCommit, err := verifyCommit(ctx, workspace, paths, request.Base, changeguard.ErrSnapshotBaseInvalid)
+	baseCommit, err := verifyCommit(ctx, workspace, paths, request.Base, applicationchangeguard.ErrSnapshotBaseInvalid)
 	if err != nil {
-		return changeguard.SnapshotPair{}, err
+		return applicationchangeguard.SnapshotPair{}, err
 	}
 	var candidateCommit string
 	if request.Staged {
-		candidateCommit, err = verifyCommit(ctx, workspace, paths, "HEAD", changeguard.ErrSnapshotUnsupported)
+		candidateCommit, err = verifyCommit(ctx, workspace, paths, "HEAD", applicationchangeguard.ErrSnapshotUnsupported)
 	} else {
-		candidateCommit, err = verifyCommit(ctx, workspace, paths, request.Candidate, changeguard.ErrSnapshotCandidateInvalid)
+		candidateCommit, err = verifyCommit(ctx, workspace, paths, request.Candidate, applicationchangeguard.ErrSnapshotCandidateInvalid)
 	}
 	if err != nil {
-		return changeguard.SnapshotPair{}, err
+		return applicationchangeguard.SnapshotPair{}, err
 	}
 	if err := verifyAncestry(ctx, workspace, paths, baseCommit, candidateCommit); err != nil {
-		return changeguard.SnapshotPair{}, err
+		return applicationchangeguard.SnapshotPair{}, err
 	}
 
 	baseSnapshot, err := materializeCommit(ctx, workspace, paths, baseCommit, filepath.Join(workspaceRoot, "base"))
 	if err != nil {
-		return changeguard.SnapshotPair{}, err
+		return applicationchangeguard.SnapshotPair{}, err
 	}
-	var candidateSnapshot changeguard.Snapshot
+	var candidateSnapshot applicationchangeguard.Snapshot
 	indexDigest := ""
 	if request.Staged {
 		candidateSnapshot, indexDigest, err = materializeStaged(
@@ -103,7 +103,7 @@ func (Snapshotter) Snapshots(
 		)
 	}
 	if err != nil {
-		return changeguard.SnapshotPair{}, err
+		return applicationchangeguard.SnapshotPair{}, err
 	}
 
 	verifier := snapshotVerifier{
@@ -115,9 +115,9 @@ func (Snapshotter) Snapshots(
 		candidate: candidateSnapshot,
 	}
 	if err := verifier.verify(ctx); err != nil {
-		return changeguard.SnapshotPair{}, err
+		return applicationchangeguard.SnapshotPair{}, err
 	}
-	return changeguard.SnapshotPair{
+	return applicationchangeguard.SnapshotPair{
 		Base:                 baseSnapshot,
 		Candidate:            candidateSnapshot,
 		BaseCommit:           baseCommit,

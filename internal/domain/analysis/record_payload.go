@@ -3,30 +3,30 @@ package analysis
 import (
 	"fmt"
 
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 type Unit struct {
-	logicalPath policy.LogicalPath
+	logicalPath domainpolicy.LogicalPath
 }
 
-func NewUnit(logicalPath policy.LogicalPath) (Unit, error) {
+func NewUnit(logicalPath domainpolicy.LogicalPath) (Unit, error) {
 	if logicalPath.IsZero() {
 		return Unit{}, fmt.Errorf("unit logical path must not be zero")
 	}
 	return Unit{logicalPath: logicalPath}, nil
 }
 
-func (u Unit) LogicalPath() policy.LogicalPath { return u.logicalPath }
+func (u Unit) LogicalPath() domainpolicy.LogicalPath { return u.logicalPath }
 
 func (u Unit) IsZero() bool { return u.logicalPath.IsZero() }
 
 type Location struct {
-	path policy.LogicalPath
+	path domainpolicy.LogicalPath
 	line int
 }
 
-func NewLocation(path policy.LogicalPath, line int) (Location, error) {
+func NewLocation(path domainpolicy.LogicalPath, line int) (Location, error) {
 	if path.IsZero() {
 		return Location{}, fmt.Errorf("location path must not be zero")
 	}
@@ -39,23 +39,23 @@ func NewLocation(path policy.LogicalPath, line int) (Location, error) {
 	return Location{path: path, line: line}, nil
 }
 
-func (l Location) Path() policy.LogicalPath { return l.path }
+func (l Location) Path() domainpolicy.LogicalPath { return l.path }
 
 func (l Location) Line() int { return l.line }
 
 func (l Location) IsZero() bool { return l.path.IsZero() }
 
 type DependencyEdge struct {
-	sourceUnit policy.LogicalPath
+	sourceUnit domainpolicy.LogicalPath
 	dependency Dependency
-	targetUnit policy.LogicalPath
+	targetUnit domainpolicy.LogicalPath
 	location   Location
 }
 
 func NewDependencyEdge(
-	sourceUnit policy.LogicalPath,
+	sourceUnit domainpolicy.LogicalPath,
 	dependency Dependency,
-	targetUnit policy.LogicalPath,
+	targetUnit domainpolicy.LogicalPath,
 	location Location,
 ) (DependencyEdge, error) {
 	if sourceUnit.IsZero() {
@@ -81,13 +81,13 @@ func NewDependencyEdge(
 	}, nil
 }
 
-func (e DependencyEdge) SourceUnit() policy.LogicalPath { return e.sourceUnit }
+func (e DependencyEdge) SourceUnit() domainpolicy.LogicalPath { return e.sourceUnit }
 
 func (e DependencyEdge) Dependency() Dependency { return e.dependency }
 
-func (e DependencyEdge) TargetUnit() (policy.LogicalPath, bool) {
+func (e DependencyEdge) TargetUnit() (domainpolicy.LogicalPath, bool) {
 	if e.targetUnit.IsZero() {
-		return policy.LogicalPath{}, false
+		return domainpolicy.LogicalPath{}, false
 	}
 	return e.targetUnit, true
 }

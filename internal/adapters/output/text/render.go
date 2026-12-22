@@ -4,15 +4,15 @@ import (
 	"io"
 	"strings"
 
-	"github.com/soulcodex/valado/internal/application/configcheck"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	applicationconfigcheck "github.com/soulcodex/valado/internal/application/configcheck"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 // Renderer writes the human-readable form of the typed ConfigCheckResult and
 // CheckResult.
 type Renderer struct{}
 
-func (Renderer) Render(writer io.Writer, result configcheck.Result) error {
+func (Renderer) Render(writer io.Writer, result applicationconfigcheck.Result) error {
 	if err := writef(writer, "config check: %s\n", result.State()); err != nil {
 		return err
 	}
@@ -85,7 +85,7 @@ func (Renderer) Render(writer io.Writer, result configcheck.Result) error {
 	return nil
 }
 
-func writeReport(writer io.Writer, report configcheck.Report) error {
+func writeReport(writer io.Writer, report applicationconfigcheck.Report) error {
 	if err := writef(writer, "report:\n"); err != nil {
 		return err
 	}
@@ -155,7 +155,7 @@ func writeReport(writer io.Writer, report configcheck.Report) error {
 	}
 	for _, list := range []struct {
 		name string
-		unit configcheck.UnitList
+		unit applicationconfigcheck.UnitList
 	}{
 		{name: "unclassified-source-units", unit: report.Coverage.UnclassifiedSourceUnits},
 		{name: "unclassified-target-units", unit: report.Coverage.UnclassifiedTargetUnits},
@@ -174,7 +174,7 @@ func writeReport(writer io.Writer, report configcheck.Report) error {
 	return nil
 }
 
-func formatContextValues(values []policy.ContextValue) string {
+func formatContextValues(values []domainpolicy.ContextValue) string {
 	rendered := make([]string, 0, len(values))
 	for _, value := range values {
 		rendered = append(rendered, value.String())
@@ -182,7 +182,7 @@ func formatContextValues(values []policy.ContextValue) string {
 	return "[" + strings.Join(rendered, ",") + "]"
 }
 
-func formatContextNames(values []policy.ContextName) string {
+func formatContextNames(values []domainpolicy.ContextName) string {
 	rendered := make([]string, 0, len(values))
 	for _, value := range values {
 		rendered = append(rendered, value.String())
@@ -190,7 +190,7 @@ func formatContextNames(values []policy.ContextName) string {
 	return "[" + strings.Join(rendered, ",") + "]"
 }
 
-func formatUnits(units []policy.LogicalPath) string {
+func formatUnits(units []domainpolicy.LogicalPath) string {
 	rendered := make([]string, 0, len(units))
 	for _, unit := range units {
 		rendered = append(rendered, unit.String())

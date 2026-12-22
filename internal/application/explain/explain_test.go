@@ -5,8 +5,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/soulcodex/valado/internal/application/explain"
-	"github.com/soulcodex/valado/internal/application/port"
+	applicationexplain "github.com/soulcodex/valado/internal/application/explain"
+	applicationpolicy "github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
 )
 
@@ -18,7 +18,7 @@ func TestExplainObservedViolationCarriesTargetedEvidence(t *testing.T) {
 			domainanalysis.NewAnalysisStartRecord(0),
 			unitRecord(t, 1, "internal/app"),
 		}))
-	checkResult, err := checker.Check(t.Context(), port.Request{})
+	checkResult, err := checker.Check(t.Context(), applicationpolicy.Request{})
 	if err != nil {
 		t.Fatalf("Check: %v", err)
 	}
@@ -31,7 +31,7 @@ func TestExplainObservedViolationCarriesTargetedEvidence(t *testing.T) {
 		t.Fatal("finding has no ID")
 	}
 
-	result, err := newExplain(t, checker).Explain(t.Context(), explain.Request{FindingID: id.String()})
+	result, err := newExplain(t, checker).Explain(t.Context(), applicationexplain.Request{FindingID: id.String()})
 	if err != nil {
 		t.Fatalf("Explain: %v", err)
 	}
@@ -79,7 +79,7 @@ func TestExplainNoMatchReportsFindingNotObserved(t *testing.T) {
 			domainanalysis.NewAnalysisStartRecord(0),
 			unitRecord(t, 1, "internal/app"),
 		}))
-	result, err := newExplain(t, checker).Explain(t.Context(), explain.Request{
+	result, err := newExplain(t, checker).Explain(t.Context(), applicationexplain.Request{
 		FindingID: "f1_0000000000000000000000000000000000000000000000000000000000000000",
 	})
 	if err != nil {
@@ -113,7 +113,7 @@ func TestExplainBlockingRunPreservesEvidence(t *testing.T) {
 				domainanalysis.NewAnalysisStartRecord(0),
 				diagnosticRecord(t, 1, "source-parse-failed", "a Go source file could not be parsed"),
 			}))
-		result, err := newExplain(t, checker).Explain(t.Context(), explain.Request{
+		result, err := newExplain(t, checker).Explain(t.Context(), applicationexplain.Request{
 			FindingID: "f1_0000000000000000000000000000000000000000000000000000000000000000",
 		})
 		if err != nil {
@@ -133,14 +133,14 @@ func TestExplainBlockingRunPreservesEvidence(t *testing.T) {
 
 	t.Run("invalid policy", func(t *testing.T) {
 		target := repositoryTarget(t)
-		failure := port.NewFailure(
-			port.FailureInvalidPolicy,
+		failure := applicationpolicy.NewFailure(
+			applicationpolicy.FailureInvalidPolicy,
 			mustCode(t, "invalid-selector"),
 			target.ConfigProvenance(),
 			4, 12,
 		)
 		checker := newCheck(t, &targetStub{target: target}, manifestStub{failure: &failure}, &adapterStub{})
-		result, err := newExplain(t, checker).Explain(t.Context(), explain.Request{
+		result, err := newExplain(t, checker).Explain(t.Context(), applicationexplain.Request{
 			FindingID: "f1_0000000000000000000000000000000000000000000000000000000000000000",
 		})
 		if err != nil {
@@ -162,11 +162,11 @@ func TestExplainBlockingRunPreservesEvidence(t *testing.T) {
 func TestExplainParsesIDBeforeTargetResolution(t *testing.T) {
 	targets := &targetStub{}
 	checker := newCheck(t, targets, manifestStub{}, &adapterStub{})
-	result, err := newExplain(t, checker).Explain(t.Context(), explain.Request{
+	result, err := newExplain(t, checker).Explain(t.Context(), applicationexplain.Request{
 		FindingID: "f1_short",
 		Root:      "/Users/example/secret",
 	})
-	if !errors.Is(err, port.ErrInvalidInvocation) {
+	if !errors.Is(err, applicationpolicy.ErrInvalidInvocation) {
 		t.Fatalf("error = %v, want invalid invocation", err)
 	}
 	if result.State() != "" {
@@ -180,14 +180,14 @@ func TestExplainParsesIDBeforeTargetResolution(t *testing.T) {
 func TestExplainVerifierFailureIsBlocking(t *testing.T) {
 	target := repositoryTarget(t)
 	plan := mustPlan(t, 10)
-	adapter := &adapterStub{analyze: func(ctx context.Context, _ domainanalysis.AnalysisRequest, sink port.AnalysisRecordSink) (domainanalysis.AnalysisSummary, error) {
+	adapter := &adapterStub{analyze: func(ctx context.Context, _ domainanalysis.AnalysisRequest, sink applicationpolicy.AnalysisRecordSink) (domainanalysis.AnalysisSummary, error) {
 		if err := sink.Write(ctx, domainanalysis.NewAnalysisStartRecord(0)); err != nil {
 			return domainanalysis.AnalysisSummary{}, err
 		}
 		return domainanalysis.AnalysisSummary{}, errors.New("adapter stopped")
 	}}
 	checker := newCheck(t, &targetStub{target: target}, manifestStub{plan: plan}, adapter)
-	result, err := newExplain(t, checker).Explain(t.Context(), explain.Request{
+	result, err := newExplain(t, checker).Explain(t.Context(), applicationexplain.Request{
 		FindingID: "f1_0000000000000000000000000000000000000000000000000000000000000000",
 	})
 	if err != nil {

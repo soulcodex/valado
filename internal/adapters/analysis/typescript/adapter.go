@@ -8,9 +8,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/soulcodex/valado/internal/adapters/analysis/collector"
-	"github.com/soulcodex/valado/internal/application/changeguard"
-	"github.com/soulcodex/valado/internal/application/port"
+	adaptercollector "github.com/soulcodex/valado/internal/adapters/analysis/collector"
+	applicationchangeguard "github.com/soulcodex/valado/internal/application/changeguard"
+	applicationanalysisport "github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
 )
 
@@ -26,7 +26,7 @@ type Adapter struct {
 	observations map[string]snapshotObservation
 }
 
-var _ port.Adapter = (*Adapter)(nil)
+var _ applicationanalysisport.Adapter = (*Adapter)(nil)
 
 func (a *Adapter) Describe(ctx context.Context) (domainanalysis.AdapterCapabilities, error) {
 	if err := ctx.Err(); err != nil {
@@ -45,7 +45,7 @@ func (a *Adapter) Describe(ctx context.Context) (domainanalysis.AdapterCapabilit
 func (a *Adapter) Analyze(
 	ctx context.Context,
 	request domainanalysis.AnalysisRequest,
-	sink port.AnalysisRecordSink,
+	sink applicationanalysisport.AnalysisRecordSink,
 ) (domainanalysis.AnalysisSummary, error) {
 	key, err := observationKey(request.Target().Root())
 	if err != nil {
@@ -96,19 +96,19 @@ func (a *Adapter) Analyze(
 func (a *Adapter) ObserveContext(
 	ctx context.Context,
 	baseRoot, candidateRoot string,
-) (changeguard.ObservedContext, error) {
+) (applicationchangeguard.ObservedContext, error) {
 	if err := ctx.Err(); err != nil {
-		return changeguard.ObservedContext{}, err
+		return applicationchangeguard.ObservedContext{}, err
 	}
 	baseline, ok := a.observation(baseRoot)
 	if !ok {
-		return changeguard.ObservedContext{}, fmt.Errorf("typescript baseline observation is unavailable")
+		return applicationchangeguard.ObservedContext{}, fmt.Errorf("typescript baseline observation is unavailable")
 	}
 	candidate, ok := a.observation(candidateRoot)
 	if !ok {
-		return changeguard.ObservedContext{}, fmt.Errorf("typescript candidate observation is unavailable")
+		return applicationchangeguard.ObservedContext{}, fmt.Errorf("typescript candidate observation is unavailable")
 	}
-	return changeguard.NewTypeScriptObservedContext(changeguard.TypeScriptObservation{
+	return applicationchangeguard.NewTypeScriptObservedContext(applicationchangeguard.TypeScriptObservation{
 		Protocol:         candidate.protocol,
 		Profile:          candidate.profile,
 		Projects:         candidate.projects,
@@ -134,12 +134,12 @@ func (a *Adapter) ReachedInputs(ctx context.Context, root string) ([]string, err
 }
 
 // ExpectedContext binds the selected projects and admitted collector compatibility.
-func (a *Adapter) ExpectedContext() (changeguard.ExpectedContext, error) {
+func (a *Adapter) ExpectedContext() (applicationchangeguard.ExpectedContext, error) {
 	target := ""
 	if a.admission.target.OS != "" && a.admission.target.Arch != "" {
 		target = a.admission.target.String()
 	}
-	return changeguard.NewTypeScriptExpectedContext(changeguard.TypeScriptContext{
+	return applicationchangeguard.NewTypeScriptExpectedContext(applicationchangeguard.TypeScriptContext{
 		Protocol:         protocolName,
 		Profile:          profileName,
 		Projects:         append([]string{}, a.projects...),
@@ -150,8 +150,8 @@ func (a *Adapter) ExpectedContext() (changeguard.ExpectedContext, error) {
 	})
 }
 
-func snapshotEvidence(observation snapshotObservation) changeguard.TypeScriptSnapshotObservation {
-	return changeguard.TypeScriptSnapshotObservation{
+func snapshotEvidence(observation snapshotObservation) applicationchangeguard.TypeScriptSnapshotObservation {
+	return applicationchangeguard.TypeScriptSnapshotObservation{
 		ConfigurationDigest:   observation.configurationDigest,
 		RequiredSourceDigest:  observation.requiredSourceDigest,
 		ResolutionInputDigest: observation.resolutionInputDigest,
@@ -196,7 +196,7 @@ func (a *Adapter) admit(ctx context.Context) error {
 	if a.admissionErr != nil {
 		return a.admissionErr
 	}
-	digest, err := collector.RegularFileSHA256(ctx, a.admission.executable)
+	digest, err := adaptercollector.RegularFileSHA256(ctx, a.admission.executable)
 	if err != nil {
 		return err
 	}

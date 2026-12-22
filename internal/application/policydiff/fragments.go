@@ -4,10 +4,10 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
-func componentFragment(component policy.SemanticComponent) *ComponentFragment {
+func componentFragment(component domainpolicy.SemanticComponent) *ComponentFragment {
 	fragment := &ComponentFragment{
 		Name:  component.Name,
 		Paths: append([]string(nil), component.Paths...),
@@ -18,14 +18,14 @@ func componentFragment(component policy.SemanticComponent) *ComponentFragment {
 	return fragment
 }
 
-func ruleFragment(rule policy.SemanticRule) *RuleFragment {
+func ruleFragment(rule domainpolicy.SemanticRule) *RuleFragment {
 	return &RuleFragment{
 		From: rule.From,
 		Kind: rule.Kind,
 	}
 }
 
-func capabilityFragment(capability policy.SemanticCapability) *CapabilityFragment {
+func capabilityFragment(capability domainpolicy.SemanticCapability) *CapabilityFragment {
 	return &CapabilityFragment{
 		Name:          capability.Name,
 		Target:        capability.Target,
@@ -37,7 +37,7 @@ func capabilityFragment(capability policy.SemanticCapability) *CapabilityFragmen
 	}
 }
 
-func exceptionFragment(exception policy.SemanticException) *ExceptionFragment {
+func exceptionFragment(exception domainpolicy.SemanticException) *ExceptionFragment {
 	return &ExceptionFragment{
 		ID:            exception.ID,
 		Source:        exception.Source,
@@ -49,7 +49,7 @@ func exceptionFragment(exception policy.SemanticException) *ExceptionFragment {
 	}
 }
 
-func contextsFragment(contexts policy.SemanticContexts) *ContextsFragment {
+func contextsFragment(contexts domainpolicy.SemanticContexts) *ContextsFragment {
 	values := append([]string(nil), contexts.Values...)
 	if values == nil {
 		values = []string{}
@@ -57,7 +57,7 @@ func contextsFragment(contexts policy.SemanticContexts) *ContextsFragment {
 	return &ContextsFragment{Mode: contexts.Mode, Values: values}
 }
 
-func equalComponent(left, right policy.SemanticComponent) bool {
+func equalComponent(left, right domainpolicy.SemanticComponent) bool {
 	if left.Name != right.Name || !equalStrings(left.Paths, right.Paths) {
 		return false
 	}
@@ -67,7 +67,7 @@ func equalComponent(left, right policy.SemanticComponent) bool {
 	return left.Imports.Exact == right.Imports.Exact
 }
 
-func equalCapability(left, right policy.SemanticCapability) bool {
+func equalCapability(left, right domainpolicy.SemanticCapability) bool {
 	return left.Name == right.Name &&
 		left.Target == right.Target &&
 		left.Package == right.Package &&
@@ -77,7 +77,7 @@ func equalCapability(left, right policy.SemanticCapability) bool {
 		left.Reference == right.Reference
 }
 
-func equalException(left, right policy.SemanticException) bool {
+func equalException(left, right domainpolicy.SemanticException) bool {
 	return left.ID == right.ID &&
 		left.Source == right.Source &&
 		left.Dependency == right.Dependency &&

@@ -4,10 +4,10 @@ import (
 	"io"
 	"strings"
 
-	"github.com/soulcodex/valado/internal/application/changeguard"
+	applicationchangeguard "github.com/soulcodex/valado/internal/application/changeguard"
 )
 
-func (Renderer) RenderGuard(writer io.Writer, result changeguard.Result) error {
+func (Renderer) RenderGuard(writer io.Writer, result applicationchangeguard.Result) error {
 	if err := writef(writer, "guard: %s\n", result.State()); err != nil {
 		return err
 	}
@@ -93,7 +93,7 @@ func (Renderer) RenderGuard(writer io.Writer, result changeguard.Result) error {
 	return nil
 }
 
-func writeGuardContext(writer io.Writer, result changeguard.Result) error {
+func writeGuardContext(writer io.Writer, result applicationchangeguard.Result) error {
 	expected := result.Expected()
 	if goContext, ok := expected.Go(); ok {
 		observed, _ := result.Observed().Go()
@@ -114,7 +114,7 @@ func writeGuardContext(writer io.Writer, result changeguard.Result) error {
 		return writef(
 			writer,
 			"context: expected adapter=%s protocol=%s profile=%s projects=[%s] build=%s lock=%s target=%s executable=%s observed=unavailable verified=%t\n",
-			changeguard.TypeScriptAdapterIdentity, typeScript.Protocol, typeScript.Profile,
+			applicationchangeguard.TypeScriptAdapterIdentity, typeScript.Protocol, typeScript.Profile,
 			strings.Join(typeScript.Projects, ","), typeScript.BuildID, typeScript.LockSHA256,
 			typeScript.Target, typeScript.ExecutableSHA256, result.ContextVerified(),
 		)
@@ -122,7 +122,7 @@ func writeGuardContext(writer io.Writer, result changeguard.Result) error {
 	return writef(
 		writer,
 		"context: expected adapter=%s protocol=%s profile=%s projects=[%s] build=%s lock=%s target=%s executable=%s observed build=%s lock=%s target=%s executable=%s baseline=%s/%s/%s candidate=%s/%s/%s verified=%t\n",
-		changeguard.TypeScriptAdapterIdentity, typeScript.Protocol, typeScript.Profile,
+		applicationchangeguard.TypeScriptAdapterIdentity, typeScript.Protocol, typeScript.Profile,
 		strings.Join(typeScript.Projects, ","), typeScript.BuildID, typeScript.LockSHA256,
 		typeScript.Target, typeScript.ExecutableSHA256,
 		observed.BuildID, observed.LockSHA256, observed.Target, observed.ExecutableSHA256,
@@ -134,7 +134,7 @@ func writeGuardContext(writer io.Writer, result changeguard.Result) error {
 	)
 }
 
-func writePathSet(writer io.Writer, name string, set changeguard.PathSet) error {
+func writePathSet(writer io.Writer, name string, set applicationchangeguard.PathSet) error {
 	if err := writef(
 		writer,
 		"%s: count=%d truncated=%t paths=[%s]\n",

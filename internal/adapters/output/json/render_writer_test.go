@@ -7,12 +7,12 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	jsonoutput "github.com/soulcodex/valado/internal/adapters/output/json"
-	"github.com/soulcodex/valado/internal/application/changeguard"
-	"github.com/soulcodex/valado/internal/application/check"
-	"github.com/soulcodex/valado/internal/application/configcheck"
-	"github.com/soulcodex/valado/internal/application/explain"
-	"github.com/soulcodex/valado/internal/application/policydiff"
+	adapterjsonoutput "github.com/soulcodex/valado/internal/adapters/output/json"
+	applicationchangeguard "github.com/soulcodex/valado/internal/application/changeguard"
+	applicationcheck "github.com/soulcodex/valado/internal/application/check"
+	applicationconfigcheck "github.com/soulcodex/valado/internal/application/configcheck"
+	applicationexplain "github.com/soulcodex/valado/internal/application/explain"
+	applicationpolicydiff "github.com/soulcodex/valado/internal/application/policydiff"
 )
 
 type failingWriter struct {
@@ -33,26 +33,26 @@ func (shortWriter) Write(data []byte) (int, error) {
 }
 
 func TestRendererShouldPropagateWriterFailures(t *testing.T) {
-	renderer := jsonoutput.Renderer{}
+	renderer := adapterjsonoutput.Renderer{}
 	sentinel := errors.New("writer failure")
 	cases := []struct {
 		name   string
 		render func(io.Writer) error
 	}{
 		{"config check", func(writer io.Writer) error {
-			return renderer.Render(writer, configcheck.Result{})
+			return renderer.Render(writer, applicationconfigcheck.Result{})
 		}},
 		{"check", func(writer io.Writer) error {
-			return renderer.RenderCheck(writer, check.Result{})
+			return renderer.RenderCheck(writer, applicationcheck.Result{})
 		}},
 		{"policy diff", func(writer io.Writer) error {
-			return renderer.RenderDiff(writer, policydiff.Result{})
+			return renderer.RenderDiff(writer, applicationpolicydiff.Result{})
 		}},
 		{"explain", func(writer io.Writer) error {
-			return renderer.RenderExplain(writer, explain.Result{})
+			return renderer.RenderExplain(writer, applicationexplain.Result{})
 		}},
 		{"guard", func(writer io.Writer) error {
-			return renderer.RenderGuard(writer, changeguard.Result{})
+			return renderer.RenderGuard(writer, applicationchangeguard.Result{})
 		}},
 	}
 	for _, test := range cases {

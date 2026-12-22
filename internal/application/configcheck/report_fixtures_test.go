@@ -3,53 +3,53 @@ package configcheck_test
 import (
 	"testing"
 
-	"github.com/soulcodex/valado/internal/application/configcheck"
+	applicationconfigcheck "github.com/soulcodex/valado/internal/application/configcheck"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
-func mustComponentName(t *testing.T, value string) policy.ComponentName {
+func mustComponentName(t *testing.T, value string) domainpolicy.ComponentName {
 	t.Helper()
-	name, err := policy.NewComponentName(value)
+	name, err := domainpolicy.NewComponentName(value)
 	if err != nil {
 		t.Fatalf("NewComponentName(%q): %v", value, err)
 	}
 	return name
 }
 
-func mustContextValue(t *testing.T, value string) policy.ContextValue {
+func mustContextValue(t *testing.T, value string) domainpolicy.ContextValue {
 	t.Helper()
-	context, err := policy.NewContextValue(value)
+	context, err := domainpolicy.NewContextValue(value)
 	if err != nil {
 		t.Fatalf("NewContextValue(%q): %v", value, err)
 	}
 	return context
 }
 
-func mustConfigComponent(t *testing.T, name string, selectors ...string) policy.Component {
+func mustConfigComponent(t *testing.T, name string, selectors ...string) domainpolicy.Component {
 	t.Helper()
-	parsed := make([]policy.Selector, 0, len(selectors))
+	parsed := make([]domainpolicy.Selector, 0, len(selectors))
 	for _, value := range selectors {
-		selector, err := policy.ParseSelector(value)
+		selector, err := domainpolicy.ParseSelector(value)
 		if err != nil {
 			t.Fatalf("ParseSelector(%q): %v", value, err)
 		}
 		parsed = append(parsed, selector)
 	}
-	component, err := policy.NewPathComponent(mustComponentName(t, name), parsed)
+	component, err := domainpolicy.NewPathComponent(mustComponentName(t, name), parsed)
 	if err != nil {
 		t.Fatalf("NewPathComponent(%q): %v", name, err)
 	}
 	return component
 }
 
-func mustConfigExactComponent(t *testing.T, name, importPath string) policy.Component {
+func mustConfigExactComponent(t *testing.T, name, importPath string) domainpolicy.Component {
 	t.Helper()
-	reference, err := policy.NewDependencyRef(importPath)
+	reference, err := domainpolicy.NewDependencyRef(importPath)
 	if err != nil {
 		t.Fatalf("NewDependencyRef(%q): %v", importPath, err)
 	}
-	component, err := policy.NewExactImportComponent(mustComponentName(t, name), reference)
+	component, err := domainpolicy.NewExactImportComponent(mustComponentName(t, name), reference)
 	if err != nil {
 		t.Fatalf("NewExactImportComponent(%q): %v", name, err)
 	}
@@ -59,19 +59,19 @@ func mustConfigExactComponent(t *testing.T, name, importPath string) policy.Comp
 func mustConfigRule(
 	t *testing.T,
 	id, from string,
-	targets []policy.TargetRef,
-	kinds []policy.AllowedKind,
-) policy.Rule {
+	targets []domainpolicy.TargetRef,
+	kinds []domainpolicy.AllowedKind,
+) domainpolicy.Rule {
 	t.Helper()
-	ruleID, err := policy.NewRuleID(id)
+	ruleID, err := domainpolicy.NewRuleID(id)
 	if err != nil {
 		t.Fatalf("NewRuleID(%q): %v", id, err)
 	}
-	allow, err := policy.NewAllow(targets, nil, kinds)
+	allow, err := domainpolicy.NewAllow(targets, nil, kinds)
 	if err != nil {
 		t.Fatalf("NewAllow: %v", err)
 	}
-	rule, err := policy.NewRule(ruleID, mustComponentName(t, from), policy.RuleKindStandard, allow)
+	rule, err := domainpolicy.NewRule(ruleID, mustComponentName(t, from), domainpolicy.RuleKindStandard, allow)
 	if err != nil {
 		t.Fatalf("NewRule(%q): %v", id, err)
 	}
@@ -81,32 +81,32 @@ func mustConfigRule(
 func mustConfigPlan(
 	t *testing.T,
 	maxFindings int,
-	components []policy.Component,
-	rules []policy.Rule,
+	components []domainpolicy.Component,
+	rules []domainpolicy.Rule,
 	declarations []string,
-	capabilities []policy.Capability,
-) policy.PolicyPlan {
+	capabilities []domainpolicy.Capability,
+) domainpolicy.PolicyPlan {
 	t.Helper()
-	limits, err := policy.NewLimits(maxFindings)
+	limits, err := domainpolicy.NewLimits(maxFindings)
 	if err != nil {
 		t.Fatalf("NewLimits: %v", err)
 	}
-	contexts := policy.InferContexts()
+	contexts := domainpolicy.InferContexts()
 	if declarations != nil {
-		names := make([]policy.ContextName, 0, len(declarations))
+		names := make([]domainpolicy.ContextName, 0, len(declarations))
 		for _, value := range declarations {
-			name, err := policy.NewContextName(value)
+			name, err := domainpolicy.NewContextName(value)
 			if err != nil {
 				t.Fatalf("NewContextName(%q): %v", value, err)
 			}
 			names = append(names, name)
 		}
-		contexts, err = policy.DeclareContexts(names)
+		contexts, err = domainpolicy.DeclareContexts(names)
 		if err != nil {
 			t.Fatalf("DeclareContexts: %v", err)
 		}
 	}
-	plan, err := policy.NewPolicyPlan(policy.PolicyPlanInput{
+	plan, err := domainpolicy.NewPolicyPlan(domainpolicy.PolicyPlanInput{
 		Components:   components,
 		Rules:        rules,
 		Capabilities: capabilities,
@@ -173,7 +173,7 @@ func configExternalEdge(
 	edge, err := domainanalysis.NewDependencyEdge(
 		mustLogicalPath(t, source),
 		dependency,
-		policy.LogicalPath{},
+		domainpolicy.LogicalPath{},
 		location,
 	)
 	if err != nil {
@@ -186,7 +186,7 @@ func configExternalEdge(
 	return record
 }
 
-func resultReport(t *testing.T, result configcheck.Result) configcheck.Report {
+func resultReport(t *testing.T, result applicationconfigcheck.Result) applicationconfigcheck.Report {
 	t.Helper()
 	report, ok := result.Report()
 	if !ok {

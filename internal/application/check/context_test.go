@@ -3,43 +3,43 @@ package check_test
 import (
 	"testing"
 
-	"github.com/soulcodex/valado/internal/application/check"
-	"github.com/soulcodex/valado/internal/application/port"
+	applicationcheck "github.com/soulcodex/valado/internal/application/check"
+	applicationpolicy "github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
-func mustDeclaredContexts(t *testing.T, values []string) policy.Contexts {
+func mustDeclaredContexts(t *testing.T, values []string) domainpolicy.Contexts {
 	t.Helper()
 	if values == nil {
-		return policy.InferContexts()
+		return domainpolicy.InferContexts()
 	}
-	names := make([]policy.ContextName, 0, len(values))
+	names := make([]domainpolicy.ContextName, 0, len(values))
 	for _, value := range values {
-		name, err := policy.NewContextName(value)
+		name, err := domainpolicy.NewContextName(value)
 		if err != nil {
 			t.Fatalf("NewContextName(%q): %v", value, err)
 		}
 		names = append(names, name)
 	}
-	contexts, err := policy.DeclareContexts(names)
+	contexts, err := domainpolicy.DeclareContexts(names)
 	if err != nil {
 		t.Fatalf("DeclareContexts: %v", err)
 	}
 	return contexts
 }
 
-func contextPlan(t *testing.T, maxFindings int, declarations []string) policy.PolicyPlan {
+func contextPlan(t *testing.T, maxFindings int, declarations []string) domainpolicy.PolicyPlan {
 	t.Helper()
-	limits, err := policy.NewLimits(maxFindings)
+	limits, err := domainpolicy.NewLimits(maxFindings)
 	if err != nil {
 		t.Fatalf("NewLimits: %v", err)
 	}
-	plan, err := policy.NewPolicyPlan(policy.PolicyPlanInput{
-		Components: []policy.Component{
+	plan, err := domainpolicy.NewPolicyPlan(domainpolicy.PolicyPlanInput{
+		Components: []domainpolicy.Component{
 			mustPathComponent(t, "app", "internal/{context}/app/**"),
 		},
-		Rules: []policy.Rule{
+		Rules: []domainpolicy.Rule{
 			mustRule(t, "app-deps", "app", nil, nil),
 		},
 		Contexts: mustDeclaredContexts(t, declarations),
@@ -51,10 +51,10 @@ func contextPlan(t *testing.T, maxFindings int, declarations []string) policy.Po
 	return plan
 }
 
-func runCheckBody(t *testing.T, plan policy.PolicyPlan, body []domainanalysis.AnalysisRecord) check.Result {
+func runCheckBody(t *testing.T, plan domainpolicy.PolicyPlan, body []domainanalysis.AnalysisRecord) applicationcheck.Result {
 	t.Helper()
 	checker := newCheck(t, targetStub{target: repositoryTarget(t)}, manifestStub{plan: plan}, staticAdapter(body))
-	result, err := checker.Check(t.Context(), port.Request{})
+	result, err := checker.Check(t.Context(), applicationpolicy.Request{})
 	if err != nil {
 		t.Fatalf("Check: %v", err)
 	}
@@ -150,16 +150,16 @@ func TestCheckUndeclaredContextRetentionKeepsExactCounts(t *testing.T) {
 }
 
 func TestCheckDependencyFindingCarriesSourceContext(t *testing.T) {
-	limits, err := policy.NewLimits(10)
+	limits, err := domainpolicy.NewLimits(10)
 	if err != nil {
 		t.Fatalf("NewLimits: %v", err)
 	}
-	plan, err := policy.NewPolicyPlan(policy.PolicyPlanInput{
-		Components: []policy.Component{
+	plan, err := domainpolicy.NewPolicyPlan(domainpolicy.PolicyPlanInput{
+		Components: []domainpolicy.Component{
 			mustPathComponent(t, "app", "internal/{context}/app/**"),
 			mustPathComponent(t, "domain", "internal/domain/**"),
 		},
-		Rules: []policy.Rule{
+		Rules: []domainpolicy.Rule{
 			mustRule(t, "app-deps", "app", nil, nil),
 			mustRule(t, "domain-pure", "domain", nil, nil),
 		},
@@ -193,17 +193,17 @@ func TestCheckDependencyFindingCarriesSourceContext(t *testing.T) {
 }
 
 func TestCheckContextViolationDoesNotOverrideInvalidPolicy(t *testing.T) {
-	limits, err := policy.NewLimits(10)
+	limits, err := domainpolicy.NewLimits(10)
 	if err != nil {
 		t.Fatalf("NewLimits: %v", err)
 	}
 	contexts := mustDeclaredContexts(t, []string{"accounts"})
-	plan, err := policy.NewPolicyPlan(policy.PolicyPlanInput{
-		Components: []policy.Component{
+	plan, err := domainpolicy.NewPolicyPlan(domainpolicy.PolicyPlanInput{
+		Components: []domainpolicy.Component{
 			mustPathComponent(t, "app", "internal/{context}/app/**"),
 			mustPathComponent(t, "infra", "internal/infra/**"),
 		},
-		Rules: []policy.Rule{
+		Rules: []domainpolicy.Rule{
 			mustRule(t, "app-deps", "app", nil, nil),
 			mustRule(t, "infra-deps", "infra", nil, nil),
 		},

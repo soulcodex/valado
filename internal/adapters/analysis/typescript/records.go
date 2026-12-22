@@ -9,15 +9,15 @@ import (
 	"sort"
 	"strings"
 
-	appanalysis "github.com/soulcodex/valado/internal/application/analysis"
-	"github.com/soulcodex/valado/internal/application/port"
+	applicationanalysis "github.com/soulcodex/valado/internal/application/analysis"
+	applicationanalysisport "github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 type recordWriter struct {
 	ctx         context.Context
-	sink        port.AnalysisRecordSink
+	sink        applicationanalysisport.AnalysisRecordSink
 	hasher      hash.Hash
 	sequence    domainanalysis.RecordSequence
 	units       int
@@ -25,7 +25,7 @@ type recordWriter struct {
 	diagnostics int
 }
 
-func newRecordWriter(ctx context.Context, sink port.AnalysisRecordSink) *recordWriter {
+func newRecordWriter(ctx context.Context, sink applicationanalysisport.AnalysisRecordSink) *recordWriter {
 	return &recordWriter{ctx: ctx, sink: sink, hasher: sha256.New()}
 }
 
@@ -37,7 +37,7 @@ func (w *recordWriter) write(record domainanalysis.AnalysisRecord) error {
 		return err
 	}
 	if record.Kind() != domainanalysis.RecordAnalysisEnd {
-		frame, err := appanalysis.CanonicalFrame(record)
+		frame, err := applicationanalysis.CanonicalFrame(record)
 		if err != nil {
 			return fmt.Errorf("frame analysis record: %w", err)
 		}
@@ -61,7 +61,7 @@ func (w *recordWriter) writeStart() error {
 	return w.write(domainanalysis.NewAnalysisStartRecord(w.sequence))
 }
 
-func (w *recordWriter) writeUnit(path policy.LogicalPath) error {
+func (w *recordWriter) writeUnit(path domainpolicy.LogicalPath) error {
 	unit, err := domainanalysis.NewUnit(path)
 	if err != nil {
 		return fmt.Errorf("create unit: %w", err)
@@ -144,12 +144,12 @@ func mapStream(
 	if err := recheck(ctx, root, stream); err != nil {
 		return domainanalysis.AnalysisSummary{}, err
 	}
-	sources := make(map[string]policy.LogicalPath, len(stream.sources))
+	sources := make(map[string]domainpolicy.LogicalPath, len(stream.sources))
 	for _, source := range stream.sources {
 		if err := ctx.Err(); err != nil {
 			return domainanalysis.AnalysisSummary{}, err
 		}
-		path, err := policy.NewLogicalPath(source.Path)
+		path, err := domainpolicy.NewLogicalPath(source.Path)
 		if err != nil {
 			return domainanalysis.AnalysisSummary{}, fmt.Errorf("source path: %w", err)
 		}
@@ -196,7 +196,7 @@ func mapStream(
 
 func occurrenceEdge(
 	occurrence collectorOccurrence,
-	sources map[string]policy.LogicalPath,
+	sources map[string]domainpolicy.LogicalPath,
 ) (domainanalysis.DependencyEdge, error) {
 	source, ok := sources[occurrence.Source]
 	if !ok {
@@ -204,7 +204,7 @@ func occurrenceEdge(
 	}
 	basis := occurrence.target.standardLibrary
 	kind := domainanalysis.DependencyStandardLibrary
-	var targetUnit policy.LogicalPath
+	var targetUnit domainpolicy.LogicalPath
 	switch {
 	case occurrence.target.project != nil:
 		basis = occurrence.target.project.Unit
@@ -237,7 +237,7 @@ func diagnosticLocation(diagnostic collectorDiagnostic) (*domainanalysis.Locatio
 	if diagnostic.Path == nil || diagnostic.Line == nil {
 		return nil, nil
 	}
-	path, err := policy.NewLogicalPath(*diagnostic.Path)
+	path, err := domainpolicy.NewLogicalPath(*diagnostic.Path)
 	if err != nil {
 		return nil, fmt.Errorf("diagnostic location: %w", err)
 	}

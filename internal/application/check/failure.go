@@ -3,9 +3,9 @@ package check
 import (
 	"fmt"
 
-	"github.com/soulcodex/valado/internal/application/port"
+	applicationpolicy "github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 func executionForResult(result Result, err error) (Execution, error) {
@@ -15,19 +15,19 @@ func executionForResult(result Result, err error) (Execution, error) {
 	return Execution{result: result}, nil
 }
 
-func baselineForFailure(failure port.Failure) (Result, error) {
+func baselineForFailure(failure applicationpolicy.Failure) (Result, error) {
 	class := failure.Class()
 	switch class {
-	case port.FailureInvalidInvocation:
-		return Result{}, fmt.Errorf("resolve check target: %w", port.ErrInvalidInvocation)
-	case port.FailureIncomplete, port.FailureInvalidPolicy:
+	case applicationpolicy.FailureInvalidInvocation:
+		return Result{}, fmt.Errorf("resolve check target: %w", applicationpolicy.ErrInvalidInvocation)
+	case applicationpolicy.FailureIncomplete, applicationpolicy.FailureInvalidPolicy:
 	default:
-		class = port.FailureIncomplete
+		class = applicationpolicy.FailureIncomplete
 	}
 
 	state := domainanalysis.StateIncomplete
 	counts := domainanalysis.ResultCounts{Incomplete: 1}
-	if class == port.FailureInvalidPolicy {
+	if class == applicationpolicy.FailureInvalidPolicy {
 		state = domainanalysis.StateInvalidPolicy
 		counts = domainanalysis.ResultCounts{InvalidPolicy: 1}
 	}
@@ -44,7 +44,7 @@ func baselineForFailure(failure port.Failure) (Result, error) {
 		}
 		location = &value
 	}
-	finding, err := baselineFinding(state, failure.Code().String(), port.FailureMessage(failure), location)
+	finding, err := baselineFinding(state, failure.Code().String(), applicationpolicy.FailureMessage(failure), location)
 	if err != nil {
 		return Result{}, err
 	}
@@ -60,7 +60,7 @@ func baselineForFailure(failure port.Failure) (Result, error) {
 	})
 }
 
-func (c *Check) descriptionIncomplete(target policy.RepositoryTarget) (Result, error) {
+func (c *Check) descriptionIncomplete(target domainpolicy.RepositoryTarget) (Result, error) {
 	finding, err := baselineFinding(
 		domainanalysis.StateIncomplete,
 		codeAnalysisIncomplete,
@@ -86,8 +86,8 @@ func (c *Check) descriptionIncomplete(target policy.RepositoryTarget) (Result, e
 }
 
 func (c *Check) analysisIncomplete(
-	target policy.RepositoryTarget,
-	plan policy.PolicyPlan,
+	target domainpolicy.RepositoryTarget,
+	plan domainpolicy.PolicyPlan,
 	identity domainanalysis.AdapterIdentity,
 ) (Result, error) {
 	finding, err := semanticFinding(

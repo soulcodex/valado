@@ -7,7 +7,7 @@ import (
 	"fmt"
 
 	"github.com/gowebpki/jcs"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 type FindingID struct {
@@ -32,7 +32,7 @@ func (id FindingID) IsZero() bool { return id.value == "" }
 
 type FindingInput struct {
 	Adapter    AdapterIdentity
-	PolicyHash policy.PolicyHash
+	PolicyHash domainpolicy.PolicyHash
 	State      ResultState
 	Code       Code
 	Subject    Subject
@@ -45,7 +45,7 @@ type Finding struct {
 	state      ResultState
 	code       Code
 	adapter    AdapterIdentity
-	policyHash policy.PolicyHash
+	policyHash domainpolicy.PolicyHash
 	subject    Subject
 	location   *Location
 	message    *Message
@@ -100,7 +100,7 @@ func (f Finding) Code() Code { return f.code }
 
 func (f Finding) Adapter() AdapterIdentity { return f.adapter }
 
-func (f Finding) PolicyHash() policy.PolicyHash { return f.policyHash }
+func (f Finding) PolicyHash() domainpolicy.PolicyHash { return f.policyHash }
 
 func (f Finding) Subject() Subject { return f.subject }
 
@@ -148,13 +148,13 @@ type dependencyFingerprint struct {
 
 func findingID(
 	adapter AdapterIdentity,
-	policyHash policy.PolicyHash,
+	policyHash domainpolicy.PolicyHash,
 	state ResultState,
 	code Code,
 	subject Subject,
 ) (FindingID, error) {
 	fingerprint := findingFingerprint{
-		APIVersion: policy.APIVersion,
+		APIVersion: domainpolicy.APIVersion,
 		Adapter: adapterFingerprint{
 			ID:      adapter.ID(),
 			Version: adapter.Version(),

@@ -3,9 +3,9 @@ package configcheck_test
 import (
 	"testing"
 
-	"github.com/soulcodex/valado/internal/application/configcheck"
+	applicationconfigcheck "github.com/soulcodex/valado/internal/application/configcheck"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 func mustCapabilityMember(
@@ -31,11 +31,11 @@ func capabilityPackageRecord(
 ) domainanalysis.AnalysisRecord {
 	t.Helper()
 	dependency := mustDependency(t, packagePath, kind)
-	parsed, err := policy.NewDependencyRef(packagePath)
+	parsed, err := domainpolicy.NewDependencyRef(packagePath)
 	if err != nil {
 		t.Fatalf("NewDependencyRef(%q): %v", packagePath, err)
 	}
-	targetUnit := policy.LogicalPath{}
+	targetUnit := domainpolicy.LogicalPath{}
 	if target != "" {
 		targetUnit = mustLogicalPath(t, target)
 	}
@@ -53,7 +53,7 @@ func capabilityPackageRecord(
 func runCapabilityConfigCheck(
 	t *testing.T,
 	records ...domainanalysis.AnalysisRecord,
-) configcheck.Result {
+) applicationconfigcheck.Result {
 	t.Helper()
 	return runConfigCheckWithPlan(t, testPlan(t, 10, true), records...)
 }

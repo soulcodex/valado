@@ -4,9 +4,9 @@ import (
 	"context"
 	"testing"
 
-	"github.com/soulcodex/valado/internal/application/port"
+	applicationpolicy "github.com/soulcodex/valado/internal/application/port"
 	domainanalysis "github.com/soulcodex/valado/internal/domain/analysis"
-	"github.com/soulcodex/valado/internal/domain/policy"
+	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
 func TestCheckObserveExplainsCapabilityDenial(t *testing.T) {
@@ -34,14 +34,14 @@ func TestCheckObserveExplainsCapabilityDenial(t *testing.T) {
 			domainanalysis.DependencyProject, "internal/app"),
 	}
 	checker := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, staticAdapter(body))
-	result, err := checker.Check(t.Context(), port.Request{})
+	result, err := checker.Check(t.Context(), applicationpolicy.Request{})
 	if err != nil {
 		t.Fatalf("Check: %v", err)
 	}
 	if len(result.Findings()) != 1 {
 		t.Fatalf("findings = %+v", result.Findings())
 	}
-	execution, err := checker.Observe(t.Context(), port.Request{}, findingID(t, result.Findings()[0]))
+	execution, err := checker.Observe(t.Context(), applicationpolicy.Request{}, findingID(t, result.Findings()[0]))
 	if err != nil {
 		t.Fatalf("Observe: %v", err)
 	}
@@ -73,14 +73,14 @@ func TestCheckObserveExplainsContextAndUnclassifiedSource(t *testing.T) {
 			mustUnitRecord(t, 1, "internal/other/app"),
 		}
 		checker := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, staticAdapter(body))
-		result, err := checker.Check(t.Context(), port.Request{})
+		result, err := checker.Check(t.Context(), applicationpolicy.Request{})
 		if err != nil {
 			t.Fatalf("Check: %v", err)
 		}
 		if len(result.Findings()) != 1 {
 			t.Fatalf("findings = %+v", result.Findings())
 		}
-		execution, err := checker.Observe(t.Context(), port.Request{}, findingID(t, result.Findings()[0]))
+		execution, err := checker.Observe(t.Context(), applicationpolicy.Request{}, findingID(t, result.Findings()[0]))
 		if err != nil {
 			t.Fatalf("Observe: %v", err)
 		}
@@ -109,7 +109,7 @@ func TestCheckObserveExplainsContextAndUnclassifiedSource(t *testing.T) {
 	t.Run("unclassified source", func(t *testing.T) {
 		target := repositoryTarget(t)
 		plan := mustPlan(t, 10,
-			[]policy.Component{mustPathComponent(t, "app", "internal/app/**")},
+			[]domainpolicy.Component{mustPathComponent(t, "app", "internal/app/**")},
 			nil,
 			nil,
 		)
@@ -118,14 +118,14 @@ func TestCheckObserveExplainsContextAndUnclassifiedSource(t *testing.T) {
 			mustUnitRecord(t, 1, "internal/other/service"),
 		}
 		checker := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, staticAdapter(body))
-		result, err := checker.Check(t.Context(), port.Request{})
+		result, err := checker.Check(t.Context(), applicationpolicy.Request{})
 		if err != nil {
 			t.Fatalf("Check: %v", err)
 		}
 		if len(result.Findings()) != 1 {
 			t.Fatalf("findings = %+v", result.Findings())
 		}
-		execution, err := checker.Observe(t.Context(), port.Request{}, findingID(t, result.Findings()[0]))
+		execution, err := checker.Observe(t.Context(), applicationpolicy.Request{}, findingID(t, result.Findings()[0]))
 		if err != nil {
 			t.Fatalf("Observe: %v", err)
 		}
@@ -154,7 +154,7 @@ func TestCheckObserveSuppressesIncompleteObservationAndContinuesRun(t *testing.T
 		diagnosticRecord(t, 3, "source-parse-failed", "a Go source file could not be parsed"),
 	}
 	first := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, staticAdapter(body))
-	result, err := first.Check(t.Context(), port.Request{})
+	result, err := first.Check(t.Context(), applicationpolicy.Request{})
 	if err != nil {
 		t.Fatalf("Check: %v", err)
 	}
@@ -169,7 +169,7 @@ func TestCheckObserveSuppressesIncompleteObservationAndContinuesRun(t *testing.T
 	}
 
 	checker := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, staticAdapter(body))
-	execution, err := checker.Observe(t.Context(), port.Request{}, targetID)
+	execution, err := checker.Observe(t.Context(), applicationpolicy.Request{}, targetID)
 	if err != nil {
 		t.Fatalf("Observe: %v", err)
 	}
@@ -185,9 +185,9 @@ func TestCheckObserveSuppressesIncompleteObservationAndContinuesRun(t *testing.T
 func TestCheckObserveUsesTheSameAnalysisRequest(t *testing.T) {
 	target := repositoryTarget(t)
 	plan := mustPlan(t, 10,
-		[]policy.Component{mustPathComponent(t, "app", "internal/app/**")},
+		[]domainpolicy.Component{mustPathComponent(t, "app", "internal/app/**")},
 		nil,
-		[]policy.Capability{
+		[]domainpolicy.Capability{
 			mustCapability(t, "run-entrypoint", "app",
 				"example.com/app/internal/app", []string{"Run"}),
 		},
@@ -195,7 +195,7 @@ func TestCheckObserveUsesTheSameAnalysisRequest(t *testing.T) {
 	requests := make([]domainanalysis.AnalysisRequest, 0, 2)
 	adapter := &adapterStub{
 		capabilityResolution: true,
-		analyze: func(ctx context.Context, request domainanalysis.AnalysisRequest, sink port.AnalysisRecordSink) (domainanalysis.AnalysisSummary, error) {
+		analyze: func(ctx context.Context, request domainanalysis.AnalysisRequest, sink applicationpolicy.AnalysisRecordSink) (domainanalysis.AnalysisSummary, error) {
 			requests = append(requests, request)
 			return writeVerifiedStream(ctx, sink, []domainanalysis.AnalysisRecord{
 				domainanalysis.NewAnalysisStartRecord(0),
@@ -211,14 +211,14 @@ func TestCheckObserveUsesTheSameAnalysisRequest(t *testing.T) {
 	}
 	checker := newCheck(t, targetStub{target: target}, manifestStub{plan: plan}, adapter)
 
-	result, err := checker.Check(t.Context(), port.Request{})
+	result, err := checker.Check(t.Context(), applicationpolicy.Request{})
 	if err != nil {
 		t.Fatalf("Check: %v", err)
 	}
 	if len(result.Findings()) != 1 {
 		t.Fatalf("findings = %+v", result.Findings())
 	}
-	if _, err := checker.Observe(t.Context(), port.Request{}, findingID(t, result.Findings()[0])); err != nil {
+	if _, err := checker.Observe(t.Context(), applicationpolicy.Request{}, findingID(t, result.Findings()[0])); err != nil {
 		t.Fatalf("Observe: %v", err)
 	}
 	if len(requests) != 2 {

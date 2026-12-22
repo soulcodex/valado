@@ -13,7 +13,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/soulcodex/valado/internal/application/changeguard"
+	applicationchangeguard "github.com/soulcodex/valado/internal/application/changeguard"
 )
 
 func materializeStaged(
@@ -22,54 +22,54 @@ func materializeStaged(
 	paths gitPaths,
 	selection indexSelection,
 	destination string,
-) (changeguard.Snapshot, string, error) {
+) (applicationchangeguard.Snapshot, string, error) {
 	private, err := newPrivateRepo(ctx, workspace, filepath.Join(workspace.root, "private"), paths.format)
 	if err != nil {
-		return changeguard.Snapshot{}, "", err
+		return applicationchangeguard.Snapshot{}, "", err
 	}
 	if err := private.copyIndex(selection); err != nil {
-		return changeguard.Snapshot{}, "", err
+		return applicationchangeguard.Snapshot{}, "", err
 	}
 	files, err := readPrivateIndex(ctx, private)
 	if err != nil {
-		return changeguard.Snapshot{}, "", err
+		return applicationchangeguard.Snapshot{}, "", err
 	}
 	for _, oid := range uniqueOIDs(files) {
 		if err := transferSourceBlob(ctx, workspace, paths, private, oid); err != nil {
-			return changeguard.Snapshot{}, "", err
+			return applicationchangeguard.Snapshot{}, "", err
 		}
 	}
 	tree, err := private.writeTree(ctx)
 	if err != nil {
-		return changeguard.Snapshot{}, "", err
+		return applicationchangeguard.Snapshot{}, "", err
 	}
 	if err := materializeTreeClosure(ctx, workspace, paths, private, tree); err != nil {
-		return changeguard.Snapshot{}, "", err
+		return applicationchangeguard.Snapshot{}, "", err
 	}
 	entries, err := private.listTreeRecursive(ctx, tree)
 	if err != nil {
-		return changeguard.Snapshot{}, "", err
+		return applicationchangeguard.Snapshot{}, "", err
 	}
 	if err := compareIndexWithTree(files, entries); err != nil {
-		return changeguard.Snapshot{}, "", err
+		return applicationchangeguard.Snapshot{}, "", err
 	}
 	if err := materializePrivateBlobs(ctx, private, files, destination); err != nil {
-		return changeguard.Snapshot{}, "", err
+		return applicationchangeguard.Snapshot{}, "", err
 	}
 	digest, err := indexDigest(files)
 	if err != nil {
-		return changeguard.Snapshot{}, "", err
+		return applicationchangeguard.Snapshot{}, "", err
 	}
-	return changeguard.Snapshot{Directory: destination, Files: files}, digest, nil
+	return applicationchangeguard.Snapshot{Directory: destination, Files: files}, digest, nil
 }
 
-func readPrivateIndex(ctx context.Context, private privateRepo) ([]changeguard.SnapshotFile, error) {
+func readPrivateIndex(ctx context.Context, private privateRepo) ([]applicationchangeguard.SnapshotFile, error) {
 	output, code, err := runGit(ctx, private.neutral, private.environment(), nil,
 		append(gitSafetyOptions, "-c", "index.sparse=true", "ls-files", "--sparse", "--stage", "-z", "--full-name")...)
 	if err != nil || code != 0 {
-		return nil, changeguard.ErrSnapshotUnsupported
+		return nil, applicationchangeguard.ErrSnapshotUnsupported
 	}
-	files := make([]changeguard.SnapshotFile, 0)
+	files := make([]applicationchangeguard.SnapshotFile, 0)
 	seen := make(map[string]bool)
 	for _, record := range bytes.Split(output, []byte{0}) {
 		if len(record) == 0 {
@@ -77,10 +77,10 @@ func readPrivateIndex(ctx context.Context, private privateRepo) ([]changeguard.S
 		}
 		file, err := parseIndexRecord(record)
 		if err != nil {
-			return nil, changeguard.ErrSnapshotUnsupported
+			return nil, applicationchangeguard.ErrSnapshotUnsupported
 		}
 		if seen[file.Path] {
-			return nil, changeguard.ErrSnapshotUnsafe
+			return nil, applicationchangeguard.ErrSnapshotUnsafe
 		}
 		seen[file.Path] = true
 		files = append(files, file)
@@ -89,26 +89,26 @@ func readPrivateIndex(ctx context.Context, private privateRepo) ([]changeguard.S
 	return files, nil
 }
 
-func parseIndexRecord(record []byte) (changeguard.SnapshotFile, error) {
+func parseIndexRecord(record []byte) (applicationchangeguard.SnapshotFile, error) {
 	tab := bytes.IndexByte(record, '\t')
 	if tab < 0 {
-		return changeguard.SnapshotFile{}, fmt.Errorf("index record is missing its path")
+		return applicationchangeguard.SnapshotFile{}, fmt.Errorf("index record is missing its path")
 	}
 	fields := strings.Fields(string(record[:tab]))
 	if len(fields) != 3 || fields[2] != "0" {
-		return changeguard.SnapshotFile{}, fmt.Errorf("index record is unmerged or malformed")
+		return applicationchangeguard.SnapshotFile{}, fmt.Errorf("index record is unmerged or malformed")
 	}
 	if _, err := regularMode(fields[0]); err != nil {
-		return changeguard.SnapshotFile{}, err
+		return applicationchangeguard.SnapshotFile{}, err
 	}
 	path := string(record[tab+1:])
 	if err := safeGitPath(path); err != nil {
-		return changeguard.SnapshotFile{}, err
+		return applicationchangeguard.SnapshotFile{}, err
 	}
-	return changeguard.SnapshotFile{Path: path, Mode: fields[0], OID: fields[1]}, nil
+	return applicationchangeguard.SnapshotFile{Path: path, Mode: fields[0], OID: fields[1]}, nil
 }
 
-func uniqueOIDs(files []changeguard.SnapshotFile) []string {
+func uniqueOIDs(files []applicationchangeguard.SnapshotFile) []string {
 	unique := make([]string, 0, len(files))
 	seen := make(map[string]bool, len(files))
 	for _, file := range files {
@@ -134,10 +134,10 @@ func transferSourceBlob(
 	sourceCommand.Stderr = io.Discard
 	stdout, err := sourceCommand.StdoutPipe()
 	if err != nil {
-		return changeguard.ErrSnapshotUnavailable
+		return applicationchangeguard.ErrSnapshotUnavailable
 	}
 	if err := sourceCommand.Start(); err != nil {
-		return changeguard.ErrSnapshotUnavailable
+		return applicationchangeguard.ErrSnapshotUnavailable
 	}
 	privateCommand := exec.CommandContext(ctx, "git",
 		append(gitSafetyOptions, "hash-object", "-t", "blob", "-w", "--stdin", "--no-filters")...)
@@ -149,18 +149,18 @@ func transferSourceBlob(
 	privateCommand.Stdout = &output
 	if err := privateCommand.Start(); err != nil {
 		reapProcess(sourceCommand)
-		return changeguard.ErrSnapshotUnavailable
+		return applicationchangeguard.ErrSnapshotUnavailable
 	}
 	sourceErr := sourceCommand.Wait()
 	privateErr := privateCommand.Wait()
 	if sourceErr != nil {
-		return changeguard.ErrSnapshotMissing
+		return applicationchangeguard.ErrSnapshotMissing
 	}
 	if privateErr != nil {
-		return changeguard.ErrSnapshotUnavailable
+		return applicationchangeguard.ErrSnapshotUnavailable
 	}
 	if strings.TrimSpace(output.String()) != oid {
-		return changeguard.ErrSnapshotUnsafe
+		return applicationchangeguard.ErrSnapshotUnsafe
 	}
 	return nil
 }
@@ -179,53 +179,53 @@ func reapProcess(command *exec.Cmd) {
 func materializePrivateBlobs(
 	ctx context.Context,
 	private privateRepo,
-	files []changeguard.SnapshotFile,
+	files []applicationchangeguard.SnapshotFile,
 	destination string,
 ) error {
 	if err := os.MkdirAll(destination, 0o755); err != nil {
-		return changeguard.ErrSnapshotUnavailable
+		return applicationchangeguard.ErrSnapshotUnavailable
 	}
 	for _, file := range files {
 		permission, err := regularMode(file.Mode)
 		if err != nil {
-			return changeguard.ErrSnapshotUnsupported
+			return applicationchangeguard.ErrSnapshotUnsupported
 		}
 		target, err := containedTarget(destination, file.Path)
 		if err != nil {
-			return changeguard.ErrSnapshotUnsafe
+			return applicationchangeguard.ErrSnapshotUnsafe
 		}
 		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
-			return changeguard.ErrSnapshotUnavailable
+			return applicationchangeguard.ErrSnapshotUnavailable
 		}
 		handle, err := os.OpenFile(target, os.O_CREATE|os.O_EXCL|os.O_WRONLY, permission)
 		if err != nil {
-			return changeguard.ErrSnapshotUnavailable
+			return applicationchangeguard.ErrSnapshotUnavailable
 		}
 		code, runErr := runGitTo(ctx, private.neutral, private.environment(), handle,
 			append(gitSafetyOptions, "cat-file", "blob", file.OID)...)
 		closeErr := handle.Close()
 		if runErr != nil || code != 0 || closeErr != nil {
-			return changeguard.ErrSnapshotMissing
+			return applicationchangeguard.ErrSnapshotMissing
 		}
 		if err := os.Chmod(target, permission); err != nil {
-			return changeguard.ErrSnapshotUnavailable
+			return applicationchangeguard.ErrSnapshotUnavailable
 		}
 		output, code, err := runGit(ctx, private.neutral, private.environment(), nil,
 			append(gitSafetyOptions, "hash-object", "--no-filters", target)...)
 		if err != nil || code != 0 || strings.TrimSpace(string(output)) != file.OID {
-			return changeguard.ErrSnapshotUnsafe
+			return applicationchangeguard.ErrSnapshotUnsafe
 		}
 	}
 	return nil
 }
 
-func indexDigest(files []changeguard.SnapshotFile) (string, error) {
-	sorted := append([]changeguard.SnapshotFile{}, files...)
+func indexDigest(files []applicationchangeguard.SnapshotFile) (string, error) {
+	sorted := append([]applicationchangeguard.SnapshotFile{}, files...)
 	sort.Slice(sorted, func(i, j int) bool { return sorted[i].Path < sorted[j].Path })
 	hasher := sha256.New()
 	for _, file := range sorted {
 		if _, err := fmt.Fprintf(hasher, "%s\x00%s\x00%s\x000\n", file.Path, file.Mode, file.OID); err != nil {
-			return "", changeguard.ErrSnapshotUnavailable
+			return "", applicationchangeguard.ErrSnapshotUnavailable
 		}
 	}
 	return hex.EncodeToString(hasher.Sum(nil)), nil
