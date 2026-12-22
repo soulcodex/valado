@@ -17,9 +17,6 @@ SHELLCHECK_DARWIN_X86_64_SHA256="3c89db4edcab7cf1c27bff178882e0f6f27f7afdf54e859
 SHELLCHECK_LINUX_ARM64_SHA256="12b331c1d2db6b9eb13cfca64306b1b157a86eb69db83023e261eaa7e7c14588"
 SHELLCHECK_LINUX_X86_64_SHA256="8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198"
 PYTHON_VERSION="3.12"
-RUFF_VERSION="0.17.7"
-PYMAXLINES_VERSION="0.7.0"
-PYLINT_VERSION="4.2.0"
 PYREFLY_VERSION="1.5.3"
 PYREFLY_DARWIN_ARM64_SHA256="2b56872d1041d012c9cb996559035c2a33a7a08b9667e8ac456c552b385b490f"
 PYREFLY_DARWIN_X86_64_SHA256="7063d85e94203a1469f00fbcd2b2f8a6843eefffc11245e3a529a9a84017b00a"
@@ -27,8 +24,8 @@ PYREFLY_LINUX_ARM64_SHA256="935e4189a97ae137746fe92c4e60099a4cc3dd3c09aa4a6bb4e1
 PYREFLY_LINUX_X86_64_SHA256="249cd42414923d4bf3df7db7f2f1d6bb7b2fd4d101389a1bf50844b10bd21f4f"
 UV_VERSION="0.13.9"
 
-# These pins must match the shared CI workflows under .github/workflows/, and
-# tool behavior is configured by ci/pyproject.toml.
+# These pins must match the shared CI workflows under .github/workflows/.
+# Ruff, Pylint, and pymaxlines versions come from ci/pyproject.toml and ci/uv.lock.
 SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 ROOT=$(CDPATH='' cd -- "$SCRIPT_DIR/.." && pwd)
 SUPPORT_DIR="$ROOT/ci"
@@ -498,23 +495,23 @@ check_external_tools() {
 check_venv_tool() {
   tool_name=$1
   tool_path=$2
-  tool_expected=$3
   if [ ! -x "$tool_path" ]; then
     fail "$tool_name: not installed in $(show_path "$VENV_DIR"). Run scripts/setup.sh --install"
     return
   fi
   if [ "$tool_name" = "pymaxlines" ]; then
     tool_actual=$(read_pymaxlines_version "$tool_path") || tool_actual=""
-  elif [ "$tool_name" = "Pylint" ]; then
-    tool_actual=$("$tool_path" --version 2>/dev/null | awk 'NR == 1 { print; exit }') || tool_actual=""
   else
     tool_actual=$("$tool_path" --version 2>/dev/null) || tool_actual=""
+    if [ "$tool_name" = "Pylint" ] && [ -n "$tool_actual" ]; then
+      tool_actual=$(printf '%s\n' "$tool_actual" | awk 'NR == 1 { print; exit }')
+    fi
   fi
-  if [ "$tool_actual" = "$tool_expected" ]; then
-    ok "$tool_name $tool_expected"
-  else
-    fail "$tool_name: found '${tool_actual:-unknown}'. Require '$tool_expected' (remove $(show_path "$VENV_DIR") and rerun --install)"
+  if [ -z "$tool_actual" ]; then
+    fail "$tool_name: $(show_path "$tool_path") failed to report a version. Remove $(show_path "$VENV_DIR") and rerun scripts/setup.sh --install"
+    return
   fi
+  ok "$tool_actual"
 }
 
 check_python_lock() {
@@ -547,9 +544,9 @@ check_python_environment() {
   else
     fail "Python environment: not synchronized with $(show_path "$LOCK_FILE") or its offline cache. Rerun --install after checking the lock and cache"
   fi
-  check_venv_tool "Ruff" "$VENV_DIR/bin/ruff" "ruff $RUFF_VERSION"
-  check_venv_tool "pymaxlines" "$VENV_DIR/bin/pymaxlines" "pymaxlines $PYMAXLINES_VERSION"
-  check_venv_tool "Pylint" "$VENV_DIR/bin/pylint" "pylint $PYLINT_VERSION"
+  check_venv_tool "Ruff" "$VENV_DIR/bin/ruff"
+  check_venv_tool "pymaxlines" "$VENV_DIR/bin/pymaxlines"
+  check_venv_tool "Pylint" "$VENV_DIR/bin/pylint"
 }
 
 check_pyrefly() {
@@ -622,12 +619,9 @@ python_state_ok() {
   [ -x "$VENV_DIR/bin/python" ] || return 1
   python_state_version=$("$VENV_DIR/bin/python" -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")' 2>/dev/null) || return 1
   [ "$python_state_version" = "$PYTHON_VERSION" ] || return 1
-  ruff_state_version=$("$VENV_DIR/bin/ruff" --version 2>/dev/null) || return 1
-  [ "$ruff_state_version" = "ruff $RUFF_VERSION" ] || return 1
-  pymaxlines_state_version=$(read_pymaxlines_version "$VENV_DIR/bin/pymaxlines") || return 1
-  [ "$pymaxlines_state_version" = "pymaxlines $PYMAXLINES_VERSION" ] || return 1
-  pylint_state_version=$("$VENV_DIR/bin/pylint" --version 2>/dev/null | awk 'NR == 1 { print; exit }') || return 1
-  [ "$pylint_state_version" = "pylint $PYLINT_VERSION" ] || return 1
+  "$VENV_DIR/bin/ruff" --version >/dev/null 2>&1 || return 1
+  "$VENV_DIR/bin/pymaxlines" --version >/dev/null 2>&1 || return 1
+  "$VENV_DIR/bin/pylint" --version >/dev/null 2>&1 || return 1
   run_uv_project --offline --project "$SUPPORT_DIR" sync --locked --check >/dev/null 2>&1
 }
 
@@ -640,8 +634,8 @@ prepare_python_state() {
       printf 'Python state already prepared at %s\n' "$(show_path "$VENV_DIR")"
       return 0
     fi
-    printf 'error: existing Python environment at %s is not a compatible Python %s, Ruff %s, pymaxlines %s and Pylint %s environment for the locked quality dependencies.\n' \
-      "$(show_path "$VENV_DIR")" "$PYTHON_VERSION" "$RUFF_VERSION" "$PYMAXLINES_VERSION" "$PYLINT_VERSION" >&2
+    printf 'error: existing Python environment at %s is not a compatible Python %s environment with working locked quality tools.\n' \
+      "$(show_path "$VENV_DIR")" "$PYTHON_VERSION" >&2
     printf 'Preserve it as needed, then remove only that directory and rerun --install: rm -rf %s\n' \
       "$(show_path "$VENV_DIR")" >&2
     exit 1

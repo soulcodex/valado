@@ -59,15 +59,15 @@ the Valado product. Neither mode accesses release credentials.
 | GnuPG | 2.x, reported version | External, install separately | Release-verifier tests, no credentials read |
 | uv | `0.13.9` | External, install separately | `--install` only |
 | Python | `3.12.x` | Project-local virtual environment | Python quality checks and verifier tests |
-| Ruff | `0.17.7` | Project-local virtual environment | Python format and lint |
-| pymaxlines | `0.7.0` | Project-local virtual environment | Python file and function limits |
-| Pylint | `4.2.0` | Project-local virtual environment | Complementary Python import-cycle, resource, and encoding checks |
+| Ruff | Locked in `ci/uv.lock` | Project-local virtual environment | Python format and lint |
+| pymaxlines | Locked in `ci/uv.lock` | Project-local virtual environment | Python file and function limits |
+| Pylint | Locked in `ci/uv.lock` | Project-local virtual environment | Complementary Python import-cycle, resource, and encoding checks |
 | Pyrefly | `1.5.3` | Project-local native binary | Strict Python type checking |
 
 Version sources are the workflow callers and shared workflows under `.github/workflows/` for the CI
-pins, `scripts/setup.sh` for local provisioning pins, `ci/pyproject.toml` for Ruff, Pylint,
-pymaxlines, and strict Pyrefly configuration, and `ci/uv.lock` for the locked Python quality
-packages and transitives. ShellCheck archives and fixed SHA-256
+pins, `scripts/setup.sh` for local provisioning pins, `ci/pyproject.toml` for the Ruff, Pylint, and
+pymaxlines requirements and strict Pyrefly configuration, and `ci/uv.lock` for the resolved Python
+quality package versions and transitives. ShellCheck archives and fixed SHA-256
 digests come from the official
 [v0.11.0 release](https://github.com/koalaman/shellcheck/releases/tag/v0.11.0)
 and the cross-checked
@@ -117,16 +117,20 @@ key used by the release workflow.
 ## Check mode
 
 `scripts/setup.sh` and `scripts/setup.sh --check` verify command availability
-and exact versions without fetching, installing, or replacing tools. The check:
+and required versions without fetching, installing, or replacing tools. The check:
 
 - does not invoke `uvx` or `uv tool run`.
-- reads only the prepared checkout-local ShellCheck, Pyrefly, deadcode, and
+- uses only the prepared checkout-local ShellCheck, Pyrefly, deadcode, and
   Python environments, or matching system tools.
-- verifies actual `--version` output for every pinned tool, including the
-  prepared native Pyrefly binary.
+- verifies actual `--version` output for pinned tools, including the prepared
+  native Pyrefly binary, and reports the installed Ruff, pymaxlines, and Pylint
+  versions.
+- verifies the Python quality environment matches `ci/uv.lock` with offline
+  `uv sync --locked --check`.
 - verifies deadcode's installed command path and `v0.54.0` module version from
   `go version -m`.
-- does not run the quality gates themselves and does not write project state.
+- does not run the quality gates themselves and does not modify the locked
+  Python environment or lock files.
 
 It exits nonzero and lists every failed requirement with the next action. The
 check is safe to run offline and repeatedly. It does not edit shell startup
