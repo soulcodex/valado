@@ -9,12 +9,12 @@
 </h1>
 
 <p align="center">
-  <img src="website/shared/assets/languages/go.svg"
-       alt="" height="16"> Go (available) ·
-  <img src="website/shared/assets/languages/typescript.svg"
-       alt="" height="16"> JavaScript / TypeScript with Vue scripts (available) ·
-  <img src="website/shared/assets/languages/python.svg"
-       alt="" height="16"> Python (WIP)
+  <img src="docs/assets/go.svg"
+       alt="" height="16"> Go ·
+  <img src="docs/assets/typescript.svg"
+       alt="" height="16"> JavaScript / TypeScript ·
+  <img src="docs/assets/python.svg"
+       alt="" height="16"> Python ⏳
 </p>
 
 <p align="center">
