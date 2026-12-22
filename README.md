@@ -50,7 +50,7 @@ Install with cURL + Bash:
 
 <!-- x-release-please-start-version -->
 ```sh
-curl -fsSL https://raw.githubusercontent.com/soulcodex/valado/v0.3.1/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/soulcodex/valado/v0.3.2/install.sh | bash
 ```
 <!-- x-release-please-end -->
 
@@ -80,7 +80,7 @@ Install with cURL + Bash (requires `gpg`):
 
 <!-- x-release-please-start-version -->
 ```sh
-curl -fsSL https://raw.githubusercontent.com/soulcodex/valado/v0.3.1/install.sh | bash -s -- --adapter typescript
+curl -fsSL https://raw.githubusercontent.com/soulcodex/valado/v0.3.2/install.sh | bash -s -- --adapter typescript
 ```
 <!-- x-release-please-end -->
 
