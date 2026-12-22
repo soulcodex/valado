@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.3.1](https://github.com/soulcodex/valado/compare/v0.3.0...v0.3.1) (2026-12-22)
+
+
+### Documentation
+
+* **readme:** remove animated example and media ([#38](https://github.com/soulcodex/valado/issues/38)) ([11ecd86](https://github.com/soulcodex/valado/commit/11ecd86e4a35d3209ff76cd1a87a8b254da4ad08))
+
+
+### Code Refactoring
+
+* **go:** make import ownership explicit ([#41](https://github.com/soulcodex/valado/issues/41)) ([7b65d2d](https://github.com/soulcodex/valado/commit/7b65d2db5563ccb98a9320f3ffa0fabebcff30b1))
+* **go:** simplify boundaries and strengthen regression tests ([#37](https://github.com/soulcodex/valado/issues/37)) ([f222146](https://github.com/soulcodex/valado/commit/f222146cff1a93aee1040c55ccf2ba80eed291e4))
+
+
+### Continuous Integration
+
+* **go:** add pinned deadcode to shared quality checks ([#40](https://github.com/soulcodex/valado/issues/40)) ([6b3be7e](https://github.com/soulcodex/valado/commit/6b3be7e4cd975ced56ad23b576f7f028b4961b39))
+* **release:** include maintenance changes in release proposals ([#42](https://github.com/soulcodex/valado/issues/42)) ([6828993](https://github.com/soulcodex/valado/commit/6828993209778c81154af4809c41510661da390e))
+
 ## [0.3.0](https://github.com/soulcodex/valado/compare/v0.2.3...v0.3.0) (2026-12-20)
 
 
