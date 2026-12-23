@@ -109,6 +109,32 @@ verification, download and inspect the script, then run
 `sh install.sh --strict-signature`. The script and pinned key are the trust root.
 Source-checkout builds are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
+### Set up your coding agent
+
+The optional `valado-policy` [skill](skills/valado-policy/SKILL.md) is authoring guidance that
+helps your coding agent create and review policy and interpret findings. It does not install Valado
+or an analysis adapter. The setup steps above install those. You own the architectural intent. See
+the [agent setup guide](website/documentation/src/content/docs/guides/agent-skill.mdx) for details.
+
+Run this command from your project. It requires Node.js 22.20+ with `npx` and installs at project
+scope by default. Select or confirm your agent if prompted:
+
+<!-- x-release-please-start-version -->
+```sh
+npx skills add soulcodex/valado@v0.3.2 --skill valado-policy
+```
+<!-- x-release-please-end -->
+
+Confirm that `valado-policy` appears among your agent's skills in that project, then try a prompt:
+
+```text
+Use the valado-policy skill. Inspect this repository and confirm the
+architectural boundaries with me before creating or reviewing valado.yaml.
+Run valado config check . and valado check . with the adapter and required
+options for this project. Report findings and any incomplete analysis.
+Do not weaken policy to make a check pass.
+```
+
 ## Documentation
 
 - [CLI reference](website/documentation/src/content/docs/reference/cli.md) and
