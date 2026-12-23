@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.3.2](https://github.com/soulcodex/valado/compare/v0.3.1...v0.3.2) (2026-12-22)
+
+
+### Bug Fixes
+
+* **release:** reuse created tap pull request identity ([#46](https://github.com/soulcodex/valado/issues/46)) ([d8f7c05](https://github.com/soulcodex/valado/commit/d8f7c05bf3f105a4e7a89bac19f7ab24a9e2a8a2))
+
+
+### Documentation
+
+* **readme:** add compact language-specific onboarding ([#44](https://github.com/soulcodex/valado/issues/44)) ([0f99a90](https://github.com/soulcodex/valado/commit/0f99a906f282a02de0c63dcfdf76581fc265c731))
+
+
+### Miscellaneous Chores
+
+* **deps:** bump golangci/golangci-lint-action from 9.3.0 to 10.0.0 ([#49](https://github.com/soulcodex/valado/issues/49)) ([0e7ef94](https://github.com/soulcodex/valado/commit/0e7ef9421c14ba26d860c36ada8e539cb523d751))
+* **deps:** bump ruff from 0.17.7 to 0.17.8 in /ci in the minor-patch group across 1 directory ([#47](https://github.com/soulcodex/valado/issues/47)) ([0d43ac1](https://github.com/soulcodex/valado/commit/0d43ac1f62da828cae6d6fe55b5f959d6fbbc447))
+* **deps:** bump the minor-patch group across 1 directory with 2 updates ([#48](https://github.com/soulcodex/valado/issues/48)) ([0bcfad3](https://github.com/soulcodex/valado/commit/0bcfad3519efb8e38894dcb2531867a12a5c932c))
+
+
+### Continuous Integration
+
+* **python:** use locked quality tool versions ([#50](https://github.com/soulcodex/valado/issues/50)) ([8609bf1](https://github.com/soulcodex/valado/commit/8609bf1c8602a05da1bb82c611d2827f767a8291))
+
 ## [0.3.1](https://github.com/soulcodex/valado/compare/v0.3.0...v0.3.1) (2026-12-22)
 
 

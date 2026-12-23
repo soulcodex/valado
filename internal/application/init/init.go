@@ -8,7 +8,7 @@ import (
 	domainpolicy "github.com/soulcodex/valado/internal/domain/policy"
 )
 
-const starterSchemaURL = "https://raw.githubusercontent.com/soulcodex/valado/v0.3.1/schemas/valado.schema.json" // x-release-please-version
+const starterSchemaURL = "https://raw.githubusercontent.com/soulcodex/valado/v0.3.2/schemas/valado.schema.json" // x-release-please-version
 
 const starterManifest = "# yaml-language-server: $schema=" + starterSchemaURL + `
 apiVersion: valado.soulcodex.link/v1alpha1
