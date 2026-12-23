@@ -43,8 +43,10 @@ and leaves enforcement to your CI or repository protection.
 
 <!-- markdownlint-disable MD033 -->
 <details>
-<summary>Go</summary>
+<summary>1. Install Valado</summary>
 <!-- markdownlint-enable MD033 -->
+
+### Go
 
 Install with cURL + Bash:
 
@@ -60,21 +62,7 @@ Or install with Homebrew:
 brew install soulcodex/tap/valado
 ```
 
-Create a starter policy, then edit `valado.yaml` to declare your components and rules
-before validating and checking:
-
-```sh
-valado init .
-valado config check .
-valado check .
-```
-
-</details>
-
-<!-- markdownlint-disable MD033 -->
-<details>
-<summary>JavaScript / TypeScript with Vue scripts</summary>
-<!-- markdownlint-enable MD033 -->
+### JavaScript / TypeScript with Vue scripts
 
 Install with cURL + Bash (requires `gpg`):
 
@@ -90,16 +78,67 @@ Or install with Homebrew:
 brew install soulcodex/tap/valado-typescript
 ```
 
-Create a starter policy, then edit `valado.yaml` to declare your components and rules.
-The checks use the root `tsconfig.json` by default. Use repeatable `--project` for other
-supported configurations. See [TypeScript support](docs/adapters/TYPESCRIPT.md) for
-profile and context details.
+</details>
+
+<!-- markdownlint-disable MD033 -->
+<details>
+<summary>2. Set up your agent</summary>
+<!-- markdownlint-enable MD033 -->
+
+The optional `valado-policy` [skill](skills/valado-policy/SKILL.md) is authoring guidance that
+helps your coding agent create and review policy and interpret findings. It does not install Valado
+or an analysis adapter. The setup steps above install those. You own the architectural intent. See
+the [agent setup guide](website/documentation/src/content/docs/guides/agent-skill.mdx) for details.
+
+Run this command from your project. It requires Node.js 22.20+ with `npx` and installs at project
+scope by default. Select or confirm your agent if prompted:
+
+<!-- x-release-please-start-version -->
+```sh
+npx skills add soulcodex/valado@v0.3.2 --skill valado-policy
+```
+<!-- x-release-please-end -->
+
+Confirm that `valado-policy` appears among your agent's skills in that project.
+
+</details>
+
+<!-- markdownlint-disable MD033 -->
+<details>
+<summary>3. Draft and review your first policy</summary>
+<!-- markdownlint-enable MD033 -->
+
+With the optional skill from step 2, ask your coding agent to draft the policy:
+
+```text
+Use the valado-policy skill to draft an initial valado.yaml. Inspect this
+repository and confirm the intended architectural boundaries with me before
+writing policy. Run valado config check . and valado check . with the adapter
+and required options for this project. Report findings and any incomplete
+analysis. Do not weaken policy to make a check pass.
+```
+
+Review proposed policy changes as architectural decisions.
+
+To start manually, run `valado init .`, then edit `valado.yaml` to declare your
+components and rules before validating and checking. Go is the default adapter.
+Validate and check with the adapter for your project. For Go:
 
 ```sh
-valado init .
+valado config check .
+valado check .
+```
+
+For TypeScript:
+
+```sh
 valado config check . --adapter typescript
 valado check . --adapter typescript
 ```
+
+The TypeScript checks use the root `tsconfig.json` by default. Use repeatable
+`--project` for other supported configurations. See
+[TypeScript support](docs/adapters/TYPESCRIPT.md) for profile and context details.
 
 </details>
 
