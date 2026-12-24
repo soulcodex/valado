@@ -45,7 +45,6 @@ def pull_record(**overrides: object) -> dict[str, object]:
         "state": "open",
         "merged": False,
         "merged_at": None,
-        "merge_commit_sha": None,
         "head": {"ref": BRANCH, "sha": HEAD_SHA, "repo": {"full_name": TAP_REPOSITORY}},
         "base": {"ref": "main", "repo": {"full_name": TAP_REPOSITORY}},
         "user": {"login": AUTHOR},
@@ -259,9 +258,7 @@ class HomebrewPullRequestTests(unittest.TestCase):
 
     def test_merged_pull_request_is_noop_only_with_current_formula_bytes(self) -> None:
         self.set_main_version(VERSION)
-        merged = pull_record(
-            state="closed", merged=True, merged_at=MERGED_AT, merge_commit_sha=MERGE_SHA
-        )
+        merged = pull_record(state="closed", merged=True, merged_at=MERGED_AT)
         self.prepare_admission(merged)
         self.assert_succeeded(self.run_cli(*self.admission_args()), f"noop 7 {HEAD_SHA}")
         self.set_main_version("0.0.9")
@@ -271,30 +268,32 @@ class HomebrewPullRequestTests(unittest.TestCase):
         )
 
     def test_merge_response_accepts_only_merged_squash_commit(self) -> None:
-        self.write_json("merge.json", {"merged": True, "sha": MERGE_SHA, "message": "ok"})
-        result = self.run_cli(*self.tap_args("merge-response"))
-        self.assert_succeeded(result, f"merge-sha {MERGE_SHA}")
-        self.write_json(
-            "merge.json",
-            {"merged": False, "sha": MERGE_SHA, "message": "Pull Request is not mergeable"},
-        )
+        for merge_sha in (MERGE_SHA, "e" * 64):
+            self.write_json("merge.json", {"merged": True, "sha": merge_sha, "message": "ok"})
+            result = self.run_cli(*self.tap_args("merge-response"))
+            self.assert_succeeded(result, f"merge-sha {merge_sha}")
+        self.write_json("merge.json", {"merged": False, "sha": MERGE_SHA, "message": "unmergeable"})
         self.assert_failed(self.run_cli(*self.tap_args("merge-response")), "merge was not accepted")
+        self.write_json("merge.json", {"merged": True, "sha": "not-a-sha", "message": "ok"})
+        self.assert_failed(self.run_cli(*self.tap_args("merge-response")), "squash commit is not")
 
     def test_readback_requires_merged_pr_and_squash_formula_bytes(self) -> None:
-        merged = pull_record(
-            state="closed", merged=True, merged_at=MERGED_AT, merge_commit_sha=MERGE_SHA
-        )
+        merged = pull_record(state="closed", merged=True, merged_at=MERGED_AT)
         self.prepare_readback(merged)
         self.assert_succeeded(
             self.run_cli(*self.readback_args()), f"merged 7 {MERGE_SHA} {HEAD_SHA}"
         )
-        self.write_text("squash-formula-valado.rb", "tampered\n")
-        self.assert_failed(self.run_cli(*self.readback_args()), "formula bytes do not match")
-        self.prepare_readback(
-            pull_record(
-                state="closed", merged=True, merged_at=MERGED_AT, merge_commit_sha=OTHER_SHA
-            )
-        )
-        self.assert_failed(
-            self.run_cli(*self.readback_args()), "identify the admitted head and squash commit"
-        )
+        for formula in FORMULAS:
+            self.prepare_readback(merged)
+            self.write_text(f"squash-formula-{formula}.rb", "tampered\n")
+            self.assert_failed(self.run_cli(*self.readback_args()), "formula bytes do not match")
+        nested(merged, "head")["sha"] = OTHER_SHA
+        wrong_number = pull_record(state="closed", merged=True, merged_at=MERGED_AT, number=8)
+        for record, message in (
+            (wrong_number, "does not match the admitted pull request"),
+            (pull_record(), "does not match the admitted pull request"),
+            (merged, "does not match the admitted head"),
+        ):
+            with self.subTest(message=message):
+                self.prepare_readback(record)
+                self.assert_failed(self.run_cli(*self.readback_args()), message)

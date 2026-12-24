@@ -17,20 +17,30 @@ jobs:
     name: Version pull request and draft release
     runs-on: ubuntu-latest
     permissions:
-      contents: write
-      issues: write
-      pull-requests: write
+      contents: read
     outputs:
       release_created: ${{ steps.release.outputs.release_created }}
       tag_name: ${{ steps.release.outputs.tag_name }}
       sha: ${{ steps.release.outputs.sha }}
       release_id: ${{ steps.draft.outputs.release_id }}
     steps:
+      - name: Mint the release metadata token
+        id: metadata-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.VALADO_AUTOMATION_APP_CLIENT_ID }}
+          private-key: ${{ secrets.VALADO_AUTOMATION_APP_PRIVATE_KEY }}
+          owner: soulcodex
+          repositories: valado
+          permission-contents: write
+          permission-issues: write
+          permission-pull-requests: write
+
       - name: Create or update the version pull request and draft release
         id: release
         uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
+          token: ${{ steps.metadata-token.outputs.token }}
           target-branch: main
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
@@ -54,7 +64,7 @@ jobs:
       - name: Capture draft tag, release list, and commit
         if: steps.release.outputs.release_created == 'true'
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.metadata-token.outputs.token }}
           RELEASE_TAG: ${{ steps.release.outputs.tag_name }}
           RELEASE_SHA: ${{ steps.release.outputs.sha }}
         run: |
@@ -73,25 +83,25 @@ jobs:
             "https://github.com/$GITHUB_REPOSITORY.git" \
             "refs/tags/$RELEASE_TAG" "refs/tags/$RELEASE_TAG^{}" \
             > "$captures/tag-refs.txt"
-          gh api -H "X-GitHub-Api-Version: 2022-11-28" \
+          gh api -H "X-GitHub-Api-Version: 2026-03-10" \
             "repos/$GITHUB_REPOSITORY/commits/$RELEASE_SHA" > "$captures/commit.json"
-          gh api --paginate --slurp -H "X-GitHub-Api-Version: 2022-11-28" \
+          gh api --paginate --slurp -H "X-GitHub-Api-Version: 2026-03-10" \
             "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$captures/releases.json"
 
       - name: Select empty draft release
         id: draft
         if: steps.release.outputs.release_created == 'true'
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.metadata-token.outputs.token }}
           RELEASE_TAG: ${{ steps.release.outputs.tag_name }}
           RELEASE_SHA: ${{ steps.release.outputs.sha }}
         run: |
           captures="$RUNNER_TEMP/release-captures/draft"
           release_id="$(python3 ci/release/verify.py draft \
             --select-only --captures "$captures" --tag "$RELEASE_TAG" --sha "$RELEASE_SHA")"
-          gh api -H "X-GitHub-Api-Version: 2022-11-28" \
+          gh api -H "X-GitHub-Api-Version: 2026-03-10" \
             "repos/$GITHUB_REPOSITORY/releases/$release_id" > "$captures/release.json"
-          gh api --paginate --slurp -H "X-GitHub-Api-Version: 2022-11-28" \
+          gh api --paginate --slurp -H "X-GitHub-Api-Version: 2026-03-10" \
             "repos/$GITHUB_REPOSITORY/releases/$release_id/assets?per_page=100" \
             > "$captures/assets.json"
           verified="$(python3 ci/release/verify.py draft \
@@ -439,13 +449,13 @@ jobs:
             "https://github.com/$GITHUB_REPOSITORY.git" \
             "refs/tags/$RELEASE_TAG" "refs/tags/$RELEASE_TAG^{}" \
             > "$captures/tag-refs.txt"
-          gh api -H "X-GitHub-Api-Version: 2022-11-28" \
+          gh api -H "X-GitHub-Api-Version: 2026-03-10" \
             "repos/$GITHUB_REPOSITORY/commits/$RELEASE_SHA" > "$captures/commit.json"
-          gh api --paginate --slurp -H "X-GitHub-Api-Version: 2022-11-28" \
+          gh api --paginate --slurp -H "X-GitHub-Api-Version: 2026-03-10" \
             "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$captures/releases.json"
-          gh api -H "X-GitHub-Api-Version: 2022-11-28" \
+          gh api -H "X-GitHub-Api-Version: 2026-03-10" \
             "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" > "$captures/release.json"
-          gh api --paginate --slurp -H "X-GitHub-Api-Version: 2022-11-28" \
+          gh api --paginate --slurp -H "X-GitHub-Api-Version: 2026-03-10" \
             "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets?per_page=100" \
             > "$captures/assets.json"
 
@@ -490,13 +500,13 @@ jobs:
             "https://github.com/$GITHUB_REPOSITORY.git" \
             "refs/tags/$RELEASE_TAG" "refs/tags/$RELEASE_TAG^{}" \
             > "$captures/tag-refs.txt"
-          gh api -H "X-GitHub-Api-Version: 2022-11-28" \
+          gh api -H "X-GitHub-Api-Version: 2026-03-10" \
             "repos/$GITHUB_REPOSITORY/commits/$RELEASE_SHA" > "$captures/commit.json"
-          gh api --paginate --slurp -H "X-GitHub-Api-Version: 2022-11-28" \
+          gh api --paginate --slurp -H "X-GitHub-Api-Version: 2026-03-10" \
             "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$captures/releases.json"
-          gh api -H "X-GitHub-Api-Version: 2022-11-28" \
+          gh api -H "X-GitHub-Api-Version: 2026-03-10" \
             "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" > "$captures/release.json"
-          gh api --paginate --slurp -H "X-GitHub-Api-Version: 2022-11-28" \
+          gh api --paginate --slurp -H "X-GitHub-Api-Version: 2026-03-10" \
             "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets?per_page=100" \
             > "$captures/assets.json"
 
@@ -520,7 +530,7 @@ jobs:
           gh api \
             --method PATCH \
             -H "Accept: application/vnd.github+json" \
-            -H "X-GitHub-Api-Version: 2022-11-28" \
+            -H "X-GitHub-Api-Version: 2026-03-10" \
             "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" \
             --input - <<'JSON'
           {"draft": false}
@@ -548,13 +558,13 @@ jobs:
             "https://github.com/$GITHUB_REPOSITORY.git" \
             "refs/tags/$RELEASE_TAG" "refs/tags/$RELEASE_TAG^{}" \
             > "$captures/tag-refs.txt"
-          gh api -H "X-GitHub-Api-Version: 2022-11-28" \
+          gh api -H "X-GitHub-Api-Version: 2026-03-10" \
             "repos/$GITHUB_REPOSITORY/commits/$RELEASE_SHA" > "$captures/commit.json"
-          gh api --paginate --slurp -H "X-GitHub-Api-Version: 2022-11-28" \
+          gh api --paginate --slurp -H "X-GitHub-Api-Version: 2026-03-10" \
             "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$captures/releases.json"
-          gh api -H "X-GitHub-Api-Version: 2022-11-28" \
+          gh api -H "X-GitHub-Api-Version: 2026-03-10" \
             "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" > "$captures/release.json"
-          gh api --paginate --slurp -H "X-GitHub-Api-Version: 2022-11-28" \
+          gh api --paginate --slurp -H "X-GitHub-Api-Version: 2026-03-10" \
             "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets?per_page=100" \
             > "$captures/assets.json"
 
@@ -601,8 +611,13 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$RELEASE_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
-          run_url="$(gh workflow run dispatch.homebrew-tap.yml \
-            --repo "$GITHUB_REPOSITORY" \
-            --ref main \
-            --field "tag=$RELEASE_TAG")"
-          echo "dispatch accepted for $RELEASE_TAG (run=${run_url:-not-returned})"
+          fields="$(gh api --method POST \
+            -H "X-GitHub-Api-Version: 2026-03-10" \
+            -f ref=main \
+            -f "inputs[tag]=$RELEASE_TAG" \
+            --jq '[.workflow_run_id, .html_url] | @tsv' \
+            "repos/$GITHUB_REPOSITORY/actions/workflows/dispatch.homebrew-tap.yml/dispatches")"
+          read -r workflow_run_id html_url <<< "$fields"
+          [[ "$workflow_run_id" =~ ^[1-9][0-9]*$ ]]
+          test -n "$html_url"
+          echo "dispatch accepted for $RELEASE_TAG (run=$html_url workflow_run_id=$workflow_run_id)"
