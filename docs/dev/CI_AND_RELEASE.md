@@ -47,7 +47,7 @@ dependent calls only when both upstream gates succeed, so the target ruleset mus
 Validate contexts, including Markdown quality and input detection, bound to GitHub Actions with
 strict up-to-date checking; current settings are not asserted here. Authorized bypasses can still
 merge without checks; static lint and local fixtures do not prove delivery or enforcement.
-Token-created PR/tag/release events may not trigger workflows; do not assume release validation ran.
+`GITHUB_TOKEN` PR/tag/release events do not trigger workflows; App PR pushes get normal checks.
 
 Each shared workflow owns its pinned tools and commands under `.github/workflows/`.
 
@@ -78,7 +78,7 @@ pending run.
 
 | Job | Purpose | Job permissions | Environment |
 | --- | --- | --- | --- |
-| `release-please` | Maintain the version pull request, create the draft release and tag, require SHA equality, and resolve the empty draft ID | `contents: write`, `issues: write`, `pull-requests: write` | none |
+| `release-please` | Maintain the version pull request, create the draft release and tag, capture the same-job draft with a source-repo metadata App token (Contents, Issues and Pull requests write; default post-job revocation), require SHA equality, and resolve the empty draft ID | `contents: read` (built-in; workflow `permissions` does not constrain App tokens) | none |
 | `typescript-build` | Call the reusable collector workflow to build, package and retain one unsigned archive per declared target | `contents: read` | none |
 | `build` | Verify tag and SHA, build and sign core, verify the four collector IDs, assemble, sign and verify both families, and retain one release | `contents: read` | `release`, `deployment: false` |
 | `publish` | Download the retained release by ID, verify both families and the empty draft, upload once, verify, and publish | `contents: write` | none |
@@ -127,16 +127,16 @@ Root `extra-files` update the private collector `Cargo.toml`/`Cargo.lock` root e
 (`publish = false`) and release-pinned schema modelines. A JSONPath matching nothing only warns
 upstream, so the pre-signing cohort gate fails closed.
 
-The action only creates or updates the release proposal on normal merges. It creates an
-unpublished draft and public tag only after a release pull request merges. The tag is visible
-during build, signing, upload and failure. `sha` is create-release response
-`target_commitish`, not an independently resolved merge commit, and must equal this push's
-`github.sha` before any downstream build or sign. The write-capable job checks exact `git ls-remote`
+The action creates or updates the release proposal on normal merges; the unpublished draft and tag
+appear only after a release pull request merges and remain visible through build, signing, upload
+and failure. `sha` is the create-release response `target_commitish`, not an independently resolved
+merge commit, and must equal `github.sha` before build or sign. The job checks exact `git ls-remote`
 `refs/tags/<tag>` and peeled `refs/tags/<tag>^{}` resolving to that SHA, a unique numeric draft with
-no assets, a matching release target, and the captured
-`GET repos/{owner}/{repo}/commits/<retained_SHA>` response. It owns draft lookup. Qualify actual
-token type and permissions against a known draft before relying on visibility. A listing absence or
-404 from a read-only installation or checker `GITHUB_TOKEN` is not proof that no draft exists.
+no assets, a matching release target, and captured `GET repos/{owner}/{repo}/commits/<retained_SHA>`
+response. The metadata App token powers the action and both same-job draft captures, including Git
+tag reads; the built-in job token stays `contents: read` for checkout. Qualify the actual token and
+grants against a known draft before relying on same-job visibility; a listing absence or 404 from a
+read-only installation or checker `GITHUB_TOKEN` does not prove no draft exists.
 
 An older release pull request after a newer push, or any SHA, tag or draft mismatch, stops after
 draft/tag creation. Missing, duplicated, published or unclear identity also stops. Do not assume
@@ -244,12 +244,12 @@ and its test writes its explicit policy once, then drives `check` via
 rejects an incompatible installed release. Candidate validation never installs either formula or
 runs the test block. Installation checks below own selected-platform evidence.
 
-The tap App token is scoped to `soulcodex/homebrew-tap` with Contents write and Pull requests write
-only. Dispatch keeps its separate Valado Actions-write token. The workflow reads
-`VALADO_AUTOMATION_APP_CLIENT_ID`/`VALADO_AUTOMATION_APP_PRIVATE_KEY` from repository Actions
-variable/secret and never prints or persists them. Installation must grant the requested
-permissions, and actual App PR-only bypass/disjoint-update behavior must be qualified before
-activation. Validators consume captured files and make no provider calls.
+Tap App token scope is `soulcodex/homebrew-tap` with Contents/Pull requests write only. Dispatch
+keeps its separate Actions-write token; metadata token scope is `soulcodex/valado` only, never
+reused for tap or dispatch. Workflows read
+`VALADO_AUTOMATION_APP_CLIENT_ID`/`VALADO_AUTOMATION_APP_PRIVATE_KEY` from Actions variable/secret
+without printing or persisting. Installation must grant requested permissions and qualify PR-only
+bypass/disjoint updates before activation. Validators consume captures without provider calls.
 
 Both formulas point at source release URLs. Verify visibility and entitlement for intended users
 before launch and do not infer them. Homebrew owns keg installation, upgrade and removal. Valado
