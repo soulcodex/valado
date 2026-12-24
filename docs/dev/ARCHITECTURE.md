@@ -170,7 +170,7 @@ release-updated first-line schema modeline:
 
 <!-- x-release-please-start-version -->
 ```yaml
-# yaml-language-server: $schema=https://raw.githubusercontent.com/soulcodex/valado/v0.3.2/schemas/valado.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/soulcodex/valado/v0.3.3/schemas/valado.schema.json
 ```
 <!-- x-release-please-end -->
 
