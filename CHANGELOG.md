@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.3](https://github.com/soulcodex/valado/compare/v0.3.2...v0.3.3) (2026-12-24)
+
+
+### Documentation
+
+* **readme:** add policy skill onboarding ([#51](https://github.com/soulcodex/valado/issues/51)) ([4f04bd3](https://github.com/soulcodex/valado/commit/4f04bd321b0c74309ae7a93b613f0e570d097a2d))
+
+
+### Continuous Integration
+
+* **release:** update rest api and release pr identity ([#53](https://github.com/soulcodex/valado/issues/53)) ([5acf9c8](https://github.com/soulcodex/valado/commit/5acf9c8416797aef1133236f801d3cac5c1f59b6))
+
 ## [0.3.2](https://github.com/soulcodex/valado/compare/v0.3.1...v0.3.2) (2026-12-22)
 
 
