@@ -294,7 +294,7 @@ def validate_readback(
     pull = parse_pull(detail, expectation, detail=True)
     if pull.number != number or pull.state != "closed" or not pull.merged:
         fail("merged pull request readback does not match the admitted pull request")
-    if pull.head_sha != head_sha or detail.get("merge_commit_sha") != merge_sha:
-        fail("merged pull request does not identify the admitted head and squash commit")
+    if pull.head_sha != head_sha:
+        fail("merged pull request readback does not match the admitted head")
     validate_captured_formulas(captures, "squash-formula", expected_formulas(candidate_tap))
     return f"merged {pull.number} {merge_sha} {pull.head_sha}"

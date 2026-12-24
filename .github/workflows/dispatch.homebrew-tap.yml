@@ -88,13 +88,13 @@ jobs:
             "https://github.com/$GITHUB_REPOSITORY.git" \
             "refs/tags/$RELEASE_TAG" "refs/tags/$RELEASE_TAG^{}" \
             > "$captures/tag-refs.txt"
-          gh api -H "X-GitHub-Api-Version: 2022-11-28" \
+          gh api -H "X-GitHub-Api-Version: 2026-03-10" \
             "repos/$GITHUB_REPOSITORY/commits/$source_sha" > "$captures/commit.json"
-          gh api --paginate --slurp -H "X-GitHub-Api-Version: 2022-11-28" \
+          gh api --paginate --slurp -H "X-GitHub-Api-Version: 2026-03-10" \
             "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$captures/releases.json"
-          gh api -H "X-GitHub-Api-Version: 2022-11-28" \
+          gh api -H "X-GitHub-Api-Version: 2026-03-10" \
             "repos/$GITHUB_REPOSITORY/releases/$release_id" > "$captures/release.json"
-          gh api --paginate --slurp -H "X-GitHub-Api-Version: 2022-11-28" \
+          gh api --paginate --slurp -H "X-GitHub-Api-Version: 2026-03-10" \
             "repos/$GITHUB_REPOSITORY/releases/$release_id/assets?per_page=100" \
             > "$captures/assets.json"
           gpg_home="$RUNNER_TEMP/gpg-public"
@@ -210,7 +210,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$CAPTURES"
-          gh api --paginate --slurp -H "X-GitHub-Api-Version: 2022-11-28" \
+          gh api --paginate --slurp -H "X-GitHub-Api-Version: 2026-03-10" \
             "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
             > "$CAPTURES/latest-releases.json"
           python3 ci/release/homebrew_release.py \
@@ -243,7 +243,7 @@ jobs:
           mkdir -p "$CAPTURES"
           git ls-remote --heads https://github.com/soulcodex/homebrew-tap.git \
             "refs/heads/$branch" > "$CAPTURES/branch-refs.txt"
-          gh api --paginate --slurp -H "X-GitHub-Api-Version: 2022-11-28" \
+          gh api --paginate --slurp -H "X-GitHub-Api-Version: 2026-03-10" \
             "repos/soulcodex/homebrew-tap/pulls?state=all&head=soulcodex:$branch&base=main&per_page=100" \
             > "$CAPTURES/pulls.json"
           result="$(python3 ci/release/homebrew_release.py \
@@ -280,7 +280,7 @@ jobs:
           set -euo pipefail
           body="$(printf 'Release: %s\nSource: %s\nRun: %s/%s/actions/runs/%s\n' \
             "$RELEASE_TAG" "$RELEASE_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID")"
-          gh api --method POST -H "X-GitHub-Api-Version: 2022-11-28" \
+          gh api --method POST -H "X-GitHub-Api-Version: 2026-03-10" \
             "repos/soulcodex/homebrew-tap/pulls" \
             -f title="valado ${RELEASE_TAG#v}" \
             -f head="$BRANCH" \
@@ -315,28 +315,28 @@ jobs:
           branch="valado-release-$RELEASE_TAG"
           git ls-remote --heads https://github.com/soulcodex/homebrew-tap.git \
             "refs/heads/$branch" > "$CAPTURES/branch-refs.txt"
-          GH_TOKEN="$TAP_TOKEN" gh api -H "X-GitHub-Api-Version: 2022-11-28" \
+          GH_TOKEN="$TAP_TOKEN" gh api -H "X-GitHub-Api-Version: 2026-03-10" \
             "repos/soulcodex/homebrew-tap/pulls/$PR_NUMBER" > "$CAPTURES/pr.json"
           head_sha="$(jq -r '.head.sha // empty' "$CAPTURES/pr.json")"
           [[ "$head_sha" =~ ^[0-9a-f]{40,64}$ ]]
           GH_TOKEN="$TAP_TOKEN" gh api --paginate --slurp \
-            -H "X-GitHub-Api-Version: 2022-11-28" \
+            -H "X-GitHub-Api-Version: 2026-03-10" \
             "repos/soulcodex/homebrew-tap/pulls/$PR_NUMBER/files?per_page=100" \
             > "$CAPTURES/pr-files.json"
           GH_TOKEN="$TAP_TOKEN" gh api \
-            -H "X-GitHub-Api-Version: 2022-11-28" \
+            -H "X-GitHub-Api-Version: 2026-03-10" \
             -H "Accept: application/vnd.github.raw+json" \
             "repos/soulcodex/homebrew-tap/contents/Formula/valado.rb?ref=$head_sha" \
             > "$CAPTURES/pr-formula-valado.rb"
           GH_TOKEN="$TAP_TOKEN" gh api \
-            -H "X-GitHub-Api-Version: 2022-11-28" \
+            -H "X-GitHub-Api-Version: 2026-03-10" \
             -H "Accept: application/vnd.github.raw+json" \
             "repos/soulcodex/homebrew-tap/contents/Formula/valado-typescript.rb?ref=$head_sha" \
             > "$CAPTURES/pr-formula-valado-typescript.rb"
           git -c core.hooksPath=/dev/null clone --depth=1 --branch main \
             https://github.com/soulcodex/homebrew-tap.git "$MAIN_TAP"
           git -C "$MAIN_TAP" rev-parse HEAD > "$CAPTURES/main-sha.txt"
-          gh api --paginate --slurp -H "X-GitHub-Api-Version: 2022-11-28" \
+          gh api --paginate --slurp -H "X-GitHub-Api-Version: 2026-03-10" \
             "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
             > "$CAPTURES/refresh-releases.json"
 
@@ -370,7 +370,7 @@ jobs:
           CAPTURES: ${{ runner.temp }}/tap-captures
         run: |
           set -euo pipefail
-          gh api --method PUT -H "X-GitHub-Api-Version: 2022-11-28" \
+          gh api --method PUT -H "X-GitHub-Api-Version: 2026-03-10" \
             "repos/soulcodex/homebrew-tap/pulls/$PR_NUMBER/merge" \
             -f merge_method=squash -f sha="$EXPECTED_HEAD" \
             > "$CAPTURES/merge.json"
@@ -403,14 +403,14 @@ jobs:
           MERGE_SHA: ${{ steps.merge-response.outputs.merge_sha }}
         run: |
           set -euo pipefail
-          gh api -H "X-GitHub-Api-Version: 2022-11-28" \
+          gh api -H "X-GitHub-Api-Version: 2026-03-10" \
             "repos/soulcodex/homebrew-tap/pulls/$PR_NUMBER" \
             > "$CAPTURES/readback-pr.json"
-          gh api -H "X-GitHub-Api-Version: 2022-11-28" \
+          gh api -H "X-GitHub-Api-Version: 2026-03-10" \
             -H "Accept: application/vnd.github.raw+json" \
             "repos/soulcodex/homebrew-tap/contents/Formula/valado.rb?ref=$MERGE_SHA" \
             > "$CAPTURES/squash-formula-valado.rb"
-          gh api -H "X-GitHub-Api-Version: 2022-11-28" \
+          gh api -H "X-GitHub-Api-Version: 2026-03-10" \
             -H "Accept: application/vnd.github.raw+json" \
             "repos/soulcodex/homebrew-tap/contents/Formula/valado-typescript.rb?ref=$MERGE_SHA" \
             > "$CAPTURES/squash-formula-valado-typescript.rb"

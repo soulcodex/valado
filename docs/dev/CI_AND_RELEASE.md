@@ -201,15 +201,15 @@ operations with no transaction across them.
 
 ### Homebrew dispatch and tap
 
-`dispatch-homebrew` runs after publication, requires strict `vX.Y.Z`, mints an Actions-write App
-token scoped to `soulcodex/valado`, and dispatches `dispatch.homebrew-tap.yml` on `main` as
-acceptance only. `dispatch.homebrew-tap.yml` must live on the default branch and uses one
-non-cancelling group. It rechecks supersession before any tap write. It downloads the twelve
-published assets once with the read-only `GITHUB_TOKEN`, partitions core and TypeScript directories,
-and rejects unknown or leftover files. It verifies exact twelve-asset remote matching, tag/source
-binding, refreshed `immutable: true` and independently signed six-file families with
-`verify.py published --bundle <core> --typescript-family <typescript>`. It never uses retained
-artifacts or builds, signs, retags or republishes.
+`dispatch-homebrew` runs after publication, requires strict `vX.Y.Z`, and posts versioned
+`2026-03-10` `dispatch.homebrew-tap.yml` dispatch for `main` with a scoped Actions-write App token.
+HTTP 200 requires a positive `workflow_run_id` and reports `html_url` without polling or claiming
+delivery. The tap workflow lives on the default branch in one non-cancelling group and rechecks
+supersession before tap writes. It downloads the twelve published assets once with read-only
+`GITHUB_TOKEN`, splits core and TypeScript, and rejects unknown or extra files. It verifies exact
+twelve-asset matching, tag/source binding, refreshed `immutable: true` and independently signed
+six-file families with `verify.py published --bundle <core> --typescript-family <typescript>`. It
+never uses retained artifacts or builds, signs, retags or republishes.
 
 `homebrew_tap.py` renders one formula per invocation from one six-file family: `--formula valado`
 (default core) for `Formula/valado.rb` and `--formula valado-typescript` for
@@ -229,13 +229,13 @@ equals PR head and both head formulas equal the fresh validated render. Orphan b
 instead of being overwritten. Merged state with matching formulas is a no-op. New PRs carry
 release tag, source SHA and run URL audit lines. Titles and labels never authorize merge.
 
-Before merge, the workflow re-reads tap main formulas and latest published releases, reapplies
-same-version/no-downgrade checks, and validates fresh PR detail identity and state, paginated
-cumulative paths, branch head and both head formula blobs. Unrelated tap-main formula changes
-stay allowed, and native squash preserves them. No tap-wide base equality is required. Direct
-`PUT .../pulls/{n}/merge` uses `merge_method: squash` with admitted expected head `sha`, no
-admin/queue/auto-merge/main fallback, and requires a merged response with squash commit, closed
-PR and formula-blob readback.
+Before merge, it rereads tap main formulas and latest published releases, reapplies
+same-version/no-downgrade checks, and validates PR detail identity, state, paginated cumulative
+paths, branch head and both head formulas. Unrelated tap-main changes stay allowed under squash; no
+tap-wide base equality applies. Direct `PUT .../pulls/{n}/merge` uses `merge_method: squash` with
+admitted expected head `sha`, no admin/queue/auto-merge/main fallback, and a merged response with
+squash commit. The 2026 PR detail omits `merge_commit_sha`; readback checks closed merged PR,
+admitted number, head and formula bytes at that SHA with no PR-to-commit linkage claim.
 
 `Formula/valado-typescript.rb` depends on `soulcodex/tap/valado` and installs the verified archive
 root under `libexec`. It links no collector into `bin`, adds no Node/Python/Rust runtime dependency,
