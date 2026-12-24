@@ -47,7 +47,7 @@ dependent calls only when both upstream gates succeed, so the target ruleset mus
 Validate contexts, including Markdown quality and input detection, bound to GitHub Actions with
 strict up-to-date checking; current settings are not asserted here. Authorized bypasses can still
 merge without checks; static lint and local fixtures do not prove delivery or enforcement.
-`GITHUB_TOKEN` PR/tag/release events do not trigger workflows; App PR pushes get normal checks.
+`GITHUB_TOKEN` PR runs can require approval. App PR head updates receive normal checks.
 
 Each shared workflow owns its pinned tools and commands under `.github/workflows/`.
 
