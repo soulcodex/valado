@@ -52,7 +52,7 @@ Install with cURL + Bash:
 
 <!-- x-release-please-start-version -->
 ```sh
-curl -fsSL https://raw.githubusercontent.com/soulcodex/valado/v0.3.3/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/soulcodex/valado/v0.3.4/install.sh | bash
 ```
 <!-- x-release-please-end -->
 
@@ -68,7 +68,7 @@ Install with cURL + Bash (requires `gpg`):
 
 <!-- x-release-please-start-version -->
 ```sh
-curl -fsSL https://raw.githubusercontent.com/soulcodex/valado/v0.3.3/install.sh | bash -s -- --adapter typescript
+curl -fsSL https://raw.githubusercontent.com/soulcodex/valado/v0.3.4/install.sh | bash -s -- --adapter typescript
 ```
 <!-- x-release-please-end -->
 
@@ -95,7 +95,7 @@ scope by default. Select or confirm your agent if prompted:
 
 <!-- x-release-please-start-version -->
 ```sh
-npx skills add soulcodex/valado@v0.3.3 --skill valado-policy
+npx skills add soulcodex/valado@v0.3.4 --skill valado-policy
 ```
 <!-- x-release-please-end -->
 

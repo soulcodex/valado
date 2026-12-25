@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.4](https://github.com/soulcodex/valado/compare/v0.3.3...v0.3.4) (2026-12-25)
+
+
+### Bug Fixes
+
+* **web:** refresh vulnerable lint dependencies ([#54](https://github.com/soulcodex/valado/issues/54)) ([fd4782c](https://github.com/soulcodex/valado/commit/fd4782c9cc0c371dfffb627523edd3e3c140f563))
+
 ## [0.3.3](https://github.com/soulcodex/valado/compare/v0.3.2...v0.3.3) (2026-12-24)
 
 
