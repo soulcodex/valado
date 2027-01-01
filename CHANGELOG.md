@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.3.4](https://github.com/soulcodex/valado/compare/v0.3.3...v0.3.4) (2027-01-01)
+
+
+### Bug Fixes
+
+* **deps:** bump oxc_resolver from 11.25.0 to 11.25.1 in /collectors/typescript in the minor-patch group ([#58](https://github.com/soulcodex/valado/issues/58)) ([e1eac06](https://github.com/soulcodex/valado/commit/e1eac065b462e284bce8331bb85b40f5de5114c3))
+* **deps:** bump the oxc-family group across 1 directory with 7 updates ([#57](https://github.com/soulcodex/valado/issues/57)) ([9b200cb](https://github.com/soulcodex/valado/commit/9b200cb93235459c4094326b216759cb87263bfd))
+* **web:** override vulnerable ws versions in miniflare ([#61](https://github.com/soulcodex/valado/issues/61)) ([e9e0d23](https://github.com/soulcodex/valado/commit/e9e0d2392cf42628e7d41effb5471bffa021dae7))
+* **web:** refresh vulnerable lint dependencies ([#54](https://github.com/soulcodex/valado/issues/54)) ([fd4782c](https://github.com/soulcodex/valado/commit/fd4782c9cc0c371dfffb627523edd3e3c140f563))
+* **web:** update minimatch to 11.0.31 for website linting ([#60](https://github.com/soulcodex/valado/issues/60)) ([804997c](https://github.com/soulcodex/valado/commit/804997c32aff902fe537457dcae5d68c591cea34))
+
+
+### Miscellaneous Chores
+
+* **deps:** bump pylint from 4.2.0 to 4.2.1 in /ci in the minor-patch group ([#56](https://github.com/soulcodex/valado/issues/56)) ([f8c4af8](https://github.com/soulcodex/valado/commit/f8c4af8175403502e42fe701f3a8d5f0335c2a45))
+* **deps:** bump rvben/rumdl from 0.4.2 to 0.4.4 in the minor-patch group ([#59](https://github.com/soulcodex/valado/issues/59)) ([43c47c2](https://github.com/soulcodex/valado/commit/43c47c29d90fddf1c6d52d1e06b40a7bd790bdda))
+
 ## [0.3.3](https://github.com/soulcodex/valado/compare/v0.3.2...v0.3.3) (2026-12-24)
 
 

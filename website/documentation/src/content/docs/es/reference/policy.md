@@ -21,7 +21,7 @@ Con `valado init .`, la política inicial genérica utiliza el modeline fijado a
 <!-- x-release-please-start-version -->
 
 ```yaml
-# yaml-language-server: $schema=https://raw.githubusercontent.com/soulcodex/valado/v0.3.3/schemas/valado.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/soulcodex/valado/v0.3.4/schemas/valado.schema.json
 apiVersion: valado.soulcodex.link/v1alpha1
 components: {}
 rules: []
