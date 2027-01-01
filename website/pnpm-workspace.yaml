@@ -2,6 +2,9 @@ packages:
   - public
   - documentation
 
+overrides:
+  'miniflare>ws@>=8.0.0 <8.23.4': 8.23.4
+
 allowBuilds:
   esbuild@0.28.2: true
   workerd@1.20261127.1: true
